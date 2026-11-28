@@ -5,7 +5,7 @@ usage: pairs_verify.py <pages-root> [site]"""
 import html, json, re, sys, urllib.request
 from pathlib import Path
 SITE = sys.argv[2] if len(sys.argv) > 2 else "https://news.digitalleria.com"
-def route(d, root): return "/" + "/".join(re.sub(r"^\\d+\\.", "", p) for p in d.relative_to(root).parts)
+def route(d, root): return "/" + "/".join(re.sub(r"^\d+\.", "", p) for p in d.relative_to(root).parts)
 def get(u):
     try:
         with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "digitalleria-pairs-verify/1"}), timeout=20) as r: return r.status, r.read().decode("utf-8", "replace")
