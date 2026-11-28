@@ -15,16 +15,19 @@ HERO = ('{% if page.header.hero_above_title and page.header.hero_image %}<figure
         'loading="eager" style="display:block;width:100%;height:auto;border-radius:12px"></figure>{% endif %}')
 sha = lambda b: hashlib.sha256(b).hexdigest()
 
+HAS_EN = "('en' in page.translatedLanguages|keys)"
+ARTICLE_TPLS = "page.template in ['digitalleria-article','digitalleria-dialogues']"
+
 def patch_base(t):
+    """Dynamic language mapping for ALL article pages (replaces the hand-maintained route lists): the EN link and hreflang of a
+    German article point to its translation if Grav knows one (page.translatedLanguages), otherwise to /en as before."""
     if MARK in t: raise SystemExit("THEME_ALREADY_PATCHED")
-    # 1) hreflang: articles with an existing EN sibling are not "no_en"
-    pat = re.compile(r"(\{% set dg_article_no_en = )(.*?)( %\})", re.S)
+    pat = re.compile(r"\{% set dg_article_no_en = .*? %\}", re.S)
     if len(pat.findall(t)) != 1: raise SystemExit("THEME_ANCHOR_no_en")
-    t = pat.sub(lambda m: m.group(1) + "(" + m.group(2) + ") and not " + PAIR + m.group(3), t)
-    # 2) visible switch: EN link of a paired article goes to its translation, never to /en
+    t = pat.sub(lambda m: "{% set dg_article_no_en = " + ARTICLE_TPLS + " and grav.language.getLanguage != 'en' and not " + HAS_EN + " %}", t)
     pat = re.compile(r'(">DE</a><a class="\{\{ grav\.language\.getLanguage == \'en\' \? \'active\' : \'\' \}\}" href="\{\{ )(.*?)( \}\}">EN</a>)', re.S)
     if len(pat.findall(t)) != 1: raise SystemExit("THEME_ANCHOR_switch")
-    t = pat.sub(lambda m: m.group(1) + PAIR + " and grav.language.getLanguage != 'en' ? '/en' ~ page.route : (" + m.group(2) + ")" + m.group(3), t)
+    t = pat.sub(lambda m: m.group(1) + "grav.language.getLanguage != 'en' and " + ARTICLE_TPLS + " ? (" + HAS_EN + " ? '/en' ~ page.route : '/en') : dg_en_target" + m.group(3), t)
     return MARK + "\n" + t
 
 def patch_article(t):

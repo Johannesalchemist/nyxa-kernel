@@ -145,7 +145,8 @@ class Publishing(unittest.TestCase):
         art = "<header>{{ x }}<h1 class=\"dg-title\">{{ page.title }}</h1></header>"
         d = Path(tempfile.mkdtemp(dir=T)); (d / "digitalleria-base.html.twig").write_text(base); (d / "digitalleria-article.html.twig").write_text(art)
         rec = TP.apply(d, d / "st"); nb = (d / "digitalleria-base.html.twig").read_text(); na = (d / "digitalleria-article.html.twig").read_text()
-        self.assertIn("and not " + TP.PAIR, nb); self.assertIn(TP.PAIR + " and grav.language.getLanguage != 'en' ? '/en' ~ page.route", nb)
+        self.assertIn("and not " + TP.HAS_EN, nb); self.assertIn("? (" + TP.HAS_EN + " ? '/en' ~ page.route : '/en') : dg_en_target", nb)
+        self.assertNotIn("page.route not in", nb); self.assertNotIn("page.route != '/y'", nb)  # hand-maintained lists replaced
         self.assertLess(na.index("dg-hero-cover"), na.index('<h1 class="dg-title">')); self.assertRaises(SystemExit, TP.apply, d, d / "st2")  # idempotent refusal
         self.assertEqual(set(TP.revert(d, d / "st").values()), {"reverted"}); self.assertEqual((d / "digitalleria-base.html.twig").read_text(), base)
         twisted = base.replace("dg_route ?: '/'", "dg_route"); (d / "digitalleria-base.html.twig").write_text(twisted.replace('">DE</a><a', '">DE</a> <a'))
