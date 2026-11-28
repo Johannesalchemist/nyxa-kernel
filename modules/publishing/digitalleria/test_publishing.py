@@ -140,7 +140,7 @@ class Publishing(unittest.TestCase):
 
     def test_14_theme_patch_on_live_template_shapes(self):
         base = ("{% extends 'partials/base.html.twig' %}\n{% set dg_article_no_en = page.template in ['digitalleria-article','digitalleria-dialogues'] and grav.language.getLanguage != 'en' and page.route not in ['/x'] %}\n"
-                "<link rel=\"alternate\" hreflang=\"en\" href=\"{{ dg_article_no_en ? 'https://news.digitalleria.com/en' : 'https://news.digitalleria.com/en' ~ seo_route }}\" />\n"
+                "<link rel=\"alternate\" hreflang=\"en\" href=\"{{ dg_article_no_en ? 'https://news.digitalleria.com/en' : 'https://news.digitalleria.com/en' ~ seo_route }}\" />\n<meta property=\"og:url\" content=\"https://news.digitalleria.com{{ seo_route }}\" />\n"
                 "<div class=\"dg-lang\"><a class=\"{{ grav.language.getLanguage != 'en' ? 'active' : '' }}\" href=\"{{ dg_route ?: '/' }}\">DE</a><a class=\"{{ grav.language.getLanguage == 'en' ? 'active' : '' }}\" href=\"{{ page.template == 'digitalleria-article' and grav.language.getLanguage != 'en' and page.route != '/y' ? '/en' : dg_en_target }}\">EN</a></div></div></header>")
         art = "<header>{{ x }}<h1 class=\"dg-title\">{{ page.title }}</h1></header>"
         d = Path(tempfile.mkdtemp(dir=T)); (d / "digitalleria-base.html.twig").write_text(base); (d / "digitalleria-article.html.twig").write_text(art)
