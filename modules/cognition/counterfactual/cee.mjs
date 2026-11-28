@@ -133,3 +133,32 @@ export function evidencePassport({ claim, metric, effect, ci, seeds, scenarios, 
   return { schema: "nyxa-evidence-passport-v1", claim, metric, effect, ci, seeds, scenarios, dataProvenance, preregistrationSha256, codeSha256, evaluator, author,
     limits, uncertainty, productionEligible: dataProvenance !== "synthetic" }; // synthetic evidence never suffices for production
 }
+
+/**
+ * CEE-01b revision (after the failed CEE-01 confirmatory run): low-dimensional, gated simulator correction.
+ * Features: intercept + shared slopes + per-action offsets (8 params at D=4, K=4) with ridge scaled by p/n.
+ * Applied only if 5-fold CV shows the corrected simulator beats the raw simulator by >= `minRel` on overlap points;
+ * otherwise identity. sd is always the CV residual of the chosen variant (honest reliability estimate).
+ */
+export function fitSimCorrectionGated(overlap, { K, folds = 5, minRel = 0.05, obsNoiseVar = 0 }) {
+  const n = overlap.length; if (n < 4) return { correct: (s) => s, sd: Infinity, n, gated: "insufficient" };
+  const p = 1 + overlap[0].x.length + (K - 1), lambda = 0.5 * p / n;
+  const fit = (rows) => { const X = rows.map((o) => features("additive", o.x, o.a, K)); return ridge(X, rows.map((o) => o.y - o.sim), null, lambda); };
+  let eRaw = 0, eCor = 0;
+  for (let f = 0; f < Math.min(folds, n); f++) { const tr = overlap.filter((_, i) => i % folds !== f), te = overlap.filter((_, i) => i % folds === f);
+    if (tr.length < 3) continue; const b = fit(tr);
+    for (const o of te) { eRaw += (o.y - o.sim) ** 2; eCor += (o.y - o.sim - dot(b, features("additive", o.x, o.a, K))) ** 2; } }
+  const useCorr = eCor < (1 - minRel) * eRaw; const b = fit(overlap);
+  // overlap residuals are measured against NOISY real outcomes: remove the declared measurement-noise variance
+  const mse = (useCorr ? eCor : eRaw) / n;
+  return { correct: useCorr ? (s, x, a) => s + dot(b, features("additive", x, a, K)) : (s) => s, sd: Math.sqrt(Math.max(1e-4, mse - obsNoiseVar)), n, gated: useCorr ? "applied" : "identity" };
+}
+
+/** CEE-01b: reconstruction error model in variance space: E[(mu - y)^2] = a + b*sd^2 + obsNoiseVar, de-noised. */
+export function calibrateReconstructionVar(points, { obsNoiseVar = 0 } = {}) {
+  if (points.length < 8) return (sd) => Math.sqrt(2 / Math.PI) * Math.sqrt(0.25 + 4 * sd * sd);
+  const xs = points.map((p) => p.sd * p.sd), ys = points.map((p) => p.sq - obsNoiseVar); const mx = mean(xs), my = mean(ys);
+  let num = 0, den = 0; for (let i = 0; i < xs.length; i++) { num += (xs[i] - mx) * (ys[i] - my); den += (xs[i] - mx) ** 2; }
+  const b = Math.max(0, den ? num / den : 0), a = Math.max(1e-4, my - b * mx);
+  return (sd) => Math.sqrt(2 / Math.PI) * Math.sqrt(a + b * sd * sd);
+}

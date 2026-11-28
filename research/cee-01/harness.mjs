@@ -4,7 +4,7 @@
  * work queries) and the SAME simulation budget per cycle. The holdout query set is never simulated and never trained on.
  * Raw per-query logs are written so an independent evaluator can recompute every metric (evaluate.mjs).
  */
-import { rng, gauss, fitModel, ensemble, selectModel, fitSimCorrection, calibrateReconstruction, decideRoutes, COST } from "../../modules/cognition/counterfactual/cee.mjs";
+import { rng, gauss, fitModel, ensemble, selectModel, fitSimCorrection, fitSimCorrectionGated, calibrateReconstruction, calibrateReconstructionVar, decideRoutes, COST } from "../../modules/cognition/counterfactual/cee.mjs";
 
 export const D = 4, K = 4;
 const mean = (a) => a.reduce((s, v) => s + v, 0) / (a.length || 1);
@@ -36,6 +36,7 @@ export const METHODS = Object.freeze({
   B2_random_sim_fb:      { model: "best", select: "random", feedback: true },
   B3_uncert_sim_nofb:    { model: "best", select: "uncertainty" },
   ACS:                   { model: "best", select: "acs", feedback: true, correct: true, calibrate: true },
+  ACS_v2:                { model: "best", select: "acs", feedback: true, correct: "gated", calibrate: "simpairs", calib: [0.2, 0.05] }, // CEE-01b revision
   ABL_acs_no_correction: { model: "best", select: "acs", feedback: true, correct: false, calibrate: false },
   ABL_acs_additive_only: { model: "additive", select: "acs", feedback: true, correct: true, calibrate: true },
 });
@@ -46,7 +47,7 @@ export function runOne({ seed, scenario, method, cycles = 5, nInit = 300, nRealP
   const rData = rng(seed * 31 + 1), rWork = rng(seed * 31 + 2), rHold = rng(seed * 31 + 3), rSim = rng(seed * 31 + 4), rPick = rng(seed * 31 + 5);
   const obs = (cycle, n) => Array.from({ length: n }, () => { const x = W.context(rData, false); const a = W.logAction(x, rData); return { x, a, y: W.observe(x, a, rData, cycle), source: "real", cycle }; });
   const holdout = Array.from({ length: nHoldout }, () => { const x = W.context(rHold, true); return { x, a: Math.floor(rHold() * K) }; });
-  let rows = obs(0, nInit); const overlap = []; const log = { seed, scenario: scenario.id, method, budget, cycles: [] }; let compute = 0;
+  let rows = obs(0, nInit); const overlap = []; const simPairs = []; /* (pre-simulation prediction, corrected simulation) on work-like queries */ const log = { seed, scenario: scenario.id, method, budget, cycles: [] }; let compute = 0;
   for (let c = 1; c <= cycles; c++) {
     rows = rows.concat(obs(c, nRealPerCycle)); // new real evidence (incl. the unknown perturbation, if any)
     const ranking = cfg.model === "best" ? selectModel(rows, { K, seed: seed + c }) : [{ kind: cfg.model }];
@@ -55,15 +56,18 @@ export function runOne({ seed, scenario, method, cycles = 5, nInit = 300, nRealP
     const work = Array.from({ length: nWork }, () => { const x = W.context(rWork, true); return { x, a: Math.floor(rWork() * K) }; });
     // simulator calibration (ACS only): spend a small part of the budget on overlap points with real outcomes
     let calibUsed = 0;
-    if (cfg.correct) { const nCal = c === 1 ? Math.round(budget * 0.3) : Math.round(budget * 0.1);
+    if (cfg.correct) { const [f1, fN] = cfg.calib ?? [0.3, 0.1]; const nCal = c === 1 ? Math.round(budget * f1) : Math.round(budget * fN);
       const recent = rows.filter((r) => r.source === "real" && r.cycle === c - 1 || r.source === "real" && r.cycle === c);
       for (let i = 0; i < nCal && i < recent.length; i++) { const p = recent[Math.floor(rPick() * recent.length)]; overlap.push({ x: p.x, a: p.a, y: p.y, sim: W.simulate(p.x, p.a, rSim) }); calibUsed++; } }
-    const corr = cfg.correct ? fitSimCorrection(overlap, { K }) : { correct: (s) => s, sd: 0.08 };
+    const OBS_VAR = 0.09; // declared measurement-noise specification of the real outcome sensor (assumption, documented)
+    const corr = cfg.correct === "gated" ? fitSimCorrectionGated(overlap, { K, obsNoiseVar: OBS_VAR }) : cfg.correct ? fitSimCorrection(overlap, { K }) : { correct: (s) => s, sd: 0.08 };
     // reconstruction error calibration on held-aside real rows (out-of-sample for this ensemble)
     let expectedRecErr = (sd) => 0.3 + 3 * sd;
     if (cfg.calibrate) { const real = rows.filter((r) => r.source === "real" && r.cycle === c).slice(0, 40); const sub = ensemble(kind, rows.filter((r) => !(r.source === "real" && r.cycle === c)), { K, members: 5, seed: seed + c });
       const pts = real.map((r) => { const p = sub.predict(r.x, r.a); return { sd: p.sd, err: Math.max(0, Math.abs(p.mu - r.y) - 0.24) }; }); // remove obs-noise share (E|N(0,.3)|)
-      expectedRecErr = calibrateReconstruction(pts); compute += sub.cost; }
+      expectedRecErr = cfg.calibrate === "simpairs" ? (simPairs.length >= 8 ? calibrateReconstructionVar(simPairs.slice(-120), { obsNoiseVar: Number.isFinite(corr.sd) ? corr.sd ** 2 : 0 }) : () => Infinity)
+        : cfg.calibrate === "var" ? calibrateReconstructionVar(real.map((r) => { const p = sub.predict(r.x, r.a); return { sd: p.sd, sq: (p.mu - r.y) ** 2 }; }), { obsNoiseVar: OBS_VAR })
+        : calibrateReconstruction(pts); compute += sub.cost; }
     const left = budget - calibUsed; const predict = (x, a) => ens.predict(x, a);
     let routes;
     if (cfg.select === "acs") routes = decideRoutes(work, { predict, expectedRecErr, simSd: corr.sd, budget: left });
@@ -74,9 +78,10 @@ export function runOne({ seed, scenario, method, cycles = 5, nInit = 300, nRealP
       const ids = new Set(chosen.map((s) => s.i)); routes = base.map((s) => ({ ...s, route: ids.has(s.i) ? "simulate" : "reconstruct" })); }
     const answers = routes.map((rt) => { const q = work[rt.i]; let ans = rt.mu, simRaw = null;
       if (rt.route === "simulate") { simRaw = W.simulate(q.x, q.a, rSim); ans = cfg.correct ? corr.correct(simRaw, q.x, q.a) : simRaw; }
+      if (rt.route === "simulate" && cfg.calibrate === "simpairs") simPairs.push({ sd: rt.sd, sq: (rt.mu - ans) ** 2 });
       return { x: q.x, a: q.a, route: rt.route, answer: ans, truth: W.truth(q.x, q.a, c), simRaw }; });
     const simsUsed = calibUsed + answers.filter((a) => a.route === "simulate").length; compute += simsUsed * COST.simulate + answers.length * COST.predict * 5;
-    if (cfg.feedback) { const wS = cfg.correct && Number.isFinite(corr.sd) ? 0.09 / (0.09 + corr.sd ** 2) : 1;
+    if (cfg.feedback) { const wS = cfg.correct && Number.isFinite(corr.sd) ? 0.09 / (0.09 + corr.sd ** 2) : 1; // sim rows vs. real rows (obs noise 0.09)
       for (const a of answers) if (a.route === "simulate") rows.push({ x: a.x, a: a.a, y: a.answer, w: wS, source: "sim", cycle: c }); }
     // holdout: model quality only (never simulated, never trained on); refit after feedback for the next cycle
     const post = fitModel(kind, rows, { K }); const hold = holdout.map((h) => Math.abs(post.predict(h.x, h.a) - W.truth(h.x, h.a, c)));
