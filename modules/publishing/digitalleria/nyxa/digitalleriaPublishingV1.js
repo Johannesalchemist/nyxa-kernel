@@ -60,9 +60,9 @@ export function registerDigitalleriaPublishing(toolbox) {
     risk: "read", version: "1.0.0", connector: "digitalleria-news", resourceKind: "public_article", evidence: true, inputSchema: routeSchema,
     handler: async (i) => { const r = String(i.route); const x = await inspectRoute(r); return x.status === "ok" ? { ...x, ...verdict(x, r) } : x; } });
   toolbox.register({ name: "digitalleria.article.stage", description: "Submits a DE/EN article package for root staging and content-addressing (no publication).",
-    risk: "effect", version: "1.0.0", connector: "digitalleria-news", resourceKind: "article_package", evidence: true,
-    inputSchema: { type: "object", additionalProperties: false, properties: { package: { type: "object" } }, required: ["package"] },
-    handler: async (i) => stagePackage(i) });
+    risk: "effect", version: "1.1.0", connector: "digitalleria-news", resourceKind: "article_package", evidence: true, governedAction: "digitalleria_article_stage",
+    inputSchema: { type: "object", additionalProperties: false, properties: { proposal: { type: "object" } }, required: ["proposal"] },
+    handler: async () => { throw Error("effect_capability_requires_governed_dispatch"); } });
   for (const [name, description] of [
     ["digitalleria.article.validate", "Validates a staged package (frontmatter, sources, cover, language pair, duplicates)."],
     ["digitalleria.article.publish", "Publishes exactly one staged package after a Human Gate grant bound to its SHA and target."],
