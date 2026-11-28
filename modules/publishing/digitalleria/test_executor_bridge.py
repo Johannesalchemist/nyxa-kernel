@@ -20,6 +20,11 @@ class Bridge(unittest.TestCase):
         d = self.t / "outbox" / "evil"; d.mkdir(); os.symlink("/etc/passwd", d / "manifest.json"); (d / "READY").write_text("1")
         [r] = EB.stage(self.t / "outbox", self.t / "store", self.t / "inbox"); self.assertIn("error", r); self.assertEqual(list((self.t / "inbox").iterdir()), [])
     def test_ship_end_to_end_once_and_tamper_detected(self):
+        # the transport path never skips the host check and uses the fixed trust anchor: emulate a real host identity
+        import socket; host = socket.gethostname(); old = (P.HOST, EB.PUBLISH_HOST, P.INSTALL)
+        P.HOST = EB.PUBLISH_HOST = host; os.environ["DGL_PUBLISH_UID"] = str(os.geteuid())
+        inst = Path(tempfile.mkdtemp(dir=TPUB.T)); (inst / "state").mkdir(); shutil.copy(TPUB.T / "gate.pem", inst / "state" / "human-gate-public.pem"); P.INSTALL = inst
+        self.addCleanup(lambda: (setattr(P, "HOST", old[0]), setattr(EB, "PUBLISH_HOST", old[1]), setattr(P, "INSTALL", old[2])))
         self.submit("bridge-e2e"); [r] = EB.stage(self.t / "outbox", self.t / "store", self.t / "inbox"); pkg = self.t / "store" / r["package"]
         g, s = TPUB.grant_for(pkg); (self.t / "issued" / f"{g['claims']['grant_id']}.json").write_text(json.dumps(g)); (self.t / "subjects" / f"{g['claims']['grant_id']}.json").write_text(json.dumps(s))
         def transport(payload, cfg):  # stands in for the ssh forced command: Server A publisher.receive

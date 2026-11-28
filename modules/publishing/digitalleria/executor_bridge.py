@@ -13,8 +13,8 @@ import article_package as AP, grant_verify as GV
 
 PUBLISH_HOST = os.environ.get("DGL_PUBLISH_HOST", "")  # set by the install-time config, never hard-coded
 
-def _read_untrusted(p: Path, limit: int) -> bytes:
-    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+def _read_untrusted(p, limit: int, dir_fd=None) -> bytes:
+    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dir_fd)
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_uid == 0 or st.st_size > limit: raise ValueError("untrusted_file")
@@ -27,12 +27,13 @@ def stage(outbox: Path, store: Path, publish_inbox: Path):
     for sub in sorted(p for p in outbox.iterdir() if p.is_dir() and not p.is_symlink() and (p / "READY").exists()):
         work = Path(store) / f".in-{uuid.uuid4().hex}"
         try:
-            work.mkdir(mode=0o755)
-            names = {"manifest.json"}; m = json.loads(_read_untrusted(sub / "manifest.json", 20000))
+            work.mkdir(mode=0o755); dfd = os.open(sub, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            names = {"manifest.json"}; m = json.loads(_read_untrusted("manifest.json", 20000, dfd))
             names |= {m["lang"]["de"]["body_file"], m["lang"]["en"]["body_file"], m["image"]["file"]}
             for n in names:
                 if "/" in n or n.startswith("."): raise ValueError("file_name")
-                (work / n).write_bytes(_read_untrusted(sub / n, AP.MAX_IMAGE)); os.chmod(work / n, 0o644)
+                (work / n).write_bytes(_read_untrusted(n, AP.MAX_IMAGE, dfd)); os.chmod(work / n, 0o644)
+            os.close(dfd)
             mm, findings = AP.validate(work)
             if findings: raise ValueError("validation:" + ",".join(findings)[:300])
             d = AP.digest(work); dst = Path(store) / d

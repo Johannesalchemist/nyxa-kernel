@@ -30,22 +30,27 @@ class Refused(Exception):
 def _safe_dir(p: Path):
     if p.is_symlink() or not p.is_dir() or p.resolve() != p: raise Refused(f"unsafe_dir:{p}")
 
-def preflight(m):
+INSTALL = Path(__file__).resolve().parent
+
+def preflight(m, *, strict=False):
     if not HOST: raise Refused("publish_host_not_configured")
-    if os.environ.get("DGL_SKIP_HOST_CHECK") != "1" and (socket.gethostname() != HOST or os.geteuid() != int(os.environ.get("DGL_PUBLISH_UID", "-1"))): raise Refused("wrong_host_or_user")
+    skip = os.environ.get("DGL_SKIP_HOST_CHECK") == "1" and not strict     # never skippable on the executor transport
+    if not skip and (socket.gethostname() != HOST or os.geteuid() != int(os.environ.get("DGL_PUBLISH_UID", "-1"))): raise Refused("wrong_host_or_user")
     cat = PAGES / m["category"]; _safe_dir(PAGES); _safe_dir(cat)
     dest = cat / m["slug"]
     if dest.exists() or dest.is_symlink(): raise Refused("target_exists")
     for lang in AP.LANGS:
-        t = m["lang"][lang]["title"]
-        for p in cat.rglob("*.md"):
-            if p.is_file() and not p.is_symlink() and f'title: "{t}"' in p.read_text(encoding="utf-8", errors="ignore"): raise Refused(f"duplicate_title:{lang}")
+        t = m["lang"][lang]["title"]; forms = {f'title: "{t}"', f"title: {AP._q(t)}", f"title: '{t}'", f"title: {t}\n"}
+        for p in PAGES.rglob("*.md"):   # whole site, raw and rendered forms
+            if p.is_file() and not p.is_symlink():
+                txt = p.read_text(encoding="utf-8", errors="ignore")[:4000]
+                if any(fm in txt for fm in forms): raise Refused(f"duplicate_title:{lang}")
     return dest
 
-def check(pkg):
-    m, findings = AP.validate(pkg)
+def check(pkg, *, strict=False):
+    sn = AP.snapshot(pkg); m, findings = AP.validate(sn)
     if findings: raise Refused("validation:" + ",".join(findings))
-    preflight(m); return m, AP.digest(pkg)
+    preflight(m, strict=strict); return sn, m, AP.digest(sn)
 
 def _ledger(key):
     (STATE / "ledger").mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -58,30 +63,30 @@ def _receipt(obj):
     p = STATE / "receipts" / f"{int(time.time())}-{obj.get('digest', 'x')[:16]}-{os.urandom(4).hex()}.json"
     fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600); os.write(fd, json.dumps(obj, indent=1).encode()); os.close(fd); return str(p)
 
-def publish(pkg, *, authorization, grant=None, subject=None, now=None):
-    pkg = Path(pkg); now = int(time.time()) if now is None else now
+def publish(pkg, *, authorization, grant=None, subject=None, now=None, transport=False):
+    """pkg: directory or AP.Snap. Everything is read ONCE (snapshot) and rendered in memory before any ledger entry."""
+    now = int(time.time()) if now is None else now
     with open(LOCK, "a+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)                       # serialises with every other Digitalleria publisher
-        m, d = check(pkg)                                     # re-validated INSIDE the lock (no TOCTOU between check and write)
+        sn, m, d = check(pkg, strict=transport)               # validation, digest and rendering use the same bytes
         target = GV.target_for(HOST, m["category"], m["slug"])
+        out = {f"digitalleria-article.{lang}.md": AP.render(m, sn, lang) for lang in AP.LANGS}; out[m["image"]["file"]] = sn.files[m["image"]["file"]]
         if authorization == "grant":
             from cryptography.hazmat.primitives import serialization
-            c = GV.verify(grant, subject, package_digest=d, target=target, public_key=serialization.load_pem_public_key(GATE_PUB.read_bytes()), now=now)
+            pub = (INSTALL / "state" / "human-gate-public.pem") if transport else GATE_PUB   # fixed trust anchor on the transport
+            c = GV.verify(grant, subject, package_digest=d, target=target, public_key=serialization.load_pem_public_key(pub.read_bytes()), now=now)
             _ledger(f"grant-{c['grant_id']}"); _ledger(f"nonce-{c['nonce']}"); auth = {"grant_id": c["grant_id"], "subject_sha256": GV.sha(GV.canonical(subject).encode())}
-        elif authorization.startswith("owner-instruction:") and os.environ.get("DGL_TRANSPORT") != "executor":  # never via the executor transport
-            auth = {"owner_instruction": authorization.split(":", 1)[1][:200]}
+        elif authorization.startswith("owner-instruction:") and not transport:
+            # deploy-level manual publication (same trust as the existing per-article scripts); recorded, never reachable via the executor
+            auth = {"owner_instruction": authorization.split(":", 1)[1][:200], "mode": "manual_deploy_session"}
         else: raise Refused("authorization_missing")
         _ledger(f"package-{d}")                                # idempotency: the same content is never published twice
-        dest = preflight(m); cat = dest.parent
+        dest = preflight(m, strict=transport); cat = dest.parent
         staged = Path(tempfile.mkdtemp(prefix=f".{m['slug'][:40]}-stage-", dir=cat)); created = {}
         try:
-            for lang in AP.LANGS:
-                data = AP.render(m, pkg, lang); name = f"digitalleria-article.{lang}.md"
+            for name, data in out.items():
                 with open(staged / name, "xb") as f: f.write(data)
                 os.chmod(staged / name, 0o644); created[name] = sha(data)
-            img = (pkg / m["image"]["file"]).read_bytes()
-            with open(staged / m["image"]["file"], "xb") as f: f.write(img)
-            os.chmod(staged / m["image"]["file"], 0o644); created[m["image"]["file"]] = sha(img)
             os.chmod(staged, 0o755)
             if dest.exists() or dest.is_symlink(): raise Refused("target_appeared_concurrently")
             os.rename(staged, dest)
@@ -117,7 +122,7 @@ def check_html(lang, page, m, r):
     return f
 
 def verify(pkg, fetch=_get):
-    m, _ = AP.validate(pkg); r = AP.routes(m); findings = []
+    m, _ = AP.validate(AP.snapshot(pkg)); r = AP.routes(m); findings = []
     for lang in AP.LANGS:
         st, body, _ = fetch(SITE + r[lang])
         if st != 200: findings.append(f"{lang}:http_{st}"); continue
@@ -127,7 +132,11 @@ def verify(pkg, fetch=_get):
     return {"verified": not findings, "findings": findings, "routes": {k: SITE + v for k, v in r.items()}}
 
 def rollback(pkg, receipt_path):
-    rc = json.loads(Path(receipt_path).read_text()); m, _ = AP.validate(pkg)
+    """Only receipts written by this publisher (STATE/receipts, status PUBLISHED, package in the ledger); only unchanged files."""
+    rp = Path(receipt_path).resolve()
+    if rp.parent != (STATE / "receipts").resolve() or rp.is_symlink(): raise Refused("receipt_not_from_this_publisher")
+    rc = json.loads(rp.read_text()); m, _ = AP.validate(AP.snapshot(pkg))
+    if rc.get("status") != "PUBLISHED" or not (STATE / "ledger" / f"package-{rc.get('digest')}").exists() or rc.get("digest") != AP.digest(pkg): raise Refused("receipt_invalid")
     with open(LOCK, "a+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         dest = Path(rc["dest"])
@@ -138,15 +147,20 @@ def rollback(pkg, receipt_path):
         os.rename(dest, out); return {"status": "ROLLED_BACK", "moved_to": str(out), "receipt": _receipt({"status": "ROLLED_BACK", "digest": rc["digest"], "from": str(dest), "to": str(out)})}
 
 def receive(stdin=sys.stdin):
-    """Executor transport: {package:{name: base64}, grant, subject}. The transport is untrusted: the grant decides."""
+    """Executor transport: {package:{name: base64}, grant, subject}. Untrusted; kept in memory; the grant decides."""
     import base64
-    req = json.loads(stdin.read(20_000_000)); os.environ["DGL_TRANSPORT"] = "executor"
-    work = Path(tempfile.mkdtemp(prefix="pkg-", dir=STATE)); os.chmod(work, 0o700)
+    raw = stdin.read(8_000_001)
+    if len(raw) > 8_000_000: raise Refused("request_too_large")
+    req = json.loads(raw)
+    if not isinstance(req, dict) or set(req) != {"package", "grant", "subject"} or not isinstance(req["package"], dict) or len(req["package"]) > 4: raise Refused("request_invalid")
+    files = {}
     for name, b64 in req["package"].items():
         if not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", name) or name.startswith("."): raise Refused("package_file_name")
-        (work / name).write_bytes(base64.b64decode(b64))
-    r = publish(work, authorization="grant", grant=req["grant"], subject=req["subject"])
-    time.sleep(2); r["verification"] = verify(work); return r
+        files[name] = base64.b64decode(b64, validate=True)
+    try: sn = AP.from_memory(files)
+    except (AP.PackageError, ValueError, KeyError, TypeError) as e: raise Refused(f"package_invalid:{e}")
+    r = publish(sn, authorization="grant", grant=req["grant"], subject=req["subject"], transport=True)
+    time.sleep(2); r["verification"] = verify(sn); return r
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(); a.add_argument("mode", choices=["check", "publish", "verify", "rollback", "receive"]); a.add_argument("pkg", nargs="?")

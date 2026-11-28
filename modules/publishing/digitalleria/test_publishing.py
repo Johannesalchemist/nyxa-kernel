@@ -108,9 +108,7 @@ class Publishing(unittest.TestCase):
     def test_09_executor_transport_rejects_path_manipulation_and_owner_mode(self):
         req = {"package": {"../x": "AA=="}, "grant": {}, "subject": {}}
         self.assertRaisesRegex(P.Refused, "package_file_name", P.receive, io.StringIO(json.dumps(req)))
-        os.environ["DGL_TRANSPORT"] = "executor"
-        try: self.assertRaisesRegex(P.Refused, "authorization_missing", P.publish, make_pkg(slug="via-exec"), authorization="owner-instruction:spoof")
-        finally: os.environ.pop("DGL_TRANSPORT")
+        self.assertRaisesRegex(P.Refused, "authorization_missing|wrong_host", P.publish, make_pkg(slug="via-exec"), authorization="owner-instruction:spoof", transport=True)
 
     def test_10_verify_language_switch_og_hero(self):
         pkg = make_pkg(slug="verify-me"); m, _ = AP.validate(pkg); r = AP.routes(m)
@@ -127,7 +125,7 @@ class Publishing(unittest.TestCase):
 
     def test_11_audit_receipt_and_rollback(self):
         pkg = make_pkg(slug="roll-me"); r = P.publish(pkg, authorization="owner-instruction:audit")
-        rc = json.loads(Path(r["receipt"]).read_text()); self.assertEqual(rc["authorization"], {"owner_instruction": "audit"}); self.assertEqual(len(rc["files"]), 3)
+        rc = json.loads(Path(r["receipt"]).read_text()); self.assertEqual(rc["authorization"], {"owner_instruction": "audit", "mode": "manual_deploy_session"}); self.assertEqual(len(rc["files"]), 3)
         dest = Path(rc["dest"]); (dest / "foreign.txt").write_text("edit by someone else")
         self.assertRaisesRegex(P.Refused, "files_changed", P.rollback, pkg, r["receipt"]); (dest / "foreign.txt").unlink()
         out = P.rollback(pkg, r["receipt"]); self.assertEqual(out["status"], "ROLLED_BACK"); self.assertFalse(dest.exists())

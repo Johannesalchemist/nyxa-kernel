@@ -33,7 +33,10 @@ def run(lifecycle, publisher, frames_root, pins, now_ms=None, admin_store='/var/
                     raise ValueError('publish_request_invalid')
                 st = os.lstat(req['artifact_path'])
                 if not (st.st_uid == admin_owner_uid and (st.st_mode & 0o170000) == 0o040000 and not st.st_mode & 0o022): raise ValueError('publish_package_not_staged')
-                label = re.sub(r'[^\w .,:()/+?–-]', '', str(req['display']))[:300]
+                # display + target come from the ROOT-STAGED manifest (the hand-off dir is writable by other identities)
+                man = json.loads((Path(req['artifact_path']) / 'manifest.json').read_text(encoding='utf-8'))
+                if req['target'].split(':', 2)[2] != f"/{man['category']}/{man['slug']}": raise ValueError('publish_target_not_from_package')
+                label = re.sub(r'[^\w .,:()/+?–-]', '', f"{man['lang']['de']['title']} / {man['lang']['en']['title']} -> {req['target']}")[:300]
                 b = {'schema': 'nyxa-generic-approval-binding-v1', 'operation_id': op, 'action': 'digitalleria_article_publish', 'target': req['target'],
                      'artifact_sha256': req['artifact_sha256'], 'artifact_path': req['artifact_path'], 'max_executions': 1, 'ttl_seconds': 300,
                      'display': f"Digitalleria veroeffentlichen: {label} | Paket SHA-256 {req['artifact_sha256']}"[:512], 'binding_id': str(uuid.uuid4())}

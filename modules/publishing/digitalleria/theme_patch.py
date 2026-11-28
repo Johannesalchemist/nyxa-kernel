@@ -41,13 +41,19 @@ def apply(tdir, state):
         p = tdir / name
         if p.is_symlink() or not p.is_file(): raise SystemExit(f"THEME_FILE:{name}")
         old = p.read_bytes(); new[name] = (old, fn(old.decode("utf-8")).encode("utf-8"))
-    for name, (old, data) in new.items():
-        bk = state / f"{name}.{rec['at']}.orig"; bk.write_bytes(old)
-        p = tdir / name
-        if sha(p.read_bytes()) != sha(old): raise SystemExit(f"THEME_CHANGED_DURING_PATCH:{name}")  # concurrent writer
-        tmp = p.with_name("." + name + ".nyxa-tmp"); tmp.write_bytes(data); tmp.chmod(p.stat().st_mode & 0o777); tmp.replace(p)
-        rec["files"][name] = {"before": sha(old), "after": sha(data), "backup": str(bk)}
-    (state / "theme-receipt.json").write_text(json.dumps(rec, indent=1)); return rec
+    for name, (old, data) in new.items():   # backups + receipt BEFORE any replacement (revert always possible)
+        bk = state / f"{name}.{rec['at']}.orig"; bk.write_bytes(old); rec["files"][name] = {"before": sha(old), "after": sha(data), "backup": str(bk)}
+    (state / "theme-receipt.json").write_text(json.dumps(rec, indent=1))
+    for name, (old, _) in new.items():
+        if sha((tdir / name).read_bytes()) != sha(old): raise SystemExit(f"THEME_CHANGED_DURING_PATCH:{name}")  # concurrent writer: nothing replaced yet
+    done = []
+    try:
+        for name, (old, data) in new.items():
+            p = tdir / name; tmp = p.with_name("." + name + ".nyxa-tmp"); tmp.write_bytes(data); tmp.chmod(p.stat().st_mode & 0o777); tmp.replace(p); done.append(name)
+    except BaseException:
+        for name in done: (tdir / name).write_bytes(new[name][0])   # both or nothing
+        raise
+    return rec
 
 def revert(tdir, state):
     rec = json.loads((Path(state) / "theme-receipt.json").read_text()); out = {}

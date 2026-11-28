@@ -36,9 +36,10 @@ def verify(envelope, subject, *, package_digest, target, public_key, now):
     if (c["schema"] != "nyxa-human-authority-grant-v2" or c["issuer"] != "webauthn://auth.future24.eu" or c["principal"] != "nyxa-owner" or
         c["origin"] != "https://auth.future24.eu" or c["rp_id"] != "auth.future24.eu" or c["user_verification"] is not True or c["max_executions"] != 1 or
         c["action"] != ACTION or c["artifact_path"] != subject["artifact_path"] or c["transaction_digest"] != sha(canonical(subject).encode()) or
-        not UUID.fullmatch(str(c["grant_id"])) or not isinstance(c["nonce"], str) or not re.fullmatch(r"[A-Za-z0-9_-]{32,128}", c["nonce"])):
+        not UUID.fullmatch(str(c["grant_id"])) or not isinstance(c["nonce"], str) or not re.fullmatch(r"[A-Za-z0-9_-]{32,128}", c["nonce"]) or
+        not HEX.fullmatch(str(c["credential_fingerprint"])) or not UUID.fullmatch(str(subject["proposal_id"]))):
         raise Denied("grant_scope_invalid")
-    if (type(c["issued_at"]) is not int or type(c["expires_at"]) is not int or c["issued_at"] > now + 30 or c["expires_at"] <= now or
+    if (type(c["issued_at"]) is not int or type(c["expires_at"]) is not int or c["issued_at"] > now + 30 or c["expires_at"] <= now or c["expires_at"] <= c["issued_at"] or c["issued_at"] < now - 300 or
         c["expires_at"] - c["issued_at"] > min(300, int(subject["ttl_seconds"]))): raise Denied("grant_expired_or_time_invalid")
     sig = envelope["signature"]
     if not isinstance(sig, str) or not re.fullmatch(r"[A-Za-z0-9_-]{86}", sig): raise Denied("signature_encoding")
