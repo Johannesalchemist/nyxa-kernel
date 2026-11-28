@@ -50,6 +50,13 @@ export async function stagePackage(input, outbox = OUTBOX) {
   return { status: "submitted", submission: id, next: "root staging -> Human Gate passkey on the package SHA -> executor -> publisher", published: false };
 }
 
+/** Server-trusted effect radius for gamma C5: exactly one outbox submission for a well-formed package, otherwise unknown. */
+export function assessStageRadius(payload) {
+  const pkg = payload?.package; if (!payload || Object.keys(payload).join() !== "package" || !pkg || typeof pkg.files !== "object" || !pkg.manifest || typeof pkg.manifest !== "object") return undefined;
+  const names = Object.keys(pkg.files);
+  return names.length >= 3 && names.length <= 4 && names.every((n) => /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(n) && n !== "manifest.json" && n !== "READY") ? 1 : undefined;
+}
+
 export function registerDigitalleriaPublishing(toolbox) {
   toolbox.registerConnector({ id: "digitalleria-news", kind: "publisher", state: "not_configured",
     description: "Governed Digitalleria (Grav) publishing via Human Gate + existing admin executor + Server A publisher; no shell." });
