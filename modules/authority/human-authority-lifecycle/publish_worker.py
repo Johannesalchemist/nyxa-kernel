@@ -17,14 +17,28 @@ def atomic_write(path, obj):
     with os.fdopen(fd, 'w') as f: json.dump(obj, f); f.flush(); os.fsync(f.fileno())
     os.replace(tmp, path)
 
-def run(lifecycle, publisher, frames_root, pins, now_ms=None, admin_store='/var/lib/nyxa-admin/bundles', admin_owner_uid=0):
+def run(lifecycle, publisher, frames_root, pins, now_ms=None, admin_store='/var/lib/nyxa-admin/bundles', admin_owner_uid=0, publish_store='/var/lib/nyxa-publishing/packages'):
     pub = load_publisher(publisher); pinned = set(json.loads(Path(pins).read_text()))
     inbox, outbox, done = Path(lifecycle) / 'inbox', Path(lifecycle) / 'outbox', Path(lifecycle) / 'inbox-done'
     results = []
     for f in sorted(inbox.glob('*.json')):
         try:
             req = json.loads(f.read_text()); rid = str(uuid.UUID(req['request_id'], version=4)); op = req['operation']
-            if op == 'nyxa-admin-bundle-v1':
+            if op == 'nyxa-digitalleria-publish-v1':
+                # Digitalleria article package (DE/EN + cover): root-staged, content-addressed directory. Same gate path as admin bundles;
+                # the target names the exact public route; the Server A publisher re-verifies grant, digest and target itself.
+                if set(req) != {'request_id', 'operation', 'artifact_sha256', 'artifact_path', 'display', 'target'} or rid != req['request_id'] \
+                   or not re.fullmatch(r'[0-9a-f]{64}', req['artifact_sha256']) or req['artifact_path'] != f"{publish_store}/{req['artifact_sha256']}" \
+                   or not re.fullmatch(r'digitalleria:[a-z0-9][a-z0-9-]{0,62}:/(digitalleria-dialogues|future-signals|news|forschungswelten)/[a-z0-9][a-z0-9-]{1,98}[a-z0-9]', req['target']):
+                    raise ValueError('publish_request_invalid')
+                st = os.lstat(req['artifact_path'])
+                if not (st.st_uid == admin_owner_uid and (st.st_mode & 0o170000) == 0o040000 and not st.st_mode & 0o022): raise ValueError('publish_package_not_staged')
+                label = re.sub(r'[^\w .,:()/+?–-]', '', str(req['display']))[:300]
+                b = {'schema': 'nyxa-generic-approval-binding-v1', 'operation_id': op, 'action': 'digitalleria_article_publish', 'target': req['target'],
+                     'artifact_sha256': req['artifact_sha256'], 'artifact_path': req['artifact_path'], 'max_executions': 1, 'ttl_seconds': 300,
+                     'display': f"Digitalleria veroeffentlichen: {label} | Paket SHA-256 {req['artifact_sha256']}"[:512], 'binding_id': str(uuid.uuid4())}
+                atomic_write(Path(frames_root) / op / 'binding.json', b)
+            elif op == 'nyxa-admin-bundle-v1':
                 # Admin bundle: dynamic artifact (content-addressed, root-owned). Write the binding the portal gate validates,
                 # then publish exactly like a frame. Authority comes only from the owner's passkey on this exact SHA.
                 if set(req) != {'request_id', 'operation', 'artifact_sha256', 'artifact_path', 'display'} or rid != req['request_id'] \
