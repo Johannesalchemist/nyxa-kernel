@@ -1,0 +1,282 @@
+{
+ "candidate": "ABL_acs_no_correction",
+ "preregistration": "2026-11-28 Europe/Berlin, after CEE-01 (not accepted) and before any run on the CEE-01b seeds",
+ "seeds": [
+  201,
+  202,
+  203,
+  204,
+  205,
+  206,
+  207,
+  208,
+  209,
+  210
+ ],
+ "scenarios": {
+  "S0_clean": {
+   "workMAE": {
+    "R0_reconstruct_only@30": 0.2586,
+    "B1_sim_first_nofb@30": 0.2207,
+    "B2_random_sim_fb@30": 0.2146,
+    "B3_uncert_sim_nofb@30": 0.1926,
+    "ACS@30": 0.2446,
+    "ACS_v2@30": 0.1958,
+    "ABL_acs_no_correction@30": 0.1886,
+    "ABL_acs_additive_only@30": 0.6459,
+    "ABL_acs_no_correction@15": 0.2161,
+    "ACS_v2@15": 0.2336
+   },
+   "bestBaseline": "B3_uncert_sim_nofb@30",
+   "acsMinusBest": {
+    "mean": -0.004,
+    "ci95": [
+     -0.0074,
+     -0.0006
+    ]
+   },
+   "acsMinusR0": {
+    "mean": -0.07,
+    "ci95": [
+     -0.0739,
+     -0.066
+    ]
+   },
+   "simsPerRun": {
+    "R0_reconstruct_only@30": 0,
+    "B1_sim_first_nofb@30": 150,
+    "B2_random_sim_fb@30": 150,
+    "B3_uncert_sim_nofb@30": 150,
+    "ACS@30": 115.8,
+    "ACS_v2@30": 150,
+    "ABL_acs_no_correction@30": 150,
+    "ABL_acs_additive_only@30": 150,
+    "ABL_acs_no_correction@15": 75,
+    "ACS_v2@15": 61.6
+   },
+   "holdoutMAE": {
+    "ACS_c1": 0.2585,
+    "ACS_c5": 0.2347,
+    "R0_c5": 0.2476
+   },
+   "H2_nonInferiorAtHalfBudget": false,
+   "H3": true
+  },
+  "S1_sim_model_error": {
+   "workMAE": {
+    "R0_reconstruct_only@30": 0.2586,
+    "B1_sim_first_nofb@30": 0.2625,
+    "B2_random_sim_fb@30": 0.2582,
+    "B3_uncert_sim_nofb@30": 0.2453,
+    "ACS@30": 0.2488,
+    "ACS_v2@30": 0.2458,
+    "ABL_acs_no_correction@30": 0.2426,
+    "ABL_acs_additive_only@30": 0.6614,
+    "ABL_acs_no_correction@15": 0.2448,
+    "ACS_v2@15": 0.2548
+   },
+   "bestBaseline": "B3_uncert_sim_nofb@30",
+   "acsMinusBest": {
+    "mean": -0.0028,
+    "ci95": [
+     -0.0073,
+     0.0015
+    ]
+   },
+   "acsMinusR0": {
+    "mean": -0.016,
+    "ci95": [
+     -0.0237,
+     -0.0083
+    ]
+   },
+   "simsPerRun": {
+    "R0_reconstruct_only@30": 0,
+    "B1_sim_first_nofb@30": 150,
+    "B2_random_sim_fb@30": 150,
+    "B3_uncert_sim_nofb@30": 150,
+    "ACS@30": 119.4,
+    "ACS_v2@30": 129.7,
+    "ABL_acs_no_correction@30": 150,
+    "ABL_acs_additive_only@30": 150,
+    "ABL_acs_no_correction@15": 75,
+    "ACS_v2@15": 52.2
+   },
+   "holdoutMAE": {
+    "ACS_c1": 0.2591,
+    "ACS_c5": 0.2376,
+    "R0_c5": 0.2476
+   },
+   "H2_nonInferiorAtHalfBudget": true,
+   "H3": true
+  },
+  "S2_unknown_perturbation": {
+   "workMAE": {
+    "R0_reconstruct_only@30": 0.3227,
+    "B1_sim_first_nofb@30": 0.3034,
+    "B2_random_sim_fb@30": 0.2985,
+    "B3_uncert_sim_nofb@30": 0.2927,
+    "ACS@30": 0.3187,
+    "ACS_v2@30": 0.2981,
+    "ABL_acs_no_correction@30": 0.2956,
+    "ABL_acs_additive_only@30": 0.6825,
+    "ABL_acs_no_correction@15": 0.3025,
+    "ACS_v2@15": 0.3106
+   },
+   "bestBaseline": "B3_uncert_sim_nofb@30",
+   "acsMinusBest": {
+    "mean": 0.003,
+    "ci95": [
+     -0.0051,
+     0.0109
+    ]
+   },
+   "acsMinusR0": {
+    "mean": -0.0271,
+    "ci95": [
+     -0.0319,
+     -0.0226
+    ]
+   },
+   "simsPerRun": {
+    "R0_reconstruct_only@30": 0,
+    "B1_sim_first_nofb@30": 150,
+    "B2_random_sim_fb@30": 150,
+    "B3_uncert_sim_nofb@30": 150,
+    "ACS@30": 133.4,
+    "ACS_v2@30": 131.2,
+    "ABL_acs_no_correction@30": 150,
+    "ABL_acs_additive_only@30": 150,
+    "ABL_acs_no_correction@15": 75,
+    "ACS_v2@15": 60.5
+   },
+   "holdoutMAE": {
+    "ACS_c1": 0.343,
+    "ACS_c5": 0.2936,
+    "R0_c5": 0.2987
+   },
+   "H2_nonInferiorAtHalfBudget": false,
+   "H3": true
+  },
+  "S3_distribution_shift": {
+   "workMAE": {
+    "R0_reconstruct_only@30": 0.3921,
+    "B1_sim_first_nofb@30": 0.329,
+    "B2_random_sim_fb@30": 0.2993,
+    "B3_uncert_sim_nofb@30": 0.2907,
+    "ACS@30": 0.3411,
+    "ACS_v2@30": 0.2748,
+    "ABL_acs_no_correction@30": 0.2606,
+    "ABL_acs_additive_only@30": 0.8229,
+    "ABL_acs_no_correction@15": 0.3159,
+    "ACS_v2@15": 0.3478
+   },
+   "bestBaseline": "B3_uncert_sim_nofb@30",
+   "acsMinusBest": {
+    "mean": -0.0301,
+    "ci95": [
+     -0.0402,
+     -0.0203
+    ]
+   },
+   "acsMinusR0": {
+    "mean": -0.1315,
+    "ci95": [
+     -0.1441,
+     -0.1187
+    ]
+   },
+   "simsPerRun": {
+    "R0_reconstruct_only@30": 0,
+    "B1_sim_first_nofb@30": 150,
+    "B2_random_sim_fb@30": 150,
+    "B3_uncert_sim_nofb@30": 150,
+    "ACS@30": 123.6,
+    "ACS_v2@30": 150,
+    "ABL_acs_no_correction@30": 150,
+    "ABL_acs_additive_only@30": 150,
+    "ABL_acs_no_correction@15": 75,
+    "ACS_v2@15": 63
+   },
+   "holdoutMAE": {
+    "ACS_c1": 0.3729,
+    "ACS_c5": 0.3054,
+    "R0_c5": 0.3788
+   },
+   "H2_nonInferiorAtHalfBudget": false,
+   "H3": true
+  },
+  "S4_combined": {
+   "workMAE": {
+    "R0_reconstruct_only@30": 0.4512,
+    "B1_sim_first_nofb@30": 0.4661,
+    "B2_random_sim_fb@30": 0.451,
+    "B3_uncert_sim_nofb@30": 0.4417,
+    "ACS@30": 0.4306,
+    "ACS_v2@30": 0.4293,
+    "ABL_acs_no_correction@30": 0.4277,
+    "ABL_acs_additive_only@30": 0.8505,
+    "ABL_acs_no_correction@15": 0.4257,
+    "ACS_v2@15": 0.4481
+   },
+   "bestBaseline": "B3_uncert_sim_nofb@30",
+   "acsMinusBest": {
+    "mean": -0.014,
+    "ci95": [
+     -0.0324,
+     0.0054
+    ]
+   },
+   "acsMinusR0": {
+    "mean": -0.0235,
+    "ci95": [
+     -0.0414,
+     -0.0054
+    ]
+   },
+   "simsPerRun": {
+    "R0_reconstruct_only@30": 0,
+    "B1_sim_first_nofb@30": 150,
+    "B2_random_sim_fb@30": 150,
+    "B3_uncert_sim_nofb@30": 150,
+    "ACS@30": 139.3,
+    "ACS_v2@30": 145.5,
+    "ABL_acs_no_correction@30": 150,
+    "ABL_acs_additive_only@30": 150,
+    "ABL_acs_no_correction@15": 75,
+    "ACS_v2@15": 61.5
+   },
+   "holdoutMAE": {
+    "ACS_c1": 0.4539,
+    "ACS_c5": 0.3914,
+    "R0_c5": 0.4298
+   },
+   "H2_nonInferiorAtHalfBudget": true,
+   "H3": true
+  }
+ },
+ "verdict": {
+  "H1": {
+   "meanDiff": -0.0096,
+   "ci95": [
+    -0.0155,
+    -0.0038
+   ],
+   "scenarioWins": 4,
+   "pass": true
+  },
+  "H2": {
+   "scenariosPassing": 2,
+   "pass": false
+  },
+  "H3": {
+   "scenariosPassing": 5,
+   "pass": true
+  },
+  "hurtScenarios": [],
+  "noHurt": true,
+  "accepted": true,
+  "productionEligible": false,
+  "note": "synthetic evidence; external holdout required before adoption"
+ }
+}
