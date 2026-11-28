@@ -140,12 +140,13 @@ class Publishing(unittest.TestCase):
 
     def test_14_theme_patch_on_live_template_shapes(self):
         base = ("{% extends 'partials/base.html.twig' %}\n{% set dg_article_no_en = page.template in ['digitalleria-article','digitalleria-dialogues'] and grav.language.getLanguage != 'en' and page.route not in ['/x'] %}\n"
-                "<link rel=\"alternate\" hreflang=\"en\" href=\"{{ dg_article_no_en ? 'https://news.digitalleria.com/en' : 'https://news.digitalleria.com/en' ~ seo_route }}\" />\n<meta property=\"og:url\" content=\"https://news.digitalleria.com{{ seo_route }}\" />\n"
+                "<link rel=\"alternate\" hreflang=\"en\" href=\"{{ dg_article_no_en ? 'https://news.digitalleria.com/en' : 'https://news.digitalleria.com/en' ~ seo_route }}\" />\n<meta property=\"og:url\" content=\"https://news.digitalleria.com{{ page.route == '/x' and grav.language.getLanguage == 'en' ? '/en' ~ seo_route : seo_route }}\" />\n"
                 "<div class=\"dg-lang\"><a class=\"{{ grav.language.getLanguage != 'en' ? 'active' : '' }}\" href=\"{{ dg_route ?: '/' }}\">DE</a><a class=\"{{ grav.language.getLanguage == 'en' ? 'active' : '' }}\" href=\"{{ page.template == 'digitalleria-article' and grav.language.getLanguage != 'en' and page.route != '/y' ? '/en' : dg_en_target }}\">EN</a></div></div></header>")
         art = "<header>{{ x }}<h1 class=\"dg-title\">{{ page.title }}</h1></header>"
         d = Path(tempfile.mkdtemp(dir=T)); (d / "digitalleria-base.html.twig").write_text(base); (d / "digitalleria-article.html.twig").write_text(art)
         rec = TP.apply(d, d / "st"); nb = (d / "digitalleria-base.html.twig").read_text(); na = (d / "digitalleria-article.html.twig").read_text()
         self.assertIn("and not " + TP.HAS_EN, nb); self.assertIn("? (" + TP.HAS_EN + " ? '/en' ~ page.route : '/en') : dg_en_target", nb)
+        self.assertIn("{{ grav.language.getLanguage == 'en' ? '/en' ~ seo_route : seo_route }}", nb); self.assertNotIn("page.route == '/x'", nb)
         self.assertNotIn("page.route not in", nb); self.assertNotIn("page.route != '/y'", nb)  # hand-maintained lists replaced
         self.assertLess(na.index("dg-hero-cover"), na.index('<h1 class="dg-title">')); self.assertRaises(SystemExit, TP.apply, d, d / "st2")  # idempotent refusal
         self.assertEqual(set(TP.revert(d, d / "st").values()), {"reverted"}); self.assertEqual((d / "digitalleria-base.html.twig").read_text(), base)

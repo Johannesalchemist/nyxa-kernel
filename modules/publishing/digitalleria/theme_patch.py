@@ -29,9 +29,9 @@ def patch_base(t):
     if len(pat.findall(t)) != 1: raise SystemExit("THEME_ANCHOR_switch")
     t = pat.sub(lambda m: m.group(1) + "grav.language.getLanguage != 'en' and " + ARTICLE_TPLS + " ? (" + HAS_EN + " ? '/en' ~ page.route : '/en') : dg_en_target" + m.group(3), t)
     # og:url of English pages must name the English URL (live: every EN page announced the German URL)
-    og = '<meta property="og:url" content="https://news.digitalleria.com{{ seo_route }}" />'
-    if t.count(og) != 1: raise SystemExit("THEME_ANCHOR_og_url")
-    t = t.replace(og, '<meta property="og:url" content="https://news.digitalleria.com{{ grav.language.getLanguage == \'en\' ? \'/en\' : \'\' }}{{ seo_route }}" />')
+    pat = re.compile(r'<meta property="og:url" content="https://news\.digitalleria\.com\{\{ .*? \}\}" />')
+    if len(pat.findall(t)) != 1: raise SystemExit("THEME_ANCHOR_og_url")
+    t = pat.sub(lambda m: '<meta property="og:url" content="https://news.digitalleria.com{{ grav.language.getLanguage == \'en\' ? \'/en\' ~ seo_route : seo_route }}" />', t)
     return MARK + "\n" + t
 
 def patch_article(t):
