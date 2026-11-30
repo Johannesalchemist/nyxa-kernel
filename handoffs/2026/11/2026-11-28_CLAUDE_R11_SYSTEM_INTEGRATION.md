@@ -59,3 +59,21 @@ The chain is active; the positive publish run is held for the next regular, edit
   - The integration "one governed path per domain" is the next P1 work package.
   - Narrowing jo's `sudo docker` (root decision).
   - The test controller via the governed path.
+
+## 7. Functional Integration: order chain (2026-11-30)
+Proven live with order **fi-02 / run fi-02-r2** (Server B, governed MCP via the bridge). Status per stage:
+
+| Stage | Status | Evidence | Missing link / next step |
+|---|---|---|---|
+| Ingress (MCP) | in production | proposals recorded in the audit log (chain valid, 806 entries) | – |
+| Identity / routing | in production, **PARTIAL** | pre-gamma attestation gate passes; route preflight resolves server-b | the audit log records only the transport, not the actor -> evaluator rates PARTIAL. Next: record the bound actor in the audit (small runtime patch) |
+| Governance (gamma) | in production | `core-smoke` ALLOW (server-owned radius 0); `smoke` (not configured) stays ESCALATE C5 | – |
+| Execution | in production | isolated R10 test runner, exit 0, 18/18 tests (`core-smoke`), duration 8.95 s | radius 0 applies to all 9 configured targets |
+| Memory | in production | candidate `3e152f94…` (runId fi-02-r2) written via gamma and read back | replay guard: one candidate per (task, run, action) -> result under `fi-02-r2:result` |
+| Evaluator | in production | `nyxa.order.passport` recomputes from audit log, candidate store, config | – |
+| Evidence Passport | in production | `nyxa-evidence-passport-v1`, verdict PASS, digest `4535f321…`; retrieved again: same verdicts; negative case (wrong runId/target) -> FAIL | digest per evaluation is not stable -> `verdictDigest` (u1 bundle, pending) |
+| Result | in production | candidate `37f97c7e…` (runId `fi-02-r2:result`) with passport digest | – |
+
+Fixed: missing radius for test targets (C5), evaluator/passport only in the repo, `[Circular]` schema (shipped), stale runtime consumers (2nd passkey -> WP5 discovery `lib_runtime_consumers.sh`).
+Bundles: `2d40fb4c` (order chain, mandate ca8fd4f3), `5bf8a030` (consumer restart, mandate a35a5197), `e2d438df` (u1, submitted). Commits `e4f6bf5`, `873f720`, `bff830e`.
+Self-model observation baseline: hash-chained autobiography exists (seq 130) but holds only `session_start` events; identity, self_model, beliefs, goals, capability_limitations, change_history are empty; the candidate store of this epoch holds only the fi-* records. Experience history therefore exists as audit log + candidate store, not as a self-model.
