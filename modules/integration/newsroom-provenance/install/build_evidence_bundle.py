@@ -13,7 +13,7 @@ lib = (ROOT / "integration/order-chain/install/lib_runtime_consumers.sh").read_t
 KNOWN = "nyxa-claude-mcp-bridge-bound.service nyxa-governed-memory-mcp.service nyxa-claude-mcp-bridge.service nyxa-tunnel-client.service"
 s = f"""#!/bin/bash
 # NYXA Newsroom Evidence Pipeline: server-side capture of every model contribution before it reaches the caller.
-set -u; RT=/opt/nyxa-governed-memory-mcp-runtime; D=$RT/dist; EV=$RT/evidence-newsroom; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+set -u; RT=/opt/nyxa-governed-memory-mcp-runtime; D=$RT/dist; EV=/var/lib/nyxa-evidence-newsroom; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 BK=/var/lib/nyxa-admin/backup-newsroom-evidence; DROP=85-newsroom-evidence.conf
 die() {{ echo "EVIDENCE_ABORT $*"; exit 7; }}
 {lib}
@@ -27,7 +27,7 @@ restore() {{ put $BK/server.js server.js && put $BK/registry.js toolbox/registry
 case "${{1:-}}" in
 --apply)
   [ -e "$BK" ] && {{ echo EVIDENCE_ALREADY_APPLIED; exit 3; }}
-  [ "$(stat -c %U $RT)" = root ] || die "runtime dir not root-owned"; [ -L "$EV" ] && die "evidence path is a symlink"
+  [ "$(stat -c %U /var/lib)" = root ] || die "/var/lib not root-owned"; [ -L "$EV" ] && die "evidence path is a symlink"
   [ -d /var/lib/nyxa-admin ] || die "no /var/lib/nyxa-admin"
   printf %s '{b64(patcher)}' | base64 -d > $W/p.py; [ "$(sha256sum $W/p.py | cut -d' ' -f1)" = "{sha(patcher)}" ] || exit 10
   printf %s '{b64(mod)}' | base64 -d > $W/m.js; [ "$(sha256sum $W/m.js | cut -d' ' -f1)" = "{sha(mod)}" ] || exit 10

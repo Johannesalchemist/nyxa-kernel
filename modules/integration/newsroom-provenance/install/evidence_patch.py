@@ -7,7 +7,7 @@
 usage: evidence_patch.py <dist-dir> <out-dir> <sha-server> <sha-registry>"""
 import hashlib, sys
 from pathlib import Path
-DIR = "/opt/nyxa-governed-memory-mcp-runtime/evidence-newsroom"
+DIR = "/var/lib/nyxa-evidence-newsroom"
 OLD = ("                const newsroomResult = await consultNewsroom(parseNewsroomInput(proposal.payload));\n"
        "                return buildControlRoomEnvelope(newsroomResult);\n")
 NEW = ("                {\n"
