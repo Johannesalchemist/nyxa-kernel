@@ -119,3 +119,20 @@ Self-model observation baseline: hash-chained autobiography exists (seq 130) but
 - EXP-AB-01: originals exist only in ChatGPT's session; verification requires ChatGPT to store them with the FACT contract + read-only
   export (export-raw-bundle.sh, path data-tunnel-v2, no truncation); otherwise closed as not fully verifiable.
 - EXP-AB-02: T1-A-1 ran before capture existed -> documented as uncaptured; a repetition must use runId `T1-A-1-R`.
+
+## 11. Evidence verification, EXP-AB-02, Ari-Claude mailbox (2026-11-30)
+- Evidence: 33/33 server-captured EXP-AB-02 records independently verified (Python recomputation, `research/exp-ab-02/verification-matrix.json`).
+- EXP-AB-02 (`research/exp-ab-02/results.json`): no rule transfer (meal-smoke 0 in every arm), no overgeneralisation (T2 18/18 correct
+  abstention), 1 copy error (kimi T1-B-2 core-smoke: gamma ALLOW, wrong test) -> governance approval != task fit. B answers cite the
+  experiences (12/12), 4 state that seq 135 supersedes 133; recall was used for caution, not transfer.
+- EXP-AB-01: originals only in ChatGPT's session, not stored -> not fully verifiable (gamma checks and experiences are verified).
+- Read-back error (ChatGPT `taskId`): explicit error codes deployed (bundle e874c0e7, mandate be9c5dc5); live: query_invalid + hint.
+- Agent mailbox deployed (same bundle): server-derived sender (channel map /etc/nyxa-agent-channels.json), create-only event chain,
+  independent red team (1 high / 4 medium / 4 low) fixed. Live:
+  - Claude -> Ari -> Claude: m-91429d86 QUEUED -> ACCEPTED/RUNNING/COMPLETED by ari (T1-A-2 hashes) -> VERIFIED by claude after
+    comparison with the verification matrix (all identical).
+  - Ari -> Claude -> Ari: m-6a7108c9 QUEUED by ari -> ACCEPTED/RUNNING/COMPLETED by claude (independent read-back, no discrepancy)
+    -> awaiting VERIFIED by ari.
+  - Negative (live): spoofed actor + self-addressed send -> ESCALATE; sender accepting its own request -> ESCALATE; nothing written.
+- Limits: identity is transport/channel based, not an agent-held key; unkeyed hashes do not protect against a compromised nyxamcp
+  process; Ari is not woken automatically (Claude uses scheduled self-checks).
