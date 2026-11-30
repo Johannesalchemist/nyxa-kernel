@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Admin runner: quarantine rejected stage submissions instead of leaving them in the inbox (the path unit then retriggers in a loop
-until start-limit-hit, which needs a root reset). v3 after Codex reviews REVIEW-Q1 and REVIEW-Q2:
+until start-limit-hit, which needs a root reset). v3.1 after Codex reviews REVIEW-Q1..Q3 (Q3 LOW accepted: the global cap of 200 lets several trusted admin-group uids
+evict each other's oldest entries):
   * claim first: <name>.json then <name>.sh are renamed (never followed) into a fresh root 0700 claim dir before anything reads
     them; the claimed pair is validated with the unchanged live checks and must belong to one submitter uid (pair_owner_mismatch).
   * retained = root-owned 0600 copies of the bytes the validation read (bounded: json 4096, sh 256000), never the submitter's
     originals: those are removed right after the copy, so open write descriptors cannot grow retained data. Directories and other
-    non-regular entries are removed (fd-based rmtree, no link following) and recorded as metadata only.
+    non-regular entries are removed (fd-relative, no link following, bounded to 10000 entries / 32 levels per call) and
+    recorded as metadata only.
   * bounded: pruning runs only before a rejection is retained; retention 30 days, at most 50 entries per submitter uid (a submitter
     only evicts its own evidence), at most 200 entries in total (oldest first); every eviction is reported.
   * partial failures: an unclaimable trigger is removed (file or directory) so the path unit cannot loop; an unclaimable .sh is
@@ -30,13 +32,26 @@ def _q_check(quarantine: Path):
     qst = quarantine.lstat()
     if not stat.S_ISDIR(qst.st_mode) or qst.st_uid != 0 or qst.st_mode & 0o077: raise ValueError("quarantine_unsafe")
 
+Q_RM_BUDGET, Q_RM_DEPTH = 10_000, 32
+
+def _q_rm_at(dir_fd: int, name: str, budget: list, depth: int):
+    \"\"\"fd-relative removal: never follows links (O_NOFOLLOW|O_DIRECTORY), bounded in entries and depth.\"\"\"
+    if budget[0] <= 0 or depth > Q_RM_DEPTH: raise OSError("quarantine_rm_budget")
+    budget[0] -= 1
+    if not stat.S_ISDIR(os.lstat(name, dir_fd=dir_fd).st_mode): os.unlink(name, dir_fd=dir_fd); return
+    fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=dir_fd)
+    try:
+        with os.scandir(fd) as it: names = [e.name for e in it]
+        for n in names: _q_rm_at(fd, n, budget, depth + 1)
+    finally: os.close(fd)
+    os.rmdir(name, dir_fd=dir_fd)
+
 def _q_remove(p: Path):
-    \"\"\"Remove whatever a submitter placed at p without following links; directories via the fd-based rmtree.\"\"\"
-    if stat.S_ISDIR(p.lstat().st_mode):
-        import shutil
-        if not shutil.rmtree.avoids_symlink_attacks: raise OSError("rmtree_unsafe")
-        shutil.rmtree(p)
-    else: p.unlink()
+    \"\"\"Remove whatever a submitter placed at p without following links. Directories: at most Q_RM_BUDGET entries / Q_RM_DEPTH
+    levels per call; a larger tree raises quarantine_rm_budget after partial removal, and later runs continue where it stopped.\"\"\"
+    pfd = os.open(p.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try: _q_rm_at(pfd, p.name, [Q_RM_BUDGET], 0)
+    finally: os.close(pfd)
 
 def _q_drop_entry(d: Path):
     for c in d.iterdir(): _q_remove(c)

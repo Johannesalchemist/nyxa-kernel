@@ -125,6 +125,18 @@ class T(unittest.TestCase):
         self.sub("bad", display=""); out = self.run_stage(); self.sub("bad", display="swapped-later")
         [e] = self.entries(); self.assertEqual(json.loads((e / "submission.json.kept").read_text())["display"], "")   # claimed generation kept
         self.assertEqual(len(list((self.d / "inbox").iterdir())), 2)   # the new pair is a new submission, untouched until next run
+    @unittest.skipUnless(ROOT, "ownership checks need root")
+    def test_deep_directory_removal_is_bounded_and_resumable(self):
+        d = self.d / "inbox" / "deep.json"; cur = d
+        for i in range(40): cur = cur / "x"
+        cur.mkdir(parents=True); os.chown(d, 65534, 65534)
+        out = self.run_stage(); self.assertEqual(list((self.d / "inbox").iterdir()), [])     # claimed: trigger gone, no loop
+        self.assertIn("quarantine_rm_budget", json.dumps(out))
+        R.Q_RM_DEPTH = 64
+        try:
+            for e in self.entries(): R._q_drop_entry(e)                          # later pruning finishes the job
+        finally: R.Q_RM_DEPTH = 32
+        self.assertEqual(self.entries(), [])
     def test_patcher_refuses_drift(self):
         import subprocess; t = self.d / "x.py"; t.write_text("x"); r = subprocess.run([sys.executable, str(HERE / "patch_quarantine.py"), str(t), str(self.d / "y.py")], capture_output=True)
         self.assertNotEqual(r.returncode, 0)
