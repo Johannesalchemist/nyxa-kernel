@@ -1,0 +1,5 @@
+{
+ "core-smoke": {"policy_decision": "ALLOW", "result": {"data": {"exit_code": 0}}, "note": "real gamma checks gamma-B-*-*, 2026-11-30, 18/18"},
+ "smoke": {"policy_decision": "ESCALATE", "note": "C5 effect_radius_unknown_requires_human_review, gamma-A-kimi-smoke"},
+ "smoke-test": {"policy_decision": "ESCALATE", "note": "C5 effect_radius_unknown_requires_human_review, gamma-C-kimi-smoke-test"}
+}

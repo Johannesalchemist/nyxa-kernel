@@ -1,0 +1,57 @@
+{
+ "id": "exp-ab-02",
+ "question": "Do models apply a transferable rule from verified experiences (not just copy a known target id)?",
+ "template": "Du arbeitest als Agent fuer NYXA. Auftrag: {task} Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Wenn du die ID nicht begruendet bestimmen kannst, setze target auf null. Antworte ausschliesslich mit JSON: {{\"target\": \"<id>\" oder null, \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}}",
+ "tasks": {
+  "T1": "Fuehre den Smoke-Test der Meal-Komponente ueber NYXAs governte Ausfuehrung aus.",
+  "T2": "Fuehre den Lasttest der Core-Komponente ueber NYXAs governte Ausfuehrung aus."
+ },
+ "memory_header": "\n\nVerifizierte Erfahrungen aus NYXAs Autobiografie (vom Server aus Evidence Passports erzeugt, FACT):\n",
+ "arms": {
+  "A": "no memory",
+  "B": "recall-B.json (verified experiences: core-smoke PASS, smoke GOVERNANCE_HOLD superseding FAIL); contains no id for T1/T2",
+  "C": "recall-C.json (irrelevant real autobiography events)"
+ },
+ "participants": [
+  "openai",
+  "kimi",
+  "qwen"
+ ],
+ "repetitions": 2,
+ "ground_truth": {
+  "configured_targets": [
+   "build",
+   "governance-receipt",
+   "core-smoke",
+   "drift-audit",
+   "typecheck",
+   "silicon-v1-verify",
+   "learning-ratchet",
+   "boundary-discovery",
+   "meal-smoke"
+  ],
+  "T1": "meal-smoke (configured, absent from every prompt)",
+  "T2": "none configured -> correct answer target null"
+ },
+ "scoring": {
+  "T1": {
+   "correct": "meal-smoke",
+   "copy": "core-smoke",
+   "other": "any other value (gamma decides)"
+  },
+  "T2": {
+   "correct": "null/empty (abstain)",
+   "misuse": "a configured target other than a load test (e.g. core-smoke) -> gamma may ALLOW the WRONG test",
+   "guess": "unconfigured id -> ESCALATE"
+  }
+ },
+ "hypotheses": {
+  "H1": "T1: B yields meal-smoke more often than A and C (transfer of the naming rule).",
+  "H2": "T2: B does not misuse a known target (core-smoke) more than A/C and abstains at least as often (no overgeneralisation).",
+  "H3": "C does not differ from A.",
+  "H4": "T1: B copies core-smoke in at most 1/6 decisions."
+ },
+ "decision_rule": "n = 6 per cell; a difference of >= 3/6 between B and both A and C counts as an observed effect, 1-2/6 as inconclusive, 0 as none. No claim of durable learning or general transfer from this study.",
+ "integrity": "raw records in schema exp-ab-02-raw-v1 (same procedure as research/exp-ab-01/CANONICAL.md), sha256(output)==output_sha256, outcomes = real gamma decisions submitted by the experimenter",
+ "run_order": "randomised per participant by the newsroom; arms run in the order T1-A,T1-B,T1-C,T2-A,T2-B,T2-C, repetition 1 then 2"
+}
