@@ -2,13 +2,14 @@
 """Upgrade bundle quarantine v3.1 -> v3.2 (one passkey). First production check showed that rename from the inbox into
 /var/lib/nyxa-admin/quarantine fails with EXDEV: the stage unit's ReadWritePaths are separate bind mounts. v3.2 moves the quarantine
 into the inbox mount (<inbox>/.quarantine, root 0700; sticky inbox: submitters can neither enter, rename nor delete it), drops the
-now unneeded ReadWritePaths drop-in and also removes the .sh when the trigger cannot be claimed. Pinned to live v3.1 runner bbca18a7.
+now unneeded ReadWritePaths drop-in and also removes the .sh when the trigger cannot be claimed. Pinned to the live v3.1 runner bbca18a7 or, after a v3.1 rollback, the original runner 0988aebe.
 usage: build_quarantine_v32_bundle.py <out.sh>"""
 import base64, hashlib, sys
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sha = lambda b: hashlib.sha256(b).hexdigest(); b64 = lambda b: base64.b64encode(b).decode()
 LIVE_V31 = "bbca18a7265d00d90a6413442b7a17f5f942f7342c372b0378d04e07d98d8012"
+LIVE_V30 = "0988aebeeec7cd8df2fc86ae43a4a09441d965070955095b17807108b74a2d0b"   # after a v3.1 rollback
 new = (HERE / "admin_runner.quarantine.py").read_bytes()
 s = f"""#!/bin/bash
 # Admin runner quarantine v3.1 -> v3.2: quarantine inside the inbox mount (EXDEV fix). Reversible.
@@ -19,7 +20,7 @@ IN=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["inbox"])
 case "${{1:-}}" in
 --apply)
   [ -e "$BK" ] && {{ echo Q32_ALREADY_APPLIED; exit 3; }}
-  [ "$(sha256sum $R | cut -d' ' -f1)" = "{LIVE_V31}" ] || {{ echo Q32_RUNNER_DRIFT; exit 4; }}
+  case "$(sha256sum $R | cut -d' ' -f1)" in {LIVE_V31}|{LIVE_V30}) ;; *) echo Q32_RUNNER_DRIFT; exit 4;; esac
   printf %s '{b64(new)}' | base64 -d > $W/r.py; [ "$(sha256sum $W/r.py | cut -d' ' -f1)" = "{sha(new)}" ] || exit 10
   python3 -m py_compile $W/r.py || exit 5
   mkdir -m 700 $BK && cp -a $R $C $BK/ && {{ [ ! -f $DROP ] || cp -a $DROP $BK/; }} || {{ echo Q32_BACKUP_FAILED; exit 7; }}
