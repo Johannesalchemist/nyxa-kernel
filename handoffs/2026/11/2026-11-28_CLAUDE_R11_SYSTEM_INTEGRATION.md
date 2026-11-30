@@ -9,12 +9,13 @@ Baseline: R10 (`9f78862`). Status labels: **I** = implemented, **T** = tested, *
 
 | Finding | before | after |
 |---|---|---|
-| EN switch not pointing to the translation | 152 | 28 (category pages with their own section mapping, **no articles**) |
-| hreflang en wrong | 127 | 4 |
-| og:url on EN pages wrong | 216 | 4 |
+| EN switch not pointing to the translation | 152 | 28 after v1 → **0** after v3 (see below) |
+| hreflang en wrong | 127 | 4 → 0 (the 4 were verifier false positives: `/home` = public `/`, `/newsroom` login-guarded) |
+| og:url on EN pages wrong | 216 | 4 → 0 (same 4 false positives) |
 | Article pairs (10) with language findings | 10 | **0** |
 
-- Still open (content, not theme): articles without their own cover/OG image (13 findings) use the theme default image. The 28 category pages keep their special mapping (`dg_en_target`) for now; making them dynamic would change section navigation and needs a decision.
+- **R11 WP3 (2026-11-30):** of the 28, 2 were verifier false positives (`/home`, `/newsroom`; `pairs_verify.py` fixed, commit `0e3b1d8`); **24 were real**: EN pages under `/sapio/*` and `/spiritualitaet/*` that HAVE a translation linked the section root because the hand-maintained `dg_en_target` section overrides applied regardless of translation. **Theme patch v3** (commit `71e9dbd`, `theme_patch.py apply-v3`): one line after the section list, `dg_route and 'en' in page.translatedLanguages|keys` -> link the translation. Untranslated pages keep the section mapping (verified: `/sapio/aktivitaeten-gruppen` -> `/en/sapio`), so the category structure is unchanged. Applied under the publishing lock with base pin `8ae19284…` -> `97e4f73d…`, receipt `state/theme/theme-receipt-v3.json`, revert `theme_patch_v3.py revert-v3`.
+- Still open (content, not theme): articles without their own cover/OG image use the theme default image (`og_image_default`, editorial).
 - `hero_above_title` stays opt-in (existing articles unchanged).
 
 ## 2. Periodic `sudo docker exec … psql` (P0): I · T · P
@@ -57,5 +58,4 @@ The chain is active; the positive publish run is held for the next regular, edit
   - Lifecycle review per domain (n8n/App Factory, Studio, Sophia, RIC/Research, Training/Runpod, Memory/Self-Model) is only an inventory so far (table section 3). Effect capabilities without `governedAction` stay fail-closed.
   - The integration "one governed path per domain" is the next P1 work package.
   - Narrowing jo's `sudo docker` (root decision).
-  - 28 category pages with their own language mapping (decision).
   - The test controller via the governed path.
