@@ -21,7 +21,8 @@ Baseline: R10 (`9f78862`). Status labels: **I** = implemented, **T** = tested, *
 See section 2a (filled in after the live capture).
 
 ## 3. Capability lifecycle (P1): registry inventory
-Two MCP entry points run **different runtime builds**: the bound Claude bridge lists `digitalleria.article.*`; the NYXA MCP connected to this session does not (an older registry). Consolidation item: one runtime build for all entry points (bridge children and tunnel/connector service).
+Correction (2026-11-30): it is **not** two runtime builds. A long-lived MCP session keeps the registry state from its start until it reconnects; after reconnecting, the NYXA MCP of this session also lists all `digitalleria.article.*`. Operations rule: after runtime bundles, reconnect long-lived clients (Claude/ChatGPT connectors) or restart the bridge.
+Small defect: `toolbox.list` showed the schema of `digitalleria.article.verify` as `"[Circular]"` (shared schema object). Fixed in the repo; it ships with the next runtime bundle.
 
 | Capability class | Registration | Authorisation | Execution | Status |
 |---|---|---|---|---|

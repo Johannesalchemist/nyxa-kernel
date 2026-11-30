@@ -7,7 +7,7 @@
  */
 const SITE = "https://news.digitalleria.com";
 const ROUTE = /^\/(digitalleria-dialogues|future-signals|news|forschungswelten)\/[a-z0-9][a-z0-9-]{1,98}[a-z0-9]$/;
-const routeSchema = { type: "object", additionalProperties: false, properties: { route: { type: "string", maxLength: 140 } }, required: ["route"] };
+const routeSchemaOf = () => ({ type: "object", additionalProperties: false, properties: { route: { type: "string", maxLength: 140 } }, required: ["route"] });
 
 async function get(url: string) {
   const c = new AbortController(); const t = setTimeout(() => c.abort(), 15000);
@@ -39,10 +39,10 @@ export function registerDigitalleriaPublishing(toolbox: any) {
   toolbox.registerConnector({ id: "digitalleria-news", kind: "publisher", state: "not_configured",
     description: "Governed Digitalleria (Grav) publishing via Human Gate + existing admin executor + Server A publisher; no shell." });
   toolbox.register({ name: "digitalleria.article.inspect", description: "Reads the public DE/EN routes of one article (title, hero, OG image, language switch).",
-    risk: "read", version: "1.0.0", connector: "digitalleria-news", resourceKind: "public_article", evidence: true, inputSchema: routeSchema,
+    risk: "read", version: "1.0.0", connector: "digitalleria-news", resourceKind: "public_article", evidence: true, inputSchema: routeSchemaOf(),
     handler: async (i: any) => inspectRoute(String(i.route)) });
   toolbox.register({ name: "digitalleria.article.verify", description: "Verifies a published DE/EN pair against the acceptance contract (no write).",
-    risk: "read", version: "1.0.0", connector: "digitalleria-news", resourceKind: "public_article", evidence: true, inputSchema: routeSchema,
+    risk: "read", version: "1.0.0", connector: "digitalleria-news", resourceKind: "public_article", evidence: true, inputSchema: routeSchemaOf(),
     handler: async (i: any) => { const r = String(i.route); const x = await inspectRoute(r); return x.status === "ok" ? { ...x, ...verdict(x, r) } : x; } });
   for (const [name, description] of [
     ["digitalleria.article.stage", "Submits a DE/EN article package for root staging and content-addressing (no publication)."],
