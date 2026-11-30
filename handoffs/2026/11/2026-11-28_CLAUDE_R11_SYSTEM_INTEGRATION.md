@@ -104,3 +104,18 @@ Self-model observation baseline: hash-chained autobiography exists (seq 130) but
 **Newsroom provenance (P1, not deployed):** `modules/integration/newsroom-provenance/` - evidence with task_id, provenance, input_sha256, per participant request_id/actual_model/output_sha256/status/timestamps, no prompt/output/key; independent review (2 high, 5 medium, 3 low) fixed with regression tests (8 tests); pinned server.js patch with fallback so provenance can never cost the caller the result. Accepted risk: unsalted input_sha256. Deployment needs a runtime bundle + mandate.
 
 **exp-ab-02 (P2, pre-registered, ready):** research/exp-ab-02 - T1 transfer (Meal smoke test, id `meal-smoke` absent from every prompt), T2 negative control (Core load test, none configured, correct = null), arms A/B/C x 2 reps x openai/kimi/qwen; decision rule >= 3/6 difference; raw records `exp-ab-02-raw-v1`.
+
+## 10. Newsroom Evidence Pipeline (2026-11-30)
+- Deployed: bundle `d5251dd9` (commit e4a24a5), mandate ffcfc4aa, receipt APPLIED/VERIFIED 10:50 UTC; consumers restarted by discovery, the
+  executor's own unit (nyxa-admin-apply.service) excluded; store `/var/lib/nyxa-evidence-newsroom` nyxamcp:nyxamcp 0750; drop-ins for all 4 units.
+- Live: `nyxa.evidence.newsroom` read-back works (empty store, strict query rejected).
+- Not yet proven live: a captured consultation (the Claude route has no OpenRouter key, u4 deferred) -> first proof = next ChatGPT
+  consultation (EXP-AB-02). A consultation that throws before returning contributions (e.g. missing key, catalog fetch failure) is not
+  captured (red-team M12, documented).
+- WP1 root cause: E0 evidence strength from SRM tags; storing a relayed record must claim the observation (FACT, source task_id/request_id),
+  not the model's answer (MODEL_OUTPUT 0.4 -> residual 0.24 -> HELD). Contract in research/exp-ab-01/CANONICAL.md.
+- Red team (independent agent): 4 high / 8 medium found, fixed with 17 tests; live dry run additionally found the runtime dir is
+  nyxamcp-owned -> store moved under root-owned /var/lib.
+- EXP-AB-01: originals exist only in ChatGPT's session; verification requires ChatGPT to store them with the FACT contract + read-only
+  export (export-raw-bundle.sh, path data-tunnel-v2, no truncation); otherwise closed as not fully verifiable.
+- EXP-AB-02: T1-A-1 ran before capture existed -> documented as uncaptured; a repetition must use runId `T1-A-1-R`.
