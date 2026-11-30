@@ -21,7 +21,7 @@ Baseline: R10 (`9f78862`). Status labels: **I** = implemented, **T** = tested, *
 - **Trigger** (live capture + sshd log): two root timers on Server A, `digitalleria-rails-status` (every 5 min, :x1:07) and `arbeitsbahnhof-snapshot` (every 5 min, :x3:37). Both are read-only dashboard collectors. They used `sudo -u deploy ssh jo@<Server B>` with A's **unrestricted** deploy key. On B, jo is allowed passwordless `docker`, so whoever takes over deploy on A had **root on B**.
 - **Fix** (admin bundles, passkey): forced command `nyxa-status-guard` + `restrict` + `from=<Server A>` for exactly this key. Byte-exact allow-list: the 4 rails commands (`bash -lc` + shlex form), the snapshot psql only with approved SQL (sha256 `3cf0a040…`), and `df -P -B1 /`. Everything else is DENY + syslog. Nothing changed on A.
 - **Verified:** arbitrary commands and login through the key -> `denied`, rc 126; rails dashboard `HEALTHY`; snapshot see below.
-- **Live regression, fixed:** the snapshot sends `df -P -B1 /` as well; it was missing from the first allow-list -> snapshot failed 06:43–07:14 UTC; update bundle r2 (07:14) adds it.
+- **Live regression, fixed:** the snapshot sends `df -P -B1 /` as well; it was missing from the first allow-list -> snapshot failed 06:43–07:14 UTC; update bundle r2 (07:14) adds it. **Verified 07:18/07:21 UTC:** snapshot ALLOW (SQL + df), service without errors, `snapshot.json` current; rails 4× ALLOW.
 - **Lesson / note for Ari:**
   1. The admin runner was changed on 29.11. (`admin_runner.py.pre-replay`; stage replay guard per SHA). The R10 runner pin (`8ab34ec3…`) is therefore outdated; current `0988aebe…`.
   2. On a rejected submission the runner leaves the files in the inbox -> the path unit retriggers in a loop -> `nyxa-admin-stage.path` goes `failed` (happened on 30.11. 07:11, reset by root). Suggestion: on error, move or delete submissions.
@@ -49,3 +49,13 @@ Preferred: governed NYXA MCP (bound bridge) → `toolbox.execute` / `nyxa_propos
 
 ## 5. Publishing acceptance
 The chain is active; the positive publish run is held for the next regular, editorially approved article (no test publication).
+
+## 6. Status at the end of this run (2026-11-30)
+- **P (in production, effect verified):** language mapping (all article pairs), og:url EN, status guard (P0 security), R10 chain incl. publishing activation, test runner.
+- **I+T, not yet P:** `[Circular]` schema fix (next runtime bundle); positive publish run (next regular article).
+- **Open / blockers:**
+  - Lifecycle review per domain (n8n/App Factory, Studio, Sophia, RIC/Research, Training/Runpod, Memory/Self-Model) is only an inventory so far (table section 3). Effect capabilities without `governedAction` stay fail-closed.
+  - The integration "one governed path per domain" is the next P1 work package.
+  - Narrowing jo's `sudo docker` (root decision).
+  - 28 category pages with their own language mapping (decision).
+  - The test controller via the governed path.
