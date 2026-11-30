@@ -46,3 +46,19 @@ test("order input is strict", () => {
   assert.throws(() => buildOrderPassport({ ...base, order: { ...order, startedAt: "2026-11-01T00:00:00Z" } }), /order_window_invalid/);
   assert.throws(() => buildOrderPassport({ ...base, order: { ...order, actor: "nyxa-runtime:nyxa.order.passport (server-state recomputation)" } }), /order_field_invalid/);
 });
+import { buildExperienceEvent, recallExperiences, experienceSource } from "./orderPassportV1.mjs";
+test("experience event: FACT, server-composed, bounded, declared (not proven) agent, idempotency key", () => {
+  const p = buildOrderPassport(base), e = buildExperienceEvent(p, "2026-11-30T10:00:01Z");
+  assert.equal(e.srmTag, "FACT"); assert.equal(e.actor, "other_agent"); assert.equal(e.source, experienceSource(p));
+  const x = JSON.parse(e.statement.slice(14)); assert.equal(x.agents.provenByAudit, false); assert.equal(x.verdict, "PASS"); assert.deepEqual(x.failedStages, []);
+  assert.ok(e.statement.length <= 2000); assert.equal(experienceSource(buildOrderPassport(base)), e.source);   // same order -> same key
+  const f = buildExperienceEvent(buildOrderPassport({ ...base, testTargets: [] }), "2026-11-30T10:00:02Z");
+  assert.deepEqual(JSON.parse(f.statement.slice(14)).failedStages, ["governance"]);                            // negative experience kept
+});
+test("recall filters, orders newest first, rejects bad queries, ignores forged/other events", () => {
+  const p = buildOrderPassport(base), e1 = { ...buildExperienceEvent(p, "t"), seq: 1 }, other = { seq: 2, eventType: "session_start", statement: "x" };
+  const forged = { seq: 3, eventType: "order_experience_v1", statement: "not json" };
+  const r = recallExperiences([e1, other, forged], { testTarget: "smoke" }); assert.equal(r.count, 1); assert.equal(r.experiences[0].seq, 1);
+  assert.equal(recallExperiences([e1], { testTarget: "core-smoke" }).count, 0);
+  assert.throws(() => recallExperiences([], { sql: "x" }), /query_keys_invalid/);
+});

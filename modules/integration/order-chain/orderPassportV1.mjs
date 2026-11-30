@@ -56,3 +56,37 @@ export function buildOrderPassport({ order, events, auditLog, candidate, testTar
   return { ...body, verdict: allPass ? "PASS" : "FAIL", verdictDigest: createHash("sha256").update(canonical(stable)).digest("hex"),
     digest: createHash("sha256").update(canonical(body)).digest("hex") };
 }
+
+// ---- Experience integration: Order -> Evidence Passport -> verified experience event -> autobiography -> recall ----
+// The event is composed by the SERVER from the recomputed passport only (FACT). Interpretations/hypotheses never enter it;
+// they belong in separate memory candidates tagged INFERENCE/HYPOTHESIS. Agent identity is reported as declared, not proven.
+export const EXPERIENCE_TYPE = "order_experience_v1";
+export const experienceSource = (p) => `nyxa.order.passport:verdictDigest=${p.verdictDigest}`;
+export function buildExperienceEvent(p, occurredAt) {
+  const st = Object.fromEntries(p.stages.map((s) => [s.stage, s.verdict]));
+  const gov = p.stages.find((s) => s.stage === "governance")?.evidence ?? {}, ex = p.stages.find((s) => s.stage === "execution")?.evidence ?? {};
+  const exp = { v: 1, order: { taskId: p.order.taskId, runId: p.order.runId, testTarget: p.order.testTarget, startedAt: p.order.startedAt },
+    agents: { declared: p.order.actor, provenByAudit: false }, governance: { gamma: gov.gamma ?? null, at: gov.at ?? null },
+    execution: { status: ex.evidence_status ?? null, implementation: ex.implementation ?? null, durationMs: ex.duration_ms ?? null },
+    memory: { candidateId: p.order.candidateId }, verdict: p.verdict, stages: st,
+    failedStages: Object.entries(st).filter(([, v]) => v === "FAIL").map(([k]) => k), verdictDigest: p.verdictDigest, evaluator: p.evaluator };
+  const statement = "EXPERIENCE_V1 " + JSON.stringify(exp);
+  if (statement.length > 2000) throw Error("experience_statement_too_long");
+  return { occurredAt, actor: "other_agent", eventType: EXPERIENCE_TYPE, srmTag: "FACT", statement, source: experienceSource(p) };
+}
+export function recallExperiences(log, query) {
+  const q = query ?? {}; if (typeof q !== "object" || Array.isArray(q)) throw Error("query_invalid");
+  for (const k of Object.keys(q)) if (!["testTarget", "taskId", "limit"].includes(k)) throw Error("query_keys_invalid");
+  for (const k of ["testTarget", "taskId"]) if (q[k] !== undefined && (typeof q[k] !== "string" || !ID.test(q[k]))) throw Error(`query_field_invalid:${k}`);
+  const limit = Math.min(Math.max(Number.isInteger(q.limit) ? q.limit : 10, 1), 20);
+  const out = [];
+  for (const e of [...(Array.isArray(log) ? log : [])].reverse()) {
+    if (e?.eventType !== EXPERIENCE_TYPE || typeof e.statement !== "string" || !e.statement.startsWith("EXPERIENCE_V1 ")) continue;
+    let x; try { x = JSON.parse(e.statement.slice(14)); } catch { continue; }
+    if (q.testTarget && x.order?.testTarget !== q.testTarget) continue;
+    if (q.taskId && x.order?.taskId !== q.taskId) continue;
+    out.push({ seq: e.seq, occurredAt: e.occurredAt, eventHash: e.eventHash, srmTag: e.srmTag, source: e.source, experience: x });
+    if (out.length >= limit) break;
+  }
+  return { kind: "verified_order_experiences", note: "FACT records composed by the server from recomputed evidence passports; not interpretations", count: out.length, experiences: out };
+}
