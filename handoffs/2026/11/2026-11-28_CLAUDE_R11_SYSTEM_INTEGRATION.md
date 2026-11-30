@@ -136,3 +136,10 @@ Self-model observation baseline: hash-chained autobiography exists (seq 130) but
   - Negative (live): spoofed actor + self-addressed send -> ESCALATE; sender accepting its own request -> ESCALATE; nothing written.
 - Limits: identity is transport/channel based, not an agent-held key; unkeyed hashes do not protect against a compromised nyxamcp
   process; Ari is not woken automatically (Claude uses scheduled self-checks).
+
+## 12. Mailbox worker with Codex (dispatch-v1 / dispatch-v1-codex, 2026-11-30)
+- Install bundle b41e1bf5 (mandate e3dd4343), auth status check ad9c66bb (75ba57c8, read-only: 'Logged in using ChatGPT' as nyxa-codex),
+  activation 5b3e585c (bb4afece) after the owner paused and then lifted the pause.
+- Live: m-d4ccfe51 claude -> codex: sent 12:44:22Z, picked up 12:44:48Z, runner 10 s read-only, COMPLETED 12:45:51Z, VERIFIED by claude.
+  Idle polls without model calls (journal idle:true). dispatch-v1 and dispatch-v1-codex COMPLETED, awaiting Ari's VERIFIED.
+- Ops lessons: admin inbox display <= 400 chars, a rejected submission loops the stage path into start-limit-hit (root reset needed).
