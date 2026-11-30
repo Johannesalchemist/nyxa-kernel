@@ -4,6 +4,9 @@ spec = importlib.util.spec_from_file_location("g", Path(__file__).parent / "nyxa
 class Guard(unittest.TestCase):
     def test_exact_rails_commands_allowed(self):
         for s in G.RAILS: self.assertEqual(G.decide("bash -lc " + shlex.quote(s)), ("rails", s))
+    def test_df_probe_allowed_exactly(self):
+        self.assertEqual(G.decide("df -P -B1 /"), ("plain", ["/bin/df", "-P", "-B1", "/"]))
+        for c in ["df -P -B1 / ; id", "df -P -B1 /etc", "df  -P -B1 /"]: self.assertEqual(G.decide(c)[0], "deny", c)
     def test_anything_else_denied(self):
         for c in ["", "id", "bash", "bash -lc id", "bash -lc " + shlex.quote(G.RAILS[0] + "; id"), "sudo docker exec supabase-db psql -U postgres -c 'drop table x'",
                   "bash -lc " + shlex.quote(G.RAILS[1]).replace("tasks", "secrets"), G.RAILS[0]]:
