@@ -50,5 +50,9 @@ export function buildOrderPassport({ order, events, auditLog, candidate, testTar
     limits: ["actor identity not recorded in the audit log (bridge-bound)", "audit window: last 500 events", "test outcome evidence is the runtime's own connector evidence"],
     productionEligible: allPass };
   if (body.evaluator === body.author) throw Error("passport_self_evaluation");
-  return { ...body, verdict: allPass ? "PASS" : "FAIL", digest: createHash("sha256").update(canonical(body)).digest("hex") };
+  // verdictDigest: reproducible across re-evaluations of the same order (no evaluation time, no moving window counters)
+  const stable = { order: o, verdicts: stages.map((x) => [x.stage, x.verdict]), governanceAt: run?.timestamp ?? null, memoryAt: mem?.timestamp ?? null,
+    candidateId: candidate?.id ?? null, executionStatus: run?.evidence?.status ?? null };
+  return { ...body, verdict: allPass ? "PASS" : "FAIL", verdictDigest: createHash("sha256").update(canonical(stable)).digest("hex"),
+    digest: createHash("sha256").update(canonical(body)).digest("hex") };
 }

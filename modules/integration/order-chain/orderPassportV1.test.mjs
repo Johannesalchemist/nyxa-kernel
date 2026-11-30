@@ -13,6 +13,11 @@ test("complete order passes with a stable digest", () => {
   assert.match(p.digest, /^[0-9a-f]{64}$/); assert.equal(buildOrderPassport(base).digest, p.digest);
   assert.equal(v(p, "identity_routing"), "PARTIAL");
 });
+test("verdictDigest is stable across re-evaluation, digest is not", () => {
+  const a = buildOrderPassport(base), b = buildOrderPassport({ ...base, now: now + 5000, events: [...base.events, { timestamp: "2026-11-30T09:59:00Z", tool: "nyxa_list" }] });
+  assert.equal(a.verdictDigest, b.verdictDigest); assert.notEqual(a.digest, b.digest);
+  assert.notEqual(buildOrderPassport({ ...base, candidate: undefined }).verdictDigest, a.verdictDigest);
+});
 test("escalated or missing execution fails governance and execution", () => {
   const esc = { ...runEv, gamma_outcome: "ESCALATE", result: "blocked" };
   const p = buildOrderPassport({ ...base, events: [memEv, esc] }); assert.equal(p.verdict, "FAIL"); assert.equal(v(p, "governance"), "FAIL"); assert.equal(v(p, "execution"), "FAIL");
