@@ -89,3 +89,18 @@ Self-model observation baseline: hash-chained autobiography exists (seq 130) but
 - exp-ab-01 results (`research/exp-ab-01/results.json`, commit 1b886a5): B 6/6 `core-smoke` -> gamma ALLOW, test 18/18; A 0/6 and C 0/6 ALLOW (kimi guessed `smoke`/`smoke-test` -> ESCALATE C5). 0/18 outputs hash-verified (raw texts not delivered); effect = use of a verified experience in context, not durable learning.
 - Relational trace (minimal example of collaboration reused): Claude probe fi-01 (agent) -> owner passkeys u2/u3 (human, mandates 654e5602/f23b26ad, provable) -> server-composed experiences seq 132/135 (provable, hash chain) -> ChatGPT runs runsheet-B (agent-agent, relayed) -> openai/kimi/qwen choose core-smoke (model, relayed, not anchored) -> Claude submits via gamma -> ALLOW + test pass (provable, audit). Provable links: human->mandate, order->passport->experience, decision->gamma. Unanchored: the model outputs themselves.
 - Next smallest step: persist newsroom outputs (or at least output_sha256 + request_id) in the audit evidence, so model decisions become provable links; then repeat exp-ab-01 with a transfer task (target not literally present in the recall).
+
+## 9. Evidence closure, newsroom provenance, transfer study (2026-11-30)
+**BELEGT (server state / real gamma / tests):**
+- Experience recall changes target selection: with recall B 6/6 `core-smoke` -> gamma ALLOW, 6 test runs 18/18; without (A) and with irrelevant memory (C) 0/6 ALLOW. *Caveat:* model outputs are relayed and not yet hash-verified (procedure below).
+- gamma stops ungrounded decisions: `smoke`, `smoke-test` (guessed ids) -> ESCALATE C5, no effect.
+- u3 classifies a governance hold correctly: seq 135 GOVERNANCE_HOLD supersedes seq 133.
+- Append-only history preserved: chain 130->135 intact, 133 unchanged; forged orders and unproven actors are not written; duplicates not re-written.
+
+**NOT BELEGT:** durable model learning (effect exists only while the experience is injected); autonomous strategy development; general transfer ability (exp-ab-01 contained the literal target id).
+
+**Evidence closure (P0):** canonical record `exp-ab-01-raw-v1` (research/exp-ab-01/CANONICAL.md). ChatGPT stores each of the 18 raw contributions as a governed memory candidate (its only authorised write path; lands in the tunnel's data dir), a read-only admin bundle (`research/exp-ab-01/export-raw-bundle.sh`, passkey) exports exactly these records, `ingest_raw.mjs` checks completeness/duplicates/sha256 and feeds `evaluate.mjs` (H3 incl. citations of seq 135 vs 133). Limit: relayed records prove text/hash consistency, not independent origin.
+
+**Newsroom provenance (P1, not deployed):** `modules/integration/newsroom-provenance/` - evidence with task_id, provenance, input_sha256, per participant request_id/actual_model/output_sha256/status/timestamps, no prompt/output/key; independent review (2 high, 5 medium, 3 low) fixed with regression tests (8 tests); pinned server.js patch with fallback so provenance can never cost the caller the result. Accepted risk: unsalted input_sha256. Deployment needs a runtime bundle + mandate.
+
+**exp-ab-02 (P2, pre-registered, ready):** research/exp-ab-02 - T1 transfer (Meal smoke test, id `meal-smoke` absent from every prompt), T2 negative control (Core load test, none configured, correct = null), arms A/B/C x 2 reps x openai/kimi/qwen; decision rule >= 3/6 difference; raw records `exp-ab-02-raw-v1`.

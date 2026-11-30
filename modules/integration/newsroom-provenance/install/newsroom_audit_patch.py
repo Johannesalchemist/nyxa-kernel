@@ -8,11 +8,19 @@ OLD = ("                const newsroomResult = await consultNewsroom(parseNewsro
        "                return buildControlRoomEnvelope(newsroomResult);\n")
 NEW = ("                const newsroomInput = parseNewsroomInput(proposal.payload);\n"
        "                const newsroomResult = await consultNewsroom(newsroomInput);\n"
-       "                const { newsroomEvidence } = await import(\"./toolbox/newsroomProvenanceV1.js\");\n"
-       "                return { ...buildControlRoomEnvelope(newsroomResult), evidence: newsroomEvidence(newsroomResult, newsroomInput, proposal.provenance) };\n")
+       "                const newsroomEnvelope = buildControlRoomEnvelope(newsroomResult);\n"
+       "                try {\n"
+       "                    const { newsroomEvidence } = await import(\"./toolbox/newsroomProvenanceV1.js\");\n"
+       "                    return { ...newsroomEnvelope, evidence: newsroomEvidence(newsroomResult, newsroomInput, proposal.provenance) };\n"
+       "                }\n"
+       "                catch {\n"
+       "                    return newsroomEnvelope; // provenance must never cost the caller a (paid) consultation result\n"
+       "                }\n")
 if __name__ == "__main__":
     dist, out, want = sys.argv[1:4]; b = (Path(dist) / "server.js").read_bytes()
     if hashlib.sha256(b).hexdigest() != want: raise SystemExit("NEWSROOM_PATCH_REFUSED: input hash")
     t = b.decode()
     if t.count(OLD) != 1: raise SystemExit("NEWSROOM_PATCH_REFUSED: anchor")
-    Path(out).mkdir(parents=True, exist_ok=True); t = t.replace(OLD, NEW); (Path(out) / "server.js").write_text(t); print("server.js", hashlib.sha256(t.encode()).hexdigest())
+    n = t.replace(OLD, NEW)
+    if len(n) - len(t) != len(NEW) - len(OLD) or n.count(NEW) != 1: raise SystemExit("NEWSROOM_PATCH_REFUSED: unexpected diff")
+    Path(out).mkdir(parents=True, exist_ok=True); data = n.encode("utf-8"); (Path(out) / "server.js").write_bytes(data); print("server.js", hashlib.sha256(data).hexdigest())
