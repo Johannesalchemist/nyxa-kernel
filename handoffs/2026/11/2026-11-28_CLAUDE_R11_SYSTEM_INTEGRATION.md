@@ -132,7 +132,7 @@ Self-model observation baseline: hash-chained autobiography exists (seq 130) but
   - Claude -> Ari -> Claude: m-91429d86 QUEUED -> ACCEPTED/RUNNING/COMPLETED by ari (T1-A-2 hashes) -> VERIFIED by claude after
     comparison with the verification matrix (all identical).
   - Ari -> Claude -> Ari: m-6a7108c9 QUEUED by ari -> ACCEPTED/RUNNING/COMPLETED by claude (independent read-back, no discrepancy)
-    -> awaiting VERIFIED by ari.
+    -> VERIFIED by ari (11:42:22 UTC, event 71f1a59b).
   - Negative (live): spoofed actor + self-addressed send -> ESCALATE; sender accepting its own request -> ESCALATE; nothing written.
 - Limits: identity is transport/channel based, not an agent-held key; unkeyed hashes do not protect against a compromised nyxamcp
   process; Ari is not woken automatically (Claude uses scheduled self-checks).
