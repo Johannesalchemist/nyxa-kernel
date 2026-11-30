@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Admin runner: quarantine rejected stage submissions instead of leaving them in the inbox (the path unit then retriggers in a loop
-until start-limit-hit, which needs a root reset). v3.1 after Codex reviews REVIEW-Q1..Q3 (Q3 LOW accepted: the global cap of 200 lets several trusted admin-group uids
+until start-limit-hit, which needs a root reset). v3.2 after Codex reviews REVIEW-Q1..Q3 and the first production check (rename across the unit's
+ReadWritePaths bind mounts fails with EXDEV: the quarantine dir must live inside the inbox mount, e.g. <inbox>/.quarantine) (Q3 LOW accepted: the global cap of 200 lets several trusted admin-group uids
 evict each other's oldest entries):
   * claim first: <name>.json then <name>.sh are renamed (never followed) into a fresh root 0700 claim dir before anything reads
     them; the claimed pair is validated with the unchanged live checks and must belong to one submitter uid (pair_owner_mismatch).
@@ -95,8 +96,12 @@ def _q_claim(meta: Path, sh: Path, quarantine: Path):
         cdir.rmdir(); return None, {"vanished": True}
     except OSError as e:   # cannot claim the trigger: remove it so the path unit cannot loop
         notes["claim_error"] = type(e).__name__
+        if isinstance(e, OSError) and e.errno: notes["claim_errno"] = e.errno
         try: _q_remove(meta); notes["trigger_dropped"] = True
         except OSError as e2: notes["trigger_drop_error"] = type(e2).__name__
+        try: _q_remove(sh); notes["sh_dropped"] = True   # no stale sidecar for a later submission with the same name
+        except FileNotFoundError: pass
+        except OSError as e3: notes["sh_drop_error"] = type(e3).__name__
         cdir.rmdir(); return None, notes
     try: os.rename(sh, cdir / "submission.sh")
     except FileNotFoundError: notes["sh_missing"] = True

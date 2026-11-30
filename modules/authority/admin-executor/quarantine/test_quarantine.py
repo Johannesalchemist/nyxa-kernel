@@ -112,7 +112,7 @@ class T(unittest.TestCase):
         R.os.rename = boom
         try: out = self.run_stage()
         finally: R.os.rename = real
-        self.assertTrue(out[0]["trigger_dropped"]); self.assertFalse((self.d / "inbox" / "bad.json").exists()); self.assertEqual(self.entries(), [])
+        self.assertTrue(out[0]["trigger_dropped"]); self.assertTrue(out[0]["sh_dropped"]); self.assertEqual(list((self.d / "inbox").iterdir()), []); self.assertEqual(self.entries(), [])
     @unittest.skipUnless(ROOT, "ownership checks need root")
     def test_reason_write_failure_keeps_inbox_clean(self):
         self.sub("bad", display=""); real = R._q_record
@@ -137,6 +137,12 @@ class T(unittest.TestCase):
             for e in self.entries(): R._q_drop_entry(e)                          # later pruning finishes the job
         finally: R.Q_RM_DEPTH = 32
         self.assertEqual(self.entries(), [])
+    @unittest.skipUnless(ROOT, "ownership checks need root")
+    def test_quarantine_inside_inbox_is_not_a_submission(self):
+        q = self.d / "inbox" / ".quarantine"; q.mkdir(mode=0o700); self.sub("bad", display="")
+        out = R.stage(self.d / "inbox", self.d / "store", self.d / "pub", self.d / "ledger", q)
+        self.assertEqual(len(out), 1); self.assertIn("quarantined", out[0]); self.assertEqual(sorted(p.name for p in (self.d / "inbox").iterdir()), [".quarantine"])
+        self.assertEqual(R.stage(self.d / "inbox", self.d / "store", self.d / "pub", self.d / "ledger", q), [])   # nothing retriggers
     def test_patcher_refuses_drift(self):
         import subprocess; t = self.d / "x.py"; t.write_text("x"); r = subprocess.run([sys.executable, str(HERE / "patch_quarantine.py"), str(t), str(self.d / "y.py")], capture_output=True)
         self.assertNotEqual(r.returncode, 0)

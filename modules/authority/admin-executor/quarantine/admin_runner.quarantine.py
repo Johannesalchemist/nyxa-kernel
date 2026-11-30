@@ -91,8 +91,12 @@ def _q_claim(meta: Path, sh: Path, quarantine: Path):
         cdir.rmdir(); return None, {"vanished": True}
     except OSError as e:   # cannot claim the trigger: remove it so the path unit cannot loop
         notes["claim_error"] = type(e).__name__
+        if isinstance(e, OSError) and e.errno: notes["claim_errno"] = e.errno
         try: _q_remove(meta); notes["trigger_dropped"] = True
         except OSError as e2: notes["trigger_drop_error"] = type(e2).__name__
+        try: _q_remove(sh); notes["sh_dropped"] = True   # no stale sidecar for a later submission with the same name
+        except FileNotFoundError: pass
+        except OSError as e3: notes["sh_drop_error"] = type(e3).__name__
         cdir.rmdir(); return None, notes
     try: os.rename(sh, cdir / "submission.sh")
     except FileNotFoundError: notes["sh_missing"] = True
