@@ -1,0 +1,139 @@
+// NYXA Agent Mailbox v1 (runtime module, deployed as dist/toolbox/agentMailboxV1.js): authenticated, bidirectional task channel
+// between agents (Ari/ChatGPT <-> Claude) on the existing runtime, governed by gamma like every other effect.
+//  - identity: the SENDER is derived by the server from the serving process's channel (data dir) via a root-owned map; the proposal's
+//    actor field is never trusted. Channels are transport-authenticated (OpenAI tunnel, Claude connector/bridge); this is NOT an
+//    agent-held key - agent passports (nyxa-agent-attestation-v1) remain the upgrade path where an agent can hold a key.
+//  - persistence: one directory per message; every state change is a create-only event file (O_EXCL|O_NOFOLLOW + link), so two
+//    writers can never overwrite each other; the state is the last valid event of a strictly checked transition chain.
+//  - states: QUEUED -> ACCEPTED -> RUNNING -> (BLOCKED <-> RUNNING) -> COMPLETED -> VERIFIED; only the recipient moves a request to
+//    ACCEPTED..COMPLETED, only the sender may VERIFY (or reject back to RUNNING); idempotent send via a deterministic message id.
+import { createHash, randomBytes } from "node:crypto";
+import * as fsp from "node:fs/promises";
+import { constants as C } from "node:fs";
+import path from "node:path";
+export const STATES = ["QUEUED", "ACCEPTED", "RUNNING", "BLOCKED", "COMPLETED", "VERIFIED"];
+const NEXT = { QUEUED: ["ACCEPTED"], ACCEPTED: ["RUNNING"], RUNNING: ["BLOCKED", "COMPLETED"], BLOCKED: ["RUNNING"], COMPLETED: ["VERIFIED", "RUNNING"], VERIFIED: [] };
+const BY = { ACCEPTED: "recipient", RUNNING: "recipient", BLOCKED: "recipient", COMPLETED: "recipient", VERIFIED: "sender" };
+const MAX_BODY = 16000, MAX_EVENTS = 200;
+const ID = /^[A-Za-z0-9._:-]{1,96}$/;
+const sha = (s) => createHash("sha256").update(s).digest("hex");
+const canonical = (v) => Array.isArray(v) ? `[${v.map(canonical).join(",")}]`
+  : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonical(v[k])).join(",")}}` : JSON.stringify(v ?? null);
+const fail = (code, detail) => Object.assign(new Error(code), { code, detail });
+
+/** Server-side principal of the serving process (never from the proposal). map: {"<data dir basename>": "<principal>"} */
+export function principalOf(channel, map) { const p = map && typeof map === "object" ? map[channel] : undefined; return typeof p === "string" && ID.test(p) ? p : null; }
+export function messageId(from, to, taskId, correlationId, kind) { return "m-" + sha(canonical({ from, to, taskId, correlationId, kind })).slice(0, 32); }
+
+function validateSend(p, from, principals) {
+  if (!p || typeof p !== "object" || Array.isArray(p)) throw fail("payload_invalid");
+  const keys = ["to", "task_id", "correlation_id", "kind", "body", "reply_to"]; const extra = Object.keys(p).filter((k) => !keys.includes(k));
+  if (extra.length) throw fail("payload_unknown_keys", extra);
+  if (!principals.includes(p.to) || p.to === from) throw fail("recipient_invalid");
+  for (const k of ["task_id", "correlation_id"]) if (typeof p[k] !== "string" || !ID.test(p[k])) throw fail(`${k}_invalid`);
+  if (!["request", "notice"].includes(p.kind)) throw fail("kind_invalid");
+  if (typeof p.body !== "string" || p.body.length < 1 || p.body.length > MAX_BODY) throw fail("body_invalid");
+  if (p.reply_to !== undefined && (typeof p.reply_to !== "string" || !/^m-[0-9a-f]{32}$/.test(p.reply_to))) throw fail("reply_to_invalid");
+}
+const myUid = () => (typeof process.getuid === "function" ? process.getuid() : null);
+async function realDir(fs, p) { const st = await fs.lstat(p); if (!st.isDirectory() || st.isSymbolicLink() || (myUid() !== null && st.uid !== myUid())) throw fail("store_unsafe"); }
+async function readRegular(fs, p) {
+  const fh = await fs.open(p, C.O_RDONLY | C.O_NOFOLLOW);
+  try { const st = await fh.stat(); if (!st.isFile() || st.size > 64 * 1024) throw fail("not_regular"); return await fh.readFile("utf8"); } finally { await fh.close(); }
+}
+async function createOnly(fs, dir, name, obj) {
+  const tmp = path.join(dir, `.tmp-${randomBytes(6).toString("hex")}`); const final = path.join(dir, name);
+  const fh = await fs.open(tmp, C.O_WRONLY | C.O_CREAT | C.O_EXCL | C.O_NOFOLLOW, 0o440);
+  try { await fh.writeFile(JSON.stringify(obj) + "\n"); await fh.chmod(0o440); await fh.sync(); } finally { await fh.close(); }
+  try { await fs.link(tmp, final); return true; } catch (e) { if (e.code === "EEXIST") return false; throw e; } finally { await fs.unlink(tmp).catch(() => undefined); }
+}
+async function fsyncDir(fs, p) { const dh = await fs.open(p, C.O_RDONLY | C.O_DIRECTORY | C.O_NOFOLLOW); try { await dh.sync(); } finally { await dh.close(); } }
+
+/** Loads one message with its verified event chain. */
+export async function loadMessage(dir, id, opts = {}) {
+  const fs = opts.fs ?? fsp; if (!/^m-[0-9a-f]{32}$/.test(id)) throw fail("message_id_invalid");
+  const mdir = path.join(dir, id); await realDir(fs, mdir);
+  const msg = JSON.parse(await readRegular(fs, path.join(mdir, "message.json")));
+  const { message_sha256, ...mbody } = msg; if (sha(canonical(mbody)) !== message_sha256) throw fail("message_integrity");
+  const evNames = (await fs.readdir(mdir)).filter((n) => /^e-\d{4}\.json$/.test(n)).sort();
+  const events = []; let prev = message_sha256; let state = "QUEUED";
+  for (const n of evNames.slice(0, MAX_EVENTS)) {
+    const ev = JSON.parse(await readRegular(fs, path.join(mdir, n))); const { event_sha256, ...eb } = ev;
+    if (sha(canonical(eb)) !== event_sha256 || ev.prev_sha256 !== prev || ev.seq !== events.length + 1 || !NEXT[state].includes(ev.state)) throw fail("event_chain_broken", n);
+    events.push(ev); prev = event_sha256; state = ev.state;
+  }
+  return { message: msg, events, state, head_sha256: prev };
+}
+/** Governed effect: send (idempotent). Returns the message id and whether it was newly created. */
+export async function sendMessage(dir, payload, ctx, opts = {}) {
+  const fs = opts.fs ?? fsp; const from = principalOf(ctx.channel, ctx.principalMap); if (!from) throw fail("sender_unauthenticated");
+  validateSend(payload, from, Object.values(ctx.principalMap ?? {}));
+  const id = messageId(from, payload.to, payload.task_id, payload.correlation_id, payload.kind);
+  await realDir(fs, dir); const mdir = path.join(dir, id);
+  try { await fs.mkdir(mdir, { mode: 0o750 }); await fs.chmod(mdir, 0o750); await fsyncDir(fs, dir); } catch (e) { if (e.code !== "EEXIST") throw e; }
+  await realDir(fs, mdir);
+  const body = { schema: "nyxa-agent-message-v1", id, from, to: payload.to, task_id: payload.task_id, correlation_id: payload.correlation_id, kind: payload.kind,
+    body: payload.body, reply_to: payload.reply_to ?? null, sent_at: ctx.now, channel: ctx.channel, governance: { gamma_outcome: ctx.decision?.outcome ?? null, proposal_sha256: sha(canonical(ctx.proposal ?? {})) } };
+  const msg = { ...body, message_sha256: sha(canonical(body)) };
+  const created = await createOnly(fs, mdir, "message.json", msg);
+  if (created) await fsyncDir(fs, mdir);
+  const cur = await loadMessage(dir, id, { fs });
+  if (!created && (cur.message.body !== payload.body || cur.message.reply_to !== (payload.reply_to ?? null))) throw fail("idempotency_conflict", id);
+  return { id, created, state: cur.state, message_sha256: cur.message.message_sha256 };
+}
+/** Governed effect: state transition by the authorised party; COMPLETED requires a result, BLOCKED a reason. */
+export async function transition(dir, payload, ctx, opts = {}) {
+  const fs = opts.fs ?? fsp; const actor = principalOf(ctx.channel, ctx.principalMap); if (!actor) throw fail("actor_unauthenticated");
+  if (!payload || typeof payload !== "object" || Object.keys(payload).some((k) => !["message_id", "state", "note", "result", "expected_head_sha256"].includes(k))) throw fail("payload_invalid");
+  if (!STATES.includes(payload.state) || payload.state === "QUEUED") throw fail("state_invalid");
+  if (payload.note !== undefined && (typeof payload.note !== "string" || payload.note.length > 2000)) throw fail("note_invalid");
+  if (payload.result !== undefined && (typeof payload.result !== "string" || payload.result.length > MAX_BODY)) throw fail("result_invalid");
+  const cur = await loadMessage(dir, payload.message_id, { fs });
+  const role = actor === cur.message.to ? "recipient" : actor === cur.message.from ? "sender" : null;
+  const allowedBy = payload.state === "RUNNING" && cur.state === "COMPLETED" ? "sender" : BY[payload.state];   // sender may reject a result
+  if (role !== allowedBy) throw fail("transition_not_authorised", { actor, role, state: payload.state });
+  if (!NEXT[cur.state].includes(payload.state)) throw fail("transition_invalid", { from: cur.state, to: payload.state });
+  if (payload.state === "COMPLETED" && !payload.result) throw fail("result_required");
+  if (payload.state === "BLOCKED" && !payload.note) throw fail("note_required");
+  if (payload.expected_head_sha256 && payload.expected_head_sha256 !== cur.head_sha256) throw fail("stale_head", cur.head_sha256);
+  const seq = cur.events.length + 1; if (seq > MAX_EVENTS) throw fail("too_many_events");
+  const eb = { seq, state: payload.state, by: actor, role, at: ctx.now, note: payload.note ?? null, result: payload.result ?? null,
+    result_sha256: payload.result ? sha(payload.result) : null, prev_sha256: cur.head_sha256, channel: ctx.channel, governance: { gamma_outcome: ctx.decision?.outcome ?? null } };
+  const ev = { ...eb, event_sha256: sha(canonical(eb)) };
+  const mdir = path.join(dir, payload.message_id);
+  if (!(await createOnly(fs, mdir, `e-${String(seq).padStart(4, "0")}.json`, ev))) throw fail("concurrent_transition", seq);   // lost the race: nothing overwritten
+  await fsyncDir(fs, mdir);
+  return { id: payload.message_id, state: payload.state, seq, event_sha256: ev.event_sha256 };
+}
+/** Read: only messages where the caller's principal is sender or recipient. Never throws (explicit error object). */
+export async function inbox(dir, query, ctx, opts = {}) {
+  const fs = opts.fs ?? fsp; const me = principalOf(ctx.channel, ctx.principalMap);
+  if (!me) return { error: { code: "reader_unauthenticated" } };
+  const q = query ?? {}; const allowed = ["role", "state", "task_id", "message_id", "limit"];
+  if (typeof q !== "object" || Array.isArray(q) || Object.keys(q).some((k) => !allowed.includes(k))) return { error: { code: "query_invalid", allowed_keys: allowed } };
+  try {
+    await realDir(fs, dir); const limit = Math.min(Math.max(Number.isInteger(q.limit) ? q.limit : 20, 1), 50);
+    const ids = q.message_id ? [q.message_id] : (await fs.readdir(dir)).filter((n) => /^m-[0-9a-f]{32}$/.test(n)).sort();
+    const out = [];
+    for (const id of ids) {
+      let m; try { m = await loadMessage(dir, id, { fs }); } catch (e) { if (q.message_id) return { error: { code: e.code ?? "unreadable", detail: e.detail ?? null } }; continue; }
+      const role = m.message.to === me ? "recipient" : m.message.from === me ? "sender" : null; if (!role) continue;
+      if (q.role && q.role !== role) continue; if (q.state && q.state !== m.state) continue; if (q.task_id && q.task_id !== m.message.task_id) continue;
+      out.push({ role, state: m.state, head_sha256: m.head_sha256, message: m.message, events: m.events }); if (out.length >= limit) return { me, count: out.length, truncated: true, messages: out };
+    }
+    return { me, count: out.length, truncated: false, messages: out };
+  } catch (e) { return { error: { code: e.code === "ENOENT" ? "store_missing" : e.code === "EACCES" ? "store_permission_denied" : e.code ?? "adapter_error" } }; }
+}
+/** Effect radius for gamma (server-owned): 1 for a valid new message/transition, 0 for an idempotent repeat, undefined (=escalate) otherwise. */
+export async function radius(dir, action, payload, ctx, opts = {}) {
+  try {
+    const fs = opts.fs ?? fsp; const me = principalOf(ctx.channel, ctx.principalMap); if (!me) return undefined;
+    if (action === "nyxa_agent_message_send") {
+      validateSend(payload, me, Object.values(ctx.principalMap ?? {}));
+      const id = messageId(me, payload.to, payload.task_id, payload.correlation_id, payload.kind);
+      try { await loadMessage(dir, id, { fs }); return 0; } catch { return 1; }
+    }
+    if (action === "nyxa_agent_message_transition") { await loadMessage(dir, payload?.message_id, { fs }); return 1; }
+  } catch { return undefined; }
+  return undefined;
+}

@@ -69,7 +69,7 @@ test("size limit: no silent truncation", async () => {
 test("path traversal / hostile identifiers are refused; read-back query is strict", async () => {
   const d = mk(); const p = await persistNewsroomEvidence(result([{ ...ok("openai"), participant: "../x" }], "../../etc"), input, proposal, decision, { dir: d });
   assert.equal(p.records[0].error, "invalid_identifier"); assert.deepEqual(fs.readdirSync(d), []);
-  await assert.rejects(readNewsroomEvidence(d, { path: "/" }), /query_invalid/);
+  assert.equal((await readNewsroomEvidence(d, { path: "/" })).error.code, "query_invalid");
   assert.equal((await readNewsroomEvidence(d, { newsroomTaskId: "../.." })).count, 0);
 });
 
@@ -109,4 +109,18 @@ test("read-back is bounded by bytes with explicit truncation", async () => {
   const d = mk(); const big = "y".repeat(900000);
   for (const p of ["a", "b", "c", "d", "e"]) await persistNewsroomEvidence(result([ok(p, big)], `t-${p}`), input, proposal, decision, { dir: d });
   const rb = await readNewsroomEvidence(d, {}); assert.equal(rb.truncated, true); assert.ok(rb.count < 5);
+});
+
+test("read-back errors are explicit (the 2026-11-30 ChatGPT case: taskId instead of experimentId)", async () => {
+  const d = mk(); const r = await readNewsroomEvidence(d, { taskId: "exp-ab-02", runId: "T1-A-2" });
+  assert.equal(r.error.code, "query_invalid"); assert.deepEqual(r.error.unknown_keys, ["taskId"]); assert.ok(r.error.hint.includes("experimentId"));
+  assert.equal((await readNewsroomEvidence(d, [])).error.code, "query_invalid");
+  assert.equal((await readNewsroomEvidence(d, { runId: 5 })).error.code, "query_invalid");
+  assert.equal((await readNewsroomEvidence(path.join(d, "missing"), {})).error.code, "store_missing");
+  const denied = { ...fsp, readdir: async () => { throw Object.assign(new Error("x"), { code: "EACCES" }); } };
+  assert.equal((await readNewsroomEvidence(d, {}, { fs: denied })).error.code, "store_permission_denied");
+  const broken = { ...fsp, readdir: async () => { throw Object.assign(new Error("x"), { code: "EIO" }); } };
+  assert.equal((await readNewsroomEvidence(d, {}, { fs: broken })).error.code, "store_unreadable");
+  const ln = mk(); const linked = path.join(ln, "store"); fs.symlinkSync(d, linked); assert.equal((await readNewsroomEvidence(linked, {})).error.code, "store_unsafe");
+  assert.equal((await readNewsroomEvidence(d, { experimentId: "exp-ab-02" })).count, 0);
 });

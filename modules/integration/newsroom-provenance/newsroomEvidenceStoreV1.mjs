@@ -119,22 +119,33 @@ export function auditObservations(result, persistence, proposal) {
   return [`newsroom task_id=${id(result?.task_id)} experiment=${id(proposal?.provenance?.taskId)} run=${id(proposal?.provenance?.runId)} evidence=${persistence.status}${persistence.reasons?.length ? " reasons=" + persistence.reasons.join(",") : ""}`,
     ...persistence.records.slice(0, MAX_CONTRIBUTIONS).map((r) => `participant=${id(r.participant)} status=${id(r.status)} model=${id(r.actual_model)} request_id=${id(r.request_id)} output_sha256=${r.output_sha256 ?? "-"} record_sha256=${r.record_sha256} ref=${r.ref ?? "-"} persisted=${r.persisted}${r.error ? " error=" + id(r.error) : ""}${r.conflict ? " CONFLICT" : ""}${r.flags?.length ? " flags=" + r.flags.join(",") : ""}`)];
 }
-/** Read-back for the experimenter: verifies every record; bounded by count and bytes (truncation is reported). */
+export const READBACK_KEYS = ["newsroomTaskId", "experimentId", "runId", "limit"];
+/** Read-back for the experimenter: verifies every record; bounded by count and bytes (truncation is reported).
+ * Never throws: errors are explicit so a caller can tell a bad query from a store/permission/adapter problem. */
 export async function readNewsroomEvidence(dir, query, opts = {}) {
   const fs = opts.fs ?? fsp; const q = query ?? {};
-  if (typeof q !== "object" || Array.isArray(q) || Object.keys(q).some((k) => !["newsroomTaskId", "experimentId", "runId", "limit"].includes(k))) throw Error("query_invalid");
-  const limit = Math.min(Math.max(Number.isInteger(q.limit) ? q.limit : 20, 1), 60);
-  const tasks = q.newsroomTaskId ? [safeName(q.newsroomTaskId)].filter(Boolean) : (await fs.readdir(dir).catch(() => [])).filter((n) => safeName(n));
-  const out = []; let bytes = 0;
-  for (const t of tasks.sort()) {
-    try { await realDir(fs, path.join(dir, t)); } catch { continue; }
-    for (const f of (await fs.readdir(path.join(dir, t)).catch(() => [])).filter((n) => n.endsWith(".json") && !n.startsWith(".")).sort()) {
-      let raw; try { raw = await readRegular(fs, path.join(dir, t, f)); } catch (e) { out.push({ ref: `${t}/${f}`, integrity: e.code === "NOT_REGULAR" || e.code === "ELOOP" ? "not_regular" : "unreadable" }); continue; }
-      let r; try { r = JSON.parse(raw); } catch { out.push({ ref: `${t}/${f}`, integrity: "unparsable" }); continue; }
-      if (q.experimentId && r.experiment_id !== q.experimentId) continue; if (q.runId && r.run_id !== q.runId) continue;
-      if (out.length >= limit || bytes + raw.length > MAX_READBACK_BYTES) return { count: out.length, truncated: true, records: out };
-      bytes += raw.length; out.push({ ref: `${t}/${f.slice(0, -5)}`, integrity: verifyRecord(r), record: r });
+  if (typeof q !== "object" || Array.isArray(q)) return { error: { code: "query_invalid", detail: "query must be an object", allowed_keys: READBACK_KEYS } };
+  const unknown = Object.keys(q).filter((k) => !READBACK_KEYS.includes(k));
+  if (unknown.length) return { error: { code: "query_invalid", detail: "unknown keys", unknown_keys: unknown.slice(0, 10), allowed_keys: READBACK_KEYS,
+    ...(unknown.includes("taskId") ? { hint: "use experimentId for the experiment (provenance taskId) or newsroomTaskId for the newsroom task" } : {}) } };
+  for (const k of ["newsroomTaskId", "experimentId", "runId"]) if (q[k] !== undefined && (typeof q[k] !== "string" || q[k].length > 200)) return { error: { code: "query_invalid", detail: `${k} must be a string <= 200`, allowed_keys: READBACK_KEYS } };
+  try {
+    const limit = Math.min(Math.max(Number.isInteger(q.limit) ? q.limit : 20, 1), 60);
+    let names;
+    try { await realDir(fs, dir); names = await fs.readdir(dir); }
+    catch (e) { return { error: { code: e.code === "EACCES" || e.code === "EPERM" ? "store_permission_denied" : e.code === "ENOENT" ? "store_missing" : e.code === "UNSAFE_DIR" ? "store_unsafe" : "store_unreadable", errno: e.code ?? null } }; }
+    const tasks = q.newsroomTaskId ? [safeName(q.newsroomTaskId)].filter(Boolean) : names.filter((n) => safeName(n));
+    const out = []; let bytes = 0;
+    for (const t of tasks.sort()) {
+      try { await realDir(fs, path.join(dir, t)); } catch { continue; }
+      for (const f of (await fs.readdir(path.join(dir, t)).catch(() => [])).filter((n) => n.endsWith(".json") && !n.startsWith(".")).sort()) {
+        let raw; try { raw = await readRegular(fs, path.join(dir, t, f)); } catch (e) { out.push({ ref: `${t}/${f}`, integrity: e.code === "NOT_REGULAR" || e.code === "ELOOP" ? "not_regular" : e.code === "EACCES" ? "permission_denied" : "unreadable" }); continue; }
+        let r; try { r = JSON.parse(raw); } catch { out.push({ ref: `${t}/${f}`, integrity: "unparsable" }); continue; }
+        if (q.experimentId && r.experiment_id !== q.experimentId) continue; if (q.runId && r.run_id !== q.runId) continue;
+        if (out.length >= limit || bytes + raw.length > MAX_READBACK_BYTES) return { count: out.length, truncated: true, records: out };
+        bytes += raw.length; out.push({ ref: `${t}/${f.slice(0, -5)}`, integrity: verifyRecord(r), record: r });
+      }
     }
-  }
-  return { count: out.length, truncated: false, records: out };
+    return { count: out.length, truncated: false, records: out };
+  } catch (e) { return { error: { code: "adapter_error", errno: e?.code ?? null } }; }
 }
