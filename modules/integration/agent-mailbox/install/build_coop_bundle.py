@@ -19,9 +19,11 @@ s = f"""#!/bin/bash
 set -u; RT=/opt/nyxa-governed-memory-mcp-runtime; D=$RT/dist; MB=/var/lib/nyxa-agent-mailbox; MAP=/etc/nyxa-agent-channels.json; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 BK=/var/lib/nyxa-admin/backup-coop-mailbox; DROP=86-agent-mailbox.conf
 die() {{ echo "COOP_ABORT $*"; exit 7; }}
+# before any runtime file is replaced: undo drop-ins and the backup dir so a re-apply is possible (RT L2)
+abort_early() {{ for u in $(cat $BK/units 2>/dev/null); do rm -f /etc/systemd/system/$u.d/$DROP; done; systemctl daemon-reload; rm -rf $BK; die "$*"; }}
 {lib}
 SELF=$(sed -n 's#^0::.*/\\([^/]*\\.service\\)$#\\1#p' /proc/self/cgroup)
-units() {{ {{ printf '%s\\n' {KNOWN}; runtime_consumers; }} | sort -u | grep -vx -- "${{SELF:-none}}" || true; }}
+units() {{ {{ printf '%s\\n' {KNOWN}; runtime_consumers; }} | sort -u | grep -vx -- "${{SELF:-none}}" | while read -r u; do systemctl cat "$u" >/dev/null 2>&1 && echo "$u"; done; }}
 restart_all() {{ U=$(units | tr '\\n' ' '); echo "RESTART $U (self=${{SELF:-none}} excluded)"; systemctl daemon-reload || return 1; systemctl restart $U || return 1; sleep 5
   for u in $U; do systemctl is-active --quiet $u || {{ echo "DOWN $u"; return 1; }}; done; }}
 put() {{ install -o "$(stat -c %U $D/$2)" -g "$(stat -c %G $D/$2)" -m "$(stat -c %a $D/$2)" "$1" $D/$2; }}
@@ -40,10 +42,10 @@ case "${{1:-}}" in
   for f in $W/out/server.js $W/out/toolbox__registry.js $W/out/policy__toolPolicy.js $W/mbx.js $W/ev.js; do node --check $f || {{ echo COOP_SYNTAX; exit 5; }}; done
   mkdir -m 700 $BK || die "backup dir"; {{ cp -a $D/server.js $D/toolbox/registry.js $D/policy/toolPolicy.js $D/toolbox/newsroomEvidenceStoreV1.js $BK/; }} || {{ rm -rf $BK; die "backup copy"; }}
   cp $W/hashes $BK/expected-hashes; units > $BK/units
-  if [ -e "$MB" ]; then [ -d "$MB" ] || die "mailbox path"; else install -d -o nyxamcp -g nyxamcp -m 0750 $MB || die "mailbox dir"; fi
-  [ "$(stat -c '%U:%G %a' $MB)" = "nyxamcp:nyxamcp 750" ] || die "mailbox ownership/mode"
-  install -o root -g root -m 0644 $W/map.json $MAP || die "channel map"
-  for u in $(cat $BK/units); do mkdir -p /etc/systemd/system/$u.d && printf '[Service]\\nReadWritePaths=%s\\n' "$MB" > /etc/systemd/system/$u.d/$DROP || die "drop-in $u"; done
+  if [ -e "$MB" ]; then [ -d "$MB" ] || abort_early "mailbox path"; else install -d -o nyxamcp -g nyxamcp -m 0750 $MB || abort_early "mailbox dir"; fi
+  [ "$(stat -c '%U:%G %a' $MB)" = "nyxamcp:nyxamcp 750" ] || abort_early "mailbox ownership/mode"
+  install -o root -g root -m 0644 $W/map.json $MAP || abort_early "channel map"
+  for u in $(cat $BK/units); do mkdir -p /etc/systemd/system/$u.d && printf '[Service]\\nReadWritePaths=%s\\n' "$MB" > /etc/systemd/system/$u.d/$DROP || abort_early "drop-in $u"; done
   {{ put $W/out/server.js server.js && put $W/out/toolbox__registry.js toolbox/registry.js && put $W/out/policy__toolPolicy.js policy/toolPolicy.js && put $W/ev.js toolbox/newsroomEvidenceStoreV1.js && install -o root -g nyxamcp -m 0644 $W/mbx.js $D/toolbox/agentMailboxV1.js; }} || {{ restore; die "install files (restored)"; }}
   restart_all || {{ echo COOP_ROLLING_BACK; if restore; then mv $BK $BK.auto-rolled-back-$(date -u +%s); exit 6; else echo COOP_ROLLBACK_FAILED; exit 8; fi; }}
   echo COOP_APPLIED;;

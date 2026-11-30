@@ -4,14 +4,16 @@ const dirs = []; const mk = () => { const d = fs.mkdtempSync(path.join(os.tmpdir
 const MAP = { "data-tunnel-v2": "ari", "data-claude-epoch-20261106": "claude", "data-claude-bridge-bound": "claude" };
 const ari = { channel: "data-tunnel-v2", principalMap: MAP, decision: { outcome: "ALLOW" }, now: "2026-11-30T12:00:00Z", proposal: { actor: "chatgpt" } };
 const claude = { ...ari, channel: "data-claude-epoch-20261106", proposal: { actor: "claude" } };
+const head = async (d, id) => (await loadMessage(d, id)).head_sha256;
+const tr = async (d, id, state, ctx, extra = {}) => transition(d, { message_id: id, state, expected_head_sha256: await head(d, id), ...extra }, { ...ctx, proposal: { ...ctx.proposal, n: Math.random() } });
 const req = { to: "claude", task_id: "coop-01", correlation_id: "c-1", kind: "request", body: "Bitte nyxa.order.passport fuer fi-02-r2 auswerten." };
 
 test("Ari -> Claude -> Ari: full lifecycle with verified chain", async () => {
   const d = mk(); const s = await sendMessage(d, req, ari); assert.equal(s.created, true); assert.equal(s.state, "QUEUED");
   const ib = await inbox(d, { role: "recipient", state: "QUEUED" }, claude); assert.equal(ib.me, "claude"); assert.equal(ib.count, 1); assert.equal(ib.messages[0].message.from, "ari");
   for (const [st, extra] of [["ACCEPTED", {}], ["RUNNING", {}], ["BLOCKED", { note: "waiting for passport" }], ["RUNNING", {}], ["COMPLETED", { result: "verdict PASS 82331b59" }]])
-    await transition(d, { message_id: s.id, state: st, ...extra }, claude);
-  const v = await transition(d, { message_id: s.id, state: "VERIFIED", note: "checked" }, ari); assert.equal(v.state, "VERIFIED");
+    await tr(d, s.id, st, claude, extra);
+  const v = await tr(d, s.id, "VERIFIED", ari, { note: "checked" }); assert.equal(v.state, "VERIFIED");
   const m = await loadMessage(d, s.id); assert.equal(m.state, "VERIFIED"); assert.equal(m.events.length, 6); assert.equal(m.events[4].result_sha256.length, 64);
 });
 test("identity is server-derived: the proposal actor cannot spoof, unknown channel is rejected", async () => {
@@ -21,16 +23,18 @@ test("identity is server-derived: the proposal actor cannot spoof, unknown chann
 });
 test("only the recipient works the request, only the sender verifies; illegal transitions refused", async () => {
   const d = mk(); const s = await sendMessage(d, req, ari);
-  await assert.rejects(transition(d, { message_id: s.id, state: "ACCEPTED" }, ari), /transition_not_authorised/);
-  await assert.rejects(transition(d, { message_id: s.id, state: "COMPLETED", result: "x" }, claude), /transition_invalid/);
-  await transition(d, { message_id: s.id, state: "ACCEPTED" }, claude); await transition(d, { message_id: s.id, state: "RUNNING" }, claude);
-  await assert.rejects(transition(d, { message_id: s.id, state: "COMPLETED" }, claude), /result_required/);
-  await assert.rejects(transition(d, { message_id: s.id, state: "BLOCKED" }, claude), /note_required/);
-  await transition(d, { message_id: s.id, state: "COMPLETED", result: "r" }, claude);
-  await assert.rejects(transition(d, { message_id: s.id, state: "VERIFIED" }, claude), /transition_not_authorised/);
-  await transition(d, { message_id: s.id, state: "RUNNING", note: "result incomplete" }, ari);   // sender rejects the result
+  await assert.rejects(tr(d, s.id, "ACCEPTED", ari), /transition_not_authorised/);
+  await assert.rejects(tr(d, s.id, "COMPLETED", claude, { result: "x" }), /transition_invalid/);
+  await tr(d, s.id, "ACCEPTED", claude); await tr(d, s.id, "RUNNING", claude);
+  await assert.rejects(tr(d, s.id, "COMPLETED", claude), /result_required/);
+  await assert.rejects(tr(d, s.id, "BLOCKED", claude), /note_required/);
+  await tr(d, s.id, "COMPLETED", claude, { result: "r" });
+  await assert.rejects(tr(d, s.id, "VERIFIED", claude), /transition_not_authorised/);
+  await tr(d, s.id, "RUNNING", ari, { note: "result incomplete" });   // sender rejects the result
   assert.equal((await loadMessage(d, s.id)).state, "RUNNING");
-  const third = { ...claude, channel: "data-other" }; await assert.rejects(transition(d, { message_id: s.id, state: "BLOCKED", note: "x" }, { ...third, principalMap: { ...MAP, "data-other": "sophia" } }), /transition_not_authorised/);
+  const third = { ...claude, channel: "data-other", principalMap: { ...MAP, "data-other": "sophia" } }; await assert.rejects(tr(d, s.id, "BLOCKED", third, { note: "x" }), /transition_not_authorised/);
+  await tr(d, s.id, "CANCELLED", ari, { note: "no longer needed" }); assert.equal((await loadMessage(d, s.id)).state, "CANCELLED");
+  await assert.rejects(tr(d, s.id, "RUNNING", claude), /transition_invalid/);   // terminal
 });
 test("idempotent send, conflicting resend refused, resume after crash", async () => {
   const d = mk(); const a = await sendMessage(d, req, ari); const b = await sendMessage(d, req, ari); assert.equal(a.id, b.id); assert.equal(b.created, false);
@@ -38,19 +42,21 @@ test("idempotent send, conflicting resend refused, resume after crash", async ()
   assert.equal(await radius(d, "nyxa_agent_message_send", req, ari), 0); assert.equal(await radius(d, "nyxa_agent_message_send", { ...req, correlation_id: "c-2" }, ari), 1);
   assert.equal(await radius(d, "nyxa_agent_message_send", { ...req, to: "ari" }, ari), undefined);      // to self
   fs.writeFileSync(path.join(d, a.id, ".tmp-dead"), "partial");                                     // crash leftover
-  await transition(d, { message_id: a.id, state: "ACCEPTED" }, claude); assert.equal((await loadMessage(d, a.id)).state, "ACCEPTED");
+  await tr(d, a.id, "ACCEPTED", claude); assert.equal((await loadMessage(d, a.id)).state, "ACCEPTED");
 });
 test("no concurrent writes: two racing transitions -> exactly one wins, chain stays valid", async () => {
   const d = mk(); const s = await sendMessage(d, req, ari);
-  const r = await Promise.allSettled([transition(d, { message_id: s.id, state: "ACCEPTED" }, claude), transition(d, { message_id: s.id, state: "ACCEPTED" }, claude)]);
+  const h = await head(d, s.id); const r = await Promise.allSettled([transition(d, { message_id: s.id, state: "ACCEPTED", expected_head_sha256: h }, { ...claude, proposal: { a: 1 } }), transition(d, { message_id: s.id, state: "ACCEPTED", expected_head_sha256: h }, { ...claude, proposal: { a: 2 } })]);
   assert.equal(r.filter((x) => x.status === "fulfilled").length, 1); assert.match(String(r.find((x) => x.status === "rejected").reason.code), /concurrent_transition|transition_invalid/);
   assert.equal((await loadMessage(d, s.id)).events.length, 1);
 });
 test("tamper detection, stale head, reading foreign messages, strict query", async () => {
-  const d = mk(); const s = await sendMessage(d, req, ari); await transition(d, { message_id: s.id, state: "ACCEPTED" }, claude);
+  const d = mk(); const s = await sendMessage(d, req, ari); await tr(d, s.id, "ACCEPTED", claude);
   await assert.rejects(transition(d, { message_id: s.id, state: "RUNNING", expected_head_sha256: "0".repeat(64) }, claude), /stale_head/);
+  await assert.rejects(transition(d, { message_id: s.id, state: "RUNNING" }, claude), /expected_head_required/);
   const f = path.join(d, s.id, "e-0001.json"); fs.chmodSync(f, 0o640); fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace("ACCEPTED", "COMPLETED"));
   await assert.rejects(loadMessage(d, s.id), /event_chain_broken/);
+  const ib = await inbox(d, {}, claude); assert.equal(ib.messages[0].state, "BROKEN");                 // not silently dropped (RT M3)
   const other = { ...ari, channel: "data-sophia", principalMap: { ...MAP, "data-sophia": "sophia" } };
   assert.equal((await inbox(d, {}, other)).count, 0); assert.equal((await inbox(d, { sql: 1 }, claude)).error.code, "query_invalid"); assert.equal((await inbox(d, {}, { ...ari, channel: "x" })).error.code, "reader_unauthenticated");
 });
@@ -59,4 +65,21 @@ test("symlinked message dir / payload abuse refused", async () => {
   await assert.rejects(sendMessage(d, { ...req, task_id: "t", correlation_id: "c" }, ari), /store_unsafe/);
   await assert.rejects(sendMessage(d, { ...req, extra: 1 }, ari), /payload_unknown_keys/); await assert.rejects(sendMessage(d, { ...req, body: "x".repeat(16001) }, ari), /body_invalid/);
   await assert.rejects(sendMessage(d, { ...req, task_id: "../x" }, ari), /task_id_invalid/);
+});
+
+test("RT H1: oversized/escaped content is refused BEFORE anything is written; radius runs all checks (RT M1); replay refused (RT M2)", async () => {
+  const d = mk(); await assert.rejects(sendMessage(d, { ...req, body: "\u0001".repeat(16000) }, ari), /body_invalid/); assert.deepEqual(fs.readdirSync(d), []);
+  const s = await sendMessage(d, req, ari); await tr(d, s.id, "ACCEPTED", claude); await tr(d, s.id, "RUNNING", claude);
+  await assert.rejects(tr(d, s.id, "COMPLETED", claude, { result: "\u0001".repeat(16000) }), /result_invalid/);
+  assert.equal((await loadMessage(d, s.id)).state, "RUNNING");
+  const h = await head(d, s.id);
+  assert.equal(await radius(d, "nyxa_agent_message_transition", { message_id: s.id, state: "VERIFIED", expected_head_sha256: h }, claude), undefined);   // illegal -> no radius -> gamma escalates
+  assert.equal(await radius(d, "nyxa_agent_message_transition", { message_id: s.id, state: "BLOCKED", note: "n", expected_head_sha256: h }, claude), 1);
+  const prop = { ...claude, proposal: { fixed: true } }; await transition(d, { message_id: s.id, state: "BLOCKED", note: "n", expected_head_sha256: h }, prop);
+  await transition(d, { message_id: s.id, state: "RUNNING", expected_head_sha256: await head(d, s.id) }, { ...claude, proposal: { other: 1 } });
+  await assert.rejects(transition(d, { message_id: s.id, state: "BLOCKED", note: "n", expected_head_sha256: await head(d, s.id) }, prop), /replayed_proposal/);
+});
+test("RT M4/L1/L4: open-message cap per sender, decline by recipient, content marked untrusted", async () => {
+  const d = mk(); const s = await sendMessage(d, req, ari); await tr(d, s.id, "DECLINED", claude, { note: "out of scope" }); assert.equal((await loadMessage(d, s.id)).state, "DECLINED");
+  const ib = await inbox(d, {}, ari); assert.match(ib.messages[0].content_trust, /untrusted/);
 });
