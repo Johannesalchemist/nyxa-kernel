@@ -33,19 +33,20 @@ test("manipulated raw output / record / provider hash are detected", () => {
     const tampered = path.join(d, r.newsroom_task_id, "openai.json"); fs.chmodSync(tampered, 0o640); fs.writeFileSync(tampered, JSON.stringify({ ...r, output: "forged" }));
     assert.equal((await readNewsroomEvidence(d, {})).records[0].integrity, "record_hash"); })();
 });
-test("provider hash mismatch (wrong output hash from provider) -> incomplete integrity", async () => {
-  const d = mk(); const bad = { ...ok("openai"), output_sha256: "f".repeat(64) }; await persistNewsroomEvidence(result([bad]), input, proposal, decision, { dir: d });
+test("provider hash mismatch (wrong output hash from provider) -> flagged + incomplete at persist and at read-back", async () => {
+  const d = mk(); const bad = { ...ok("openai"), output_sha256: "f".repeat(64) }; const p = await persistNewsroomEvidence(result([bad]), input, proposal, decision, { dir: d });
+  assert.equal(p.status, "incomplete"); assert.ok(p.records[0].flags.includes("provider_hash_mismatch"));
   assert.equal((await readNewsroomEvidence(d, {})).records[0].integrity, "provider_hash_mismatch");
 });
 test("missing request_id / actual_model -> stored but evidence incomplete", async () => {
   const d = mk(); const p = await persistNewsroomEvidence(result([{ ...ok("openai"), request_id: undefined }, { ...ok("qwen"), actual_model: undefined }]), input, proposal, decision, { dir: d });
-  assert.equal(p.status, "incomplete"); assert.ok(p.records.every((r) => r.persisted && r.provenance_incomplete));
+  assert.equal(p.status, "incomplete"); assert.ok(p.records.every((r) => r.persisted && r.flags.includes("provenance_incomplete")));
 });
 test("duplicate run is idempotent; replay with different content is a conflict (never overwritten)", async () => {
-  const d = mk(); const now = "2026-11-30T11:00:05Z";
-  await persistNewsroomEvidence(result([ok("openai")]), input, proposal, decision, { dir: d, now });
-  const dup = await persistNewsroomEvidence(result([ok("openai")]), input, proposal, decision, { dir: d, now }); assert.equal(dup.status, "complete"); assert.equal(dup.records[0].duplicate, true);
-  const rep = await persistNewsroomEvidence(result([ok("openai", '{"target":"core-smoke"}')]), input, proposal, decision, { dir: d, now }); assert.equal(rep.status, "incomplete"); assert.equal(rep.records[0].conflict, true);
+  const d = mk();
+  await persistNewsroomEvidence(result([ok("openai")]), input, proposal, decision, { dir: d, now: "2026-11-30T11:00:05Z", channel: "a" });
+  const dup = await persistNewsroomEvidence(result([ok("openai")]), input, proposal, { ...decision, reason: "other" }, { dir: d, now: "2026-11-30T12:00:00Z", channel: "b" });   // later retry, other channel assert.equal(dup.status, "complete"); assert.equal(dup.records[0].duplicate, true);
+  const rep = await persistNewsroomEvidence(result([ok("openai", '{"target":"core-smoke"}')]), input, proposal, decision, { dir: d }); assert.equal(rep.status, "incomplete"); assert.equal(rep.records[0].conflict, true);
   assert.equal((await readNewsroomEvidence(d, {})).records[0].record.output, out);
 });
 test("storage failure and unconfigured store are explicit, never throw", async () => {
@@ -70,4 +71,42 @@ test("path traversal / hostile identifiers are refused; read-back query is stric
   assert.equal(p.records[0].error, "invalid_identifier"); assert.deepEqual(fs.readdirSync(d), []);
   await assert.rejects(readNewsroomEvidence(d, { path: "/" }), /query_invalid/);
   assert.equal((await readNewsroomEvidence(d, { newsroomTaskId: "../.." })).count, 0);
+});
+
+test("RT H1: missing governance is never recorded as ALLOW", async () => {
+  const d = mk(); const p = await persistNewsroomEvidence(result([ok("openai")]), input, proposal, undefined, { dir: d });
+  assert.equal(p.status, "incomplete"); assert.ok(p.records[0].flags.includes("governance_missing"));
+  assert.equal((await readNewsroomEvidence(d, {})).records[0].record.governance.gamma_outcome, null);
+});
+test("RT H2: more contributions than the cap are not silently dropped", async () => {
+  const many = Array.from({ length: 18 }, (_, i) => ok(`p${i}`)); const p = await persistNewsroomEvidence(result(many), input, proposal, decision, { dir: mk() });
+  assert.equal(p.status, "incomplete"); assert.ok(p.reasons.includes("contributions_truncated"));
+});
+test("RT H4: planted symlinks (task dir, record file) are refused on write and read-back", async () => {
+  const d = mk(), elsewhere = mk(); fs.symlinkSync(elsewhere, path.join(d, "4b73e971-1cc8-4b37-925d-8387b0c8f53f"));
+  const p = await persistNewsroomEvidence(result([ok("openai")]), input, proposal, decision, { dir: d }); assert.equal(p.status, "incomplete"); assert.equal(p.records[0].error, "io:UNSAFE_DIR");
+  assert.deepEqual(fs.readdirSync(elsewhere), []);
+  const d2 = mk(); fs.mkdirSync(path.join(d2, "t1")); const secret = path.join(mk(), "s.json"); fs.writeFileSync(secret, '{"api_key":"SECRET"}'); fs.symlinkSync(secret, path.join(d2, "t1", "x.json"));
+  const rb = await readNewsroomEvidence(d2, {}); assert.equal(rb.records[0].integrity, "not_regular"); assert.ok(!JSON.stringify(rb).includes("SECRET"));
+});
+test("RT M7: output without status/request id/model is flagged incomplete", async () => {
+  const p = await persistNewsroomEvidence(result([{ participant: "openai", output: "x" }]), input, proposal, decision, { dir: mk() });
+  assert.equal(p.status, "incomplete"); assert.ok(p.records[0].flags.includes("provenance_incomplete"));
+});
+test("RT M6: wrong model identity is flagged", async () => {
+  const p = await persistNewsroomEvidence(result([{ ...ok("openai"), actual_model: "openai/other" }]), input, proposal, decision, { dir: mk() });
+  assert.ok(p.records[0].flags.includes("model_identity_mismatch")); assert.equal(p.status, "incomplete");
+});
+test("RT low: oversize fields are marked, not silently cut; strict modes despite umask 077; store timeout", async () => {
+  const p = await persistNewsroomEvidence(result([{ ...ok("openai"), request_id: "r".repeat(600) }]), input, proposal, decision, { dir: mk() });
+  assert.ok(p.records[0].flags.includes("oversize_field")); assert.match(p.records[0].request_id, /^<oversize:600>$/);
+  const old = process.umask(0o077); try { const d = mk(); await persistNewsroomEvidence(result([ok("qwen")]), input, proposal, decision, { dir: d });
+    const t = path.join(d, "4b73e971-1cc8-4b37-925d-8387b0c8f53f"); assert.equal(fs.statSync(t).mode & 0o777, 0o750); assert.equal(fs.statSync(path.join(t, "qwen.json")).mode & 0o777, 0o440); } finally { process.umask(old); }
+  const hang = { ...fsp, lstat: () => new Promise(() => {}) };
+  const tp = await persistNewsroomEvidence(result([ok("openai")]), input, proposal, decision, { dir: mk(), fs: hang, timeoutMs: 50 }); assert.deepEqual(tp.reasons, ["timeout"]);
+});
+test("read-back is bounded by bytes with explicit truncation", async () => {
+  const d = mk(); const big = "y".repeat(900000);
+  for (const p of ["a", "b", "c", "d", "e"]) await persistNewsroomEvidence(result([ok(p, big)], `t-${p}`), input, proposal, decision, { dir: d });
+  const rb = await readNewsroomEvidence(d, {}); assert.equal(rb.truncated, true); assert.ok(rb.count < 5);
 });
