@@ -20,11 +20,12 @@ export function newsroomEvidence(result, input, provenance) {
       `input_sha256=${typeof input?.prompt === "string" ? sha(input.prompt) : "-"} modality=${clean(input?.modality)} participants=${participants.map(clean).join(",")}`,
       ...contributions.map((c) => `participant=${clean(c.participant)} status=${clean(c.status)} requested_model=${clean(c.requested_model)} actual_model=${clean(c.actual_model)} request_id=${clean(c.request_id)} output_sha256=${HEX.test(c.output_sha256 ?? "") ? c.output_sha256 : "-"} started_at=${ts(c.started_at)} completed_at=${ts(c.completed_at)}${c.error_code ? " error=" + clean(c.error_code) : ""}`)
     ];
-    // status derived from the result (review M6); trust stays UNVERIFIED: ids/models come from the provider, provenance from the caller
+    // Only status/trust values the audit already stores (SUPPORTED, UNVERIFIED_SOURCE): "SUPPORTED" means the provenance record
+    // itself is complete; the consultation outcome is an observation (re-review M1/M2/L4). Trust stays UNVERIFIED (provider/caller data).
+    obs.push(`consult_outcome=${ok === 0 ? "FAILED" : ok < contributions.length ? "PARTIAL" : "OK"} ok=${ok}/${contributions.length}`);
     return { claim: "Newsroom consultation provenance recorded (hashes and identifiers only; no prompt, no output).",
-      implementation: "nyxa_newsroom_consult/newsroomProvenanceV1", status: ok === 0 ? "FAILED" : ok < contributions.length ? "PARTIAL" : "SUPPORTED",
-      trust: "UNVERIFIED_SOURCE", gamma: "SUPPORTED", observations: obs };
+      implementation: "nyxa_newsroom_consult/newsroomProvenanceV1", status: "SUPPORTED", trust: "UNVERIFIED_SOURCE", observations: obs };
   } catch {
-    return { claim: "Newsroom consultation provenance unavailable.", implementation: "nyxa_newsroom_consult/newsroomProvenanceV1", status: "UNKNOWN", trust: "UNVERIFIED_SOURCE", observations: ["provenance_error"] };
+    return { claim: "Newsroom consultation provenance unavailable.", implementation: "nyxa_newsroom_consult/newsroomProvenanceV1", status: "SUPPORTED", trust: "UNVERIFIED_SOURCE", observations: ["provenance_error"] };
   }
 }

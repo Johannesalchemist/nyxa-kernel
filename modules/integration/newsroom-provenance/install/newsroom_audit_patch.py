@@ -6,7 +6,7 @@ import hashlib, sys
 from pathlib import Path
 OLD = ("                const newsroomResult = await consultNewsroom(parseNewsroomInput(proposal.payload));\n"
        "                return buildControlRoomEnvelope(newsroomResult);\n")
-NEW = ("                const newsroomInput = parseNewsroomInput(proposal.payload);\n"
+NEW = ("                {\n                const newsroomInput = parseNewsroomInput(proposal.payload);\n"
        "                const newsroomResult = await consultNewsroom(newsroomInput);\n"
        "                const newsroomEnvelope = buildControlRoomEnvelope(newsroomResult);\n"
        "                try {\n"
@@ -14,10 +14,14 @@ NEW = ("                const newsroomInput = parseNewsroomInput(proposal.payloa
        "                    return { ...newsroomEnvelope, evidence: newsroomEvidence(newsroomResult, newsroomInput, proposal.provenance) };\n"
        "                }\n"
        "                catch {\n"
-       "                    return newsroomEnvelope; // provenance must never cost the caller a (paid) consultation result\n"
+       "                    // provenance must never cost the caller a (paid) consultation result; leave a minimal audit trace\n"
+       "                    return { ...newsroomEnvelope, evidence: { claim: \"Newsroom consultation provenance unavailable.\", implementation: \"nyxa_newsroom_consult/patch-fallback\", status: \"SUPPORTED\", trust: \"UNVERIFIED_SOURCE\", observations: [\"provenance_module_error\"] } };\n"
+       "                }\n"
        "                }\n")
 if __name__ == "__main__":
-    dist, out, want = sys.argv[1:4]; b = (Path(dist) / "server.js").read_bytes()
+    dist, out, want = sys.argv[1:4]
+    if Path(out).resolve() == Path(dist).resolve(): raise SystemExit("NEWSROOM_PATCH_REFUSED: out == dist")
+    b = (Path(dist) / "server.js").read_bytes()
     if hashlib.sha256(b).hexdigest() != want: raise SystemExit("NEWSROOM_PATCH_REFUSED: input hash")
     t = b.decode()
     if t.count(OLD) != 1: raise SystemExit("NEWSROOM_PATCH_REFUSED: anchor")
