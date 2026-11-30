@@ -34,26 +34,31 @@ export function buildOrderPassport({ order, events, auditLog, candidate, testTar
   stages.push(stage("identity_routing", "PARTIAL", { note: "actor bound by the MCP bridge and the pre-gamma attestation gate; the audit log records requesting_identity only as transport, so the actor name is not independently provable from the audit" }));
   const run = evs.filter((e) => allowed(e) && e.affected_resource === o.testTarget).at(-1);
   const knownTarget = Array.isArray(testTargets) && testTargets.includes(o.testTarget);
-  stages.push(stage("governance", run && knownTarget ? "PASS" : "FAIL", run ? { gamma: "ALLOW", at: run.timestamp, target_configured: knownTarget, gate: run.gate_outcome ?? null } : { gamma_allow_for_target: false, target_configured: knownTarget }));
+  const lastGov = evs.filter((e) => e.tool === "nyxa_propose_action" && e.affected_resource === o.testTarget && typeof e.gamma_outcome === "string").at(-1);
+  const hold = !run && lastGov && ["ESCALATE", "DENY"].includes(lastGov.gamma_outcome);
+  stages.push(stage("governance", run && knownTarget ? "PASS" : hold ? "HOLD" : "FAIL", run ? { gamma: "ALLOW", at: run.timestamp, target_configured: knownTarget, gate: run.gate_outcome ?? null }
+    : { gamma: lastGov?.gamma_outcome ?? null, domain: lastGov?.gamma_domain ?? null, reason: lastGov?.gamma_reason ?? null, at: lastGov?.timestamp ?? null, target_configured: knownTarget }));
   stages.push(stage("agent", run || candidate ? "PASS" : "FAIL", { actor: o.actor, note: "agent = proposing actor; its own statements are not used as evidence" }));
   const mem = evs.filter((e) => allowed(e) && Array.isArray(e.evidence?.observations) && e.evidence.observations.some((s) => typeof s === "string" && s.includes(o.candidateId))).at(-1);
   const candOk = !!candidate && candidate.id === o.candidateId && candidate.taskId === o.taskId && candidate.runId === o.runId && candidate.writtenBy === o.actor && Date.parse(candidate.writtenAt ?? candidate.createdAt ?? "") >= t0;
   stages.push(stage("memory", candOk && mem ? "PASS" : "FAIL", { candidate_found: !!candidate, provenance_match: candOk, gamma_allow_recorded: !!mem, status: candidate?.status ?? null }));
   const execOk = !!run && run.evidence?.status === "SUPPORTED";
-  stages.push(stage("execution", execOk ? "PASS" : "FAIL", run ? { evidence_status: run.evidence?.status ?? null, implementation: run.evidence?.implementation ?? null, duration_ms: run.duration_ms ?? null } : { executed: false }));
+  stages.push(stage("execution", execOk ? "PASS" : hold ? "NOT_EXECUTED" : "FAIL", run ? { evidence_status: run.evidence?.status ?? null, implementation: run.evidence?.implementation ?? null, duration_ms: run.duration_ms ?? null } : { executed: false }));
   const integrity = auditLog?.integrity_valid === true;
   stages.push(stage("evaluator", integrity ? "PASS" : "FAIL", { evaluator: EVALUATOR, audit_integrity_valid: integrity, audit_entries_checked: auditLog?.entries_checked ?? null, events_in_window: evs.length }));
   const required = ["ingress", "governance", "agent", "memory", "execution", "evaluator"];
   const allPass = required.every((n) => stages.find((s) => s.stage === n).verdict === "PASS");
+  const govHold = stages.find((s) => s.stage === "governance").verdict === "HOLD";
+  const overall = allPass ? "PASS" : govHold && ["ingress", "agent", "memory", "evaluator"].every((n) => stages.find((s) => s.stage === n).verdict === "PASS") ? "GOVERNANCE_HOLD" : "FAIL";
   const body = { schema: "nyxa-evidence-passport-v1", kind: "order", claim: `Order ${o.taskId}/${o.runId}: governed test execution of '${o.testTarget}' with memory record ${o.candidateId}`,
     order: o, stages, evaluator: EVALUATOR, author: o.actor, evaluatedAt: new Date(now).toISOString(),
     limits: ["actor identity not recorded in the audit log (bridge-bound)", "audit window: last 500 events", "test outcome evidence is the runtime's own connector evidence"],
     productionEligible: allPass };
   if (body.evaluator === body.author) throw Error("passport_self_evaluation");
   // verdictDigest: reproducible across re-evaluations of the same order (no evaluation time, no moving window counters)
-  const stable = { order: o, verdicts: stages.map((x) => [x.stage, x.verdict]), governanceAt: run?.timestamp ?? null, memoryAt: mem?.timestamp ?? null,
+  const stable = { order: o, verdicts: stages.map((x) => [x.stage, x.verdict]), governanceAt: run?.timestamp ?? lastGov?.timestamp ?? null, governanceOutcome: run ? "ALLOW" : lastGov?.gamma_outcome ?? null, memoryAt: mem?.timestamp ?? null,
     candidateId: candidate?.id ?? null, executionStatus: run?.evidence?.status ?? null };
-  return { ...body, verdict: allPass ? "PASS" : "FAIL", verdictDigest: createHash("sha256").update(canonical(stable)).digest("hex"),
+  return { ...body, verdict: overall, verdictDigest: createHash("sha256").update(canonical(stable)).digest("hex"),
     digest: createHash("sha256").update(canonical(body)).digest("hex") };
 }
 
@@ -62,14 +67,22 @@ export function buildOrderPassport({ order, events, auditLog, candidate, testTar
 // they belong in separate memory candidates tagged INFERENCE/HYPOTHESIS. Agent identity is reported as declared, not proven.
 export const EXPERIENCE_TYPE = "order_experience_v1";
 export const experienceSource = (p) => `nyxa.order.passport:verdictDigest=${p.verdictDigest}`;
-export function buildExperienceEvent(p, occurredAt) {
+/** Only REAL orders become experiences: the memory record must exist with exactly the order's provenance (server-checked). */
+export const experienceAdmissible = (p) => p.stages.find((s) => s.stage === "memory")?.verdict === "PASS";
+/** Latest earlier experience of the same order with a different verdictDigest (correction chain, append-only). */
+export function supersededExperience(log, p) {
+  const prev = recallExperiences(log, { taskId: p.order.taskId, limit: 20 }).experiences.filter((e) => e.experience.order?.runId === p.order.runId);
+  return prev.find((e) => e.experience.verdictDigest !== p.verdictDigest) ?? null;
+}
+export function buildExperienceEvent(p, occurredAt, supersedes = null) {
   const st = Object.fromEntries(p.stages.map((s) => [s.stage, s.verdict]));
   const gov = p.stages.find((s) => s.stage === "governance")?.evidence ?? {}, ex = p.stages.find((s) => s.stage === "execution")?.evidence ?? {};
   const exp = { v: 1, order: { taskId: p.order.taskId, runId: p.order.runId, testTarget: p.order.testTarget, startedAt: p.order.startedAt },
-    agents: { declared: p.order.actor, provenByAudit: false }, governance: { gamma: gov.gamma ?? null, at: gov.at ?? null },
+    agents: { declared: p.order.actor, provenByAudit: false }, governance: { gamma: gov.gamma ?? null, domain: gov.domain ?? null, reason: gov.reason ?? null, at: gov.at ?? null },
+    classification: p.verdict === "GOVERNANCE_HOLD" ? "governance_hold_not_a_technical_error" : p.verdict === "PASS" ? "success" : "failure",
     execution: { status: ex.evidence_status ?? null, implementation: ex.implementation ?? null, durationMs: ex.duration_ms ?? null },
     memory: { candidateId: p.order.candidateId }, verdict: p.verdict, stages: st,
-    failedStages: Object.entries(st).filter(([, v]) => v === "FAIL").map(([k]) => k), verdictDigest: p.verdictDigest, evaluator: p.evaluator };
+    failedStages: Object.entries(st).filter(([, v]) => v === "FAIL").map(([k]) => k), verdictDigest: p.verdictDigest, evaluator: "nyxa.order.passport", ...(supersedes ? { supersedes: { seq: supersedes.seq, verdictDigest: supersedes.experience.verdictDigest } } : {}) };
   const statement = "EXPERIENCE_V1 " + JSON.stringify(exp);
   if (statement.length > 2000) throw Error("experience_statement_too_long");
   return { occurredAt, actor: "other_agent", eventType: EXPERIENCE_TYPE, srmTag: "FACT", statement, source: experienceSource(p) };

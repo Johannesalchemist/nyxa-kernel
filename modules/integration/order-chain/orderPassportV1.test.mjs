@@ -19,8 +19,11 @@ test("verdictDigest is stable across re-evaluation, digest is not", () => {
   assert.notEqual(buildOrderPassport({ ...base, candidate: undefined }).verdictDigest, a.verdictDigest);
 });
 test("escalated or missing execution fails governance and execution", () => {
-  const esc = { ...runEv, gamma_outcome: "ESCALATE", result: "blocked" };
-  const p = buildOrderPassport({ ...base, events: [memEv, esc] }); assert.equal(p.verdict, "FAIL"); assert.equal(v(p, "governance"), "FAIL"); assert.equal(v(p, "execution"), "FAIL");
+  const esc = { ...runEv, gamma_outcome: "ESCALATE", gamma_domain: "C5", gamma_reason: "effect_radius_unknown_requires_human_review", result: "blocked" };
+  const p = buildOrderPassport({ ...base, events: [memEv, esc] });   // ESCALATE is a governance hold, NOT a technical failure
+  assert.equal(p.verdict, "GOVERNANCE_HOLD"); assert.equal(v(p, "governance"), "HOLD"); assert.equal(v(p, "execution"), "NOT_EXECUTED");
+  assert.equal(p.stages.find((x) => x.stage === "governance").evidence.reason, "effect_radius_unknown_requires_human_review");
+  const none = buildOrderPassport({ ...base, events: [memEv] }); assert.equal(none.verdict, "FAIL"); assert.equal(v(none, "governance"), "FAIL");
 });
 test("events before the order window are ignored (no reuse of old runs)", () => {
   const old = { ...runEv, timestamp: "2026-11-30T09:00:00Z" };
@@ -61,4 +64,21 @@ test("recall filters, orders newest first, rejects bad queries, ignores forged/o
   const r = recallExperiences([e1, other, forged], { testTarget: "smoke" }); assert.equal(r.count, 1); assert.equal(r.experiences[0].seq, 1);
   assert.equal(recallExperiences([e1], { testTarget: "core-smoke" }).count, 0);
   assert.throws(() => recallExperiences([], { sql: "x" }), /query_keys_invalid/);
+});
+
+import { experienceAdmissible, supersededExperience } from "./orderPassportV1.mjs";
+test("only real orders are admissible (red team: forged run id, forged candidate ref, unproven actor)", () => {
+  assert.equal(experienceAdmissible(buildOrderPassport(base)), true);
+  for (const o of [{ ...order, runId: "forged" }, { ...order, candidateId: "c-x" }, { ...order, actor: "chatgpt" }]) {
+    const cand2 = o.candidateId === "c-1" ? cand : undefined;
+    assert.equal(experienceAdmissible(buildOrderPassport({ ...base, order: o, candidate: cand2 })), false);
+  }
+});
+test("ESCALATE experience is classified as governance hold with reason; correction supersedes the earlier record", () => {
+  const esc = { ...runEv, gamma_outcome: "ESCALATE", gamma_domain: "C5", gamma_reason: "r", result: "blocked" };
+  const old = { ...buildExperienceEvent({ ...buildOrderPassport({ ...base, events: [memEv] }) }, "t0"), seq: 133 };
+  const p = buildOrderPassport({ ...base, events: [memEv, esc] }); const sup = supersededExperience([old], p);
+  assert.equal(sup.seq, 133); const e = JSON.parse(buildExperienceEvent(p, "t1", sup).statement.slice(14));
+  assert.equal(e.classification, "governance_hold_not_a_technical_error"); assert.equal(e.governance.gamma, "ESCALATE"); assert.equal(e.supersedes.seq, 133);
+  assert.equal(supersededExperience([{ ...buildExperienceEvent(p, "t1"), seq: 140 }], p), null);   // same digest -> nothing to supersede
 });
