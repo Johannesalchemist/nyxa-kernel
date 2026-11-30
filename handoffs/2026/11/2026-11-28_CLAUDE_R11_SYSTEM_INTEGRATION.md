@@ -17,8 +17,18 @@ Baseline: R10 (`9f78862`). Status labels: **I** = implemented, **T** = tested, *
 - Still open (content, not theme): articles without their own cover/OG image (13 findings) use the theme default image. The 28 category pages keep their special mapping (`dg_en_target`) for now; making them dynamic would change section navigation and needs a decision.
 - `hero_above_title` stays opt-in (existing articles unchanged).
 
-## 2. Periodic `sudo docker exec … psql` (P0)
-See section 2a (filled in after the live capture).
+## 2. Periodic `sudo docker exec … psql` (P0): I · T · P
+- **Trigger** (live capture + sshd log): two root timers on Server A, `digitalleria-rails-status` (every 5 min, :x1:07) and `arbeitsbahnhof-snapshot` (every 5 min, :x3:37). Both are read-only dashboard collectors. They used `sudo -u deploy ssh jo@<Server B>` with A's **unrestricted** deploy key. On B, jo is allowed passwordless `docker`, so whoever takes over deploy on A had **root on B**.
+- **Fix** (admin bundles, passkey): forced command `nyxa-status-guard` + `restrict` + `from=<Server A>` for exactly this key. Byte-exact allow-list: the 4 rails commands (`bash -lc` + shlex form), the snapshot psql only with approved SQL (sha256 `3cf0a040…`), and `df -P -B1 /`. Everything else is DENY + syslog. Nothing changed on A.
+- **Verified:** arbitrary commands and login through the key -> `denied`, rc 126; rails dashboard `HEALTHY`; snapshot see below.
+- **Live regression, fixed:** the snapshot sends `df -P -B1 /` as well; it was missing from the first allow-list -> snapshot failed 06:43–07:14 UTC; update bundle r2 (07:14) adds it.
+- **Lesson / note for Ari:**
+  1. The admin runner was changed on 29.11. (`admin_runner.py.pre-replay`; stage replay guard per SHA). The R10 runner pin (`8ab34ec3…`) is therefore outdated; current `0988aebe…`.
+  2. On a rejected submission the runner leaves the files in the inbox -> the path unit retriggers in a loop -> `nyxa-admin-stage.path` goes `failed` (happened on 30.11. 07:11, reset by root). Suggestion: on error, move or delete submissions.
+  3. Admin offers are valid for only 15 min.
+- **Still open:**
+  - The manual `arbeitsbahnhof-test-controller` (arbitrary SQL/commands via the same key) is now refused. It should go through the governed path.
+  - jo's own `sudo docker` (root-equivalent) still exists. Narrowing it needs root inspection of sudoers.
 
 ## 3. Capability lifecycle (P1): registry inventory
 Correction (2026-11-30): it is **not** two runtime builds. A long-lived MCP session keeps the registry state from its start until it reconnects; after reconnecting, the NYXA MCP of this session also lists all `digitalleria.article.*`. Operations rule: after runtime bundles, reconnect long-lived clients (Claude/ChatGPT connectors) or restart the bridge.
