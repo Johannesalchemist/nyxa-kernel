@@ -77,3 +77,12 @@ Proven live with order **fi-02 / run fi-02-r2** (Server B, governed MCP via the 
 Fixed: missing radius for test targets (C5), evaluator/passport only in the repo, `[Circular]` schema (shipped), stale runtime consumers (2nd passkey -> WP5 discovery `lib_runtime_consumers.sh`).
 Bundles: `2d40fb4c` (order chain, mandate ca8fd4f3), `5bf8a030` (consumer restart, mandate a35a5197), `e2d438df` (u1, submitted). Commits `e4f6bf5`, `873f720`, `bff830e`.
 Self-model observation baseline: hash-chained autobiography exists (seq 130) but holds only `session_start` events; identity, self_model, beliefs, goals, capability_limitations, change_history are empty; the candidate store of this epoch holds only the fi-* records. Experience history therefore exists as audit log + candidate store, not as a self-model.
+
+## 8. Experience integration (u2/u3, 2026-11-30)
+- u2 (`6e27486b`, mandate 654e5602) and u3 (`3865bdde` = `0bcafd23` + renewal comment, mandate f23b26ad): APPLIED/VERIFIED; all 4 runtime consumers found and restarted by the bundle itself (WP5).
+- Autobiography: seq 132 fi-02-r2 PASS (`82331b59`), seq 133 fi-01-r1 (recorded before u3 as FAIL, gamma null), **seq 135 correction** GOVERNANCE_HOLD (C5 escalation, "governance_hold_not_a_technical_error"), `supersedes` 133. Chain 130→135 verified (previousEventHash), 133 unchanged.
+- verdictDigest stable across re-evaluations (82331b59, 735cbe4a recomputed identically as windows grew).
+- Red team (live): forged order -> ESCALATE C5 (not written); unproven agent (chatgpt claims claude's run) -> ESCALATE; duplicate -> `duplicate:true` (seq 132, 135); manipulated candidate ref / injected verdict field -> passport FAIL / rejected.
+- Known limits: recall returns superseded events too (consumer must honour `supersedes`); the governance timestamp of a HOLD is the last escalation for the target in the window (no end bound); the runtime reports missing files and strict-input rejections as `internal_error`.
+- exp-ab-01: runsheets A/C (commit 7a9ce05) and B (commit cd0fce9) on GitHub; execution via ChatGPT tunnel (u4 key extension deferred by owner).
+- Frame mandate 10e7f68b (patch, governed-dev:/, until 2026-12-01 10:19 UTC) was confirmed but is unused; release pending owner decision.
