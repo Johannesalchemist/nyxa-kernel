@@ -1,0 +1,54 @@
+// Order chain evaluator + Evidence Passport (runtime module, deployed as dist/toolbox/orderPassportV1.js).
+// Read-only. Recomputes ONE governed order independently from server-owned state (audit log, candidate store, connector
+// config); nothing the proposing agent says about its own run is trusted. Same passport schema family as the CEE passport
+// (modules/cognition/counterfactual/cee.mjs: evaluator !== author, digests, explicit limits), specialised for orders.
+import { createHash } from "node:crypto";
+
+const canonical = (v) => Array.isArray(v) ? `[${v.map(canonical).join(",")}]`
+  : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonical(v[k])).join(",")}}` : JSON.stringify(v);
+export const EVALUATOR = "nyxa-runtime:nyxa.order.passport (server-state recomputation)";
+const ID = /^[A-Za-z0-9._:-]{1,200}$/;
+
+export function validateOrder(order) {
+  if (!order || typeof order !== "object" || Array.isArray(order)) throw Error("order_invalid");
+  const keys = ["taskId", "runId", "actor", "testTarget", "candidateId", "startedAt"];
+  if (Object.keys(order).sort().join() !== [...keys].sort().join()) throw Error("order_keys_invalid");
+  for (const k of keys) if (typeof order[k] !== "string" || !ID.test(order[k])) throw Error(`order_field_invalid:${k}`);
+  if (!Number.isFinite(Date.parse(order.startedAt))) throw Error("order_startedAt_invalid");
+  return order;
+}
+
+const after = (ev, t) => Date.parse(ev.timestamp ?? "") >= t;
+const allowed = (ev) => ev.tool === "nyxa_propose_action" && ev.gamma_outcome === "ALLOW" && ev.result === "allowed";
+const stage = (name, verdict, evidence) => ({ stage: name, verdict, evidence });
+
+/** events: audit events (any order); auditLog: {integrity_valid, entries_checked, latest_event_timestamp}; candidate: candidate record or undefined. */
+export function buildOrderPassport({ order, events, auditLog, candidate, testTargets, now }) {
+  const o = validateOrder(order); const t0 = Date.parse(o.startedAt);
+  if (t0 > now + 60_000 || now - t0 > 24 * 3600_000) throw Error("order_window_invalid");   // bounded, recent orders only
+  const evs = (Array.isArray(events) ? events : []).filter((e) => e && typeof e === "object" && after(e, t0))
+    .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+  const stages = [];
+  stages.push(stage("ingress", evs.some((e) => e.tool === "nyxa_propose_action") ? "PASS" : "FAIL",
+    { proposals_in_window: evs.filter((e) => e.tool === "nyxa_propose_action").length }));
+  stages.push(stage("identity_routing", "PARTIAL", { note: "actor bound by the MCP bridge and the pre-gamma attestation gate; the audit log records requesting_identity only as transport, so the actor name is not independently provable from the audit" }));
+  const run = evs.filter((e) => allowed(e) && e.affected_resource === o.testTarget).at(-1);
+  const knownTarget = Array.isArray(testTargets) && testTargets.includes(o.testTarget);
+  stages.push(stage("governance", run && knownTarget ? "PASS" : "FAIL", run ? { gamma: "ALLOW", at: run.timestamp, target_configured: knownTarget, gate: run.gate_outcome ?? null } : { gamma_allow_for_target: false, target_configured: knownTarget }));
+  stages.push(stage("agent", run || candidate ? "PASS" : "FAIL", { actor: o.actor, note: "agent = proposing actor; its own statements are not used as evidence" }));
+  const mem = evs.filter((e) => allowed(e) && Array.isArray(e.evidence?.observations) && e.evidence.observations.some((s) => typeof s === "string" && s.includes(o.candidateId))).at(-1);
+  const candOk = !!candidate && candidate.id === o.candidateId && candidate.taskId === o.taskId && candidate.runId === o.runId && candidate.writtenBy === o.actor && Date.parse(candidate.writtenAt ?? candidate.createdAt ?? "") >= t0;
+  stages.push(stage("memory", candOk && mem ? "PASS" : "FAIL", { candidate_found: !!candidate, provenance_match: candOk, gamma_allow_recorded: !!mem, status: candidate?.status ?? null }));
+  const execOk = !!run && run.evidence?.status === "SUPPORTED";
+  stages.push(stage("execution", execOk ? "PASS" : "FAIL", run ? { evidence_status: run.evidence?.status ?? null, implementation: run.evidence?.implementation ?? null, duration_ms: run.duration_ms ?? null } : { executed: false }));
+  const integrity = auditLog?.integrity_valid === true;
+  stages.push(stage("evaluator", integrity ? "PASS" : "FAIL", { evaluator: EVALUATOR, audit_integrity_valid: integrity, audit_entries_checked: auditLog?.entries_checked ?? null, events_in_window: evs.length }));
+  const required = ["ingress", "governance", "agent", "memory", "execution", "evaluator"];
+  const allPass = required.every((n) => stages.find((s) => s.stage === n).verdict === "PASS");
+  const body = { schema: "nyxa-evidence-passport-v1", kind: "order", claim: `Order ${o.taskId}/${o.runId}: governed test execution of '${o.testTarget}' with memory record ${o.candidateId}`,
+    order: o, stages, evaluator: EVALUATOR, author: o.actor, evaluatedAt: new Date(now).toISOString(),
+    limits: ["actor identity not recorded in the audit log (bridge-bound)", "audit window: last 500 events", "test outcome evidence is the runtime's own connector evidence"],
+    productionEligible: allPass };
+  if (body.evaluator === body.author) throw Error("passport_self_evaluation");
+  return { ...body, verdict: allPass ? "PASS" : "FAIL", digest: createHash("sha256").update(canonical(body)).digest("hex") };
+}
