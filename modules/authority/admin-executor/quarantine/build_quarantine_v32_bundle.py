@@ -23,7 +23,9 @@ case "${{1:-}}" in
   printf %s '{b64(new)}' | base64 -d > $W/r.py; [ "$(sha256sum $W/r.py | cut -d' ' -f1)" = "{sha(new)}" ] || exit 10
   python3 -m py_compile $W/r.py || exit 5
   mkdir -m 700 $BK && cp -a $R $C $BK/ && {{ [ ! -f $DROP ] || cp -a $DROP $BK/; }} || {{ echo Q32_BACKUP_FAILED; exit 7; }}
-  [ -L "$Q" ] && {{ echo Q32_QUARANTINE_IS_LINK; exit 9; }}
+  if [ -e "$Q" ] || [ -L "$Q" ]; then   # never adopt something a submitter may have pre-created
+    [ ! -L "$Q" ] && [ -d "$Q" ] && [ "$(stat -c %u "$Q")" = 0 ] && [ -z "$(ls -A "$Q")" ] || {{ echo Q32_QUARANTINE_PREEXISTING_UNSAFE; exit 9; }}
+  fi
   install -d -o root -g root -m 0700 "$Q" || exit 7
   python3 -I -c 'import json,sys;p=sys.argv[1];c=json.load(open(p));c["quarantine"]=sys.argv[2];open(p+".new","w").write(json.dumps(c,indent=1)+"\\n")' $C "$Q" && chmod --reference=$C $C.new && chown --reference=$C $C.new && mv $C.new $C || exit 7
   rm -f $DROP; rmdir $OLDQ 2>/dev/null
