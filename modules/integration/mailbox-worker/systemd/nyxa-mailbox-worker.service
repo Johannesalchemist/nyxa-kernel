@@ -1,6 +1,7 @@
 [Unit]
 Description=NYXA mailbox worker (poller, principal codex; no model call while idle)
 After=network-online.target
+ConditionPathExists=/var/lib/nyxa-codex/.codex/auth.json
 [Service]
 Type=oneshot
 User=nyxamcp
