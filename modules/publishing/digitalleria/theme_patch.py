@@ -4,7 +4,7 @@
   hero_above_title: true -> cover image rendered ABOVE the <h1>
 are affected; every other page renders exactly as before. Anchors are regex-matched exactly once (the base template
 is edited concurrently by other sessions); refuses on any mismatch. Backups + hashes in the receipt; `revert` restores.
-usage: theme_patch.py apply|revert|check <templates-dir> [state-dir]"""
+usage: theme_patch.py apply|revert|check[-v3] <templates-dir> [state-dir]"""
 import hashlib, json, re, sys, time
 from pathlib import Path
 
@@ -41,16 +41,36 @@ def patch_article(t):
 
 FILES = {"digitalleria-base.html.twig": patch_base, "digitalleria-article.html.twig": patch_article}
 
-def apply(tdir, state):
+MARK3 = "{# nyxa-governed-publishing:v3 #}"
+SELF_EN = ("{% if dg_route and " + HAS_EN + " %}{% set dg_en_target = \"/en\" ~ dg_route %}{% endif %}"
+           "{# v3: a page with an EN translation links to it; untranslated pages keep their section mapping #}\n")
+
+def patch_base_v3(t):
+    """v3 (on top of v1): the hand-maintained section overrides of dg_en_target (/sapio/, /spiritualitaet/, ...) also hit pages
+    that HAVE an English translation, so their EN pages linked the section instead of themselves. Translated pages now link
+    their translation; untranslated pages keep the section mapping (category structure unchanged)."""
+    if MARK not in t: raise SystemExit("THEME_V1_MISSING")
+    if MARK3 in t: raise SystemExit("THEME_V3_ALREADY_PATCHED")
+    anchor = '\n<header class="dg-header">'
+    if t.count(anchor) != 1: raise SystemExit("THEME_ANCHOR_header")
+    i = t.index(anchor)
+    if "{% set dg_en_target = " not in t[:i] or "{% set dg_route = " not in t[:i]: raise SystemExit("THEME_ANCHOR_en_target_order")
+    t = t[:i + 1] + SELF_EN + t[i + 1:]
+    return MARK3 + "\n" + t
+
+FILES_V3 = {"digitalleria-base.html.twig": patch_base_v3}
+
+def apply(tdir, state, files=None, receipt="theme-receipt.json"):
+    files = files or FILES
     tdir, state = Path(tdir), Path(state); state.mkdir(parents=True, exist_ok=True); rec = {"at": int(time.time()), "files": {}}
     new = {}
-    for name, fn in FILES.items():
+    for name, fn in files.items():
         p = tdir / name
         if p.is_symlink() or not p.is_file(): raise SystemExit(f"THEME_FILE:{name}")
         old = p.read_bytes(); new[name] = (old, fn(old.decode("utf-8")).encode("utf-8"))
     for name, (old, data) in new.items():   # backups + receipt BEFORE any replacement (revert always possible)
         bk = state / f"{name}.{rec['at']}.orig"; bk.write_bytes(old); rec["files"][name] = {"before": sha(old), "after": sha(data), "backup": str(bk)}
-    (state / "theme-receipt.json").write_text(json.dumps(rec, indent=1))
+    (state / receipt).write_text(json.dumps(rec, indent=1))
     for name, (old, _) in new.items():
         if sha((tdir / name).read_bytes()) != sha(old): raise SystemExit(f"THEME_CHANGED_DURING_PATCH:{name}")  # concurrent writer: nothing replaced yet
     done = []
@@ -62,8 +82,8 @@ def apply(tdir, state):
         raise
     return rec
 
-def revert(tdir, state):
-    rec = json.loads((Path(state) / "theme-receipt.json").read_text()); out = {}
+def revert(tdir, state, receipt="theme-receipt.json"):
+    rec = json.loads((Path(state) / receipt).read_text()); out = {}
     for name, r in rec["files"].items():
         p = Path(tdir) / name
         if sha(p.read_bytes()) != r["after"]: out[name] = "CHANGED_SINCE_PATCH_manual_review"; continue  # never clobber later edits
@@ -72,7 +92,10 @@ def revert(tdir, state):
 
 if __name__ == "__main__":
     mode, tdir = sys.argv[1], sys.argv[2]; state = sys.argv[3] if len(sys.argv) > 3 else "/home/deploy/.digitalleria-publisher/theme"
+    v3 = mode.endswith("-v3"); files, rc = (FILES_V3, "theme-receipt-v3.json") if v3 else (FILES, "theme-receipt.json"); mode = mode.removesuffix("-v3")
     if mode == "check":
-        for name, fn in FILES.items(): fn((Path(tdir) / name).read_text(encoding="utf-8"))
+        for name, fn in files.items(): fn((Path(tdir) / name).read_text(encoding="utf-8"))
         print("THEME_PATCH_APPLICABLE")
-    else: print(json.dumps(apply(tdir, state) if mode == "apply" else revert(tdir, state)))
+    elif mode == "apply": print(json.dumps(apply(tdir, state, files, rc)))
+    elif mode == "revert": print(json.dumps(revert(tdir, state, rc)))
+    else: raise SystemExit("usage: theme_patch.py apply|revert|check[-v3] <templates-dir> [state-dir]")

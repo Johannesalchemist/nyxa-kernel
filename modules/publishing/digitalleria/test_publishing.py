@@ -153,5 +153,19 @@ class Publishing(unittest.TestCase):
         twisted = base.replace("dg_route ?: '/'", "dg_route"); (d / "digitalleria-base.html.twig").write_text(twisted.replace('">DE</a><a', '">DE</a> <a'))
         self.assertRaises(SystemExit, TP.apply, d, d / "st3")  # unexpected shape (concurrent edit) -> refuse
 
+    def test_15_theme_v3_translated_section_pages_link_their_translation(self):
+        head = ("{% set dg_route = page.route == '/home' ? '' : page.route %}\n{% set dg_en_target = \"/en\" ~ dg_route %}\n"
+                "{% if page.route starts with \"/sapio/\" %}{% set dg_en_target = \"/en/sapio\" %}{% endif %}\n<header class=\"dg-header\">EN</header>")
+        d = Path(tempfile.mkdtemp(dir=T)); f = d / "digitalleria-base.html.twig"; f.write_text(head)
+        self.assertRaises(SystemExit, TP.apply, d, d / "s0", TP.FILES_V3, "r3.json")           # requires v1 already applied
+        f.write_text(TP.MARK + "\n" + head); before = f.read_text()
+        TP.apply(d, d / "st", TP.FILES_V3, "r3.json"); nb = f.read_text()
+        i_sec, i_self, i_hdr = nb.index('"/en/sapio"'), nb.index(TP.SELF_EN.strip().split("{#")[0]), nb.index("<header")
+        self.assertTrue(i_sec < i_self < i_hdr)                                                  # override after the section list
+        self.assertIn("dg_route and " + TP.HAS_EN, nb)                                           # only translated, non-home pages
+        self.assertRaises(SystemExit, TP.apply, d, d / "st2", TP.FILES_V3, "r3.json")          # idempotent refusal
+        self.assertEqual(set(TP.revert(d, d / "st", "r3.json").values()), {"reverted"}); self.assertEqual(f.read_text(), before)
+        f.write_text(TP.MARK + "\n" + head + '\n<header class="dg-header">'); self.assertRaises(SystemExit, TP.apply, d, d / "st4", TP.FILES_V3, "r3.json")
+
 if __name__ == "__main__":
     unittest.main()
