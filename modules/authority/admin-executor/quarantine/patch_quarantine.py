@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """Admin runner: quarantine rejected stage submissions instead of leaving them in the inbox (the path unit then retriggers in a loop
-until start-limit-hit, which needs a root reset). v2 after Codex review REVIEW-Q1:
-  * claim first: <name>.json/<name>.sh are renamed (never followed) into a fresh root-owned 0700 claim dir BEFORE validation; the
-    claimed pair is validated, so a submitter cannot swap files between validation and quarantine. The reason records the sha256 of
-    the exact bytes that were validated.
-  * fixed-length names: claim dir <time_ns>-<uuid32> (52 bytes), files submission.json / submission.sh / reason.json; the original
-    name lives only inside reason.json (truncated) -> no NAME_MAX failures.
-  * bounded: files larger than the stage limits are never retained (deleted after claim, metadata-only reason); retention 30 days;
-    at most 200 entries (oldest evicted first, each eviction reported). Per entry <= 4 inodes and ~261 kB -> hard ceiling ~52 MB / 800 inodes.
-  * partial failures: if the .json trigger cannot be claimed for any reason other than having vanished, it is unlinked so the path
-    unit cannot loop; a failed reason write leaves the claimed files in the claim dir (inbox stays clean) and is reported.
-Successful stages behave as before (inbox entries removed). Without a configured quarantine dir the runner keeps the old in-place
-behaviour unchanged. Input-hash pinned (live runner 0988aebe...), anchors count-checked. usage: patch_quarantine.py <in> <out>"""
+until start-limit-hit, which needs a root reset). v3 after Codex reviews REVIEW-Q1 and REVIEW-Q2:
+  * claim first: <name>.json then <name>.sh are renamed (never followed) into a fresh root 0700 claim dir before anything reads
+    them; the claimed pair is validated with the unchanged live checks and must belong to one submitter uid (pair_owner_mismatch).
+  * retained = root-owned 0600 copies of the bytes the validation read (bounded: json 4096, sh 256000), never the submitter's
+    originals: those are removed right after the copy, so open write descriptors cannot grow retained data. Directories and other
+    non-regular entries are removed (fd-based rmtree, no link following) and recorded as metadata only.
+  * bounded: pruning runs only before a rejection is retained; retention 30 days, at most 50 entries per submitter uid (a submitter
+    only evicts its own evidence), at most 200 entries in total (oldest first); every eviction is reported.
+  * partial failures: an unclaimable trigger is removed (file or directory) so the path unit cannot loop; an unclaimable .sh is
+    removed so no stale sidecar meets a later submission; a failed record leaves the claim dir (inbox already clean) and is reported.
+  * fixed-length names: <time_ns>-<uuid32>; the original name only inside reason.json (truncated).
+Successful stages behave as before. Without a configured (or with an unsafe) quarantine dir the runner keeps the old in-place
+behaviour. Input-hash pinned (live runner 0988aebe...), anchors count-checked. usage: patch_quarantine.py <in> <out>"""
 import hashlib, sys
 from pathlib import Path
 PIN = "0988aebeeec7cd8df2fc86ae43a4a09441d965070955095b17807108b74a2d0b"
@@ -22,72 +23,115 @@ OLD_HEAD = ("def stage(inbox: Path, store: Path, publish_inbox: Path, replay_led
             "    for meta in sorted(inbox.glob(\"*.json\")):\n"
             "        sh = inbox / (meta.stem + \".sh\")\n"
             "        try:\n")
-NEW_HEAD = '''Q_MAX_ENTRIES, Q_RETENTION_S, Q_LIMITS = 200, 30 * 86400, {"submission.json": 4096, "submission.sh": 256_000}
+NEW_HEAD = """Q_MAX_ENTRIES, Q_MAX_PER_UID, Q_RETENTION_S = 200, 50, 30 * 86400
+Q_LIMITS = {"submission.json": 4096, "submission.sh": 256_000}
 
 def _q_check(quarantine: Path):
     qst = quarantine.lstat()
     if not stat.S_ISDIR(qst.st_mode) or qst.st_uid != 0 or qst.st_mode & 0o077: raise ValueError("quarantine_unsafe")
 
-def _q_rmtree(d: Path):
-    """Entries are flat dirs of plain names created by us; never follow links."""
-    for p in d.iterdir(): p.unlink()
+def _q_remove(p: Path):
+    \"\"\"Remove whatever a submitter placed at p without following links; directories via the fd-based rmtree.\"\"\"
+    if stat.S_ISDIR(p.lstat().st_mode):
+        import shutil
+        if not shutil.rmtree.avoids_symlink_attacks: raise OSError("rmtree_unsafe")
+        shutil.rmtree(p)
+    else: p.unlink()
+
+def _q_drop_entry(d: Path):
+    for c in d.iterdir(): _q_remove(c)
     d.rmdir()
 
-def _q_prune(quarantine: Path, now_ns: int, keep_free: int = 1):
-    """Retention + count cap. Names start with time_ns, so lexical order is age order. Returns evicted names."""
-    entries = sorted(p for p in quarantine.iterdir() if p.is_dir() and not p.is_symlink())
-    evicted = []
+def _q_prune(quarantine: Path, now_ns: int, uid: int, current: Path):
+    \"\"\"Called only before retaining a new entry. Retention first, then a per-submitter cap (a submitter can only evict
+    its own evidence), then the global cap. Names start with time_ns -> lexical order is age order.\"\"\"
+    def born(p):
+        try: return int(p.name.split("-", 1)[0])
+        except ValueError: return 0
+    def owner(p):
+        try:
+            with open(p / "reason.json") as f: return json.load(f).get("uid")
+        except Exception: return None
+    entries = sorted(p for p in quarantine.iterdir() if p != current and p.is_dir() and not p.is_symlink())
+    evicted, keep = [], []
     for p in entries:
-        try: born = int(p.name.split("-", 1)[0])
-        except ValueError: born = 0
-        too_many = len(entries) - len(evicted) > Q_MAX_ENTRIES - keep_free
-        if now_ns - born > Q_RETENTION_S * 10**9 or too_many:
-            try: _q_rmtree(p); evicted.append(p.name)
+        if now_ns - born(p) > Q_RETENTION_S * 10**9:
+            try: _q_drop_entry(p); evicted.append(p.name); continue
             except OSError: pass
+        keep.append(p)
+    mine = [p for p in keep if owner(p) == uid]
+    while len(mine) >= Q_MAX_PER_UID:
+        p = mine.pop(0); keep.remove(p)
+        try: _q_drop_entry(p); evicted.append(p.name)
+        except OSError: pass
+    while len(keep) >= Q_MAX_ENTRIES:
+        p = keep.pop(0)
+        try: _q_drop_entry(p); evicted.append(p.name)
+        except OSError: pass
     return evicted
 
 def _q_claim(meta: Path, sh: Path, quarantine: Path):
-    """Rename the pair into a fresh claim dir before anything reads it. Returns (claim_dir, entry_notes) or (None, notes)."""
+    \"\"\"Rename the pair into a fresh root 0700 claim dir before anything reads it. Returns (claim_dir, notes) or (None, notes).\"\"\"
     import time
-    tag = f"{time.time_ns()}-{uuid.uuid4().hex}"; cdir = quarantine / tag
+    cdir = quarantine / f"{time.time_ns()}-{uuid.uuid4().hex}"
     os.mkdir(cdir, 0o700); notes = {}
     try: os.rename(meta, cdir / "submission.json")
     except FileNotFoundError:
         cdir.rmdir(); return None, {"vanished": True}
-    except OSError as e:   # cannot claim the trigger: drop it so the path unit cannot loop
+    except OSError as e:   # cannot claim the trigger: remove it so the path unit cannot loop
         notes["claim_error"] = type(e).__name__
-        try: meta.unlink(); notes["trigger_dropped"] = True
+        try: _q_remove(meta); notes["trigger_dropped"] = True
         except OSError as e2: notes["trigger_drop_error"] = type(e2).__name__
         cdir.rmdir(); return None, notes
     try: os.rename(sh, cdir / "submission.sh")
     except FileNotFoundError: notes["sh_missing"] = True
-    except OSError as e: notes["sh_claim_error"] = type(e).__name__
+    except OSError as e:   # never leave a stale sidecar for a later submission with the same name
+        notes["sh_claim_error"] = type(e).__name__
+        try: _q_remove(sh); notes["sh_dropped"] = True
+        except OSError as e2: notes["sh_drop_error"] = type(e2).__name__
     return cdir, notes
 
-def _q_record(cdir: Path, original: str, reason: str, validated: dict, notes: dict):
-    discarded = []
-    for n, lim in Q_LIMITS.items():   # never retain oversize or non-regular content
+def _q_snap(p: Path, limit: int):
+    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode): return None
+        with os.fdopen(os.dup(fd), "rb") as f: return f.read(limit + 1)
+    finally: os.close(fd)
+
+def _q_record(cdir: Path, original: str, reason: str, read: dict, notes: dict):
+    \"\"\"Replace the claimed (submitter-owned, possibly still open) originals with bounded root-owned copies of the bytes the
+    validation read (or a bounded snapshot for a file validation never reached); everything else is removed, never retained.\"\"\"
+    kept, discarded, uid = {}, [], None
+    for n, lim in Q_LIMITS.items():
         p = cdir / n
         try: st = p.lstat()
         except FileNotFoundError: continue
-        if not stat.S_ISREG(st.st_mode) or st.st_size > lim:
-            p.unlink(); discarded.append({"file": n, "size": st.st_size, "regular": stat.S_ISREG(st.st_mode)})
-    for p in cdir.iterdir():
-        if p.name not in Q_LIMITS: p.unlink()
+        if n == "submission.json": uid = st.st_uid
+        data = read.get(n)
+        if data is None and stat.S_ISREG(st.st_mode) and st.st_size <= lim:
+            try: data = _q_snap(p, lim)
+            except OSError: data = None
+        _q_remove(p)
+        if data is not None and len(data) <= lim:
+            fd = os.open(cdir / (n + ".kept"), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(fd, "wb") as f: f.write(data)
+            kept[n] = hashlib.sha256(data).hexdigest()
+        else: discarded.append({"file": n, "size": st.st_size, "type": stat.S_IFMT(st.st_mode)})
     fd = os.open(cdir / "reason.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "w") as f:
-        json.dump({"submission": original[:300], "reason": reason[:200], "validated_sha256": validated, "discarded": discarded, **notes}, f)
+        json.dump({"submission": original[:300], "uid": uid, "reason": reason[:200], "kept_sha256": kept, "discarded": discarded, **notes}, f)
+    return uid
 
-def _stage_one(meta: Path, sh: Path, store: Path, publish_inbox: Path, replay_ledger: Path, validated: dict):
-    # the live validation body follows byte-identical (only the hash capture is added); the no-op blocks keep its indentation
+def _stage_one(meta: Path, sh: Path, store: Path, publish_inbox: Path, replay_ledger: Path, read: dict):
+    # the live validation body follows byte-identical (only the byte capture is added); the no-op blocks keep its indentation
     if True:
         if True:
-'''
+"""
 OLD_BODY_A = ("            display = json.loads(_read_submitted(meta, 4096))[\"display\"]; assert isinstance(display, str) and 1 <= len(display) <= 400, \"display_invalid\"\n"
               "            data = _read_submitted(sh, 256_000); assert len(data) <= 256_000, \"bundle_too_large\"\n")
-NEW_BODY_A = ("            mb = _read_submitted(meta, 4096); validated[\"json\"] = hashlib.sha256(mb).hexdigest()\n"
+NEW_BODY_A = ("            mb = _read_submitted(meta, 4096); read[\"submission.json\"] = mb\n"
               "            display = json.loads(mb)[\"display\"]; assert isinstance(display, str) and 1 <= len(display) <= 400, \"display_invalid\"\n"
-              "            data = _read_submitted(sh, 256_000); validated[\"sh\"] = hashlib.sha256(data).hexdigest(); assert len(data) <= 256_000, \"bundle_too_large\"\n")
+              "            data = _read_submitted(sh, 256_000); read[\"submission.sh\"] = data; assert len(data) <= 256_000, \"bundle_too_large\"\n")
 OLD_TAIL = ("            out.append({\"bundle\": s, \"request_id\": rid})\n"
             "        except Exception as e:\n"
             "            out.append({\"submission\": meta.name, \"error\": str(e)[:120]})\n"
@@ -103,31 +147,36 @@ def stage(inbox: Path, store: Path, publish_inbox: Path, replay_ledger: Path = N
         try: _q_check(quarantine)
         except Exception as e: out.append({"quarantine_error": str(e)[:120]}); quarantine = None   # fall back to old behaviour
     for meta in sorted(inbox.glob("*.json")):
-        sh = inbox / (meta.stem + ".sh"); validated = {}
+        sh = inbox / (meta.stem + ".sh"); read = {}
         if quarantine is None:   # unchanged legacy path: validate in place, rejected entries stay
-            try: r = _stage_one(meta, sh, store, publish_inbox, replay_ledger, validated)
+            try: r = _stage_one(meta, sh, store, publish_inbox, replay_ledger, read)
             except Exception as e: out.append({"submission": meta.name, "error": str(e)[:120]})
             else: meta.unlink(missing_ok=True); sh.unlink(missing_ok=True); out.append(r)
             continue
-        import time
-        evicted = _q_prune(quarantine, time.time_ns())
         try: cdir, notes = _q_claim(meta, sh, quarantine)
         except Exception as e:
             entry = {"submission": meta.name[:120], "quarantine_error": str(e)[:120]}
-            try: meta.unlink(); entry["trigger_dropped"] = True
+            try: _q_remove(meta); entry["trigger_dropped"] = True
             except OSError: pass
             out.append(entry); continue
         if cdir is None: out.append({"submission": meta.name[:120], **notes}); continue
-        entry = {"submission": meta.name[:120]}
-        if evicted: entry["evicted"] = evicted
-        try: r = _stage_one(cdir / "submission.json", cdir / "submission.sh", store, publish_inbox, replay_ledger, validated)
+        entry = {"submission": meta.name[:120]}; cj, cs = cdir / "submission.json", cdir / "submission.sh"
+        try:
+            if cs.exists() or cs.is_symlink():   # bind the pair to one submitter (sticky inbox: only the owner can replace its files)
+                if cj.lstat().st_uid != cs.lstat().st_uid: raise ValueError("pair_owner_mismatch")
+            r = _stage_one(cj, cs, store, publish_inbox, replay_ledger, read)
         except Exception as e:
             entry["error"] = str(e)[:120]
-            try: _q_record(cdir, meta.name, str(e), validated, notes); entry["quarantined"] = cdir.name
+            try:
+                import time
+                uid = cj.lstat().st_uid
+                ev = _q_prune(quarantine, time.time_ns(), uid, cdir)
+                if ev: entry["evicted"] = ev
+                _q_record(cdir, meta.name, str(e), read, notes); entry["quarantined"] = cdir.name
             except Exception as qe: entry["quarantine_error"] = str(qe)[:120]; entry["claimed"] = cdir.name
         else:
             entry.update(r)
-            try: _q_rmtree(cdir)
+            try: _q_drop_entry(cdir)
             except OSError as ce: entry["cleanup_error"] = type(ce).__name__
         out.append(entry)
     return out
