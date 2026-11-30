@@ -1,0 +1,15 @@
+[Unit]
+Description=NYXA Codex runner (read-only analysis of one spooled job)
+ConditionPathExists=/var/lib/nyxa-codex/.codex/auth.json
+[Service]
+Type=oneshot
+User=nyxa-codex
+Group=nyxa-codex
+ExecStart=/usr/bin/node /opt/nyxa-mailbox-worker/runner.mjs
+TimeoutStartSec=660
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ReadWritePaths=/var/lib/nyxa-codex /var/lib/nyxa-codex-spool/results
+ReadOnlyPaths=/var/lib/nyxa-codex-spool/jobs

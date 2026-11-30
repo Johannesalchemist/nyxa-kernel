@@ -1,0 +1,15 @@
+[Unit]
+Description=NYXA mailbox worker (poller, principal codex; no model call while idle)
+After=network-online.target
+[Service]
+Type=oneshot
+User=nyxamcp
+Group=nyxamcp
+WorkingDirectory=/opt/nyxa-mailbox-worker
+ExecStart=/usr/bin/node /opt/nyxa-mailbox-worker/worker.mjs
+TimeoutStartSec=50
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ReadWritePaths=/opt/nyxa-governed-memory-mcp-runtime/data-codex-worker /var/lib/nyxa-agent-mailbox /var/lib/nyxa-codex-spool
