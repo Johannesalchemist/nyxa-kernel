@@ -21,11 +21,12 @@ case "${{1:-}}" in
   python3 -m py_compile $W/e.py $W/bf.py || exit 5
   [ "$(stat -c '%u %a' $L)" = "0 700" ] || {{ echo ONCE_LEDGER_UNSAFE; exit 9; }}
   mkdir -m 700 $BK && cp -a $E $BK/ || {{ echo ONCE_BACKUP_FAILED; exit 7; }}
-  python3 -I $W/bf.py $L $RC || exit 7          # markers for every request that already has an execution receipt
+  # runs inside the (single-instance, sequential) apply service: no other grant executes during inventory + backfill
+  python3 -I $W/bf.py $L $RC || exit 7          # markers from receipts and legacy orphan grant markers
   install -o "$(stat -c %U $E)" -g "$(stat -c %G $E)" -m "$(stat -c %a $E)" $W/e.py $E || exit 7
   echo ONCE_APPLIED;;
 --verify)
-  [ "$(sha256sum $E | cut -d' ' -f1)" = "{sha(new)}" ] && grep -q 'request_already_executed' $E && [ -n "$(ls $L | grep -m1 '^artifact-')" ] || exit 1
+  [ "$(sha256sum $E | cut -d' ' -f1)" = "{sha(new)}" ] && grep -q 'request_already_reserved' $E && [ -n "$(ls $L | grep -m1 '^artifact-')" ] || exit 1
   echo ONCE_VERIFIED;;
 --rollback) [ -d "$BK" ] || exit 1; cp -a $BK/admin_executor.py $E && mv $BK $BK.rolled-back-$(date -u +%s) && echo ONCE_ROLLED_BACK_markers_kept;;
 *) exit 2;;
