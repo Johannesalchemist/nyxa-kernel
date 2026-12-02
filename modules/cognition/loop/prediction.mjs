@@ -39,3 +39,16 @@ export function recordBatchOutcomes(log, { batchId, items, by, at }) {
   if (!select(log, "prediction", (b) => b.batchId === batchId).length) throw Error("predict_before_outcome");
   return append(log, { kind: "outcome", body: { batchId, items }, provenance: { by, at } });
 }
+/** Self-correction after scoring: derives a per-bin calibration map from a STORED score and appends it as a new self_model
+ *  entry (version += 1, references the score seal). Original predictions are never changed; the map only applies to FUTURE
+ *  batches, so its value must itself be shown by the next sealed batch. */
+export function calibrationCorrection(log, { batchId, by, at, minN = 20 }) {
+  const s = select(log, "prediction_score", (b) => b.batchId === batchId).at(-1); if (!s) throw Error("score_first");
+  const map = s.body.calibration.filter((c) => c.n >= minN).map((c) => ({ bin: c.bin, shift: +(c.observed - c.predicted).toFixed(3), n: c.n }));
+  const prev = select(log, "self_model", (b) => b.kind === "calibration").length;
+  return append(log, { kind: "self_model", body: { kind: "calibration", version: prev + 1, fromBatch: batchId, scoreSeal: s.body.seal, bins: 5, map }, provenance: { by, at } });
+}
+export function applyCalibration(p, cal, bins = 5) {
+  const b = Math.min(bins - 1, Math.floor(p * bins)); const m = cal?.map.find((x) => x.bin === b);
+  return Math.min(0.99, Math.max(0.01, p + (m ? m.shift : 0)));
+}
