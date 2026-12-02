@@ -81,3 +81,4 @@ AUDIT-FAIL 303-vowel-undersupply STATIC aff1ec93 (send_message) -> rerun
 303-vowel-trap META ok reads=1
 303-vowel-undersupply FULL ok reads=3
 303-vowel-trap FIXED ok reads=1
+303-vowel-undersupply STATIC ok reads=1
