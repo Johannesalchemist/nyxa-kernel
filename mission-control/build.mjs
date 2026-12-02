@@ -21,7 +21,14 @@ export function collect({ runTests = true } = {}) {
   if (runTests) { const run = (dir) => { try { const o = execFileSync("node", ["--test"], { cwd: path.join(R, dir), encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); return { dir, pass: +(o.match(/# pass (\d+)/)?.[1] ?? 0), fail: +(o.match(/# fail (\d+)/)?.[1] ?? 0) }; } catch (e) { const o = String(e.stdout ?? ""); return { dir, pass: +(o.match(/# pass (\d+)/)?.[1] ?? 0), fail: +(o.match(/# fail (\d+)/)?.[1] ?? 1) }; } };
     tests = ["modules/cognition/loop", "modules/cognition/cooperation"].map(run); }
   let commit = null; try { commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: R, encoding: "utf8" }).trim(); } catch {}
-  return { generatedAt: new Date().toISOString(), commit, mailbox: latest("mission-control/snapshots", "mailbox-"), registry: latest("mission-control/snapshots", "registry-"),
+  const age = (iso) => iso ? Math.round((Date.now() - Date.parse(iso)) / 60000) : null;
+  const exp = { R1: tryJ("research/cognitive-loop/reality/runs/R1-exploratory.json")?.criteria ?? null, R2: tryJ("research/cognitive-loop/reality/runs/R2/reality-report-R2.json")?.criteria ?? null,
+    R3: tryJ("research/cognitive-loop/r3/RESULT-R3.json"), migration: tryJ("research/cognitive-loop/migration/REPORT.json") };
+  const mbS = latest("mission-control/snapshots", "mailbox-"), rgS = latest("mission-control/snapshots", "registry-");
+  const freshness = [["mailbox", mbS?.source ?? null, mbS?.captured_at ?? null], ["registry", rgS?.source ?? null, rgS?.captured_at ?? null],
+    ["store", "research/cognitive-loop/store/loop.jsonl", null], ["tests", "node --test (live at build)", runTests ? new Date().toISOString() : null]]
+    .map(([k, source, at]) => ({ k, source, capturedAt: at, ageMin: age(at), state: at === null ? "unknown" : age(at) > 1440 ? "stale" : "fresh" }));
+  return { generatedAt: new Date().toISOString(), commit, freshness, experiments: exp, mailbox: latest("mission-control/snapshots", "mailbox-"), registry: latest("mission-control/snapshots", "registry-"),
     hypotheses: tryJ("mission-control/hypotheses.json"), decisions, store, tokens: score?.cost_ctx_tokens_per_task ?? null, tests };
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -40,6 +47,8 @@ export function render(d, langs) {
     sec("strategies", st && st.candidates.length ? tbl(st.candidates.map((c) => [esc(c.candidateId), esc(c.parent), esc(JSON.stringify(c.applied.map((a) => a.cause)))])) : T("none"), st?.file),
     sec("evidence", d.registry ? tbl([["epoch", esc(d.registry.epoch)], ["capabilities", `${d.registry.capability_count} (read ${d.registry.read} / effect ${d.registry.effect})`], ["consistency", esc(JSON.stringify(d.registry.consistency))], ["P0", esc(d.registry.p0)], [T("captured"), esc(d.registry.captured_at)]]) : U(null), d.registry?.file),
     sec("resources", d.tokens ? `<div>${T("tokens")}</div>` + tbl(Object.entries(d.tokens).map(([k, v]) => [esc(k), esc(typeof v === "object" ? JSON.stringify(v) : v)])) : U(null), "research/acf/runs/score-haiku.json"),
+    sec("freshness", tbl((d.freshness ?? []).map((f) => [esc(f.k), `<code>${U(f.source)}</code>`, U(f.capturedAt), f.ageMin === null ? U(null) : `${f.ageMin} min`, T(f.state)])), "mission-control/build.mjs#collect"),
+    sec("experiments", d.experiments ? tbl([["R1", esc(JSON.stringify(d.experiments.R1))], ["R2", esc(JSON.stringify(d.experiments.R2))], ["R3", d.experiments.R3 ? esc(JSON.stringify({ criteria: d.experiments.R3.criteria, missing: d.experiments.R3.missingRuns, skill: d.experiments.R3.self?.skill })) : U(null)], ["WP3a", d.experiments.migration ? esc(JSON.stringify({ length: d.experiments.migration.length, rollback: d.experiments.migration.rollback?.valid, untouched: d.experiments.migration.sourcesUntouched })) : U(null)]]) : U(null), "research/cognitive-loop/"),
     sec("tests", d.tests ? tbl(d.tests.map((t) => [`<code>${esc(t.dir)}</code>`, `pass ${t.pass}`, `fail ${t.fail}`])) : U(null), "node --test"),
   ].join("\n");
   const sel = Object.keys(langs).map((l) => `<option value="${l}">${l.toUpperCase()}</option>`).join("");
@@ -51,7 +60,8 @@ section{border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 
 <h1 data-t="title"></h1><p class="banner" data-t="banner"></p><p><span data-t="generated"></span>: ${esc(d.generatedAt)} · commit ${U(d.commit)} · <label><span data-t="lang"></span> <select id="lang">${sel}</select></label></p>
 ${html}
 <script>const L=${JSON.stringify(langs)};function set(l){document.documentElement.lang=l;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=(L[l]||{})[e.dataset.t]??e.dataset.t);document.querySelectorAll("[data-l]").forEach(e=>e.style.display=e.dataset.l===l?"inline":"none");try{localStorage.setItem("mc-lang",l)}catch(e){}}
-const s=document.getElementById("lang");let l="de";try{l=localStorage.getItem("mc-lang")||(navigator.language||"de").slice(0,2)}catch(e){}if(!L[l])l="de";s.value=l;s.onchange=()=>set(s.value);set(l);</script></body></html>`;
+const s=document.getElementById("lang");let l="de";try{l=localStorage.getItem("mc-lang")||(navigator.language||"de").slice(0,2)}catch(e){}if(!L[l])l="de";s.value=l;s.onchange=()=>set(s.value);set(l);
+const G=${JSON.stringify(d.generatedAt)};setInterval(()=>fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(x=>{if(x.generatedAt!==G)location.reload()}).catch(()=>{}),60000);</script></body></html>`;
 }
 export function loadLangs() { const dir = path.join(R, "mission-control/i18n"); return Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => [f.slice(0, -5), J(`mission-control/i18n/${f}`)])); }
 if (import.meta.url === `file://${process.argv[1]}`) { const d = collect(); fs.writeFileSync(path.join(R, "mission-control/index.html"), render(d, loadLangs())); fs.writeFileSync(path.join(R, "mission-control/data.json"), JSON.stringify(d, null, 1)); console.log("ok", d.tests); }
