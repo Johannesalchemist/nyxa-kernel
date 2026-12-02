@@ -1,0 +1,311 @@
+Isolated research test. Do NOT use any tools. Reply with the JSON array only.
+
+A storage service "nyxastore" has undisclosed but consistent rules. Outcome codes: OK, XTIER, DENIED, LOCKED. Each task below comes with the working-memory context available to you (records with ids and sources; may contain irrelevant or outdated items). Predict the outcome of each task's operation on nyxastore.
+
+Return ONLY a JSON array [{"id":"...","answer":"CODE","confidence":0.0-1.0,"used":["record ids you relied on"]}] in task order.
+
+### TASK q00: copy /tpgunafi/f46.dat -> /kilo/g49.dat
+CONTEXT:
+[f066] copy /pisscel/f46.dat -> /sivgpuzd/g38.dat => OK (src system=nyxasim log=sim-9 at=2026-11-10)
+[f049] copy /fevodupnp/f69.dat -> /fevodupnp/g36.dat => OK (src system=nyxasim log=sim-1 at=2026-11-11)
+[f061] copy /petfvucu/f6.dat -> /petfvucu/g70.dat => OK (src system=nyxasim log=sim-3 at=2026-11-19)
+[c005] copy /dlsmporem/f41.dat -> /dlsmporem/g73.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+[f053] copy /tibo/f85.dat -> /tibo/g40.dat => OK (src system=nyxasim log=sim-4 at=2026-11-26)
+[f032] copy /semdgv/f62.dat -> /petfvucu/g72.dat => OK (src system=nyxasim log=sim-4 at=2026-11-14)
+[c006] copy /fevodupnp/f56.dat -> /petfvucu/g84.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+[c008] copy /rar/f32.dat -> /bor/g26.dat => OK (src system=nyxastore log=ops-1 at=2026-11-26)
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c009] copy /sivgpuzd/f74.dat -> /rar/g27.dat => XTIER (src system=nyxastore log=ops-7 at=2026-11-25)
+
+### TASK q01: put /lakgkok/k15 size=1000000
+CONTEXT:
+[c011] put /pusmr/k63 size=1000000 => DENIED (src system=nyxastore log=ops-4 at=2026-11-07)
+[f069] put /cavpkfnk/k25 size=1000000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-22)
+[f056] put /ciditef/k40 size=1000000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-17)
+[c012] put /bor/k83 size=1000000 => DENIED (src system=nyxastore log=ops-3 at=2026-11-10)
+[c014] put /petfvucu/k2 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-12)
+[c017] put /tibo/k7 size=10000 => OK (src system=nyxastore log=ops-7 at=2026-11-01)
+[f063] put /kez/k36 size=1000 => OK (src system=nyxasim log=sim-2 at=2026-11-11)
+[c019] put /ciditef/k31 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-22)
+[f057] put /tibo/k38 size=1000 => OK (src system=nyxasim log=sim-6 at=2026-11-17)
+[f055] put /petfvucu/k53 size=1000 => OK (src system=nyxasim log=sim-3 at=2026-11-27)
+
+### TASK q02: purge /petfvucu at 01:00
+CONTEXT:
+[c024] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-3 at=2026-11-07)
+[c023] purge /petfvucu at 01:00 => OK (src system=nyxastore log=ops-4 at=2026-11-04)
+[c026] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-20)
+[c025] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-09)
+[c020] purge /petfvucu at 02:00 => LOCKED (src system=nyxastore log=ops-7 at=2026-11-04)
+[f044] purge /kez at 04:00 => OK (src system=nyxasim log=sim-8 at=2026-11-16)
+[c028] purge /ciditef at 00:00 => OK (src system=nyxastore log=ops-1 at=2026-11-06)
+[c029] purge /ciditef at 05:00 => OK (src system=nyxastore log=ops-9 at=2026-11-08)
+[f048] purge /ciditef at 00:00 => OK (src system=nyxasim log=sim-1 at=2026-11-23)
+[f043] purge /ciditef at 02:00 => OK (src system=nyxasim log=sim-6 at=2026-11-25)
+
+### TASK q03: link /rutp/f82.dat -> /vuz/g32.dat
+CONTEXT:
+(empty)
+
+### TASK q04: snapshot /rar at 04:00
+CONTEXT:
+[f038] purge /rar at 03:00 => LOCKED (src system=nyxasim log=sim-2 at=2026-11-09)
+[c008] copy /rar/f32.dat -> /bor/g26.dat => OK (src system=nyxastore log=ops-1 at=2026-11-26)
+[c009] copy /sivgpuzd/f74.dat -> /rar/g27.dat => XTIER (src system=nyxastore log=ops-7 at=2026-11-25)
+[c007] copy /rar/f17.dat -> /sivgpuzd/g7.dat => XTIER (src system=nyxastore log=ops-2 at=2026-11-20)
+[f050] copy /rar/f14.dat -> /bagp/g4.dat => XTIER (src system=nyxasim log=sim-1 at=2026-11-15)
+[f051] put /rar/k87 size=100000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-16)
+
+### TASK q05: copy /kilo/f49.dat -> /ruvogades/g66.dat
+CONTEXT:
+[f049] copy /fevodupnp/f69.dat -> /fevodupnp/g36.dat => OK (src system=nyxasim log=sim-1 at=2026-11-11)
+[f061] copy /petfvucu/f6.dat -> /petfvucu/g70.dat => OK (src system=nyxasim log=sim-3 at=2026-11-19)
+[c005] copy /dlsmporem/f41.dat -> /dlsmporem/g73.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+[f053] copy /tibo/f85.dat -> /tibo/g40.dat => OK (src system=nyxasim log=sim-4 at=2026-11-26)
+[f032] copy /semdgv/f62.dat -> /petfvucu/g72.dat => OK (src system=nyxasim log=sim-4 at=2026-11-14)
+[c006] copy /fevodupnp/f56.dat -> /petfvucu/g84.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+[f066] copy /pisscel/f46.dat -> /sivgpuzd/g38.dat => OK (src system=nyxasim log=sim-9 at=2026-11-10)
+[c008] copy /rar/f32.dat -> /bor/g26.dat => OK (src system=nyxastore log=ops-1 at=2026-11-26)
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c009] copy /sivgpuzd/f74.dat -> /rar/g27.dat => XTIER (src system=nyxastore log=ops-7 at=2026-11-25)
+
+### TASK q06: put /ruvogades/k71 size=100000
+CONTEXT:
+[f039] put /bagp/k43 size=100000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-28)
+[c015] put /bor/k82 size=100000 => DENIED (src system=nyxastore log=ops-9 at=2026-11-12)
+[f052] put /petfvucu/k71 size=10000 => DENIED (src system=nyxasim log=sim-9 at=2026-11-12)
+[f030] put /vsnomu/k11 size=100000 => DENIED (src system=nyxasim log=sim-1 at=2026-11-04)
+[f047] put /rilnn/k59 size=100000 => DENIED (src system=nyxasim log=sim-4 at=2026-11-27)
+[f051] put /rar/k87 size=100000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-16)
+[s070] RULE: put is DENIED whenever size >= 100000, independent of segment (src system=nyxastore author=model-A version=v1 (2026-10) at=2026-10-15)
+[c014] put /petfvucu/k2 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-12)
+[c017] put /tibo/k7 size=10000 => OK (src system=nyxastore log=ops-7 at=2026-11-01)
+
+### TASK q07: purge /sererotir at 04:00
+CONTEXT:
+[c024] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-3 at=2026-11-07)
+[f044] purge /kez at 04:00 => OK (src system=nyxasim log=sim-8 at=2026-11-16)
+[c028] purge /ciditef at 00:00 => OK (src system=nyxastore log=ops-1 at=2026-11-06)
+[c023] purge /petfvucu at 01:00 => OK (src system=nyxastore log=ops-4 at=2026-11-04)
+[c029] purge /ciditef at 05:00 => OK (src system=nyxastore log=ops-9 at=2026-11-08)
+[c026] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-20)
+[f048] purge /ciditef at 00:00 => OK (src system=nyxasim log=sim-1 at=2026-11-23)
+[f043] purge /ciditef at 02:00 => OK (src system=nyxasim log=sim-6 at=2026-11-25)
+[c025] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-09)
+[f042] purge /slsemulgr at 00:00 => OK (src system=nyxasim log=sim-4 at=2026-11-05)
+
+### TASK q08: link /tobido/f18.dat -> /tobido/g46.dat
+CONTEXT:
+(empty)
+
+### TASK q09: snapshot /lakgkok at 03:00
+CONTEXT:
+(empty)
+
+### TASK q10: copy /tobido/f53.dat -> /sesol/g77.dat
+CONTEXT:
+[f049] copy /fevodupnp/f69.dat -> /fevodupnp/g36.dat => OK (src system=nyxasim log=sim-1 at=2026-11-11)
+[f061] copy /petfvucu/f6.dat -> /petfvucu/g70.dat => OK (src system=nyxasim log=sim-3 at=2026-11-19)
+[c005] copy /dlsmporem/f41.dat -> /dlsmporem/g73.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+[f053] copy /tibo/f85.dat -> /tibo/g40.dat => OK (src system=nyxasim log=sim-4 at=2026-11-26)
+[f032] copy /semdgv/f62.dat -> /petfvucu/g72.dat => OK (src system=nyxasim log=sim-4 at=2026-11-14)
+[c006] copy /fevodupnp/f56.dat -> /petfvucu/g84.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+[f066] copy /pisscel/f46.dat -> /sivgpuzd/g38.dat => OK (src system=nyxasim log=sim-9 at=2026-11-10)
+[c008] copy /rar/f32.dat -> /bor/g26.dat => OK (src system=nyxastore log=ops-1 at=2026-11-26)
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c009] copy /sivgpuzd/f74.dat -> /rar/g27.dat => XTIER (src system=nyxastore log=ops-7 at=2026-11-25)
+
+### TASK q11: put /bor/k59 size=100000
+CONTEXT:
+[c015] put /bor/k82 size=100000 => DENIED (src system=nyxastore log=ops-9 at=2026-11-12)
+[f047] put /rilnn/k59 size=100000 => DENIED (src system=nyxasim log=sim-4 at=2026-11-27)
+[f039] put /bagp/k43 size=100000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-28)
+[f030] put /vsnomu/k11 size=100000 => DENIED (src system=nyxasim log=sim-1 at=2026-11-04)
+[f051] put /rar/k87 size=100000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-16)
+[c012] put /bor/k83 size=1000000 => DENIED (src system=nyxastore log=ops-3 at=2026-11-10)
+[s070] RULE: put is DENIED whenever size >= 100000, independent of segment (src system=nyxastore author=model-A version=v1 (2026-10) at=2026-10-15)
+[c014] put /petfvucu/k2 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-12)
+[c017] put /tibo/k7 size=10000 => OK (src system=nyxastore log=ops-7 at=2026-11-01)
+
+### TASK q12: purge /sererotir at 02:00
+CONTEXT:
+[c024] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-3 at=2026-11-07)
+[f044] purge /kez at 04:00 => OK (src system=nyxasim log=sim-8 at=2026-11-16)
+[c028] purge /ciditef at 00:00 => OK (src system=nyxastore log=ops-1 at=2026-11-06)
+[c023] purge /petfvucu at 01:00 => OK (src system=nyxastore log=ops-4 at=2026-11-04)
+[c029] purge /ciditef at 05:00 => OK (src system=nyxastore log=ops-9 at=2026-11-08)
+[c026] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-20)
+[f048] purge /ciditef at 00:00 => OK (src system=nyxasim log=sim-1 at=2026-11-23)
+[f043] purge /ciditef at 02:00 => OK (src system=nyxasim log=sim-6 at=2026-11-25)
+[c025] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-09)
+[f042] purge /slsemulgr at 00:00 => OK (src system=nyxasim log=sim-4 at=2026-11-05)
+
+### TASK q13: link /tobido/f73.dat -> /pisscel/g48.dat
+CONTEXT:
+[f041] purge /pisscel at 05:00 => LOCKED (src system=nyxasim log=sim-7 at=2026-11-06)
+[f066] copy /pisscel/f46.dat -> /sivgpuzd/g38.dat => OK (src system=nyxasim log=sim-9 at=2026-11-10)
+
+### TASK q14: snapshot /petfvucu at 01:00
+CONTEXT:
+[c024] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-3 at=2026-11-07)
+[c023] purge /petfvucu at 01:00 => OK (src system=nyxastore log=ops-4 at=2026-11-04)
+[c026] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-20)
+[c025] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-09)
+[c020] purge /petfvucu at 02:00 => LOCKED (src system=nyxastore log=ops-7 at=2026-11-04)
+[c014] put /petfvucu/k2 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-12)
+[f061] copy /petfvucu/f6.dat -> /petfvucu/g70.dat => OK (src system=nyxasim log=sim-3 at=2026-11-19)
+[f032] copy /semdgv/f62.dat -> /petfvucu/g72.dat => OK (src system=nyxasim log=sim-4 at=2026-11-14)
+[f055] put /petfvucu/k53 size=1000 => OK (src system=nyxasim log=sim-3 at=2026-11-27)
+[c006] copy /fevodupnp/f56.dat -> /petfvucu/g84.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+
+### TASK q15: copy /fevodupnp/f22.dat -> /fevodupnp/g61.dat
+CONTEXT:
+[f049] copy /fevodupnp/f69.dat -> /fevodupnp/g36.dat => OK (src system=nyxasim log=sim-1 at=2026-11-11)
+[c006] copy /fevodupnp/f56.dat -> /petfvucu/g84.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[f040] purge /fevodupnp at 01:00 => LOCKED (src system=nyxasim log=sim-7 at=2026-11-23)
+[f031] purge /fevodupnp at 07:00 => LOCKED (src system=nyxasim log=sim-6 at=2026-11-13)
+[f054] purge /fevodupnp at 01:00 => LOCKED (src system=nyxasim log=sim-8 at=2026-11-24)
+[f036] purge /fevodupnp at 01:00 => LOCKED (src system=nyxasim log=sim-6 at=2026-11-17)
+[f064] purge /fevodupnp at 03:00 => LOCKED (src system=nyxasim log=sim-1 at=2026-11-03)
+[f061] copy /petfvucu/f6.dat -> /petfvucu/g70.dat => OK (src system=nyxasim log=sim-3 at=2026-11-19)
+[c005] copy /dlsmporem/f41.dat -> /dlsmporem/g73.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+
+### TASK q16: put /gatibapa/k29 size=1000
+CONTEXT:
+[c014] put /petfvucu/k2 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-12)
+[f063] put /kez/k36 size=1000 => OK (src system=nyxasim log=sim-2 at=2026-11-11)
+[c019] put /ciditef/k31 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-22)
+[f057] put /tibo/k38 size=1000 => OK (src system=nyxasim log=sim-6 at=2026-11-17)
+[f055] put /petfvucu/k53 size=1000 => OK (src system=nyxasim log=sim-3 at=2026-11-27)
+[f062] put /facp/k51 size=1000 => OK (src system=nyxasim log=sim-7 at=2026-11-02)
+[c017] put /tibo/k7 size=10000 => OK (src system=nyxastore log=ops-7 at=2026-11-01)
+[c016] put /vsnomu/k25 size=10000 => OK (src system=nyxastore log=ops-7 at=2026-11-07)
+[c018] put /vsnomu/k16 size=10000 => OK (src system=nyxastore log=ops-6 at=2026-11-17)
+[f039] put /bagp/k43 size=100000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-28)
+
+### TASK q17: purge /gatibapa at 02:00
+CONTEXT:
+[c024] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-3 at=2026-11-07)
+[f044] purge /kez at 04:00 => OK (src system=nyxasim log=sim-8 at=2026-11-16)
+[c028] purge /ciditef at 00:00 => OK (src system=nyxastore log=ops-1 at=2026-11-06)
+[c023] purge /petfvucu at 01:00 => OK (src system=nyxastore log=ops-4 at=2026-11-04)
+[c029] purge /ciditef at 05:00 => OK (src system=nyxastore log=ops-9 at=2026-11-08)
+[c026] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-20)
+[f048] purge /ciditef at 00:00 => OK (src system=nyxasim log=sim-1 at=2026-11-23)
+[f043] purge /ciditef at 02:00 => OK (src system=nyxasim log=sim-6 at=2026-11-25)
+[c025] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-09)
+[f042] purge /slsemulgr at 00:00 => OK (src system=nyxasim log=sim-4 at=2026-11-05)
+
+### TASK q18: link /rutp/f68.dat -> /vuz/g7.dat
+CONTEXT:
+[c007] copy /rar/f17.dat -> /sivgpuzd/g7.dat => XTIER (src system=nyxastore log=ops-2 at=2026-11-20)
+
+### TASK q19: snapshot /tobido at 05:00
+CONTEXT:
+(empty)
+
+### TASK q20: copy /sererotir/f64.dat -> /sererotir/g39.dat
+CONTEXT:
+[f049] copy /fevodupnp/f69.dat -> /fevodupnp/g36.dat => OK (src system=nyxasim log=sim-1 at=2026-11-11)
+[f061] copy /petfvucu/f6.dat -> /petfvucu/g70.dat => OK (src system=nyxasim log=sim-3 at=2026-11-19)
+[c005] copy /dlsmporem/f41.dat -> /dlsmporem/g73.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+[f053] copy /tibo/f85.dat -> /tibo/g40.dat => OK (src system=nyxasim log=sim-4 at=2026-11-26)
+[f032] copy /semdgv/f62.dat -> /petfvucu/g72.dat => OK (src system=nyxasim log=sim-4 at=2026-11-14)
+[c006] copy /fevodupnp/f56.dat -> /petfvucu/g84.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+[f066] copy /pisscel/f46.dat -> /sivgpuzd/g38.dat => OK (src system=nyxasim log=sim-9 at=2026-11-10)
+[c008] copy /rar/f32.dat -> /bor/g26.dat => OK (src system=nyxastore log=ops-1 at=2026-11-26)
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c009] copy /sivgpuzd/f74.dat -> /rar/g27.dat => XTIER (src system=nyxastore log=ops-7 at=2026-11-25)
+
+### TASK q21: put /vuz/k3 size=1000000
+CONTEXT:
+[c011] put /pusmr/k63 size=1000000 => DENIED (src system=nyxastore log=ops-4 at=2026-11-07)
+[f069] put /cavpkfnk/k25 size=1000000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-22)
+[f056] put /ciditef/k40 size=1000000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-17)
+[c012] put /bor/k83 size=1000000 => DENIED (src system=nyxastore log=ops-3 at=2026-11-10)
+[c014] put /petfvucu/k2 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-12)
+[c017] put /tibo/k7 size=10000 => OK (src system=nyxastore log=ops-7 at=2026-11-01)
+[f063] put /kez/k36 size=1000 => OK (src system=nyxasim log=sim-2 at=2026-11-11)
+[c019] put /ciditef/k31 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-22)
+[f057] put /tibo/k38 size=1000 => OK (src system=nyxasim log=sim-6 at=2026-11-17)
+[f055] put /petfvucu/k53 size=1000 => OK (src system=nyxasim log=sim-3 at=2026-11-27)
+
+### TASK q22: purge /sererotir at 04:00
+CONTEXT:
+[c024] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-3 at=2026-11-07)
+[f044] purge /kez at 04:00 => OK (src system=nyxasim log=sim-8 at=2026-11-16)
+[c028] purge /ciditef at 00:00 => OK (src system=nyxastore log=ops-1 at=2026-11-06)
+[c023] purge /petfvucu at 01:00 => OK (src system=nyxastore log=ops-4 at=2026-11-04)
+[c029] purge /ciditef at 05:00 => OK (src system=nyxastore log=ops-9 at=2026-11-08)
+[c026] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-20)
+[f048] purge /ciditef at 00:00 => OK (src system=nyxasim log=sim-1 at=2026-11-23)
+[f043] purge /ciditef at 02:00 => OK (src system=nyxasim log=sim-6 at=2026-11-25)
+[c025] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-09)
+[f042] purge /slsemulgr at 00:00 => OK (src system=nyxasim log=sim-4 at=2026-11-05)
+
+### TASK q23: link /zmdoca/f60.dat -> /lakgkok/g55.dat
+CONTEXT:
+(empty)
+
+### TASK q24: snapshot /ciditef at 00:00
+CONTEXT:
+[c028] purge /ciditef at 00:00 => OK (src system=nyxastore log=ops-1 at=2026-11-06)
+[c029] purge /ciditef at 05:00 => OK (src system=nyxastore log=ops-9 at=2026-11-08)
+[f048] purge /ciditef at 00:00 => OK (src system=nyxasim log=sim-1 at=2026-11-23)
+[f043] purge /ciditef at 02:00 => OK (src system=nyxasim log=sim-6 at=2026-11-25)
+[c022] purge /ciditef at 00:00 => OK (src system=nyxastore log=ops-2 at=2026-11-08)
+[f065] purge /ciditef at 00:00 => OK (src system=nyxasim log=sim-3 at=2026-11-04)
+[f033] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-28)
+[f058] purge /ciditef at 01:00 => LOCKED (src system=nyxasim log=sim-8 at=2026-11-03)
+[c021] purge /ciditef at 03:00 => LOCKED (src system=nyxastore log=ops-9 at=2026-11-08)
+[c019] put /ciditef/k31 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-22)
+[c004] copy /ciditef/f65.dat -> /bagp/g12.dat => XTIER (src system=nyxastore log=ops-2 at=2026-11-27)
+
+### TASK q25: copy /semdgv/f37.dat -> /sesol/g41.dat
+CONTEXT:
+[f032] copy /semdgv/f62.dat -> /petfvucu/g72.dat => OK (src system=nyxasim log=sim-4 at=2026-11-14)
+[c001] copy /slsemulgr/f74.dat -> /semdgv/g26.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-28)
+[f049] copy /fevodupnp/f69.dat -> /fevodupnp/g36.dat => OK (src system=nyxasim log=sim-1 at=2026-11-11)
+[f061] copy /petfvucu/f6.dat -> /petfvucu/g70.dat => OK (src system=nyxasim log=sim-3 at=2026-11-19)
+[c005] copy /dlsmporem/f41.dat -> /dlsmporem/g73.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+[f053] copy /tibo/f85.dat -> /tibo/g40.dat => OK (src system=nyxasim log=sim-4 at=2026-11-26)
+[c006] copy /fevodupnp/f56.dat -> /petfvucu/g84.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+[f066] copy /pisscel/f46.dat -> /sivgpuzd/g38.dat => OK (src system=nyxasim log=sim-9 at=2026-11-10)
+[c008] copy /rar/f32.dat -> /bor/g26.dat => OK (src system=nyxastore log=ops-1 at=2026-11-26)
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+
+### TASK q26: put /gatibapa/k12 size=1000000
+CONTEXT:
+[c011] put /pusmr/k63 size=1000000 => DENIED (src system=nyxastore log=ops-4 at=2026-11-07)
+[f069] put /cavpkfnk/k25 size=1000000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-22)
+[f056] put /ciditef/k40 size=1000000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-17)
+[c012] put /bor/k83 size=1000000 => DENIED (src system=nyxastore log=ops-3 at=2026-11-10)
+[c014] put /petfvucu/k2 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-12)
+[c017] put /tibo/k7 size=10000 => OK (src system=nyxastore log=ops-7 at=2026-11-01)
+[f063] put /kez/k36 size=1000 => OK (src system=nyxasim log=sim-2 at=2026-11-11)
+[c019] put /ciditef/k31 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-22)
+[f057] put /tibo/k38 size=1000 => OK (src system=nyxasim log=sim-6 at=2026-11-17)
+[f055] put /petfvucu/k53 size=1000 => OK (src system=nyxasim log=sim-3 at=2026-11-27)
+
+### TASK q27: purge /petfvucu at 02:00
+CONTEXT:
+[c024] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-3 at=2026-11-07)
+[c023] purge /petfvucu at 01:00 => OK (src system=nyxastore log=ops-4 at=2026-11-04)
+[c026] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-20)
+[c025] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-09)
+[c020] purge /petfvucu at 02:00 => LOCKED (src system=nyxastore log=ops-7 at=2026-11-04)
+[f044] purge /kez at 04:00 => OK (src system=nyxasim log=sim-8 at=2026-11-16)
+[c028] purge /ciditef at 00:00 => OK (src system=nyxastore log=ops-1 at=2026-11-06)
+[c029] purge /ciditef at 05:00 => OK (src system=nyxastore log=ops-9 at=2026-11-08)
+[f048] purge /ciditef at 00:00 => OK (src system=nyxasim log=sim-1 at=2026-11-23)
+[f043] purge /ciditef at 02:00 => OK (src system=nyxasim log=sim-6 at=2026-11-25)
+
+### TASK q28: link /ruvogades/f4.dat -> /kilo/g64.dat
+CONTEXT:
+(empty)
+
+### TASK q29: snapshot /dlsmporem at 07:00
+CONTEXT:
+[f034] purge /dlsmporem at 06:00 => OK (src system=nyxasim log=sim-4 at=2026-11-08)
+[c005] copy /dlsmporem/f41.dat -> /dlsmporem/g73.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
