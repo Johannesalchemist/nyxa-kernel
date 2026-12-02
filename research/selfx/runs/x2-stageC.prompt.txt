@@ -1,0 +1,12 @@
+RESEARCH PILOT XMT-02, stage C, you are model A. Do NOT run any commands or tools; answer from your own reasoning only. All data are synthetic.
+
+In stage A/B you derived rules r1 (copy), r2 (put), r3 (purge) with rivals and asked 5 test queries (budget was 12; the test round is now closed). TRUE outcomes of your queries:
+copy /ash/f1.dat -> /dock/g1.dat => OK
+copy /fjord/f1.dat -> /dock/g1.dat => XTIER
+put /ember/k1 size=10001 => OK
+purge /meadow at 02:00 => LOCKED
+purge /fjord at 03:00 => OK
+
+The 36 original experiences are unchanged (see stage A/B). Revise your rules into version 2: keep, narrow, generalize, correct or reject each rule; you may add new rules. Same schema as before: {"id","family","statement","outcome","condition_js","evidence","validity_conditions","counterexamples","uncertainty","data_sufficient","rivals","provenance","version": 2,"history": ["v1 -> v2: what changed and which query caused it"],"status": "kept"|"corrected"|"rejected"|"new"}. If a rule could plausibly apply to other operation families of the same service, say so in validity_conditions.
+
+Return ONLY one JSON object {"rules": [...], "summary": "one paragraph: what the tests confirmed, refuted, and what remains uncertain"}. No prose outside the JSON.

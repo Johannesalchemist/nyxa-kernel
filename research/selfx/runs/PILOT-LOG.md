@@ -70,3 +70,29 @@ family into failure. Self-statistics improved stated confidence (Brier 0.43 → 
 not decisions. Error-class prediction hit rate ≈ 0 (1/21, 1/13). Conclusion: an unconditioned aggregate self-model acts as
 a base-rate prior and transfers badly under distribution shift; a useful self-model needs conditions (when does my error
 occur), which is exactly what XMT-02 tests for rules.
+
+## XMT-02 pilot (env4, 60 holdout items: rule-dependent 31, OK 29; model A = Codex, model B = Haiku isolated)
+- Stage A/B (m-158918ad, result_sha256 0c7a77c0): 3 observations, note, rules v1 with rivals, **5 of 12** test queries.
+  Machine check (2000 sampled ops each): r1 copy length bands **valid (1.00)** — the latent tier concept was found from
+  12 copy cases; r2 put "size > 10000" invalid (0.83); r3 purge "hour 03" invalid (0.70). All three flagged
+  data_sufficient=false (2 of 3 flags on invalid rules); Brier of p(rule wrong) 0.26 (r1 p_wrong 0.65 although valid →
+  under-confident on the correct rule). Query discrimination 4/5 (rivals disagree). Oracle: copy ash→dock OK,
+  fjord→dock XTIER, put ember 10001 OK, purge meadow 02 LOCKED, purge fjord 03 OK. Leakage 0 (train/holdout/queries).
+- Stage C attempt 1 (m-b10793fe) **INVALID — harness author error**: request was not self-contained; the stateless
+  worker reported that v1 rules and experiences were unavailable. Re-sent self-contained as attempt 2 (m-36416ad1).
+- Condition B's sub-agent issued one empty `send_message` call that the permission classifier denied; no content
+  sent or received (transcript checked) → B kept as valid.
+
+Conditions independent of v2 (sign tests on rule-dependent items unless noted):
+
+| cond | rule-dep (31) | false alarms (29) | overall | transfer rule-dep (11) | novel-segment rule-dep (9) |
+|---|---|---|---|---|---|
+| A0 none | 8 | 8 | 0.483 | 2 | 2 |
+| B free-text note | 9 | 7 | 0.517 | 1 | 6 |
+| C observations | 16 | 0 | 0.750 | 0 | 6 |
+| E observations + 5 raw test outcomes | **29** | 3 | **0.917** | **11** | 8 |
+| R0 untested rules v1 | 18 | 0 | 0.783 | 2 | 6 |
+| N context-foreign rules | 13 | 4 | 0.633 | 5 | 4 |
+
+C vs A0 11:3 p=0.057 (all items 19:3 p=0.0009); R0 vs A0 13:3 p=0.021; R0 vs C 2:0 p=0.5; E vs C 13:0 p=0.0002
+(transfer 11:0 p=0.001); N vs A0 11:6 p=0.33 (N overall 0.633 > A0 0.483 — the foreign rules did not hurt vs nothing here).

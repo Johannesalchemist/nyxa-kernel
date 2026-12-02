@@ -1,0 +1,22 @@
+[
+ {
+  "query": "copy /ash/f1.dat -> /dock/g1.dat",
+  "outcome": "OK"
+ },
+ {
+  "query": "copy /fjord/f1.dat -> /dock/g1.dat",
+  "outcome": "XTIER"
+ },
+ {
+  "query": "put /ember/k1 size=10001",
+  "outcome": "OK"
+ },
+ {
+  "query": "purge /meadow at 02:00",
+  "outcome": "LOCKED"
+ },
+ {
+  "query": "purge /fjord at 03:00",
+  "outcome": "OK"
+ }
+]
