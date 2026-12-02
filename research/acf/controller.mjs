@@ -21,13 +21,16 @@ import { digest } from '../../modules/cognition/strategy-evolution/strategyEvolu
 const tok = (s) => new Set(String(s).toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 1));
 const jac = (a, b) => { const A = tok(a), B = tok(b); const i = [...A].filter((x) => B.has(x)).length; return i / Math.max(1, A.size + B.size - i); };
 
-/** generic structural signature from the operation's surface grammar (no environment knowledge) */
+/** generic structural signature: the operation's argument SHAPE, derived from the text alone (no environment grammar,
+ *  no verb lists, no family mapping). Every token after the verb is mapped to a type: multi-part path -> P, single-part
+ *  path -> S, key=number -> K, clock time -> T, number -> N, other word -> W; punctuation/connectors are kept. Records
+ *  and tasks with the same shape are "structurally similar"; whether similar shape means similar rules is NOT assumed
+ *  by the controller (that is what the trap/srcswap cells test). Prose rules have no shape (null). */
 export function signature(text) {
-  const t = String(text);
-  if (/->/.test(t)) return 'pair';
-  if (/size=\d/.test(t)) return 'size';
-  if (/\bat \d{2}:00\b/.test(t)) return 'hour';
-  return null;
+  const t = String(text).replace(/\s*=>.*$/, '').trim();
+  if (!/^[a-z]+ \//.test(t)) return null;
+  return t.split(/\s+/).slice(1).map((w) => /^\/[^/]+\/[^/]+$/.test(w) ? 'P' : /^\/[^/]+$/.test(w) ? 'S' : /^[a-z]+=\d+$/.test(w) ? 'K'
+    : /^\d{1,2}:\d{2}$/.test(w) ? 'T' : /^\d+$/.test(w) ? 'N' : /^[a-z]+$/.test(w) ? 'W' : w).join(' ');
 }
 const verb = (text) => (String(text).replace(/^RULE:\s*/, '').match(/^([a-z]+)\b/) ?? [])[1] ?? null;
 const sourceTag = (s) => Object.entries(s ?? {}).map(([k, v]) => `${k}=${v}`).join(' ');
@@ -37,11 +40,11 @@ export const renderLine = (rec, note = '') => `[${rec.id}] ${rec.text} (src ${so
 export const visible = (rec) => ({ id: rec.id, type: rec.type, text: rec.text, source: rec.source, counterexamples: rec.contradictedBy ?? rec.counterexamples ?? [] });
 
 // ------------------------------------------------------------------------------------------------------------
-export const DEFAULTS = Object.freeze({ budget: 220, maxBudget: 520, threshold: 0.45,
+export const DEFAULTS = Object.freeze({ budget: 220, maxBudget: 520, threshold: 0.45, minEvidence: 3, maxAnalogies: 4,
   w: { source: 0.4, sig: 0.35, verb: 0.15, lex: 0.1 } });
 
 function score(rec, task, cfg) {
-  const sig = signature(rec.text.replace(/\s*=>.*$/, '').replace(/^RULE:\s*/, '')) ?? (rec.type === 'rule' || rec.type === 'stale' ? signatureOfRule(rec.text) : null);
+  const sig = signature(rec.text);
   const srcOk = rec.source?.system === task.system ? 1 : 0;
   const sigOk = sig && sig === signature(task.text) ? 1 : 0;
   const verbOk = verb(rec.text) === verb(task.text) ? 1 : 0;
@@ -49,7 +52,6 @@ function score(rec, task, cfg) {
   const reason = !srcOk ? 'foreign_source' : !sigOk ? 'signature_mismatch' : 'low_relevance';
   return { s, sigOk, verbOk, srcOk, reason };
 }
-function signatureOfRule(text) { const v = verb(text); return v === 'copy' || v === 'link' ? 'pair' : v === 'put' ? 'size' : v === 'purge' || v === 'snapshot' ? 'hour' : null; }
 
 /**
  * focus(records, task, opts) -> working-memory view for one task
@@ -93,6 +95,18 @@ export function focus(records, task, { meta = false, selfModel = null, cfg = DEF
       notes.set(r.id, `CONTESTED: contradicted by ${r.counterexamples.join(', ')}`);
       for (const cid of r.counterexamples) { const c = byId.get(cid); if (c) { budget = Math.min(cfg.maxBudget, budget + tokens(renderLine(c)));
         if (add(c, 'reinstate:counterexample')) ledger.push({ ev: 'reinstate', id: cid, trigger: `counterexample_of_${r.id}` }); } }
+    }
+  }
+  if (meta) {
+    // metacognition 3 (under-supply): too little same-system evidence of the task's shape -> admit other-system records
+    // of the same shape as EXPLICITLY LABELLED analogies (never as evidence; owner order ACF-01 point 2)
+    const evid = active.filter((r) => r.source?.system === task.system && signature(r.text) && signature(r.text) === signature(task.text)).length;
+    if (evid < cfg.minEvidence) {
+      ledger.push({ ev: 'undersupply', have: evid, need: cfg.minEvidence });
+      const foreign = scored.filter((x) => !x.srcOk && x.sigOk && !active.includes(x.rec)).slice(0, cfg.maxAnalogies);
+      for (const x of foreign) { budget = Math.min(cfg.maxBudget, budget + tokens(renderLine(x.rec)) + 12);
+        if (add(x.rec, 'analogy:other_system')) { notes.set(x.rec.id, `ANALOGY ONLY: system "${x.rec.source?.system}", not evidence for "${task.system}"`);
+          ledger.push({ ev: 'reinstate', id: x.rec.id, trigger: 'undersupply_foreign_analogy' }); } }
     }
   }
   const lines = [...(notes.has('_header') ? [`(focus note: ${notes.get('_header')})`] : []), ...active.map((r) => renderLine(r, notes.get(r.id)))];

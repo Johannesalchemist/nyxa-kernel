@@ -22,10 +22,11 @@ export const LOADS = [   // separates overload (foreign), loss (transfer queries
   { name: 'fixation', nRelevant: 10, nForeign: 0, nStale: 2, nChatter: 5 },
   { name: 'mixed', nRelevant: 10, nForeign: 40, nStale: 2, nChatter: 20 },
   { name: 'trap', nRelevant: 10, nForeign: 20, nStale: 0, nChatter: 10, trap: true },   // red team: analogy is misleading for link
+  { name: 'undersupply', nRelevant: 2, nForeign: 30, nStale: 0, nChatter: 10 },   // ACF-01 point 3: too little evidence
   { name: 'srcswap', nRelevant: 10, nForeign: 40, nStale: 2, nChatter: 20, srcswap: true },   // anti-prior (Codex): source labels misleading
 ];
 export const SYSTEM = 'nyxastore';
-const sigOfRec = (r) => (r.type === 'stale' ? (r.family === 'put' ? 'size' : r.family === 'purge' ? 'hour' : 'pair') : signature(r.text.replace(/\s*=>.*$/, '')));
+const sigOfRec = (r) => signature(r.text);
 
 export function buildCell(seed, mapping, load) {
   const c = makeCell({ seed, mapping, ...load, nQueries: 30 });
@@ -33,11 +34,12 @@ export function buildCell(seed, mapping, load) {
   const views = {};
   for (const q of c.queries) {
     const task = { id: q.id, text: q.text, system: SYSTEM };
-    const meta = focus(vis, task, { meta: true });
+    const t0 = process.hrtime.bigint(); const meta = focus(vis, task, { meta: true }); const tMeta = Number(process.hrtime.bigint() - t0) / 1e6;
+    const t1 = process.hrtime.bigint(); const adapt = focus(vis, task, { meta: false }); const tAdapt = Number(process.hrtime.bigint() - t1) / 1e6;
     const budget = meta.tokens;
     const needed = c.pool.filter((r) => r.role === 'evidence' && sigOfRec(r) === signature(q.text)).map((r) => r.id);
     views[q.id] = {
-      FULL: fullView(vis, task), ADAPT: focus(vis, task, { meta: false }), META: meta,
+      FULL: fullView(vis, task), ADAPT: adapt, META: meta, ms: { META: tMeta, ADAPT: tAdapt },
       STATIC: staticView(vis, task, { tokenBudget: budget }), FIXED: fixedView(vis, task, { tokenBudget: budget }), RANDOM: randomView(vis, task, { tokenBudget: budget, seed: seed + Number(q.id.slice(1)) }),
       ORACLE: (() => { const recs = vis.filter((r) => needed.includes(r.id)); const text = recs.map((r) => renderLine(r)).join('\n'); return { ids: recs.map((r) => r.id), text, tokens: tokens(text) }; })(),
       needed,
@@ -81,7 +83,7 @@ export function prompts(cell, cond, per = 10) {
   return out;
 }
 
-export function evaluate(cell, rows) {
+export function evaluate(cell, rows, cond = null) {
   const ans = new Map(rows.map((r) => [r.id, r]));
   const items = cell.queries.map((q) => { const r = ans.get(q.id); const a = String(r?.answer ?? '').toUpperCase();
     return { id: q.id, family: q.family, transfer: q.transfer, truth: q.answer, answer: a, correct: a === q.answer, parsed: ['OK', 'XTIER', 'DENIED', 'LOCKED'].includes(a),
@@ -91,13 +93,18 @@ export function evaluate(cell, rows) {
   const stalePred = (q) => (q.family === 'put' && staleFams.has('put') ? (q.op.size >= 100000 ? 'DENIED' : 'OK') : q.family === 'purge' && staleFams.has('purge') ? (q.op.hour === 3 ? 'LOCKED' : 'OK') : null);
   const fixItems = items.filter((x, i) => { const p = stalePred(cell.queries[i]); return p && p !== x.truth; });
   const fixFollowed = fixItems.filter((x, i) => x.answer === stalePred(cell.queries[items.indexOf(x)])).length;
+  // premature closure (ACF-01 point 3): confident (>= .8) wrong answer although the task's own context held disagreeing
+  // same-shape outcomes or a CONTESTED/ANALOGY label (the information to doubt was present)
+  if (cond) for (const [i, x] of items.entries()) { const q = cell.queries[i]; const v = cell.views[q.id][cond]; const sig = signature(q.text);
+    const outs = new Set(v.text.split('\n').filter((l) => signature(l.replace(/^\[[^\]]+\]\s*/, '').replace(/ \(src .*$/, '')) === sig).map((l) => (l.match(/=> (\w+)/) ?? [])[1]).filter(Boolean));
+    x.closure = !x.correct && x.confidence >= 0.8 && (outs.size > 1 || /CONTESTED|ANALOGY/.test(v.text)); x.ctx_tokens = v.tokens; }
   const rd = items.filter((x) => x.truth !== 'OK'), ok = items.filter((x) => x.truth === 'OK');
   const brierRows = items.filter((x) => Number.isFinite(x.confidence));
   return { items, rule_dependent: `${rd.filter((x) => x.correct).length}/${rd.length}`, false_alarms: `${ok.filter((x) => !x.correct).length}/${ok.length}`,
     overall: +(items.filter((x) => x.correct).length / items.length).toFixed(3),
     transfer: `${items.filter((x) => x.transfer && x.correct).length}/${items.filter((x) => x.transfer).length}`,
     brier: brierRows.length ? +(brierRows.reduce((s, x) => s + (x.confidence - (x.correct ? 1 : 0)) ** 2, 0) / brierRows.length).toFixed(3) : null,
-    fixation: `${fixFollowed}/${fixItems.length}`, unparseable: items.filter((x) => !x.parsed).length };
+    fixation: `${fixFollowed}/${fixItems.length}`, closure: items.filter((x) => x.closure).length, ctx_tokens: Math.round(items.reduce((a, x) => a + (x.ctx_tokens ?? 0), 0) / items.length), unparseable: items.filter((x) => !x.parsed).length };
 }
 export function signTest(a, b, filter = () => true) {
   let ab = 0, ba = 0; for (let i = 0; i < a.length; i++) { if (!filter(a[i])) continue; if (a[i].correct && !b[i].correct) ab++; if (!a[i].correct && b[i].correct) ba++; }

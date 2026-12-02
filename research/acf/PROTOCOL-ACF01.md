@@ -89,3 +89,27 @@ blocked**; pilot runs on Claude Haiku only; a GPT-family run needs an owner/Ari-
    Read of that file; any other tool call invalidates the run (audited from the transcript).
 Planned, not yet built: ablations of gate / analogy / label separately; tuned static baseline on dev seeds; fully crossed
 factors (distractor density × evidence availability × stale presence); verb renaming and family-sharing counterbalance.
+
+## Amendment 2 (2026-12-02, owner review "Architekturansatz sinnvoll, noch keine Abnahme"; before any scored output except one)
+1. **Implicit solution knowledge (finding, fixed):** `signatureOfRule` hard-coded copy/link → pair and purge/snapshot → hour,
+   i.e. exactly the transfer mapping under test, and `signature()` used environment grammar literals. Replaced by a generic
+   argument-shape signature derived from text (`P -> P`, `P K`, `S W T`); prose rules have no shape. A unit test asserts
+   the scorer contains no verb/family/outcome names or grammar literals. Remaining, declared priors: (a) same argument
+   shape ⇒ candidate analogy, (b) source-system equality ⇒ admissible as evidence. Both are attacked by the trap and
+   srcswap cells.
+2. **Other systems:** never admitted as evidence; META admits up to 4 same-shape records of other systems when same-system
+   evidence of that shape is < 3, rendered with `ANALOGY ONLY: system "...", not evidence for "..."` (unit-tested).
+3. **Failure modes now measured:** overload (foreign/noise load), **under-supply** (new load `undersupply`: 2 cases per family),
+   **false focus** (trap: wrong analogy; srcswap: misleading source labels), **premature closure** (per item: confident ≥ .8
+   and wrong although the task's context held disagreeing same-shape outcomes or a CONTESTED/ANALOGY label), fixation.
+4. **Cost of metacognition:** context tokens per task and controller time (ms) per condition; reported as extra tokens
+   META − ADAPT against accuracy gain META − ADAPT. META is "worth it" only if its gain over ADAPT is positive in ≥ 2 of 3
+   seeds and its cost is ≤ +25 % context tokens over ADAPT.
+5. **Reporting and non-inferiority (fixed now):** all results per seed × load × condition and per model; nothing pooled
+   without the per-seed table. NI of META (and ADAPT) vs FULL on rule-dependent accuracy: Δ = acc − acc_FULL; paired
+   bootstrap stratified by seed (10 000 resamples, PRNG seed 4242); **NI holds iff the one-sided 95 % lower bound of Δ > −0.05
+   AND Δ > −0.10 in every seed.** Pilot: descriptive; confirmatory claim requires the seed count from Amendment 1.
+6. **Second model family:** still blocked (Codex cannot run GPT-family models). The pilot reports Claude Haiku only; a
+   GPT-family run needs a runner provided by the owner/Ari. Results will be labelled "1 family".
+7. Pilot grid: 3 seeds × vowel × {mixed, trap, srcswap, undersupply} × 6 conditions = 72 prompts (30 tasks each).
+   One prompt (101-vowel-mixed FULL) was run before this amendment; its prompt hash is unchanged by it, so it is kept.

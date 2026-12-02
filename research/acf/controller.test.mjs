@@ -27,3 +27,16 @@ test('self-model only changes the budget, never admits foreign/out-of-scope cont
   assert.ok(b.budget >= a.budget); for (const id of b.ids) assert.equal(vis.find((x) => x.id === id).source.system, 'nyxastore'); });
 test('prompts never contain evaluator truth for queries', () => { const c = buildCell(202, 'length', LOADS[4]);
   for (const cond of ['FULL', 'META']) for (const p of prompts(c, cond)) for (const q of c.queries) assert.ok(!p.text.includes(`${q.text} =>`)); });
+test('other-system records are only ever admitted as labelled ANALOGY, never as plain evidence', () => {
+  const c = makeCell({ seed: 303, mapping: 'vowel', nRelevant: 2, nForeign: 30, nStale: 0, nChatter: 10 }); const v2 = c.pool.map(visible);
+  let analogies = 0;
+  for (const q of c.queries) for (const meta of [false, true]) { const v = focus(v2, task(q), { meta });
+    for (const id of v.ids) { const r = v2.find((x) => x.id === id); if (r.source.system !== 'nyxastore') { analogies++; assert.ok(meta, 'ADAPT never admits other systems');
+      assert.match(v.text, new RegExp(`\\[${id}\\][^\\n]*ANALOGY ONLY`)); } } }
+  assert.ok(analogies > 0, 'under-supply should trigger labelled analogies');
+});
+test('relevance has no environment knowledge: no verb/family names or grammar literals in the scorer', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('./controller.mjs', import.meta.url), 'utf8');
+  const code = src.split('// ---------------------------------------------- controls')[0].replace(/\/\*\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  for (const w of ['copy', 'link', 'put', 'purge', 'snapshot', 'XTIER', 'DENIED', 'LOCKED', 'size=', 'tier']) assert.ok(!code.includes(`'${w}`) && !code.includes(`"${w}`) && !new RegExp(`\\b${w}\\b`).test(code.replace(/'nyxastore'/g, '')), w);
+});

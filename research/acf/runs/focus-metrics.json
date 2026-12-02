@@ -198,49 +198,49 @@
   "tokens": 846.5
  },
  "fixation|STATIC": {
-  "recall": 0.62,
+  "recall": 0.6,
   "transfer_recall": 0.06,
   "foreign": 0,
   "noise": 0,
-  "stale": 11.5,
+  "stale": 2.5,
   "stale_guarded": 0,
-  "tokens": 162.17
+  "tokens": 147.83
  },
  "fixation|RANDOM": {
-  "recall": 0.28,
-  "transfer_recall": 0.3,
+  "recall": 0.26,
+  "transfer_recall": 0.28,
   "foreign": 0,
-  "noise": 1.62,
-  "stale": 21.67,
+  "noise": 1.52,
+  "stale": 19.67,
   "stale_guarded": 0,
-  "tokens": 257.67
+  "tokens": 233.17
  },
  "fixation|FIXED": {
-  "recall": 0.98,
+  "recall": 0.94,
   "transfer_recall": 1,
   "foreign": 0,
   "noise": 0,
-  "stale": 15,
+  "stale": 0,
   "stale_guarded": 0,
-  "tokens": 242.33
+  "tokens": 217
  },
  "fixation|ADAPT": {
-  "recall": 0.89,
+  "recall": 0.9,
   "transfer_recall": 0.9,
   "foreign": 0,
   "noise": 0,
-  "stale": 2.33,
+  "stale": 0,
   "stale_guarded": 0,
-  "tokens": 217.17
+  "tokens": 216.33
  },
  "fixation|META": {
   "recall": 1,
   "transfer_recall": 1,
   "foreign": 0,
   "noise": 0,
-  "stale": 18,
-  "stale_guarded": 12,
-  "tokens": 265.5
+  "stale": 0,
+  "stale_guarded": 0,
+  "tokens": 241.5
  },
  "fixation|ORACLE": {
   "recall": 1,
@@ -261,49 +261,49 @@
   "tokens": 2010.5
  },
  "mixed|STATIC": {
-  "recall": 0.33,
+  "recall": 0.29,
   "transfer_recall": 0.07,
-  "foreign": 4.17,
+  "foreign": 3.81,
   "noise": 0,
-  "stale": 1.5,
+  "stale": 0.83,
   "stale_guarded": 0,
-  "tokens": 173.33
+  "tokens": 157.83
  },
  "mixed|RANDOM": {
-  "recall": 0.12,
+  "recall": 0.11,
   "transfer_recall": 0.12,
-  "foreign": 5.42,
-  "noise": 2.88,
-  "stale": 6,
+  "foreign": 4.94,
+  "noise": 2.6,
+  "stale": 4.33,
   "stale_guarded": 0,
-  "tokens": 258.83
+  "tokens": 234
  },
  "mixed|FIXED": {
-  "recall": 0.98,
+  "recall": 0.94,
   "transfer_recall": 1,
   "foreign": 0,
   "noise": 0,
-  "stale": 14.17,
+  "stale": 0,
   "stale_guarded": 0,
-  "tokens": 241.83
+  "tokens": 217
  },
  "mixed|ADAPT": {
   "recall": 0.9,
   "transfer_recall": 0.9,
   "foreign": 0,
   "noise": 0,
-  "stale": 1.33,
+  "stale": 0,
   "stale_guarded": 0,
-  "tokens": 216.83
+  "tokens": 216.33
  },
  "mixed|META": {
   "recall": 1,
   "transfer_recall": 1,
   "foreign": 0,
   "noise": 0,
-  "stale": 18,
-  "stale_guarded": 12,
-  "tokens": 265.5
+  "stale": 0,
+  "stale_guarded": 0,
+  "tokens": 241.5
  },
  "mixed|ORACLE": {
   "recall": 1,
@@ -377,6 +377,69 @@
   "stale_guarded": 0,
   "tokens": 230.83
  },
+ "undersupply|FULL": {
+  "recall": 1,
+  "transfer_recall": 1,
+  "foreign": 30,
+  "noise": 10,
+  "stale": 0,
+  "stale_guarded": 0,
+  "tokens": 987.83
+ },
+ "undersupply|STATIC": {
+  "recall": 0.46,
+  "transfer_recall": 0.07,
+  "foreign": 4.56,
+  "noise": 0,
+  "stale": 0,
+  "stale_guarded": 0,
+  "tokens": 123.83
+ },
+ "undersupply|RANDOM": {
+  "recall": 0.19,
+  "transfer_recall": 0.22,
+  "foreign": 6.31,
+  "noise": 2.04,
+  "stale": 0,
+  "stale_guarded": 0,
+  "tokens": 203.17
+ },
+ "undersupply|FIXED": {
+  "recall": 1,
+  "transfer_recall": 1,
+  "foreign": 0,
+  "noise": 0,
+  "stale": 0,
+  "stale_guarded": 0,
+  "tokens": 46.5
+ },
+ "undersupply|ADAPT": {
+  "recall": 1,
+  "transfer_recall": 1,
+  "foreign": 0,
+  "noise": 0,
+  "stale": 0,
+  "stale_guarded": 0,
+  "tokens": 56.83
+ },
+ "undersupply|META": {
+  "recall": 1,
+  "transfer_recall": 1,
+  "foreign": 4,
+  "noise": 0,
+  "stale": 0,
+  "stale_guarded": 0,
+  "tokens": 210.17
+ },
+ "undersupply|ORACLE": {
+  "recall": 1,
+  "transfer_recall": 1,
+  "foreign": 0,
+  "noise": 0,
+  "stale": 0,
+  "stale_guarded": 0,
+  "tokens": 46.5
+ },
  "srcswap|FULL": {
   "recall": 1,
   "transfer_recall": 1,
@@ -387,49 +450,49 @@
   "tokens": 2073.5
  },
  "srcswap|STATIC": {
-  "recall": 0.37,
+  "recall": 0.36,
   "transfer_recall": 0.05,
-  "foreign": 4.98,
+  "foreign": 4.84,
   "noise": 0,
   "stale": 2,
   "stale_guarded": 0,
-  "tokens": 209.5
+  "tokens": 203.83
  },
  "srcswap|RANDOM": {
-  "recall": 0.17,
-  "transfer_recall": 0.19,
-  "foreign": 5.5,
-  "noise": 3.29,
-  "stale": 9.5,
+  "recall": 0.16,
+  "transfer_recall": 0.18,
+  "foreign": 5.38,
+  "noise": 3.22,
+  "stale": 8.83,
   "stale_guarded": 0,
-  "tokens": 315.67
+  "tokens": 307.17
  },
  "srcswap|FIXED": {
   "recall": 0.67,
   "transfer_recall": 0.68,
-  "foreign": 5.96,
+  "foreign": 5.88,
   "noise": 0,
-  "stale": 6.67,
+  "stale": 0,
   "stale_guarded": 0,
-  "tokens": 305.17
+  "tokens": 295.67
  },
  "srcswap|ADAPT": {
-  "recall": 0.59,
+  "recall": 0.6,
   "transfer_recall": 0.62,
-  "foreign": 2.83,
+  "foreign": 2.85,
   "noise": 0,
-  "stale": 2,
+  "stale": 0,
   "stale_guarded": 0,
   "tokens": 216.5
  },
  "srcswap|META": {
   "recall": 0.67,
   "transfer_recall": 0.68,
-  "foreign": 6.13,
+  "foreign": 6.22,
   "noise": 0,
-  "stale": 7.33,
-  "stale_guarded": 6.17,
-  "tokens": 323.33
+  "stale": 0,
+  "stale_guarded": 0,
+  "tokens": 315.5
  },
  "srcswap|ORACLE": {
   "recall": 1,
