@@ -36,6 +36,19 @@ def backfill(ledger: Path, receipts: Path, dry=False):
             with os.fdopen(fd, "w") as f: f.write(json.dumps({"requests": len(done)})); f.flush(); os.fsync(f.fileno())
         dfd = os.open(ledger, os.O_RDONLY | os.O_DIRECTORY); os.fsync(dfd); os.close(dfd)
     return {"executed_or_reserved_requests": len(done), "markers_created": len(created), "orphaned_grant_reservations": orphans, "unmapped_orphans": unmapped}
+def revoke(ledger: Path, shas, reason: str):
+    """Controlled invalidation of superseded, never-executed requests: an artifact marker makes every later grant DENIED
+    (request_already_reserved). Existing markers are left as they are."""
+    done = []
+    for s in shas:
+        if len(s) != 64 or any(c not in "0123456789abcdef" for c in s): raise SystemExit(f"bad sha {s!r}")
+        p = ledger / f"artifact-{s}"
+        if p.exists() or p.is_symlink(): continue
+        fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "w") as f: f.write(json.dumps({"revoked": True, "reason": reason})); f.flush(); os.fsync(f.fileno())
+        done.append(s)
+    dfd = os.open(ledger, os.O_RDONLY | os.O_DIRECTORY); os.fsync(dfd); os.close(dfd)
+    return done
 def uncertain(receipts: Path):
     """STARTED receipts without a terminal receipt of the same grant: execution state unknown, must be reconciled by a human."""
     started, final = {}, set()
@@ -57,8 +70,10 @@ def reserved_without_receipt(ledger: Path, receipts: Path):
     for m in ledger.glob("artifact-*"):
         try: d = json.loads(m.read_text())
         except Exception: d = {}
-        if not d.get("backfilled_from_receipt") and d.get("grant_id") not in named: out[m.name[9:]] = d.get("grant_id")
+        if not d.get("backfilled_from_receipt") and not d.get("revoked") and d.get("grant_id") not in named: out[m.name[9:]] = d.get("grant_id")
     return out
 if __name__ == "__main__":
+    if len(sys.argv) > 3 and sys.argv[3] == "--revoke":
+        print(json.dumps({"revoked": revoke(Path(sys.argv[1]), sys.argv[4:], "superseded request, never executed")})); sys.exit(0)
     r = backfill(Path(sys.argv[1]), Path(sys.argv[2]), "--dry-run" in sys.argv); r["uncertain_executions"] = uncertain(Path(sys.argv[2])); r["reserved_without_receipt"] = reserved_without_receipt(Path(sys.argv[1]), Path(sys.argv[2]))
     print(json.dumps(r)); sys.exit(3 if r["unmapped_orphans"] else 0)   # install aborts until unmapped legacy orphans are reconciled
