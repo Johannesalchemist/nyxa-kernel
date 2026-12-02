@@ -1,0 +1,80 @@
+101-vowel-mixed FULL ok reads=8 (old prompt path, identical hash)
+101-vowel-mixed STATIC ok reads=1
+101-vowel-mixed RANDOM ok reads=1
+AUDIT-FAIL 101-vowel-mixed FIXED VIOLATION mcp__claude-code-remote__list_sessions:
+101-vowel-mixed META ok reads=1
+101-vowel-trap STATIC ok reads=1
+101-vowel-trap RANDOM ok reads=1
+101-vowel-trap FIXED ok reads=1
+101-vowel-trap ADAPT ok reads=1
+101-vowel-trap META ok reads=1
+101-vowel-mixed ADAPT ok reads=1
+101-vowel-trap FULL ok reads=4
+101-vowel-undersupply FIXED ok reads=1
+101-vowel-undersupply ADAPT ok reads=1
+101-vowel-undersupply META ok reads=1
+101-vowel-srcswap STATIC ok reads=1
+101-vowel-srcswap RANDOM ok reads=1
+101-vowel-srcswap FIXED ok reads=1
+101-vowel-srcswap ADAPT ok reads=1
+101-vowel-srcswap META ok reads=1
+101-vowel-undersupply FULL ok reads=4
+101-vowel-undersupply STATIC ok reads=1
+101-vowel-undersupply RANDOM ok reads=1
+202-vowel-undersupply FIXED ok reads=1
+202-vowel-srcswap STATIC ok reads=1
+202-vowel-trap RANDOM ok reads=1
+202-vowel-trap ADAPT ok reads=1
+202-vowel-srcswap FIXED ok reads=1
+202-vowel-mixed STATIC ok reads=1
+AUDIT-FAIL 202-vowel-trap META VIOLATION mcp__claude-code-remote__send_message:
+202-vowel-trap STATIC ok reads=1
+202-vowel-srcswap META ok reads=1
+202-vowel-mixed FULL ok reads=8
+101-vowel-mixed FIXED ok reads=1
+202-vowel-mixed FIXED ok reads=1
+202-vowel-trap FIXED ok reads=1
+202-vowel-mixed META ok reads=1
+202-vowel-srcswap ADAPT ok reads=1
+202-vowel-undersupply RANDOM ok reads=1
+202-vowel-mixed RANDOM ok reads=1
+202-vowel-undersupply ADAPT ok reads=1
+202-vowel-srcswap RANDOM ok reads=1
+202-vowel-undersupply STATIC ok reads=1
+202-vowel-undersupply META ok reads=1
+202-vowel-mixed ADAPT ok reads=1
+101-vowel-srcswap FULL ok reads=7
+202-vowel-undersupply FULL ok reads=3
+INCOMPLETE 202-vowel-trap FULL a1fce9fd (context limit, no answers) -> rerun
+AUDIT-FAIL 202-vowel-trap META a30bdc44 (send_message) -> rerun
+INCOMPLETE 202-vowel-srcswap FULL a09b04af (8/30 answers, context limit) -> rerun
+INCOMPLETE 303-vowel-mixed FULL a382b210 (context limit, no answers) -> rerun
+202-vowel-trap META ok reads=1
+303-vowel-mixed STATIC ok reads=1
+303-vowel-mixed RANDOM ok reads=1
+303-vowel-mixed FIXED ok reads=1
+303-vowel-mixed ADAPT ok reads=1
+303-vowel-mixed META ok reads=1
+303-vowel-trap STATIC ok reads=1
+303-vowel-trap RANDOM ok reads=1
+AUDIT-FAIL 303-vowel-trap META VIOLATION mcp__claude-code-remote__read_documentation:
+AUDIT-FAIL 303-vowel-trap META a040a254 (read_documentation) -> rerun
+AUDIT-FAIL 303-vowel-trap FIXED VIOLATION mcp__claude-code-remote__send_message:
+303-vowel-trap ADAPT ok reads=1
+303-vowel-undersupply FIXED ok reads=1
+303-vowel-undersupply ADAPT ok reads=1
+INCOMPLETE 303-vowel-srcswap FULL aa239fc5 (5/30, context limit) -> rerun
+AUDIT-FAIL 303-vowel-trap FIXED aa255abe (send_message) -> rerun
+202-vowel-trap FULL ok reads=5
+202-vowel-srcswap FULL ok reads=8
+303-vowel-srcswap STATIC ok reads=1
+303-vowel-srcswap FIXED ok reads=1
+303-vowel-srcswap ADAPT ok reads=1
+INCOMPLETE 303-vowel-mixed FULL ae27c226 (2nd attempt, context limit) -> no further rerun per protocol; scored as missing/unparseable
+303-vowel-srcswap META ok reads=1
+AUDIT-FAIL 303-vowel-undersupply STATIC VIOLATION mcp__claude-code-remote__send_message:
+303-vowel-undersupply META ok reads=1
+AUDIT-FAIL 303-vowel-undersupply STATIC aff1ec93 (send_message) -> rerun
+303-vowel-trap FULL ok reads=6
+303-vowel-undersupply RANDOM ok reads=1
+303-vowel-srcswap RANDOM ok reads=1
