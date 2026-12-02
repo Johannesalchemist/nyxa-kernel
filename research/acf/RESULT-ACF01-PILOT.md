@@ -1,6 +1,7 @@
 # ACF-01 Pilot — Ergebnis (Claude Haiku, 1 Modellfamilie)
 
 Stand 2026-12-02 · Branch `research/acf-01` · Status: **Pilot, keine wissenschaftliche Abnahme, keine Integration, P0 HOLD**.
+**Owner-Entscheidung (2026-12-02): NO-GO für Produktionsintegration, GO für weiterführende Forschung (ACF-02, Revision 1).**
 Daten: `runs/pack/*/*.b0.haiku.raw.json` (71 von 72 Läufen), Audit `runs/AUDIT-haiku.txt`, Auswertung `runs/score-haiku.json`
 (`node score.mjs haiku runs/score-haiku.json`). Protokoll mit Amendments 1 und 2: `PROTOCOL-ACF01.md`.
 

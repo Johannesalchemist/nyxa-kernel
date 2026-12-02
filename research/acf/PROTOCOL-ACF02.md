@@ -82,3 +82,54 @@ dienen nur der Korrektheit des Ergebnisses. Eine Invariante wie I4 in ACF-01 sch
 ## Vor der Vorregistrierung zu klären
 Zweite Modellfamilie (Runner), Seedzahl aus der Power-Schätzung, Belohnungsgewichte λ und μ, Taxonomie der Fehlerursachen
 (Review durch Ari).
+
+## Revision 1 (2026-12-02, Owner-/Ari-Rückmeldung nach ACF-01)
+Entscheidung ACF-01: **NO-GO für Produktionsintegration, GO für weiterführende Forschung.** Leitsatz für ACF-02: Die Politik
+soll nicht lernen, möglichst viel nachzudenken, sondern situationsabhängig angemessen nachzudenken.
+
+**Erweiterter Aktionsraum der gelernten Politik.** Zusätzlich zu Budget, Schwelle, Gate, Analogie und Labels werden vier
+Aktionen erlernbar gemacht:
+- **Hemmung:** eine scheinbar relevante Information bewusst ignorieren, mit Begründung im Ledger.
+- **Denkabbruch:** keine weitere Verbreiterung oder Wiederaufnahme mehr.
+- **Neustart:** die bisherige Fokusstrategie verwerfen und mit anderer Gate- und Analogie-Einstellung neu fokussieren.
+- **Enthaltung:** begründet „ich weiß es nicht“ antworten.
+
+**Unsicherheit erzeugt nicht automatisch mehr Kontext.** Jede Erweiterung, Wiederaufnahme oder jeder Neustart braucht
+einen geschätzten Informationsgewinn, der die erwarteten Verarbeitungskosten übersteigt (Value of Information). Die
+Schätzung stützt sich auf ähnliche Episoden im Graphen. Ist der Informationsgewinn nicht positiv, ist die erlernbare
+Alternative Abbruch oder Enthaltung, nicht mehr Kontext.
+
+**Analogie getrennt von direkter Evidenz.** Die Gewichte für direkte Evidenz und für Analogie sind getrennte, gelernte
+Parameter, jeweils kontextabhängig. Eine Analogie darf eine direkte Evidenz nie überstimmen. Die Analogie-Falle aus
+ACF-01 (trap) ist Pflicht-Testzelle.
+
+**Spätere Ergebnisse.** Jede Aufmerksamkeitsentscheidung wird mit dem tatsächlichen späteren Ergebnis verknüpft, auch
+mit verzögerten Ergebnissen aus Folgeaufgaben derselben Episode. Erst dann wird sie als Lernsignal genutzt.
+
+**Antwortkategorie „UNKNOWN“.**
+- Eigener Code, getrennt von OK. Eine begründete Enthaltung braucht eine Begründung mit Bezug auf die Ledger-Einträge.
+- Bewertung:
+  - Abdeckung gegen Genauigkeit (Risk-Coverage-Kurve).
+  - Selektive Genauigkeit bei fester Abdeckung.
+  - Strafe für unbegründete oder übermäßige Enthaltung, damit Enthaltung keine Abkürzung wird.
+- Pflicht-Vergleich: dieselbe Politik ohne UNKNOWN.
+
+**Metriken (Ergänzung der Primärmetrik).** Balanced Accuracy, MCC (mehrklassig), Kalibrierung (Brier und ECE),
+Fehlalarmrate (Schranke ≤ FULL + 0.05), Tokens und Wandzeit. Ein Gewinn bei der Trefferquote allein reicht nicht; er muss
+in Balanced Accuracy und MCC bestehen.
+
+**FULL-Referenz.** FULL wird unter technisch vergleichbaren Bedingungen erneut geprüft: dieselbe Batchgröße pro Aufruf und
+derselbe Kontext pro Aufgabe, aufgeteilt in Batches, die das Modell vollständig lesen kann. Fehlende oder abgebrochene
+Zellen gelten nicht als reguläre Ergebnisse. Sie werden getrennt als technischer Ausfall berichtet, und die Vergleiche
+laufen nur auf vollständigen Paaren.
+
+**Datentrennung.** Training, Validierung und Test laufen auf disjunkten Umgebungen (Seeds, Mappings, Lasten). Die
+Testumgebungen baut das Red Team; sie werden erst nach dem Einfrieren der Politik geöffnet. Hyperparameter werden nur auf
+der Validierung gewählt.
+
+**Voraussetzungen für eine wissenschaftliche Abnahme.** Zweite Modellfamilie (Runner) und unabhängiges Red Team (Ari)
+müssen vor dem konfirmatorischen Lauf stehen.
+
+**Theory of Self (funktional).** ACF-02 adressiert Selbstregulation (Dimension 3) und Selbstkorrektur (Dimension 4) und legt
+Grundlagen für Selbstevolution (Dimension 5). Kontinuität (1) liefert der Episodengraph, Selbsterkenntnis (2) die
+Selbstvorhersage eigener Fehler. Das sind funktionale Forschungsziele, keine Aussagen über subjektives Bewusstsein.
