@@ -46,3 +46,15 @@ The v1 calibration run (Haiku, 23/24, Brier 0.037) showed a ceiling effect (see 
 comparisons use generator v2 (`tasks2.mjs`, `harness2.mjs`): DST intervals with minutes and 40–200 h durations, 6–8 party
 allocations with weights up to 97, authority rules with mandate scope prefix, expiry and an exception. Fresh seeds; scorer,
 conditions, metrics and decision rules unchanged. v1 data remain pilot data only.
+
+## Amendment A2 (2026-12-02, after pilot finding 2, before any condition comparison)
+Fully specified computation tasks were solved 24/24 by the reasoning model (pilot log), so they cannot test experience or
+self-prediction. All comparisons use the hidden-rule environment `env3.mjs` / `harness3.mjs` (4 operation families × 12 tasks
+per split, fresh seeds, leakage 0). The rules are arbitrary, never shown to learners, and learnable only from outcomes.
+Primary metric (both studies): accuracy on **rule-dependent holdout items** (true outcome ≠ OK). Guard metric: false-alarm rate
+on OK items (predicting an error code where the outcome is OK) — a condition that only gains by always predicting errors
+does not count. XMT-01: model A (Codex) first predicts `xmtTrain` without rules, then receives the true outcomes and writes the
+free-text note and the structured records from the same outcomes; model B (Haiku) is tested on `xmtHoldout` in A/B/C/D/N.
+N uses fixed, pre-registered misleading records (`misleading-records.txt`). SM-01: the agent predicts `smCalib`, receives the
+true outcomes; the persisted self-model contains only measured per-family accuracy and its own confusion pairs; S0–S3 as
+registered on `smHoldout`. Decision rules unchanged (pilot sets effect size; claims need ≥ 3 seeds and p < 0.05).
