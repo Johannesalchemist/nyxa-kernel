@@ -9,7 +9,8 @@ def backfill(ledger: Path, receipts: Path, dry=False):
     for r in sorted(receipts.glob("*.json")):
         try: d = json.loads(r.read_text())
         except Exception: continue
-        if d.get("status") in ("APPLIED", "FAILED", "ROLLED_BACK") and d.get("bundle_sha256"): done.setdefault(d["bundle_sha256"], d.get("grant_id"))
+        if d.get("bundle_sha256") and (d.get("status") in ("APPLIED", "FAILED", "ROLLED_BACK", "STARTED") or "result" in d):
+            done.setdefault(d["bundle_sha256"], d.get("grant_id"))
         if d.get("grant_id"): granted.add(d["grant_id"])
     # legacy grant markers carry {"artifact": sha}; a grant without receipt may have executed before a crash (REDTEAM H2)
     orphans = sorted(p.name[6:] for p in ledger.glob("grant-*") if p.name[6:] not in granted)
@@ -28,6 +29,22 @@ def backfill(ledger: Path, receipts: Path, dry=False):
             fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
             with os.fdopen(fd, "w") as f: f.write(json.dumps({"backfilled_from_receipt": True, "grant_id": gid})); f.flush(); os.fsync(f.fileno())
         created.append(s)
+    if not dry and not unmapped:
+        init = ledger / "ledger-initialized"
+        if not init.exists():
+            fd = os.open(init, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(fd, "w") as f: f.write(json.dumps({"requests": len(done)})); f.flush(); os.fsync(f.fileno())
+        dfd = os.open(ledger, os.O_RDONLY | os.O_DIRECTORY); os.fsync(dfd); os.close(dfd)
     return {"executed_or_reserved_requests": len(done), "markers_created": len(created), "orphaned_grant_reservations": orphans, "unmapped_orphans": unmapped}
+def uncertain(receipts: Path):
+    """STARTED receipts without a terminal receipt of the same grant: execution state unknown, must be reconciled by a human."""
+    started, final = {}, set()
+    for r in receipts.glob("*.json"):
+        try: d = json.loads(r.read_text())
+        except Exception: continue
+        if d.get("status") == "STARTED": started[d.get("grant_id")] = d.get("bundle_sha256")
+        elif d.get("grant_id"): final.add(d["grant_id"])
+    return {g: s for g, s in started.items() if g not in final}
 if __name__ == "__main__":
-    print(json.dumps(backfill(Path(sys.argv[1]), Path(sys.argv[2]), "--dry-run" in sys.argv)))
+    r = backfill(Path(sys.argv[1]), Path(sys.argv[2]), "--dry-run" in sys.argv); r["uncertain_executions"] = uncertain(Path(sys.argv[2]))
+    print(json.dumps(r)); sys.exit(3 if r["unmapped_orphans"] else 0)   # install aborts until unmapped legacy orphans are reconciled

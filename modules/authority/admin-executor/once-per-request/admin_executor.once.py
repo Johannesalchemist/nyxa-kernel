@@ -79,6 +79,13 @@ def claim_once(ledger: Path, claims):
     except OSError:
         raise Denied("ledger_io_error")
     try:
+        st, pst = os.fstat(dfd), os.lstat(ledger.parent)
+        if st.st_uid != os.geteuid() or st.st_mode & 0o077 or pst.st_uid != os.geteuid() or pst.st_mode & 0o022:
+            raise Denied("ledger_untrusted")
+        try:   # a reset/replaced ledger would erase replay history: refuse until the install backfill initialised it
+            os.lstat("ledger-initialized", dir_fd=dfd)
+        except FileNotFoundError:
+            raise Denied("ledger_not_initialized")
         for key, reason in keys:   # report the first existing reservation without burning anything
             try:
                 os.lstat(key, dir_fd=dfd)
@@ -121,10 +128,21 @@ def run_bundle(path: Path, timeout_s=300):
     ok = len(steps) == 2 and all(s["rc"] == 0 for s in steps)
     return {"ok": ok, "steps": steps, "rolled_back": any(s["mode"] == "--rollback" for s in steps)}
 
+def write_receipt(receipts: Path, rec: dict, now, gid, kind):
+    receipts.mkdir(parents=True, exist_ok=True)
+    out = receipts / f"{now}-{gid}-{kind}-{os.urandom(6).hex()}.json"
+    fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)
+    with os.fdopen(fd, "w") as f: json.dump(rec, f, indent=1); f.flush(); os.fsync(f.fileno())
+
 def run_snapshot(data: bytes, expected: str, timeout_s=300):
     """Execute exactly the verified bytes: a private root 0700 directory holds a 0500 copy, re-hashed before running,
     so later changes to the stored path cannot alter what runs (red team REDTEAM-ONCE-1, H1)."""
     import shutil, tempfile
+    for old in Path(tempfile.gettempdir()).glob("nyxa-admin-run-*"):   # leftovers of an abrupt termination (root-owned only)
+        try:
+            st = old.lstat()
+            if stat.S_ISDIR(st.st_mode) and st.st_uid == os.geteuid() and time.time() - st.st_mtime > 3600: shutil.rmtree(old)
+        except OSError: pass
     d = tempfile.mkdtemp(prefix="nyxa-admin-run-")
     try:
         snap = Path(d) / "bundle.sh"
@@ -142,7 +160,11 @@ def execute(envelope, binding, bundle_path: Path, public_key, ledger: Path, rece
         data = trusted_bundle(bundle_path, expected, owner_uid=os.geteuid())
         c = verify_grant(envelope, binding, expected, public_key, hostname, now, subject)
         receipt["grant_id"] = c["grant_id"]   # named only after signature/scope/time verification (orphan accounting)
+        if len(data) > 256_000: raise Denied("bundle_too_large")
         claim_once(ledger, c)
+        # durable STARTED record between reservation and side effects: a crash leaves an explicit UNCERTAIN state that is
+        # never retried automatically and never reported as success; operators reconcile it (ledger_report)
+        write_receipt(receipts, {**receipt, "status": "STARTED", "bundle_sha256": expected}, now, c["grant_id"], "started")
         receipt.update(bundle_sha256=expected, grant_sha256=sha(canonical(envelope).encode()), result=run_snapshot(data, expected, timeout_s))
         receipt["status"] = "APPLIED" if receipt["result"]["ok"] else ("ROLLED_BACK" if receipt["result"]["rolled_back"] else "FAILED")
     except Denied as d:

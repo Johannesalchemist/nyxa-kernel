@@ -22,7 +22,7 @@ case "${{1:-}}" in
   [ "$(stat -c '%u %a' $L)" = "0 700" ] || {{ echo ONCE_LEDGER_UNSAFE; exit 9; }}
   mkdir -m 700 $BK && cp -a $E $BK/ || {{ echo ONCE_BACKUP_FAILED; exit 7; }}
   # runs inside the (single-instance, sequential) apply service: no other grant executes during inventory + backfill
-  python3 -I $W/bf.py $L $RC || exit 7          # markers from receipts and legacy orphan grant markers
+  python3 -I $W/bf.py $L $RC; rc=$?; [ $rc = 3 ] && {{ echo ONCE_UNMAPPED_LEGACY_ORPHANS_RECONCILE_FIRST; rm -rf $BK; exit 3; }}; [ $rc = 0 ] || exit 7   # receipts + legacy orphan markers, then ledger-initialized
   install -o "$(stat -c %U $E)" -g "$(stat -c %G $E)" -m "$(stat -c %a $E)" $W/e.py $E || exit 7
   echo ONCE_APPLIED;;
 --verify)

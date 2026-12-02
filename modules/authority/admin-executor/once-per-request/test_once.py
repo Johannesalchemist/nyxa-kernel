@@ -4,14 +4,19 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parent))
 import test_admin_executor as T                       # reuse grant/binding/bundle helpers of the existing suite
 spec = importlib.util.spec_from_file_location("admin_executor_once", HERE / "admin_executor.once.py"); X = importlib.util.module_from_spec(spec); spec.loader.exec_module(X)
-from ledger_backfill import backfill
+from ledger_backfill import backfill, uncertain
 class Once(T.AdminExecutor):
     def setUp(self):
         super().setUp()   # bundles now run from a private snapshot: test scripts must name their state dir explicitly
+        (self.ledger / "ledger-initialized").write_text("{}")
         self._g, self._b = T.GOOD, T.BADVERIFY
         T.GOOD = T.GOOD.replace('$(dirname "$0")', self.d); T.BADVERIFY = T.BADVERIFY.replace('$(dirname "$0")', self.d)
     def tearDown(self): T.GOOD, T.BADVERIFY = self._g, self._b
     def run_(self, env, b, p, **kw): kw.setdefault("subject", T.subj(b)); return X.execute(env, b, p, self.pub, self.ledger, self.receipts, T.HOST, now=self.now, **kw)
+    def test_approved_bundle_runs_once_then_replay_denied(self):   # inherited semantics + one STARTED record per execution
+        p, s = T.bundle(self.d, T.GOOD); b = T.binding(p, s); g = T.grant(self.key, b, self.now)
+        self.assertEqual(self.run_(g, b, p)["status"], "APPLIED"); self.assertEqual(self.run_(g, b, p)["reason"], "grant_already_used")
+        self.assertEqual(len(list(self.receipts.iterdir())), 3)
     def test_second_grant_same_request_denied(self):
         p, s = T.bundle(self.d, T.GOOD); b = T.binding(p, s)
         self.assertEqual(self.run_(T.grant(self.key, b, self.now), b, p)["status"], "APPLIED")
@@ -35,7 +40,8 @@ class Once(T.AdminExecutor):
         finally: X.run_bundle = real
         self.assertEqual(self.run_(T.grant(self.key, b, self.now), b, p)["reason"], "request_already_reserved")
         self.assertFalse((Path(self.d) / "state").exists())
-        self.assertEqual(len(backfill(self.ledger, self.receipts, dry=True)["orphaned_grant_reservations"]), 1)
+        self.assertEqual(len(backfill(self.ledger, self.receipts, dry=True)["orphaned_grant_reservations"]), 0)   # STARTED names the grant
+        u = uncertain(self.receipts); self.assertEqual(len(u), 1); self.assertEqual(list(u.values()), [s])   # explicit UNCERTAIN, not success
     def test_backfill_blocks_old_requests(self):
         p, s = T.bundle(self.d, T.GOOD); b = T.binding(p, s)
         T.X.execute(T.grant(self.key, b, self.now), b, p, self.pub, self.ledger, self.receipts, T.HOST, now=self.now, subject=T.subj(b))  # OLD executor
@@ -61,4 +67,21 @@ class Once(T.AdminExecutor):
             self.assertEqual(self.run_(T.grant(self.key, b, self.now), b, p)["reason"], "ledger_io_error")
         finally: os.chmod(self.ledger, 0o700)
         self.assertFalse((Path(self.d) / "state").exists())
+    def test_uninitialised_or_untrusted_ledger_refused(self):
+        p, s = T.bundle(self.d, T.GOOD); b = T.binding(p, s); (self.ledger / "ledger-initialized").unlink()
+        self.assertEqual(self.run_(T.grant(self.key, b, self.now), b, p)["reason"], "ledger_not_initialized")
+        (self.ledger / "ledger-initialized").write_text("{}"); os.chmod(self.ledger, 0o750)
+        try: self.assertEqual(self.run_(T.grant(self.key, b, self.now), b, p)["reason"], "ledger_untrusted")
+        finally: os.chmod(self.ledger, 0o700)
+        self.assertFalse((Path(self.d) / "state").exists())
+    def test_success_leaves_no_uncertain_execution(self):
+        p, s = T.bundle(self.d, T.GOOD); b = T.binding(p, s); self.assertEqual(self.run_(T.grant(self.key, b, self.now), b, p)["status"], "APPLIED")
+        self.assertEqual(uncertain(self.receipts), {})
+        self.assertEqual(sorted(json.loads(r.read_text())["status"] for r in self.receipts.iterdir()), ["APPLIED", "STARTED"])
+    def test_backfill_initialises_and_refuses_unmapped_orphans(self):
+        (self.ledger / "ledger-initialized").unlink(); (self.ledger / f"grant-{uuid.uuid4()}").write_text("not json")
+        r = backfill(self.ledger, self.receipts); self.assertEqual(len(r["unmapped_orphans"]), 1); self.assertFalse((self.ledger / "ledger-initialized").exists())
+    def test_oversize_bundle_refused_before_reservation(self):
+        p, s = T.bundle(self.d, "#" * 300_000 + "\n"); b = T.binding(p, s)
+        self.assertEqual(self.run_(T.grant(self.key, b, self.now), b, p)["reason"], "bundle_too_large"); self.assertFalse(any(self.ledger.glob("artifact-*")))
 if __name__ == "__main__": unittest.main()
