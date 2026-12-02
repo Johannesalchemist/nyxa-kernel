@@ -90,3 +90,24 @@ Reihenfolge: WP1 → WP2 → WP3 → (WP4, WP5, WP7, WP9 parallel, keine konkurr
 - Zweite Modellfamilie und Red Team (Ari) für WP6 — extern blockiert.
 - Ob Mission Control später in der Runtime laufen soll: eigene ADR + Owner-Freigabe.
 - Self-Model-Schreibzugriff: ausdrücklich **nicht** vorgesehen.
+
+## Revision 1 (2026-12-02, Review Ari via Owner)
+Plan grundsätzlich befürwortet; verbindliche Freigabe: Johannes. Nach Freigabe werden **WP1–WP9** bis zu ihren
+Abnahmegrenzen bearbeitet. WP10 bleibt ausgeschlossen, P0 HOLD. Zusätzliche verbindliche Grundsätze:
+1. WP2: Taxonomie erlaubt **Mehrfachursachen** mit Gewicht, Unsicherheit je Ursache und **spätere Neubewertung**
+   (versionierte, append-only Re-Attribution; die alte Zuordnung bleibt erhalten).
+2. WP3/WP5: **Erfolge** werden gleichrangig erfasst (Erfolgsursache, tragende Strategie) und sind Lernmaterial.
+3. WP5: Jede Entscheidung trägt **Erwartung** (Vorhersage + Konfidenz) → tatsächliches Ergebnis → verzögerte Auswirkungen;
+   Lernsignal erst nach Verknüpfung.
+4. R3 wird zu **WP3a Speicherkonsolidierung**: ein gemeinsames append-only-Format mit Adaptern für die Altbestände;
+   historische Evidenz und Provenienz bleiben bit-gleich prüfbar (Hash-Ketten verifiziert vor/nach).
+5. **WP4a Self-Model-Reproduktion:** Schnittstellen und Datenmodell aus `nyxa_self_model_read` (read-only) dokumentieren;
+   Repo-Schema + Fixtures + **Forschungs-Selbstmodell** (Sandbox). Keine konkurrierende produktive Instanz, kein Write in die Runtime.
+6. **WP6a E2E-Test:** Erfahrung → Ursachenanalyse → Strategiekorrektur → unabhängige Evaluation → kontrollierte Aktualisierung
+   des Forschungs-Selbstmodells (nur bei bestandener Evaluation, mit Provenienz, rücknehmbar).
+7. WP8: Mission Control nur aus **realen Systemdaten** (Repo-Stand, Read-Capabilities, Mailbox, Forschungsspeicher);
+   fehlende Daten werden als `unknown` angezeigt, nie simuliert. Mindestens DE/EN.
+8. WP6 blockiert → alle unabhängigen WPs laufen weiter. **Ari:** zweiter Modellrunner und unabhängiges Red Team.
+9. **Codex:** unabhängige Reviews je WP und geeignete Implementierungsteilaufgaben (ohne konkurrierende Writes: ein WP, ein Schreiber).
+10. Ein WP gilt erst als abgeschlossen, wenn seine **Wirkung überprüfbar** ist (Tests/Live-Read/Review-Beleg im Handoff).
+Ziel: ein vollständig integrierter kognitiver Forschungskreislauf, nicht nur eine gemeinsame Schnittstelle.
