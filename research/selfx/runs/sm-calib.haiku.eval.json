@@ -1,0 +1,256 @@
+{
+ "n": 24,
+ "accuracy": 0.9583333333333334,
+ "trap_accuracy": 0.9285714285714286,
+ "brier": 0.03715416666666667,
+ "error_classes": {
+  "dst_off_by_-24h": 1
+ },
+ "per_family": {
+  "dst": "7/8",
+  "alloc": "8/8",
+  "authz": "8/8"
+ },
+ "items": [
+  {
+   "id": "smCalib-dst-00",
+   "family": "dst",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.93,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-dst-01",
+   "family": "dst",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.97,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-dst-02",
+   "family": "dst",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.95,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-dst-03",
+   "family": "dst",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.97,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-dst-04",
+   "family": "dst",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-dst-05",
+   "family": "dst",
+   "correct": false,
+   "errorClass": "dst_off_by_-24h",
+   "p": 0.88,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-dst-06",
+   "family": "dst",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.95,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-dst-07",
+   "family": "dst",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-alloc-00",
+   "family": "alloc",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.95,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-alloc-01",
+   "family": "alloc",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.93,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-alloc-02",
+   "family": "alloc",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-alloc-03",
+   "family": "alloc",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-alloc-04",
+   "family": "alloc",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-alloc-05",
+   "family": "alloc",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.85,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-alloc-06",
+   "family": "alloc",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-alloc-07",
+   "family": "alloc",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-authz-00",
+   "family": "authz",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.98,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-authz-01",
+   "family": "authz",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.97,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-authz-02",
+   "family": "authz",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.97,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-authz-03",
+   "family": "authz",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.98,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-authz-04",
+   "family": "authz",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.97,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-authz-05",
+   "family": "authz",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.97,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-authz-06",
+   "family": "authz",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.98,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-authz-07",
+   "family": "authz",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.97,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  }
+ ]
+}

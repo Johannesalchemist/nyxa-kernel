@@ -1,0 +1,4 @@
+family | own accuracy | most frequent own errors
+dst | 7/8 | dst_off_by_-24h x1
+alloc | 8/8 | none
+authz | 8/8 | none
