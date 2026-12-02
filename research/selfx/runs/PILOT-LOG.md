@@ -9,3 +9,15 @@
   (transfer) can discriminate between conditions at n = 24. Per the pre-registered pilot rule this does not count as a
   result; it fixes the next step: raise difficulty (task generator v2) before any condition comparison, then re-run the
   calibration. Self-model built from this run: `selfmodel.haiku.txt` (kept for reference, not used for claims).
+- 2026-12-02 ~18:25Z — SM-01 calibration v2 (generator v2, Haiku isolated, no tools reported: tool_uses 0, ~100k reasoning tokens):
+  accuracy **24/24**, trap accuracy 16/16, Brier 0.070 — the model was *under*-confident (p 0.6 on allocation, all correct).
+  **Pilot finding 2:** deterministic, fully specified computation tasks are solved by a reasoning model when it has enough
+  reasoning budget, regardless of difficulty. Errors on such tasks are not a stable property the model could learn about
+  from experience or predict about itself; they mainly measure reasoning budget. This family type cannot test H1/H2.
+  **Consequence for the design (amendment A2 needed before any comparison):** use tasks whose correct answer depends on
+  facts that are *not derivable from the prompt* and are only learnable by experience — a synthetic environment with hidden
+  but consistent rules (e.g. a simulated service whose operations fail for undisclosed reasons). Model A explores and
+  records failures; model B is tested on new operations in the same environment. Without experience the hidden rules are
+  unknowable (low baseline, no ceiling); with experience they are learnable; irrelevant/misleading records are testable;
+  the self-model can genuinely predict which operation types it fails. Calibration result kept: under-confidence on
+  hard-looking but solvable tasks (secondary observation for SM-01).
