@@ -69,3 +69,23 @@ ACF is the control half of a monitor–control loop: monitoring = relevance, dis
 control = budget and admission. The self-model is a budget prior, not an answer prior. A positive result would support
 "self-regulation of attention" as a functional self-capacity distinct from "storing more"; a negative result in trap cells
 would mark analogy-based reinstatement as a self-generated bias.
+
+## Amendment 1 (2026-12-02, before any model output) — after Codex design review `runs/codex-exp-1.json`
+Codex cannot run GPT-family models (no fixed, verifiable model id/settings, no checkout) → **second model family is
+blocked**; pilot runs on Claude Haiku only; a GPT-family run needs an owner/Ari-provided runner. Changes:
+1. New condition **FIXED** = same relevance signals and source gate as the controller, fixed budget (= META tokens), no
+   dynamic budget, no reinstatement, no labels. It isolates the adaptive/metacognitive parts. Acceptance now also requires
+   **META > FIXED** (A6, added to the Holm family); A1/A2 alone only show "better than shortening/lexical".
+2. New anti-prior load **srcswap**: 40 % of true cases under source `nyxastore-replica`, 50 % of foreign logs under source
+   `nyxastore` (`sim-import`). Machine-level pre-check: evidence recall FIXED .67, ADAPT .59, META .67 (vs .94–1.0 elsewhere)
+   → the source gate is a real prior and fails when labels are misleading.
+3. Machine-level pre-check (`runs/focus-metrics.json`): FIXED already reaches recall .94–.98 at matched tokens; the
+   controller's machine-level advantage over plain relevance ranking is small. Any benefit of ADAPT/META must therefore
+   come from reinstatement/labels/budget, visible only in model performance.
+4. Pilot = 3 seeds × vowel × loads mixed, trap, srcswap × FULL, STATIC, RANDOM, FIXED, ADAPT, META, 30 tasks per prompt
+   (54 prompts). Inference in the pilot is descriptive + item-level sign tests; confirmatory inference must be seed-level with
+   ~50–63 seeds per model family (Codex power estimate) and a non-inferiority bound (paired lower CI > −0.05), not a sign test.
+5. Execution isolation: the model under test gets one prompt file copied outside the repository and may use exactly one
+   Read of that file; any other tool call invalidates the run (audited from the transcript).
+Planned, not yet built: ablations of gate / analogy / label separately; tuned static baseline on dev seeds; fully crossed
+factors (distractor density × evidence availability × stale presence); verb renaming and family-sharing counterbalance.

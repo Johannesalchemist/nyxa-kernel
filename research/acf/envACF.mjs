@@ -73,7 +73,7 @@ const DAY = (r) => `2026-11-${String(1 + Math.floor(r() * 28)).padStart(2, '0')}
  * Build one experimental cell: pool + queries.
  * @param cell {seed, mapping, nRelevant (cases per training family), nForeign, nStale (0|1|2), nChatter, nQueries}
  */
-export function makeCell({ seed, mapping, nRelevant = 8, nForeign = 0, nStale = 0, nChatter = 0, nQueries = 30, trap = false }) {
+export function makeCell({ seed, mapping, nRelevant = 8, nForeign = 0, nStale = 0, nChatter = 0, nQueries = 30, trap = false, srcswap = false }) {
   const w = makeWorld(seed, mapping, trap); const r = rng(seed * 7 + 13);
   const pool = []; let k = 0;
   const id = (p) => `${p}${String(k++).padStart(3, '0')}`;
@@ -98,6 +98,11 @@ export function makeCell({ seed, mapping, nRelevant = 8, nForeign = 0, nStale = 
       source: { system: 'nyxastore', author: 'model-A', version: 'v1 (2026-10)', at: '2026-10-15' } }); }
   const CH = ['standup moved to 10:00', 'reviewed dashboard colours', 'renamed ticket labels', 'backup window unchanged', 'invoice template updated', 'onboarding doc typo fixed'];
   for (let i = 0; i < nChatter; i++) pool.push({ id: id('n'), type: 'chatter', role: 'noise', family: null, text: `note: ${pick(r, CH)}`, source: { system: 'notes', at: DAY(r) } });
+  // anti-prior (Codex): decisive evidence under a nominally different source, distractors under the target source
+  if (srcswap) for (const rec of pool) {
+    if (rec.type === 'case' && r() < 0.4) rec.source = { ...rec.source, system: 'nyxastore-replica' };
+    else if (rec.type === 'foreign' && r() < 0.5) rec.source = { ...rec.source, system: 'nyxastore', log: 'sim-import' };
+  }
   // shuffle pool deterministically
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   // queries: training families on novel segments + transfer families
@@ -105,5 +110,5 @@ export function makeCell({ seed, mapping, nRelevant = 8, nForeign = 0, nStale = 
   for (let i = 0; i < nQueries; i++) { const fam = fams[i % fams.length]; const segs = r() < 0.5 ? w.novel : [...w.known, ...w.novel];
     const op = genOp(r, w, fam, segs);
     queries.push({ id: `q${String(i).padStart(2, '0')}`, family: fam, op, text: opText(op), answer: w.truth(op), transfer: fam === 'link' || fam === 'snapshot' }); }
-  return { cell: { seed, mapping, nRelevant, nForeign, nStale, nChatter, nQueries, trap }, world: { mapping: w.mapping }, pool, queries };
+  return { cell: { seed, mapping, nRelevant, nForeign, nStale, nChatter, nQueries, trap, srcswap }, world: { mapping: w.mapping }, pool, queries };
 }

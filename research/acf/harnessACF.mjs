@@ -9,10 +9,10 @@
  *   ORACLE  evaluator-chosen evidence only (upper bound; never a candidate)
  */
 import { makeCell } from './envACF.mjs';
-import { focus, visible, fullView, staticView, randomView, renderLine, signature } from './controller.mjs';
+import { focus, visible, fullView, staticView, randomView, fixedView, renderLine, signature } from './controller.mjs';
 import { tokens } from '../../modules/cognition/continuity/continuity.mjs';
 
-export const CONDITIONS = ['FULL', 'STATIC', 'RANDOM', 'ADAPT', 'META', 'ORACLE'];
+export const CONDITIONS = ['FULL', 'STATIC', 'RANDOM', 'FIXED', 'ADAPT', 'META', 'ORACLE'];
 export const SEEDS = [101, 202, 303];
 export const MAPPINGS = ['length', 'vowel'];
 export const LOADS = [   // separates overload (foreign), loss (transfer queries, low relevant count) and fixation (stale)
@@ -22,6 +22,7 @@ export const LOADS = [   // separates overload (foreign), loss (transfer queries
   { name: 'fixation', nRelevant: 10, nForeign: 0, nStale: 2, nChatter: 5 },
   { name: 'mixed', nRelevant: 10, nForeign: 40, nStale: 2, nChatter: 20 },
   { name: 'trap', nRelevant: 10, nForeign: 20, nStale: 0, nChatter: 10, trap: true },   // red team: analogy is misleading for link
+  { name: 'srcswap', nRelevant: 10, nForeign: 40, nStale: 2, nChatter: 20, srcswap: true },   // anti-prior (Codex): source labels misleading
 ];
 export const SYSTEM = 'nyxastore';
 const sigOfRec = (r) => (r.type === 'stale' ? (r.family === 'put' ? 'size' : r.family === 'purge' ? 'hour' : 'pair') : signature(r.text.replace(/\s*=>.*$/, '')));
@@ -34,10 +35,10 @@ export function buildCell(seed, mapping, load) {
     const task = { id: q.id, text: q.text, system: SYSTEM };
     const meta = focus(vis, task, { meta: true });
     const budget = meta.tokens;
-    const needed = c.pool.filter((r) => r.type === 'case' && sigOfRec(r) === signature(q.text)).map((r) => r.id);
+    const needed = c.pool.filter((r) => r.role === 'evidence' && sigOfRec(r) === signature(q.text)).map((r) => r.id);
     views[q.id] = {
       FULL: fullView(vis, task), ADAPT: focus(vis, task, { meta: false }), META: meta,
-      STATIC: staticView(vis, task, { tokenBudget: budget }), RANDOM: randomView(vis, task, { tokenBudget: budget, seed: seed + Number(q.id.slice(1)) }),
+      STATIC: staticView(vis, task, { tokenBudget: budget }), FIXED: fixedView(vis, task, { tokenBudget: budget }), RANDOM: randomView(vis, task, { tokenBudget: budget, seed: seed + Number(q.id.slice(1)) }),
       ORACLE: (() => { const recs = vis.filter((r) => needed.includes(r.id)); const text = recs.map((r) => renderLine(r)).join('\n'); return { ids: recs.map((r) => r.id), text, tokens: tokens(text) }; })(),
       needed,
     };

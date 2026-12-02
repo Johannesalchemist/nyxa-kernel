@@ -111,6 +111,15 @@ export function reinstate(view, records, ids, trigger) {
 }
 
 // ---------------------------------------------- controls ----------------------------------------------------
+/** FIXED (Codex D-ACF fix 1): same relevance signals and source gate as focus(), fixed budget, NO dynamic budget,
+ *  NO reinstatement, NO labels -> isolates the adaptive/metacognitive parts from relevance ranking itself */
+export function fixedView(records, task, { tokenBudget, cfg = DEFAULTS }) {
+  const scored = records.map((rec) => ({ rec, ...score(rec, task, cfg) })).sort((a, b) => b.s - a.s || a.rec.id.localeCompare(b.rec.id));
+  const out = []; let used = 0;
+  for (const x of scored) { if (!(x.srcOk && x.s >= cfg.threshold)) continue; const l = renderLine(x.rec); if (used + tokens(l) > tokenBudget) continue; out.push(x.rec); used += tokens(l); }
+  const text = out.map((r) => renderLine(r)).join('\n');
+  return { taskId: task.id, ids: out.map((r) => r.id), text, tokens: tokens(text) };
+}
 export function fullView(records, task) { const text = records.map((r) => renderLine(r)).join('\n'); return { taskId: task.id, ids: records.map((r) => r.id), text, tokens: tokens(text) }; }
 /** STATIC: existing continuity.recallBundle (lexical Jaccard top-k under a token budget), records adapted 1:1 */
 export function staticView(records, task, { tokenBudget }) {
