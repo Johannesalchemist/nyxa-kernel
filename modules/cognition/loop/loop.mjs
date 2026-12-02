@@ -41,8 +41,18 @@ export function linked(log, decisionId) {
   const surprise = final && final.correct !== null ? +(Number(final.correct) - d.expectation.confidence).toFixed(3) : null;
   return { decision: d, outcomes: outs, final, ready: !!final && final.correct !== null, surprise };
 }
-export function recordAttribution(log, att, { by, at }) { return append(log, { kind: "attribution", body: att, provenance: { by, at } }); }
+/** Canonical attribution path. First attribution = version 1; every later one MUST go through reattribute (reason required). */
+export function recordAttribution(log, att, { by, at }) {
+  if (latestAttribution(log, att.subject)) throw Error("use_reattribute");
+  return append(log, { kind: "attribution", body: { ...att, version: 1, supersedes: null, reason: "initial" }, provenance: { by, at } });
+}
+export function reattribute(log, att, { reason, by, at }) {
+  if (!reason) throw Error("reason_required");
+  const prior = latestAttribution(log, att.subject); if (!prior) throw Error("nothing_to_reattribute");
+  return append(log, { kind: "attribution", body: { ...att, version: prior.body.version + 1, supersedes: prior.body.id, reason }, provenance: { by, at } });
+}
 export function latestAttribution(log, subject) { return select(log, "attribution", (b) => b.subject === subject).at(-1) ?? null; }
+export function attributionHistory(log, subject) { return select(log, "attribution", (b) => b.subject === subject).map((e) => e.body); }
 
 /** Strategy correction: aggregate weighted learning signals (failures AND successes) of one strategy into a control delta. */
 export function proposeCorrection(log, { strategyId, minEvidence = 2, by, at }) {
@@ -58,6 +68,7 @@ export function proposeCorrection(log, { strategyId, minEvidence = 2, by, at }) 
   }
   const ranked = Object.entries(fail).filter(([, w]) => w > 0).sort((x, y) => y[1] - x[1]);
   if (n < minEvidence || !ranked.length) return { log, candidate: null, why: n < minEvidence ? "insufficient_evidence" : "no_failure_cause" };
+  for (const k of Object.keys(base)) if (!(k in CONTROLS)) throw Error(`control_not_learnable:${k}`);   // learning may only touch declared cognitive controls, never governance
   let controls = { ...base }; const applied = [];
   for (const [code, w] of ranked) { if (w < 0.5 * ranked[0][1]) break; const f = ADJUST[code]; if (!f) continue; const delta = f(controls); if (Object.keys(delta).length) { controls = { ...controls, ...delta }; applied.push({ cause: code, delta, weight: +w.toFixed(3) }); } }
   const candidate = { candidateId: `cand-${strategyId}-${log.length}`, parent: strategyId, controls, applied, keptBecauseSuccessful: Object.keys(succ), evidenceDecisions: n, status: "shadow_candidate" };

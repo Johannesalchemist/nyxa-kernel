@@ -65,16 +65,7 @@ export function attribute({ subject, outcome, causes, at, by, basis = "ledger" }
   return { ...body, id: "att-" + digestOf(body).slice(0, 24) };
 }
 
-/** Append-only attribution log per subject. Re-attribution never edits; it appends a new version that supersedes. */
-export function reattribute(log, next, { reason }) {
-  if (!reason) throw Error("reason_required");
-  const prior = current(log, next.subject);
-  const entry = { ...next, version: prior ? prior.version + 1 : 1, supersedes: prior?.id ?? null, reason };
-  return [...log, entry];
-}
-export function record(log, att) { if (current(log, att.subject)) throw Error("use_reattribute"); return [...log, { ...att, version: 1, supersedes: null, reason: "initial" }]; }
-export function current(log, subject) { return log.filter((e) => e.subject === subject).sort((a, b) => b.version - a.version)[0] ?? null; }
-export function history(log, subject) { return log.filter((e) => e.subject === subject).sort((a, b) => a.version - b.version); }
+// Re-attribution has ONE canonical path: loop.mjs#reattribute over the research store (append-only, versioned).
 
 /** Learning signal: governance causes never become strategy learning; unknown outcome gives no signal; low confidence is down-weighted. */
 export function learningSignal(att, { minConfidence = 0.3 } = {}) {

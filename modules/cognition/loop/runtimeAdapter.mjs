@@ -3,7 +3,7 @@
 // statements, no actor identities beyond the declared role). Idempotent by eventHash. Provenance: Claude Code.
 import { append, select } from "./store.mjs";
 import { attribute, fromOrderExperience } from "./taxonomy.mjs";
-import { recordAttribution, latestAttribution } from "./loop.mjs";
+import { recordAttribution, reattribute, latestAttribution } from "./loop.mjs";
 const SAFE = (x) => ({ taskId: x.order?.taskId ?? null, testTarget: x.order?.testTarget ?? null, verdict: x.verdict ?? null, classification: x.classification ?? null,
   failedStages: x.failedStages ?? [], gamma: x.governance?.gamma ?? null, execStatus: x.execution?.status ?? null, durationMs: x.execution?.durationMs ?? null, verdictDigest: x.verdictDigest ?? null });
 export function ingestRecall(log, resp, { by, at }) {
@@ -19,7 +19,7 @@ export function ingestRecall(log, resp, { by, at }) {
     out = recordAttribution(out, att, { by, at });
     // Server-side supersession = later re-evaluation of the same order: re-attribute the superseded episode (append-only).
     const sup = r.experience.supersedes && select(out, "episode", (b) => b.runtimeSeq === r.experience.supersedes.seq)[0]?.body;
-    if (sup && latestAttribution(out, sup.subject)) out = recordAttribution(out, { ...attribute({ subject: sup.subject, outcome: m.outcome, causes: m.causes, at, by, basis: "superseded_by_runtime" }), reason: `superseded_by:${subject}` }, { by, at });
+    if (sup && latestAttribution(out, sup.subject)) out = reattribute(out, attribute({ subject: sup.subject, outcome: m.outcome, causes: m.causes, at, by, basis: "superseded_by_runtime" }), { reason: `superseded_by:${subject}`, by, at });
     added++;
   }
   return { log: out, added };

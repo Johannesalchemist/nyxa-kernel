@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict";
-import { CAUSES, attribute, record, reattribute, current, history, learningSignal, fromContinuity, fromACF, fromOrderExperience } from "./taxonomy.mjs";
+import { CAUSES, attribute, learningSignal, fromContinuity, fromACF, fromOrderExperience } from "./taxonomy.mjs";
 const P = { at: "2026-12-02T00:00:00Z", by: "test" };
 test("multiple causes with weights and per-cause confidence", () => {
   const a = attribute({ subject: "ep1", outcome: "failure", causes: [{ code: "false_analogy", weight: 2, confidence: 0.7 }, { code: "undersupply", weight: 1, confidence: 0.4 }], ...P });
@@ -13,13 +13,6 @@ test("successes are first-class", () => {
 test("solution knowledge cannot be evidence", () => {
   assert.throws(() => attribute({ subject: "x", outcome: "failure", causes: [{ code: "fixation", weight: 1, confidence: 1, evidence: { truth: "B" } }], ...P }), /solution_knowledge/);
   assert.throws(() => attribute({ subject: "x", outcome: "failure", causes: [{ code: "fixation", weight: 1, confidence: 1, evidence: { ctx: [{ meta: { gold: 1 } }] } }], ...P }), /solution_knowledge_as_evidence:gold/);
-});
-test("re-attribution is append-only and keeps history", () => {
-  let log = record([], attribute({ subject: "ep3", outcome: "failure", causes: [{ code: "strategy", weight: 1, confidence: 0.3 }], ...P }));
-  const first = log[0];
-  log = reattribute(log, attribute({ subject: "ep3", outcome: "failure", causes: [{ code: "wrong_source", weight: 1, confidence: 0.8 }], at: "2026-12-03T00:00:00Z", by: "review" }), { reason: "delayed outcome" });
-  assert.equal(log.length, 2); assert.deepEqual(log[0], first); assert.equal(current(log, "ep3").supersedes, first.id); assert.equal(history(log, "ep3").length, 2);
-  assert.throws(() => record(log, first), /use_reattribute/); assert.throws(() => reattribute(log, first, {}), /reason/);
 });
 test("governance causes never become learning signal; unknown gives none", () => {
   const g = attribute({ subject: "g", outcome: "failure", causes: [{ code: "authorization", weight: 1, confidence: 1 }], ...P });

@@ -1,7 +1,7 @@
 import test from "node:test"; import assert from "node:assert/strict";
 import { append, verify, importLegacy, save, load, GENESIS } from "./store.mjs";
 import { attribute } from "./taxonomy.mjs";
-import { recordDecision, recordOutcome, linked, recordAttribution, proposeCorrection, evaluate, CONTROLS } from "./loop.mjs";
+import { recordDecision, recordOutcome, linked, recordAttribution, reattribute, attributionHistory, proposeCorrection, evaluate, CONTROLS } from "./loop.mjs";
 import { validateRuntimeRead, currentSelf, updateFromEvaluation, revert } from "./selfModel.mjs";
 import { digest } from "../strategy-evolution/strategyEvolution.mjs";
 import fs from "node:fs"; import os from "node:os"; import path from "node:path";
@@ -73,4 +73,13 @@ test("E2E guard: a failed evaluation cannot update the self-model", () => {
   const { log: l2, candidate } = proposeCorrection(log, { strategyId: "s", ...P(9) });
   const { log: l3, result } = evaluate(l2, { candidateId: candidate.candidateId, tasks: [mk("u1", false, true, true)], trainTaskIds: ["a", "b"], run, evaluator: "ev", proposer: "claude", ...P(10) });
   assert.equal(result.pass, false); assert.throws(() => updateFromEvaluation(l3, { candidateId: candidate.candidateId, ...P(11) }), /not_passed/);
+});
+
+test("canonical re-attribution: append-only, versioned, reason required, history kept", () => {
+  const a1 = attribute({ subject: "s1", outcome: "failure", causes: [{ code: "strategy", weight: 1, confidence: 0.3 }], ...P() });
+  let log = recordAttribution([], a1, P()); assert.throws(() => recordAttribution(log, a1, P()), /use_reattribute/);
+  const a2 = attribute({ subject: "s1", outcome: "failure", causes: [{ code: "wrong_source", weight: 1, confidence: 0.8 }], ...P(1) });
+  assert.throws(() => reattribute(log, a2, P(1)), /reason/);
+  log = reattribute(log, a2, { reason: "delayed outcome", ...P(1) });
+  const h = attributionHistory(log, "s1"); assert.equal(h.length, 2); assert.equal(h[1].version, 2); assert.equal(h[1].supersedes, a1.id); assert.equal(h[0].causes[0].code, "strategy");
 });
