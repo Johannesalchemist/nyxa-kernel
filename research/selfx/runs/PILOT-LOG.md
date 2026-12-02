@@ -96,3 +96,9 @@ Conditions independent of v2 (sign tests on rule-dependent items unless noted):
 
 C vs A0 11:3 p=0.057 (all items 19:3 p=0.0009); R0 vs A0 13:3 p=0.021; R0 vs C 2:0 p=0.5; E vs C 13:0 p=0.0002
 (transfer 11:0 p=0.001); N vs A0 11:6 p=0.33 (N overall 0.633 > A0 0.483 — the foreign rules did not hurt vs nothing here).
+
+## XMT-02 R1/R2 + full scoring (2026-12-02)
+Stage C2 (m-36416ad1, result_sha256 a6322e1c): rules v2 validity r1 1.00 (kept), r2 0.83 (threshold moved >10000 → ≥100000, still invalid: real cap is tier-dependent), r3 0.70 → 0.82 (length ≥6 & hours 02–03; real window 01–04). Brier p(wrong) 0.26 → 0.12. 5/12 test queries used.
+Holdout (rule-dependent /31, false alarms /29): A0 8/8, B 9/7, C 16/0, E 29/3, R0 18/0, R1 17/0, R2 17/0, N 13/4. Unparseable 0 everywhere.
+H1 R1>C 1:0 p=1 (not supported) · H2 R1>R0 1:2 p=1 (not supported) · H3 R1>E 0:12 p=0.0005 (reversed: E better) · H4 transfer R1 0/11 vs C 0/11 (not supported) · H5 N vs A0 not worse (11:6, p=0.33; false alarms 4 vs 8) – not supported · H6 R2 = R1 (identical answers).
+Mechanism: v2 rules are family-scoped (statements name copy/put/purge) and B applied them literally — link/snapshot defaulted to OK ("no rule covers link"). E's learner generalised copy→link itself from raw data (link 12/12). Testing improved rule calibration, not learner decisions.
