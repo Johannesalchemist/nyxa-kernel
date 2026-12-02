@@ -1,0 +1,1082 @@
+[
+ {
+  "file": "runs/pack/101-vowel-overload/FULL.b0.prompt.txt",
+  "sha256": "1d2040d2560928d8dea0c1d6a6664297b631ac1574b8cb29319fd2bdb7b403ee",
+  "chars": 104068
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/FULL.b1.prompt.txt",
+  "sha256": "b65e68cf0190abf058294434c8372208bcb43bf88ed783d2187566eb73ef1c4e",
+  "chars": 104082
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/FULL.b2.prompt.txt",
+  "sha256": "42bc5e3d837e8dd1ff188220bc1ca8e21ac5adb7440e24b5b3a4e892680b187e",
+  "chars": 104073
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/STATIC.b0.prompt.txt",
+  "sha256": "5ba765ceab5e989e4d24943e613fb0b18e8a15301c00bf7605a47991b1dada47",
+  "chars": 7132
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/STATIC.b1.prompt.txt",
+  "sha256": "3d956f02ab56c75adbc776f09646b6a23411745ef6f2335ac9b067fb5c5aee5a",
+  "chars": 6481
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/STATIC.b2.prompt.txt",
+  "sha256": "26cf8d17e3645256f0f4402b0ba2b3ef57956e2798c381fee1a4a43477723a9f",
+  "chars": 6812
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/RANDOM.b0.prompt.txt",
+  "sha256": "48bff11a92f3db3ecdb500790c492d0ba9b460db35817165c9000c17661dd92d",
+  "chars": 10522
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/RANDOM.b1.prompt.txt",
+  "sha256": "d0c8c667873c804f2c83d1bf2c65dc58064ac1bbc2a74ceaf66f05214e2d452d",
+  "chars": 10568
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/RANDOM.b2.prompt.txt",
+  "sha256": "7b6dafab6dc2870ee0e3a325d86c739365e780247d5938bac73a61526bf7060c",
+  "chars": 10369
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/ADAPT.b0.prompt.txt",
+  "sha256": "5f4bc6461823b9273d75b0af2e679701fe325d0605f33187260a9dc1294a2c6e",
+  "chars": 9781
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/ADAPT.b1.prompt.txt",
+  "sha256": "3a4a78ef4868bf00997a7ac7f44152e7c0744a61e793e7dbe31827332a2635a1",
+  "chars": 9799
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/ADAPT.b2.prompt.txt",
+  "sha256": "ffaf4766b634f6816b74b7e8793513183c758c01dd37b725cd5f5b8e56ce7a74",
+  "chars": 9786
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/META.b0.prompt.txt",
+  "sha256": "0c4934a84fc4f4e5a2b442d066f787f2cfd7a89f31ab01432f843be14bae68b5",
+  "chars": 10768
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/META.b1.prompt.txt",
+  "sha256": "0f202875a0b8badd6af3b03b3b6c5148d47db1d22f931442b716a67b3c6f190c",
+  "chars": 10782
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/META.b2.prompt.txt",
+  "sha256": "c1caddb178ebf20197e6fa46d11abc6a9cea81d1bc9c1321b14326fb97bc3c39",
+  "chars": 10773
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/ORACLE.b0.prompt.txt",
+  "sha256": "12e10701220b90c45e8b5a83bcecaf9a145064f49ddf3f265a514f9220bf114f",
+  "chars": 10352
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/ORACLE.b1.prompt.txt",
+  "sha256": "418ac84b6246e0d181b49dd02c9015a51439f169a15f2e95a62bb1b62aab09de",
+  "chars": 10366
+ },
+ {
+  "file": "runs/pack/101-vowel-overload/ORACLE.b2.prompt.txt",
+  "sha256": "555489e9a176abeabbe6c5258806cb11feee309c7ae0e91ec43381c0d9c6ea45",
+  "chars": 10357
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/FULL.b0.prompt.txt",
+  "sha256": "cd092bfab28ac40753c08746789d1ae3f851b269f687d7d5079fe331d1ac8a20",
+  "chars": 35023
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/FULL.b1.prompt.txt",
+  "sha256": "880c6f9dc00f01f3bedd70a55d8e071e5acf3883ff42cdb065c402a577720d53",
+  "chars": 34991
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/FULL.b2.prompt.txt",
+  "sha256": "10af77354ba30ca718c4962aff6e7d512d619068c564416fdcdab5585c5d3a72",
+  "chars": 35014
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/STATIC.b0.prompt.txt",
+  "sha256": "10bd799df1d695f86c6beb0d28b1e71632e4a9d783c8583d6d89c69dd9b3e9d2",
+  "chars": 7483
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/STATIC.b1.prompt.txt",
+  "sha256": "e3d519148543fcd0a086351893b9266ff9836ef530adb83cc01c45dd8aca179e",
+  "chars": 7468
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/STATIC.b2.prompt.txt",
+  "sha256": "15aa9cca25eaeb31519126e2b05b1e6dd07ddb2c85a4f8943cd54e9cda2fae04",
+  "chars": 8118
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/RANDOM.b0.prompt.txt",
+  "sha256": "b1f696b7dcea9aa4ac522dc929291666867b2683a48b68bac99a63e1d6a6cf7a",
+  "chars": 11606
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/RANDOM.b1.prompt.txt",
+  "sha256": "0642e61f5c4a2c57323b0e9d42fcbabebdee295c8b0e95aa4d8f41b3fd7b84fe",
+  "chars": 11577
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/RANDOM.b2.prompt.txt",
+  "sha256": "a75d85a89dd2d0a77598d86da2293fc18346225117c10c7181e7d6a94acc0f37",
+  "chars": 11374
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/ADAPT.b0.prompt.txt",
+  "sha256": "c7a34143dae9aacebc94f9093bdd51f5a46591e3bcb38f7e24f9b46b9825908c",
+  "chars": 9801
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/ADAPT.b1.prompt.txt",
+  "sha256": "7daff27c00bcf586214fafd6a82032438597a3fc61b9956da572e53630f56683",
+  "chars": 9780
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/ADAPT.b2.prompt.txt",
+  "sha256": "18c6a32e56066ab94311f14a10dd012c2019ed00917530cde415229598665779",
+  "chars": 9853
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/META.b0.prompt.txt",
+  "sha256": "3b8da89087a5f9b2e0848671e900587f2c3afd80475885853e439822d976fc3b",
+  "chars": 11865
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/META.b1.prompt.txt",
+  "sha256": "7a63a7b31a95d51115d31a094226a1dd634eab5b252160e9cb60bc30f5798f42",
+  "chars": 11833
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/META.b2.prompt.txt",
+  "sha256": "8d5131d5174ca7ce6f66d261fffb934abc072674f73474f7e122978825cd26ce",
+  "chars": 11856
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/ORACLE.b0.prompt.txt",
+  "sha256": "23dcb746e3cdd186f34e0cd58388b027c88b30bdf3ed3c49f1c9d449f374fdcf",
+  "chars": 10377
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/ORACLE.b1.prompt.txt",
+  "sha256": "455cb24097d9bd4751fa19ceb33c371f75ac973a0af3080f6c8f5225f32117ca",
+  "chars": 10345
+ },
+ {
+  "file": "runs/pack/101-vowel-fixation/ORACLE.b2.prompt.txt",
+  "sha256": "c5cfbc4101f3fe574b9b75c011dc7f34e39c79ca4418e69e311860dc7cfea87b",
+  "chars": 10368
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/FULL.b0.prompt.txt",
+  "sha256": "a1d4c592b142afd26cbc38130d7de116c587a61fff06ef630893935419b9881f",
+  "chars": 81936
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/FULL.b1.prompt.txt",
+  "sha256": "1c847b3995cfc4d9db71df46f810212f847fbe11b816e20fb4cf71975ffdda73",
+  "chars": 81907
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/FULL.b2.prompt.txt",
+  "sha256": "afbb35f8105f32a999dd48403703577e9ec39eb3dbd7c9cfc2cd30e5e1c07236",
+  "chars": 81916
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/STATIC.b0.prompt.txt",
+  "sha256": "4b7aa471881bb20e6d1b1fd02ab8e0d58b47ff7b396176a9e83ca5029f2cf0a0",
+  "chars": 8516
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/STATIC.b1.prompt.txt",
+  "sha256": "fadb05b7a6cffc93ade96485092a8a3e198901a51fd4611566d4d69a3d4174af",
+  "chars": 7268
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/STATIC.b2.prompt.txt",
+  "sha256": "2042ee7345afaad323eb79a791db90b8f75f5273363d0e92d9aac8e750edc347",
+  "chars": 7460
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/RANDOM.b0.prompt.txt",
+  "sha256": "4101819f6685f51e3784464d54e74c95e8c88b02204cf56d6e795f6d27db06f5",
+  "chars": 11581
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/RANDOM.b1.prompt.txt",
+  "sha256": "5a75c19f564a525d68b94b43dc4097fd5daa8ae92883370cb83f67b5a8d0f4c3",
+  "chars": 11656
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/RANDOM.b2.prompt.txt",
+  "sha256": "48d8b5b798dc52bfba04b938ac8dbad47ab72f932616dd5406c86e1f1c633677",
+  "chars": 11566
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/ADAPT.b0.prompt.txt",
+  "sha256": "f22cc4fc761f30730a8eb2051a0a6ca5242a4028aba6fe867dc62694c794f65d",
+  "chars": 9922
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/ADAPT.b1.prompt.txt",
+  "sha256": "5f684d2909696375cd46dc5ae2ccb87af6f69c8edef883df229df87fd9dc5523",
+  "chars": 9784
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/ADAPT.b2.prompt.txt",
+  "sha256": "d3e561bcb0bf3a923add5c2d7e59c6fff8ad0ed4607fad1332753891bf8915f6",
+  "chars": 9854
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/META.b0.prompt.txt",
+  "sha256": "323ce8be0e1860c4843a0b23faf1a697e0ddc2d0ee28858bd4d68f530406777d",
+  "chars": 11868
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/META.b1.prompt.txt",
+  "sha256": "a1c1af39d1a2bc7beaf0760e421b6508ba74eb68c8688f3d9a6d97ee4ac65037",
+  "chars": 11839
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/META.b2.prompt.txt",
+  "sha256": "20264488ccb792d14b8851dce66ceabf1ea71423cd1e6efafe0960f98aacf0fe",
+  "chars": 11848
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/ORACLE.b0.prompt.txt",
+  "sha256": "55dcf632adb0ea25f8f1bb64fcf5022f352ac290f395e4acccc4767bfdf475f8",
+  "chars": 10380
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/ORACLE.b1.prompt.txt",
+  "sha256": "2136682f73c7cec718bf87c050ee367a2c640409860953a37fd1805f8200fcdd",
+  "chars": 10351
+ },
+ {
+  "file": "runs/pack/101-vowel-mixed/ORACLE.b2.prompt.txt",
+  "sha256": "4b22b5edd03eda2f6c0c328a85dc762e7f693a76b14befd2e1907199893f61de",
+  "chars": 10360
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/FULL.b0.prompt.txt",
+  "sha256": "81ce5d417e709d590ee53ad6696ff853d67d51c02de80acd5a466f30ead9208c",
+  "chars": 53734
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/FULL.b1.prompt.txt",
+  "sha256": "45027e0dbeb5ce0858afd7d09d37bd39091c7fe72be3b20961b7ae0aec8f4e89",
+  "chars": 53728
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/FULL.b2.prompt.txt",
+  "sha256": "1ff7a64b1d95f0604e095afb6b9d73bfd59f8b2ef075a06c8d1c3fd8c1d13467",
+  "chars": 53738
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/STATIC.b0.prompt.txt",
+  "sha256": "853ce889bcf21b44eb83d804e44c8ae0445df5ee1033d079e16d187df6cf6397",
+  "chars": 6563
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/STATIC.b1.prompt.txt",
+  "sha256": "e1bb199cac1fb7dc5f84b665f5e11b046fcc0518525e331453389d026bbd9d56",
+  "chars": 7619
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/STATIC.b2.prompt.txt",
+  "sha256": "68ec20dfb7f1d4e79e317745191c895d92182d91b8f6517b0576f55fbf057676",
+  "chars": 7521
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/RANDOM.b0.prompt.txt",
+  "sha256": "098c9150c062ee954ccf4e6b8724136f6c46d7eb6b16ce8401eb01212d517ee2",
+  "chars": 10444
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/RANDOM.b1.prompt.txt",
+  "sha256": "f5c35c9c4b12b3adba0e4e34734497d29d93563a437b8ecbd4f4edd1cc0a79fd",
+  "chars": 10436
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/RANDOM.b2.prompt.txt",
+  "sha256": "c8a5293ae88641f1b643be91e0d4c3bbe854257e751a9ce321eb2f9202df6a05",
+  "chars": 10442
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/ADAPT.b0.prompt.txt",
+  "sha256": "5d5bafc81585923f7595adba2950c81621d1fc95fb0b8be76e2b8c342df55b1f",
+  "chars": 9788
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/ADAPT.b1.prompt.txt",
+  "sha256": "b509c74f0090c4187ebcebe2c34ba2371346ca6b6530f0bcbf4566a7f58a8ba8",
+  "chars": 9782
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/ADAPT.b2.prompt.txt",
+  "sha256": "9e7dd29eeea9e16a2402ad4bdfc0b043de2208b32c61d385ebdd06f2d4f41504",
+  "chars": 9786
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/META.b0.prompt.txt",
+  "sha256": "d53a610336992ff2c933a42f1e14df2a49259880c6480bef3060b3e3b86a7344",
+  "chars": 10774
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/META.b1.prompt.txt",
+  "sha256": "695f11b07320d2416a916afd9b0c89ef4cd0eef662215baeb12ce47d334a1f3f",
+  "chars": 10768
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/META.b2.prompt.txt",
+  "sha256": "63a1d2d19ed617ac89ba83f8b0eeb49a75756fa29415b54589953a086f4ea11f",
+  "chars": 10778
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/ORACLE.b0.prompt.txt",
+  "sha256": "e23cfdfdfe2d714ac8410e9fbd60d152730448b93d21acf762e1556fdb3834d1",
+  "chars": 10358
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/ORACLE.b1.prompt.txt",
+  "sha256": "079c934a7d331b8d6a70fd6c41cbb252233757573207dddd789aebe1ddee98a6",
+  "chars": 10352
+ },
+ {
+  "file": "runs/pack/101-vowel-trap/ORACLE.b2.prompt.txt",
+  "sha256": "471dbfad031b6e787bddd015f9342ae9266748fe58b77c9f35524c7287c1cf43",
+  "chars": 10362
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/FULL.b0.prompt.txt",
+  "sha256": "82b53c65819e1631da7552cb869d2b2a8ece1c93f6f87ef2d4c6c4921e241f9a",
+  "chars": 102957
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/FULL.b1.prompt.txt",
+  "sha256": "bbead6344eec5c6edb0ed7529bf60d72456d30dbd9d369067f20d1a05ac12d60",
+  "chars": 102946
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/FULL.b2.prompt.txt",
+  "sha256": "96f9920079f42e9570b8f3635dc2d26a8c57ec156d8415f80587613b63f44f3d",
+  "chars": 102944
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/STATIC.b0.prompt.txt",
+  "sha256": "0f25cbf0a87618531d921fab5cb4d2c2850f2eb3fa287ed84925b41179fa6f0e",
+  "chars": 6875
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/STATIC.b1.prompt.txt",
+  "sha256": "c54c0797eca7af2bf16e26c7ba31641c34ce7977e5944ddd3eddef02693faa23",
+  "chars": 7231
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/STATIC.b2.prompt.txt",
+  "sha256": "8fe7b9be3b890932a273a096044168a8adb80f74e3e9bba35e410472bb91ec86",
+  "chars": 7558
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/RANDOM.b0.prompt.txt",
+  "sha256": "a1b83ec156af75466c5868578e23c8fa920b2fca8b4e0386cce6a5cc40cc2f17",
+  "chars": 10412
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/RANDOM.b1.prompt.txt",
+  "sha256": "4590f2e3946b6e351416fa6ad63206c1d16dab62b427edef4dbe3bc1a4c21fd3",
+  "chars": 10474
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/RANDOM.b2.prompt.txt",
+  "sha256": "0002a3c08fe40a603aa201968e505c38cfb4ef8be90f4c7084b29bb1c50804c1",
+  "chars": 10279
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/ADAPT.b0.prompt.txt",
+  "sha256": "7fef59c1b4b15052d1e96b602c1c0cbfd6a5b33f313fa822b090dfd0b3a778b9",
+  "chars": 9691
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/ADAPT.b1.prompt.txt",
+  "sha256": "932256b466240d33826644de9b869cec5a9ea944067d9b70e72155481b9a67fc",
+  "chars": 9670
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/ADAPT.b2.prompt.txt",
+  "sha256": "244c1f54cc62e829a9c58ed709a0a73652909d7b491091fc44ee4d36e7f3bef1",
+  "chars": 9683
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/META.b0.prompt.txt",
+  "sha256": "9b2e1031a137706d83e7294a9be194d5f4b29a0ff1efb022ff47c3463b6761e6",
+  "chars": 10665
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/META.b1.prompt.txt",
+  "sha256": "17d43f7c0d9d0b593d47367bcbd727bc26cdcb8871ff608a9cf66018dc1d4cca",
+  "chars": 10654
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/META.b2.prompt.txt",
+  "sha256": "bd1646d977d57a56b2a95ecee966192d12b382c5a5fe2061066502f41515d49f",
+  "chars": 10652
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/ORACLE.b0.prompt.txt",
+  "sha256": "2e3865ae752ed4ed1db3f39825be8a78bb0d4a5598998eb57ea2376105db8e05",
+  "chars": 10249
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/ORACLE.b1.prompt.txt",
+  "sha256": "0d336f135a76bc7a03a421ec4e71f9c38ef27c727c7efb123902891658f337ed",
+  "chars": 10238
+ },
+ {
+  "file": "runs/pack/202-vowel-overload/ORACLE.b2.prompt.txt",
+  "sha256": "b231d5060b222265d241a9833c04e953468e62e7e45648f1e9eba861764c8a03",
+  "chars": 10236
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/FULL.b0.prompt.txt",
+  "sha256": "2eed0a2aaf2db38a05c3b7dc8cd89a21f0fb30b61b68f28d42d53fb9f082476b",
+  "chars": 34918
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/FULL.b1.prompt.txt",
+  "sha256": "8031a4ed4a7e4a55e7b87c641ddd5b1d56d07e9dc275758ea982ab7243d80d07",
+  "chars": 34924
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/FULL.b2.prompt.txt",
+  "sha256": "835bcdbed23cf8f154f5de0c20eb55165f126cbe60c6c36b4c3e91b821e017f4",
+  "chars": 34922
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/STATIC.b0.prompt.txt",
+  "sha256": "8da4269df8aa6eae5f0f666e27ea5d5902ce41addd5f73c06c91198141d0af58",
+  "chars": 7689
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/STATIC.b1.prompt.txt",
+  "sha256": "c8d9d810c6836fa9a026f12b5854925b5d3da43aca8d537387b4ee573e51d238",
+  "chars": 7172
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/STATIC.b2.prompt.txt",
+  "sha256": "9ec86874a57658273058e1aac3d63d041f04bba0841e3ff4f1ecef86c85e4c14",
+  "chars": 8040
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/RANDOM.b0.prompt.txt",
+  "sha256": "bea2fe00d9dc9f9f6ee406885327774c32c86d5c1a52c0e2797bc4110ee450f6",
+  "chars": 11228
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/RANDOM.b1.prompt.txt",
+  "sha256": "3cae79dd7a7223a0be4830c6a42938b2667153e55b711b0280acc25c7d2420c6",
+  "chars": 11301
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/RANDOM.b2.prompt.txt",
+  "sha256": "18ea113cc4fdeb29278588b25179d79e894e5c27b7c04ec48ccdee2c330db73d",
+  "chars": 11114
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/ADAPT.b0.prompt.txt",
+  "sha256": "206ca8ce88a63ee403f1c19a3152ad1014ac9766a334aa38ad1c62addb290516",
+  "chars": 9616
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/ADAPT.b1.prompt.txt",
+  "sha256": "a3be765a10cde7de2a2b65961a90e3eb60b83fdfea28a71beb8d3bb688be5a04",
+  "chars": 9686
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/ADAPT.b2.prompt.txt",
+  "sha256": "997ec7ed34e23862caae9767018504e3c2c344812e49189f831d21d3f232a37a",
+  "chars": 9634
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/META.b0.prompt.txt",
+  "sha256": "92e547ceccfb92f6f60d2e748e2c51b946b9b892896f8cba56839ef03d44cde4",
+  "chars": 11476
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/META.b1.prompt.txt",
+  "sha256": "90705150fc7d79dfeef38c95fa337d74225614cb90e2627d595df0ff5f232577",
+  "chars": 11482
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/META.b2.prompt.txt",
+  "sha256": "a2ff4a8a4ce2060545ae4e37de99015514070998511c1ee2a5fbaa2e4615e725",
+  "chars": 11480
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/ORACLE.b0.prompt.txt",
+  "sha256": "97e8e1d76f008231bca0f9a9c50cfd84a2922adcb9fc80c1e651009c987052d7",
+  "chars": 10240
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/ORACLE.b1.prompt.txt",
+  "sha256": "45988cd5248cadb1caa319679c9dbbd027dbb4f024f7b47eefacbaa30251c66e",
+  "chars": 10246
+ },
+ {
+  "file": "runs/pack/202-vowel-fixation/ORACLE.b2.prompt.txt",
+  "sha256": "3e56acf3e74544f303072c51e48934d41186b9e4aa9d8cdb1e5c869302abefa6",
+  "chars": 10244
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/FULL.b0.prompt.txt",
+  "sha256": "84a16c31f2283c25b9292422dc40bb857fab70d1f221df20db88cf796e6c9011",
+  "chars": 81321
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/FULL.b1.prompt.txt",
+  "sha256": "30d5376a5fbe41e4d8db8d68b19967057f359041658201cf3608aa66f830fd86",
+  "chars": 81317
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/FULL.b2.prompt.txt",
+  "sha256": "bb5ab8d800ce3fc5782cd610758461719eb80a9a9f8ad3866340e6ad64b5c85a",
+  "chars": 81317
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/STATIC.b0.prompt.txt",
+  "sha256": "1343daf0dd6aa6be0b976608f7fb17c356d541cd4a586c9db72758954fe3a58a",
+  "chars": 7943
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/STATIC.b1.prompt.txt",
+  "sha256": "a48f835e3f889a6ddf0c4d7bd327ffb64aaa1b4b70d83709a173f728bc8cfc98",
+  "chars": 7704
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/STATIC.b2.prompt.txt",
+  "sha256": "52ff227664f5d20c4c95e163e01b7d0fd96e1f6c96b41dc3fab484a2e7854c7f",
+  "chars": 7954
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/RANDOM.b0.prompt.txt",
+  "sha256": "9d7288f7aa1f34c59b9d3110163032941a5f8e770a7a492b7c2c5cb4635fc608",
+  "chars": 11226
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/RANDOM.b1.prompt.txt",
+  "sha256": "86b11d416876dc1a30bb6b8d1f137cc3c94b386ee11fbc19afe7144e512c48cc",
+  "chars": 11198
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/RANDOM.b2.prompt.txt",
+  "sha256": "faac8616fdf782b2f0ce7445cc5ed4ee3658ed493d25f175fc27941dbe64c53e",
+  "chars": 11076
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/ADAPT.b0.prompt.txt",
+  "sha256": "afc0cdd13aab5e868f8281dc65934a9822c628c228cbd076f0e9dfd9cfaced4d",
+  "chars": 9677
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/ADAPT.b1.prompt.txt",
+  "sha256": "fdcba6dfe68f4b59aefcf7ca129f7684130880ff1936b5a74e949c52cbfbc74a",
+  "chars": 9639
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/ADAPT.b2.prompt.txt",
+  "sha256": "a1dec073f3f06f4fb2c2ef9a6a25c471f06f48e9d023a11bde73a20df56f0ab6",
+  "chars": 9671
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/META.b0.prompt.txt",
+  "sha256": "84cd177bf97d2418d75e8bbf8755d866da7f42174e7e6e33c4dea5f063f41c11",
+  "chars": 11479
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/META.b1.prompt.txt",
+  "sha256": "16b5df3fe7c199e4b862fd36133787cda3fd27b0a7ec862df974a76ca428c324",
+  "chars": 11475
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/META.b2.prompt.txt",
+  "sha256": "86b3f968cf12df4140cd134ba0901e19934ddad0ccbceac7a3cefc257369657a",
+  "chars": 11475
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/ORACLE.b0.prompt.txt",
+  "sha256": "922d874796afbfceb92a77a099d19d8b6b0275f18c29de7e5d37d479e6582081",
+  "chars": 10243
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/ORACLE.b1.prompt.txt",
+  "sha256": "8250b1345ac2d0047377038c95a4a5021046800e136e1603fdc100c5b5d3ba28",
+  "chars": 10239
+ },
+ {
+  "file": "runs/pack/202-vowel-mixed/ORACLE.b2.prompt.txt",
+  "sha256": "454817cd3e05e04f0c5ec4e3c8aae106287aed4754b96aba7ea397de92032401",
+  "chars": 10239
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/FULL.b0.prompt.txt",
+  "sha256": "bb4c8c28e2ee14dc37e5fc62ce755e7c2d95fac15296af58e6b51d6f22f045f1",
+  "chars": 53460
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/FULL.b1.prompt.txt",
+  "sha256": "5bbd05656d657c0b6cf6ca52804626558ac162e5eae2d0cd4dac2e659661a4d6",
+  "chars": 53474
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/FULL.b2.prompt.txt",
+  "sha256": "31a3901ec9a154b59dc318cfd777b71777f2206fcccd71310bd57e2a78cc1ca7",
+  "chars": 53464
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/STATIC.b0.prompt.txt",
+  "sha256": "b278c287235306b04e4d49a8d8450dcfb0d50ca3404e77d424723a62b5e61288",
+  "chars": 7364
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/STATIC.b1.prompt.txt",
+  "sha256": "84fad972a74170b76a22d3fc90e6720866530e339399a15e8a3c02c69686eec4",
+  "chars": 6615
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/STATIC.b2.prompt.txt",
+  "sha256": "8cc24c74e74ac0a1de62e13a2b84fa0064b072b1005a7efe90481a142d71f38b",
+  "chars": 6452
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/RANDOM.b0.prompt.txt",
+  "sha256": "85dd656c2c11d62ab47d2c5f849fbde8d34765c773abe9cd8aa32e75153af123",
+  "chars": 10207
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/RANDOM.b1.prompt.txt",
+  "sha256": "0be70271813a99db6bfbe365aa01d2b51158a6b8935aa2bdb8e939705bc68d29",
+  "chars": 10383
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/RANDOM.b2.prompt.txt",
+  "sha256": "c99770d3efd55c4c5f9d75a6aedf8c1fa9131a0b5b3b2f842152796215258948",
+  "chars": 10324
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/ADAPT.b0.prompt.txt",
+  "sha256": "e5382417c40084afcb7edaa374e416140ea2541914e168739246d936b28b409d",
+  "chars": 9672
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/ADAPT.b1.prompt.txt",
+  "sha256": "05b5b237e015be8270a9bb5dc9d6d4988eb5b2e30129df9408cf4c468330f990",
+  "chars": 9680
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/ADAPT.b2.prompt.txt",
+  "sha256": "6a2d8631cf562fb450f001a8149c87f034b5d4654b66cceffb85b3816a62a637",
+  "chars": 9677
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/META.b0.prompt.txt",
+  "sha256": "b36ec29b54cb0dc23d7e1f6767667ea2b0c6338f8cd81467c78751725cca3a5a",
+  "chars": 10648
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/META.b1.prompt.txt",
+  "sha256": "60bb1a4fdcb521a5d3cf068ce584650f2ab7c2dd44e9e9f3692c42460567823f",
+  "chars": 10662
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/META.b2.prompt.txt",
+  "sha256": "6dd4bc6ce85a4bf91db4d65d0e559c99568a363f1bbbeabc3389aa6049e4ffc0",
+  "chars": 10652
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/ORACLE.b0.prompt.txt",
+  "sha256": "ca283a9c4f1be0007d168e07643c478633da23f8a0e205b3a540222073758dcb",
+  "chars": 10232
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/ORACLE.b1.prompt.txt",
+  "sha256": "e31d1661fd069030508d03f7f57962196b8f832d5c298d2bfba9cea79949055f",
+  "chars": 10246
+ },
+ {
+  "file": "runs/pack/202-vowel-trap/ORACLE.b2.prompt.txt",
+  "sha256": "94e15a9739c3fdfd296cb3c23228e92065ce34aaa1af7c1be9497917c5d6436f",
+  "chars": 10236
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/FULL.b0.prompt.txt",
+  "sha256": "c7aad11c6a575e5389ce92aa065f715da178fbda00032782b4c02405f3a7a084",
+  "chars": 104168
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/FULL.b1.prompt.txt",
+  "sha256": "5e40e8e70a89aad9119bea0b17b81c5026efce007f5b0ddee9576873070c7586",
+  "chars": 104169
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/FULL.b2.prompt.txt",
+  "sha256": "507418f62463e7393b376e6049351d0f04ce936fb27b11ea1ba64d177f63f68b",
+  "chars": 104171
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/STATIC.b0.prompt.txt",
+  "sha256": "82030db7f21cfc97b3d15d7f20cf0ab38c9d792f89a8aafe3705b161bba72352",
+  "chars": 6547
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/STATIC.b1.prompt.txt",
+  "sha256": "5198d53f4555034a5f01652ff89acc5a68de689fa4fed28bdbeb3b2ecf6b4eeb",
+  "chars": 6374
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/STATIC.b2.prompt.txt",
+  "sha256": "1e4c0a110a03ecdfc581e01410a97cdb4db29cee60fa8aa9d0d140d5f3e8a508",
+  "chars": 7657
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/RANDOM.b0.prompt.txt",
+  "sha256": "4f4fc6c5f31a6601ff77437b171ca035e6d58edf83ac162ded895e45e638df90",
+  "chars": 10508
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/RANDOM.b1.prompt.txt",
+  "sha256": "95c9550103b62a626c276cd5e9ee13040c43ab69cbf4c932e67b54f2730629e9",
+  "chars": 10545
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/RANDOM.b2.prompt.txt",
+  "sha256": "65345685956755df97f8de631ba19e8c0b766c95b01a40571ec8d412ea5bfb60",
+  "chars": 10476
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/ADAPT.b0.prompt.txt",
+  "sha256": "e7c1b35ca627e21ee948e585736048a3a5ddc9a7aac89e3f552f58dc9e96e1ef",
+  "chars": 9727
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/ADAPT.b1.prompt.txt",
+  "sha256": "8a3d0c26d604fc7ec0c8bdcdab2493f8f9db0c4b2168836c892300840a452af6",
+  "chars": 9727
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/ADAPT.b2.prompt.txt",
+  "sha256": "6210721879883bed00eba9214185ce05d008b59559dcdac663269fd9dd9d7214",
+  "chars": 9729
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/META.b0.prompt.txt",
+  "sha256": "103989c72bc943b1ceb2a5c3a152e9d9cea5470c156f956841968961ac9ae031",
+  "chars": 10740
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/META.b1.prompt.txt",
+  "sha256": "c92c990e5c30e92d71c6800a6ea8fb4bec06bda208e5eb0cba3a6834c2a9ffad",
+  "chars": 10741
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/META.b2.prompt.txt",
+  "sha256": "01e53bfc7f05f3764c7f4e82594e1c7dd933e349f771c68eaa1959a07f67ce3b",
+  "chars": 10743
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/ORACLE.b0.prompt.txt",
+  "sha256": "d76438bf4b5e2e0ecb9b841fa967c906c8c24aa9ac7e1a7d6fc69e70b8612910",
+  "chars": 10324
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/ORACLE.b1.prompt.txt",
+  "sha256": "95503d0b1d165716f4f7aeb740532c71aeca36e69b842faf326c07bf5bc29e7a",
+  "chars": 10325
+ },
+ {
+  "file": "runs/pack/303-vowel-overload/ORACLE.b2.prompt.txt",
+  "sha256": "c23d39342f33470f97fb1aef4c2cdbeedf227a417c848d89f518281b525fcdd0",
+  "chars": 10327
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/FULL.b0.prompt.txt",
+  "sha256": "720bb28bf93467f27e4223a949093c6dd2aae998e0f48842e186dda0b5ff9c84",
+  "chars": 34948
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/FULL.b1.prompt.txt",
+  "sha256": "c0f3f7130f33c2d9531ce452bd9bd202ab531f6c8527c1b3780bfa984fadcb6a",
+  "chars": 34945
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/FULL.b2.prompt.txt",
+  "sha256": "5bad12af3e248f5f38a92900b4871a083ac80f5ae2ab23a8a53a5f07bc836375",
+  "chars": 34944
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/STATIC.b0.prompt.txt",
+  "sha256": "917d4e870062f0055600bd4a770867b0f3f2bfd656a701be4e6daa33a311f692",
+  "chars": 7193
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/STATIC.b1.prompt.txt",
+  "sha256": "d93cadc0a28cfbadac3d5c6aa75fef6e1e768c56afd9745a417004e552b81fb9",
+  "chars": 7763
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/STATIC.b2.prompt.txt",
+  "sha256": "098957217a20a4691e21959b22626a58022a7e28859ce476d1af029030b577b4",
+  "chars": 7364
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/RANDOM.b0.prompt.txt",
+  "sha256": "d13c634707402b564cf4e0fb184068cc2d664bab45c99c5b1e851ec48d12c820",
+  "chars": 11418
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/RANDOM.b1.prompt.txt",
+  "sha256": "f230bd2e672062fe9eb212034fa31a7db382ac9672dcafb20c91b25b391851a0",
+  "chars": 11332
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/RANDOM.b2.prompt.txt",
+  "sha256": "fbd97cbf335e902318e9f2e610d2fee1c672a16e9a72e1eb530a45db0c5b6295",
+  "chars": 11283
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/ADAPT.b0.prompt.txt",
+  "sha256": "43031a686eaa9505a1408ce0346b50a10010ad3cf7c19ed2cb64e1aa4eabe751",
+  "chars": 9722
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/ADAPT.b1.prompt.txt",
+  "sha256": "11cb6cfa8cbe6c6bae3e0162de2fad7a64d1c5c2a6a7e762aaf484c458ecac67",
+  "chars": 9788
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/ADAPT.b2.prompt.txt",
+  "sha256": "354d682b1609f35625e6c657665352b9d4d3a92aab84f70cec066cd34bf99ade",
+  "chars": 9856
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/META.b0.prompt.txt",
+  "sha256": "1bf6bb3445610d36caf01567ebad87ef04b9a9fa889e306e03a15658f8104ab0",
+  "chars": 11696
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/META.b1.prompt.txt",
+  "sha256": "215af31b9e2346616f940fb437afa6022c841f8bcd7e0c1c6b6f797beb14a3a3",
+  "chars": 11693
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/META.b2.prompt.txt",
+  "sha256": "25cc04f5a9f3af7ebbd4a7990b08decd376c65ce708c77b92e6a739a458798e3",
+  "chars": 11692
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/ORACLE.b0.prompt.txt",
+  "sha256": "9561027c5641a9f0144e8e52dcb2024f955b07fddada8ab76fe24079ccce454c",
+  "chars": 10324
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/ORACLE.b1.prompt.txt",
+  "sha256": "4f6738986b2a1197dc216e2cb24cd0e64563c01ee24781e3a2df287fac2683c1",
+  "chars": 10321
+ },
+ {
+  "file": "runs/pack/303-vowel-fixation/ORACLE.b2.prompt.txt",
+  "sha256": "5af22e405def4b8f355c94938c535b31573dedc60960d9c6dca0c51a68c0dffa",
+  "chars": 10320
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/FULL.b0.prompt.txt",
+  "sha256": "990ba769817c3f21b6af376225bf7a8ff4716895e6cb9269a06a52ab4a221969",
+  "chars": 81545
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/FULL.b1.prompt.txt",
+  "sha256": "673b41f73b1883f13ae73daf8e372e8a5a9b00883b2c6877a8d9e290cce45e8a",
+  "chars": 81541
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/FULL.b2.prompt.txt",
+  "sha256": "3e2788d130a0ab76d10974313ac1c830c8ec450bad48e9f2db6bdf1f07dd1e7f",
+  "chars": 81544
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/STATIC.b0.prompt.txt",
+  "sha256": "f76b336c0ab5348540a3f1118129e92efccc3ed03b69aab4b9373d8adec1a300",
+  "chars": 8648
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/STATIC.b1.prompt.txt",
+  "sha256": "ae4db5d8a492d4bb545d5d4b1cd157e958418f2d8207e069371056910ca77f00",
+  "chars": 8347
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/STATIC.b2.prompt.txt",
+  "sha256": "1499c94745de6da96c4b229a1202a960ccf0dde4fa46f58051639ab039f62ceb",
+  "chars": 8692
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/RANDOM.b0.prompt.txt",
+  "sha256": "73a762267ae53149974b49c37cfe191917818130a165e4426dc1fb001d4195ca",
+  "chars": 11372
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/RANDOM.b1.prompt.txt",
+  "sha256": "626a9aa34163ec5ff18b3372ce0cb1065da42e07cd7495e6aa3c5f96ef171b59",
+  "chars": 11483
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/RANDOM.b2.prompt.txt",
+  "sha256": "bc005676cfa772c78264d15d27cd78fbdf79ffc9a8a9d3ab908fd7b389d002ad",
+  "chars": 11381
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/ADAPT.b0.prompt.txt",
+  "sha256": "138d7a6e73c6fce6e82574477bbfd7adb9394528ee15572d9c2b21e8b16981f2",
+  "chars": 9710
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/ADAPT.b1.prompt.txt",
+  "sha256": "442ff01a3e6bb3b2886af78fc48037e36207b0eae4b50897db516c1a799301a0",
+  "chars": 9705
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/ADAPT.b2.prompt.txt",
+  "sha256": "77b6e9a06dc51d662a51cfa0c4d2c332c026ba87ef976c234719ea7d0107f554",
+  "chars": 9708
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/META.b0.prompt.txt",
+  "sha256": "94af6782041b7dde0937cf6afbfba0c986876e7e22c03259c4062ae4ee6d1ccf",
+  "chars": 11683
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/META.b1.prompt.txt",
+  "sha256": "97edcc4a9fa5446e194c0e33d72c1a7e3e00b1313b0e34e141da78bb9db1ccbd",
+  "chars": 11679
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/META.b2.prompt.txt",
+  "sha256": "f5b6e38d570cc9c98fe226e7c113ca818ec6f98d4a16aafce7d36888f9398d8f",
+  "chars": 11682
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/ORACLE.b0.prompt.txt",
+  "sha256": "1ee45a4f43be567405883770734043e122ee6308106162f5955c148bcc37a47f",
+  "chars": 10311
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/ORACLE.b1.prompt.txt",
+  "sha256": "f31c8970df07cb9ceb420bbed4f2d578d9a93ed5f145d9912851a60376fe90e7",
+  "chars": 10307
+ },
+ {
+  "file": "runs/pack/303-vowel-mixed/ORACLE.b2.prompt.txt",
+  "sha256": "278db1fac5c4c2b26f427418bd9db9db019ea2149657a1919c86cdaa60c6ae9d",
+  "chars": 10310
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/FULL.b0.prompt.txt",
+  "sha256": "a24a49445254b73fa026ee1c82d613a0672869de8d6592aa2e88481cb0b56c2e",
+  "chars": 53710
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/FULL.b1.prompt.txt",
+  "sha256": "dd8694d92db5c56f681d6bc4817a179963bd00be27e3685388f3036c08118a7f",
+  "chars": 53719
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/FULL.b2.prompt.txt",
+  "sha256": "ee8004c5bb147331dff2a3708eae89df7a4cd06857c2d205a620cbb5b5920400",
+  "chars": 53714
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/STATIC.b0.prompt.txt",
+  "sha256": "e813cac1dbbb5493632c6297a8d4a2e72a3d6104fc129e666a46aeb09bbb465f",
+  "chars": 7630
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/STATIC.b1.prompt.txt",
+  "sha256": "21efebc0f17c11a51f5f37237d6acd675f655ea29b39199edfc76ce0ca1481cf",
+  "chars": 6974
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/STATIC.b2.prompt.txt",
+  "sha256": "387b009ed11184a8ad45e1b921b58b8a7ee24f6112a738e87db562efe746b5fd",
+  "chars": 6782
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/RANDOM.b0.prompt.txt",
+  "sha256": "4adefa025399a2204f39bca0516f81e64a5df3325ef3e434051dbccac8101eb2",
+  "chars": 10495
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/RANDOM.b1.prompt.txt",
+  "sha256": "4d684bbb3776905832d5ff72e61d231673bf27c3df758706b56d39d2aec425b3",
+  "chars": 10524
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/RANDOM.b2.prompt.txt",
+  "sha256": "bfeee76b179d96ad6c162926673f78b27708d9787ba8f4258232f1ba2a8e700f",
+  "chars": 10547
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/ADAPT.b0.prompt.txt",
+  "sha256": "aee1921febf59855dc8fe37f6d96b838daccbd1ed37ebf7c28be81da703fc3e8",
+  "chars": 9718
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/ADAPT.b1.prompt.txt",
+  "sha256": "e1a2e8e649a3c014ab300176623dfb5f1e082f1cccc982334bf21adc8e7795c5",
+  "chars": 9737
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/ADAPT.b2.prompt.txt",
+  "sha256": "43e88f703f985e0608f7f04442084b55b98664adde7258153994eb458ad18247",
+  "chars": 9718
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/META.b0.prompt.txt",
+  "sha256": "7c841418d79f95b9d61c415f2d35d3967a4e78ab00918e8ddcee822330e65f33",
+  "chars": 10732
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/META.b1.prompt.txt",
+  "sha256": "ffee198c15f4db2f82272aff9f8fa3d74e28f419ffd5dfb3e6f2c475e8c058c1",
+  "chars": 10741
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/META.b2.prompt.txt",
+  "sha256": "64c14689819443f823b9ae87df36926b3e2a17140e529b268025324d27059857",
+  "chars": 10736
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/ORACLE.b0.prompt.txt",
+  "sha256": "5baaae29b4399d0b0b4a951eb46c26d3e93784ac157188c6f632bbe5a259dcf0",
+  "chars": 10316
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/ORACLE.b1.prompt.txt",
+  "sha256": "ec5ce2101cce6a8b522c028deb7dd51fac5c2c48924ce75f833363e64a4b3875",
+  "chars": 10325
+ },
+ {
+  "file": "runs/pack/303-vowel-trap/ORACLE.b2.prompt.txt",
+  "sha256": "7b6cb0001bc74fcc73b53194fc6ee76cd6ff5cbf5358cb340feede4058616423",
+  "chars": 10320
+ }
+]

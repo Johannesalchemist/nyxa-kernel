@@ -1,0 +1,71 @@
+# ACF-01 — Adaptive Cognitive Focus — protocol and pre-registration
+
+Owner Johannes Süß · scientific coordination Ari · architecture/implementation Claude Code · experiments Codex ·
+2026-12-02 · branch `research/acf-01` · Status: SANDBOX, registered before any ACF model output exists.
+Release: research and reversible sandbox implementation only. No production activation, no runtime wiring, no memory
+promotion, no mandate, no governance change. P0 stays HOLD. XMT-02 artefacts (`research/selfx/`) are untouched.
+
+## Question and acceptance criterion
+Does adaptive focusing of working memory improve reasoning and transfer **beyond what context shortening alone does**?
+Acceptance requires, on the primary metric, adaptive focus > length-matched random context (RANDOM) **and** > lexical filter
+with the same budget (STATIC), and adaptive focus not worse than the full context (FULL), across ≥ 3 environment seeds and
+≥ 2 model families. A gain over FULL alone is **not** sufficient (it could be shortening).
+
+## Components (reused, no parallel memory or governance system)
+- `continuity.recallBundle` — the existing lexical relevance filter, used unchanged as STATIC.
+- `continuity.tokens` — token proxy; `strategyEvolution.digest` — ledger hashing; rules carry `counterexamples` as
+  strategy candidates already do; self-model enters only as an optional per-family error profile that may change the
+  **budget**, never content (SM-01 v3 showed unconditioned self-statistics hurt decisions).
+- New: `research/acf/controller.mjs` `focus()` — relevance (source gate, structural signature, verb, lexical), dynamic
+  budget, temporary suppression with reason, controlled reinstatement (analogy when no same-verb evidence; counterexamples
+  of admitted rules; widening on outcome disagreement), full ledger with digest. Invariants I1–I4 (store immutable, verbatim
+  lines with id + full source, every suppression reinstatable with trigger, no evaluator-only fields) are unit-tested.
+
+## Environment (`envACF.mjs`)
+Seeded Nyxastore variants, latent tier with two mappings: `length` (XMT-02 shape) and `vowel` (breaks the length prior).
+Pool = cases (evidence) + foreign-service logs with identical grammar (overload) + stale source-tagged rules contradicted by
+pool cases (fixation) + chatter (noise). Queries: 30 per cell, training families on novel/known segments + transfer families
+link/snapshot (no cases in pool → information-loss probe). Loads: clean-lo, clean-hi, overload, fixation, mixed, **trap**
+(red team: link deliberately does NOT follow copy, so analogy reinstatement is misleading).
+
+## Conditions (same pool and queries; only the working-memory view differs)
+FULL (no control) · STATIC (recallBundle, budget = META tokens) · RANDOM (random subset, same budget) · ADAPT · META
+(ADAPT + metacognitive extension) · ORACLE (evaluator-chosen evidence; upper bound, never a candidate).
+
+## Separating the three failure modes
+- **Overload:** FULL vs ORACLE gap as a function of foreign/noise load (clean-hi → overload → mixed), same evidence.
+- **Information loss:** evidence recall (machine) and transfer accuracy of STATIC/ADAPT vs FULL on link/snapshot.
+- **Rule fixation:** on items where the stale rule's prediction ≠ truth, share of answers that follow the stale rule
+  (`fixation` in `evaluate`); compare META vs ADAPT vs FULL in fixation/mixed cells.
+
+## Metrics (fixed now)
+**Primary:** rule-dependent accuracy (truth ≠ OK). **Guard:** false-alarm rate ≤ FULL + 0.10.
+Secondary: transfer accuracy, fixation rate, overall accuracy, Brier of stated confidence, tokens in/out and wall time per
+task (processing cost), unparseable rate, share of `used` ids that were suppressed-and-reinstated vs admitted.
+Machine level (no LLM, `metrics.mjs`): evidence recall, transfer evidence recall, foreign/noise/stale admitted, stale guarded,
+tokens per task.
+
+## Hypotheses (directional; paired exact sign test per item, pooled over cells; Holm correction over A1–A5)
+A1 META > RANDOM · A2 META > STATIC · A3 META ≥ FULL (non-inferior, margin 0.05) and META > FULL in overload+mixed ·
+A4 META fixation rate < ADAPT fixation rate · A5 ADAPT > STATIC on transfer. Exploratory: META vs ADAPT overall; trap
+cell — does labelled analogy induce over-generalisation (META transfer accuracy in trap vs mixed)?
+
+## Design and decision rules
+Seeds 101, 202, 303 × mappings length, vowel × loads (minimum main run: overload, fixation, mixed, trap with mapping
+`vowel`; full grid if budget allows). Model families: ≥ 2 (Claude Haiku via isolated sub-sessions; a GPT-family model via
+Codex). Batches of 10 tasks per prompt, task order fixed. Claim only if Holm-adjusted p < 0.05 on A1 and A2, guard met,
+direction replicated in each seed and each model family. Abort: > 20 % unparseable (rerun once); any leakage of query truth
+into prompts (unit test `prompts never contain evaluator truth`). The pilot (if run first) fixes effect sizes only.
+
+## Threats (for the red team)
+Controller priors: the source gate and the signature analogy match how the environment was built → the trap cell and the
+vowel mapping test this; the red team should design further anti-prior cells. Budget fairness: STATIC/RANDOM matched to
+META tokens (recallBundle widened until our rendering reaches the budget). Extra information: META adds "CONTESTED" labels
+derived from recorded counterexamples — an annotation, not new data; ablate by running META without labels if A4 holds.
+Prompt wording, model literalism (XMT-02), single-reviewer bias (Codex was model A in XMT-02; red team must be independent).
+
+## Theory of Self (functional) placement
+ACF is the control half of a monitor–control loop: monitoring = relevance, disagreement and counterexample signals;
+control = budget and admission. The self-model is a budget prior, not an answer prior. A positive result would support
+"self-regulation of attention" as a functional self-capacity distinct from "storing more"; a negative result in trap cells
+would mark analogy-based reinstatement as a self-generated bias.
