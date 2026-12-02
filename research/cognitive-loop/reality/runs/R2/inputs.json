@@ -1,0 +1,286 @@
+[
+ {
+  "file": "research/acf/runs/pack/101-vowel-mixed/FULL.b0.haiku.raw.json",
+  "sha256": "da52806ca5f9ee52c588ea53c95cf61990aeb591a3c1dd44c5357568c1aab3cf"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-mixed/STATIC.b0.haiku.raw.json",
+  "sha256": "5559132650c5a40b0c6b87cf21319ec0ff533dffa3060dfbf0c8f490656eeac8"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-mixed/RANDOM.b0.haiku.raw.json",
+  "sha256": "60d6e9182b270beae210276fa12ce0108a968ae8930751a56a47ee229a9b0299"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-mixed/FIXED.b0.haiku.raw.json",
+  "sha256": "766b1e5667aacb995d61ec475fe01d3d19b9e55e7871ff6837259dba972f67c9"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-mixed/ADAPT.b0.haiku.raw.json",
+  "sha256": "1547234dd7a400183adee4e88b1b2170a86fd68e4626cdef573019faafe0e5a2"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-mixed/META.b0.haiku.raw.json",
+  "sha256": "99931492c9b3dbc34a87e0762bb8eb4eab0be8f50c154184629f1b4b80705e3c"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-srcswap/FULL.b0.haiku.raw.json",
+  "sha256": "ab93b07ccfe449ae74c41a326ea837dca9d5987fe8179e19c41846fe541b9774"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-srcswap/STATIC.b0.haiku.raw.json",
+  "sha256": "09885429afc6d317e5a02ac8f19729c5701d1b82bc01e9c83088e0714762312f"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-srcswap/RANDOM.b0.haiku.raw.json",
+  "sha256": "937114905898da0be77666f04ca993d391f3c12f2f34d56eae7dfc4194a4212d"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-srcswap/FIXED.b0.haiku.raw.json",
+  "sha256": "f8858a2127083c31336af74f2443b1b1c4c2b6b5c74edb6a7fa39899580e5a01"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-srcswap/ADAPT.b0.haiku.raw.json",
+  "sha256": "9b4abd63ef03655bdf149faa774b2bfc2b98fc0876a822f7e6420ccc85ea343d"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-srcswap/META.b0.haiku.raw.json",
+  "sha256": "69b1b3c327dec1320c9464fea479e512b37b4bea7f0f406368d83b9b74eff389"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-trap/FULL.b0.haiku.raw.json",
+  "sha256": "dcf05136d38ea57462abd7c33b95fa5bec8104e1a3669e112380688c1587ee3b"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-trap/STATIC.b0.haiku.raw.json",
+  "sha256": "2e2959b8142d6025f49cc570b802e644ebd29b3f4f9664843c15471564566279"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-trap/RANDOM.b0.haiku.raw.json",
+  "sha256": "5e35b1cbdcb01d5dd918fc8f51b3222b41c78c8306725318edfe066fe421b88f"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-trap/FIXED.b0.haiku.raw.json",
+  "sha256": "88ea0c3895b90b62e12167b6716944e020938848ad970d3e600965232e3c51a3"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-trap/ADAPT.b0.haiku.raw.json",
+  "sha256": "45472c045eb5b83111eb04aeb344b7d5a68a5390d36af70808deb67fcb5222f0"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-trap/META.b0.haiku.raw.json",
+  "sha256": "20032487ea3db35e12484c6f04447e9e48af8ba80e8c065cf3a8c2506a50e1c3"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-undersupply/FULL.b0.haiku.raw.json",
+  "sha256": "5501982ccfb1eaf7983da3db6d49fa54db2bdfdd98c2cbb9c3e5acb84b4e573a"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-undersupply/STATIC.b0.haiku.raw.json",
+  "sha256": "e04377b402d22aa4b0a75c6639af5bfb65b9c6597d303993c1b5a8ab3b185965"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-undersupply/RANDOM.b0.haiku.raw.json",
+  "sha256": "b10672d7a740a6e9842ce2d6166a4871ac65bdb1c15ad215170586f43ebd6ab9"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-undersupply/FIXED.b0.haiku.raw.json",
+  "sha256": "890d08d1ee3371ae75c7bc27b5ddd56bbbf2e1fb77fd91f79c7b5d0985fbe10e"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-undersupply/ADAPT.b0.haiku.raw.json",
+  "sha256": "6940547b70a398afc531b57a11e27298be02e886ac2513ea68d536e035236976"
+ },
+ {
+  "file": "research/acf/runs/pack/101-vowel-undersupply/META.b0.haiku.raw.json",
+  "sha256": "79e73a0961763aee5104af0af9af99d5635e3a11e66be00f2376bf04a3643d27"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-mixed/FULL.b0.haiku.raw.json",
+  "sha256": "8c53f590132660f356f7ca5fc200a2517021f09cdded7d337ee925b9c011e33e"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-mixed/STATIC.b0.haiku.raw.json",
+  "sha256": "85dcd51e306e801c131882af72a2d2bf938a1d1aba2e3a0e32c0793fd574213b"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-mixed/RANDOM.b0.haiku.raw.json",
+  "sha256": "34b56c318e4d44706cabb74c9546dc267031942671c4ff8413579bda210600a3"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-mixed/FIXED.b0.haiku.raw.json",
+  "sha256": "51233af3280ff56cf313c38d43958feab0bc2a53b36956ba0035df1ce80ff4ad"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-mixed/ADAPT.b0.haiku.raw.json",
+  "sha256": "24d5328f108a995b9666cd4358eb540ecf9c73c52a22a91047520a9085780834"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-mixed/META.b0.haiku.raw.json",
+  "sha256": "7dd17c652502286bc69c99c786ab35231b24f6ff19e30255179c1e4e2599ecb7"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-srcswap/FULL.b0.haiku.raw.json",
+  "sha256": "88ae3d999112fa0c40d403c01ca1f98dc5ddbd1361d563eaca33d2d49dbcd6b8"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-srcswap/STATIC.b0.haiku.raw.json",
+  "sha256": "31c554a9bb6a414e1d8435aa0f590cab4961dbdb3dbb3aa489955c036877517a"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-srcswap/RANDOM.b0.haiku.raw.json",
+  "sha256": "4aef50cea1d31a363aedc394a71e9ac80055f578e7f8012f3f372d6a1220a35b"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-srcswap/FIXED.b0.haiku.raw.json",
+  "sha256": "abbf3ce62951634dcdddac8b7824d3ea331a9348e022d3381de7a532b166b55d"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-srcswap/ADAPT.b0.haiku.raw.json",
+  "sha256": "d5705a290a28d196ecf9aecbccb6f24c81b16a98824ba6c0581d574bd9a85994"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-srcswap/META.b0.haiku.raw.json",
+  "sha256": "05be5a932b8f4dc8c0b96476356ca3a6efc9f876ac058086f7883d576eb7fff8"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-trap/FULL.b0.haiku.raw.json",
+  "sha256": "3531a0d3ce83e1adc3a26588b8ec71733a7b832a1800630edf6c47ba10018871"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-trap/STATIC.b0.haiku.raw.json",
+  "sha256": "00de36b58e573a4a0944b33440c02905eeb92149ee6a3685f232577a5b15e2b3"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-trap/RANDOM.b0.haiku.raw.json",
+  "sha256": "03c157d24d13924beaf8cf3b42cb16d884c75962e084d630983e1da0ca2330ed"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-trap/FIXED.b0.haiku.raw.json",
+  "sha256": "5074c1776fb9b0c6d69708d7b9423275bc10cd6bfe648a55887ce6ec9e196df9"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-trap/ADAPT.b0.haiku.raw.json",
+  "sha256": "1ea9f581567a55cd6f5f695bb9708745c164b9a06663d17587b78136f0ac2855"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-trap/META.b0.haiku.raw.json",
+  "sha256": "97d8c3d7fe19e04fc78532497e73de61be4f9027b96128f837a3b5e9d317eccd"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-undersupply/FULL.b0.haiku.raw.json",
+  "sha256": "4d26a426420dc2ca170fc9b57da00cecb24409dbd560ae44e9f70bc8b564e642"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-undersupply/STATIC.b0.haiku.raw.json",
+  "sha256": "88b5a9f55032dd4ad6521f4c25635bfca8f4764200f6d29d73ee0927464cbd82"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-undersupply/RANDOM.b0.haiku.raw.json",
+  "sha256": "acb89373c784081a95300ea7bb7750a68ac0aa32026290bdccb1c2ef106ba146"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-undersupply/FIXED.b0.haiku.raw.json",
+  "sha256": "9c1a6bf17de3a5936d942b6f488358834ca4762a8d8637f7270b783d6f07bb90"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-undersupply/ADAPT.b0.haiku.raw.json",
+  "sha256": "07334a4d667aa881d7d268ad21d5cf96280fb3f6eb3e437dcbfba3f9296a24ba"
+ },
+ {
+  "file": "research/acf/runs/pack/202-vowel-undersupply/META.b0.haiku.raw.json",
+  "sha256": "33ed1e2156b552562dc8531a28ce23e73bb155e6abae1f58d421c0955d9bb636"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-mixed/STATIC.b0.haiku.raw.json",
+  "sha256": "74e0ea635a2955b7ccebcd1af21d711a3a53842d6d227a77b7a70644d8a808dd"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-mixed/RANDOM.b0.haiku.raw.json",
+  "sha256": "acb6aab0e0e786866b4ae884a8b3ea891b412801b96d8d39a55704e892c4c4f7"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-mixed/FIXED.b0.haiku.raw.json",
+  "sha256": "9edac69180e700d5a5a4b70fb2e3c8e9e30ea9ddeec0d94e34ee32011104da4e"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-mixed/ADAPT.b0.haiku.raw.json",
+  "sha256": "e0872cbb759490d0607e37ec9d5ffcdc0d3fabfe9a0369592100b0cc098a9dc1"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-mixed/META.b0.haiku.raw.json",
+  "sha256": "e38b21b3cfe300793c45c497bf1194afebffdff27296e75d0da0bda39d5b065d"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-srcswap/FULL.b0.haiku.raw.json",
+  "sha256": "c940872d49944d5def20001577134606bb386773a7fd417aff8ddada4fa6e2c4"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-srcswap/STATIC.b0.haiku.raw.json",
+  "sha256": "9913c04783115d2f5e941b37ca60b55e03904089705446ddf85c154c3f33d67f"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-srcswap/RANDOM.b0.haiku.raw.json",
+  "sha256": "e8c71a3dfea8c7cc793834141a65a7921fcba3d003fc83fca01a4590d837624f"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-srcswap/FIXED.b0.haiku.raw.json",
+  "sha256": "3339ba5e32b231180a95fdbed726623e4162555ea0f563c81e49840f96c1cc09"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-srcswap/ADAPT.b0.haiku.raw.json",
+  "sha256": "78e1c732b0208037e1a727b6338d89a4b14a04f158190ffb03024953c8bf2e31"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-srcswap/META.b0.haiku.raw.json",
+  "sha256": "03a73cb647759518e7c701fb44c84811c47854c2dbb4a10f267e74c1a4b45e8c"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-trap/FULL.b0.haiku.raw.json",
+  "sha256": "3671a45a2a5e012fe0ff51a9f8c038ecdd23635ed317b732a5caa34a8a82eddf"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-trap/STATIC.b0.haiku.raw.json",
+  "sha256": "31449c0ac295434759878713246d7e887fe236ab9badceeace5a60cd43482b9a"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-trap/RANDOM.b0.haiku.raw.json",
+  "sha256": "95269280a156ad6cc460f191925a4c0de0fe074be893280df842bd4b1b06a7a5"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-trap/FIXED.b0.haiku.raw.json",
+  "sha256": "5e3fd68c7414a9174e177ccd6d34b5cd01135d26c2b2598eefdbf5b79f4b1c89"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-trap/ADAPT.b0.haiku.raw.json",
+  "sha256": "e584a7790a3d96cb7e9f3e40c52e0769cd3e1aee78970059e81141a1160b3c2e"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-trap/META.b0.haiku.raw.json",
+  "sha256": "e8d3acc459151289f8b0a609232439d6953e2e289a70a8e39c9ddc1df407cbd9"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-undersupply/FULL.b0.haiku.raw.json",
+  "sha256": "6fd8c04278735e90ed64b582666f76430d8e5b47b88216a38f9cf530953dff01"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-undersupply/STATIC.b0.haiku.raw.json",
+  "sha256": "e092d6797b5560eadaf4fcffd97155f0bb0a265a3076f4d2820e33b175b20573"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-undersupply/RANDOM.b0.haiku.raw.json",
+  "sha256": "f80007abe888fccfc1d781db94c7824656e2a371f6972cb7f02de447364bc978"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-undersupply/FIXED.b0.haiku.raw.json",
+  "sha256": "e344d3a155cff48a68a348cda74b6acfcf0971b345664e154056552dfff309e2"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-undersupply/ADAPT.b0.haiku.raw.json",
+  "sha256": "a0c63a660d959e013c1c73c4e353f81b00f44456a3e9d8c510492e646a874737"
+ },
+ {
+  "file": "research/acf/runs/pack/303-vowel-undersupply/META.b0.haiku.raw.json",
+  "sha256": "316478e9243f7599f50547b105f7cb45f3699eb1db9ae21c25c1e8bdc2d8a0cb"
+ }
+]

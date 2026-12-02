@@ -53,10 +53,10 @@ export function analyse(o, correct) {
 export function leakageScan(o, d = 0) { if (d > 6 || !o || typeof o !== "object") return null; for (const [k, v] of Object.entries(o)) { if (FORBIDDEN.test(k)) return k; const b = leakageScan(v, d + 1); if (b) return b; } return null; }
 
 // ---------- 3. Learning through the store: decisions(+expectation) → outcomes → attributions ----------
-export function learn(units, { by = LEARNER, t0 = Date.UTC(2026, 11, 3), shuffleSeed = null } = {}) {
+export function learn(units, { by = LEARNER, t0 = Date.UTC(2026, 11, 3), shuffleSeed = null, shuffleMode = "within" } = {}) {
   let log = []; let i = 0; const at = () => new Date(t0 + i++ * 1000).toISOString();
   let outs = units.map((u) => u.ev.correct);
-  if (shuffleSeed !== null) { let s = shuffleSeed; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); const byCtx = {}; units.forEach((u, k) => (byCtx[contextOf(u) + u.cond] ??= []).push(k)); outs = [...outs]; for (const ks of Object.values(byCtx)) for (let a = ks.length - 1; a > 0; a--) { const b = Math.floor(r() * (a + 1)); [outs[ks[a]], outs[ks[b]]] = [outs[ks[b]], outs[ks[a]]]; } }
+  if (shuffleSeed !== null) { let s = shuffleSeed; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); const byCtx = {}; units.forEach((u, k) => (byCtx[shuffleMode === "across" ? u.key : contextOf(u) + u.cond] ??= []).push(k)); /* within: R1/R2 control (degenerate, see POSTHOC); across: breaks the strategy-outcome link per item */ outs = [...outs]; for (const ks of Object.values(byCtx)) for (let a = ks.length - 1; a > 0; a--) { const b = Math.floor(r() * (a + 1)); [outs[ks[a]], outs[ks[b]]] = [outs[ks[b]], outs[ks[a]]]; } }
   const fold = (log0, u, k) => { const id = `${u.key}|${u.cond}`; const leak = leakageScan(u.obs); if (leak) throw Error(`leakage:${leak}`);
     let l = recordDecision(log0, { decisionId: id, episodeId: u.key, strategyId: u.cond, controls: {}, expectation: { prediction: "correct", confidence: u.obs.confidence ?? 0.5 }, by, at: at() });
     l = recordOutcome(l, { decisionId: id, result: u.obs.answer, correct: outs[k], by: EVALUATOR, at: at() });
@@ -65,28 +65,35 @@ export function learn(units, { by = LEARNER, t0 = Date.UTC(2026, 11, 3), shuffle
   for (const [k, u] of units.entries()) log = fold(log, u, k);
   return log;
 }
-/** Case-based policy (ACF-02 L0) read back FROM THE STORE: per context × strategy Beta(1+s, 1+f) of success. */
-export function policyFrom(log, ctxOfDecision) {
+/** Case-based policy (ACF-02 L0) read back FROM THE STORE.
+ *  R1: per context × strategy Beta(1+s,1+f), only attributions passing learningSignal (selection-biased, kept for reproducibility).
+ *  R2: all outcomes except governance/unknown; hierarchical shrinkage ctx → load×cond → cond with strength k (PREREG-R2). */
+export function policyFrom(log, ctxOfDecision, { variant = "R1", k = 10 } = {}) {
   const dec = new Map(select(log, "decision").map((e) => [e.body.decisionId, e.body]));
-  const stats = {}; const learnable = { used: 0, blocked: 0 };
+  const stats = {}; const learnable = { used: 0, blocked: 0 }; const add = (key, ok) => { const st = (stats[key] ??= { s: 0, f: 0 }); ok ? st.s++ : st.f++; };
   for (const e of select(log, "attribution")) {
     const a = e.body; const d = dec.get(a.subject); const sig = learningSignal(a);
-    if (!sig.learn) { learnable.blocked++; continue; } learnable.used++;
-    const k = `${ctxOfDecision(a.subject)}§${d.strategyId}`; const st = (stats[k] ??= { s: 0, f: 0 });
-    a.outcome === "success" ? st.s++ : st.f++;
+    const count = variant === "R1" ? sig.learn : a.outcome !== "unknown" && !a.causes.some((c) => c.family === "governance");
+    if (!count) { learnable.blocked++; continue; } learnable.used++;
+    const ctx = ctxOfDecision(a.subject); const load = ctx.split("|")[0]; const ok = a.outcome === "success";
+    add(`${ctx}§${d.strategyId}`, ok); add(`L:${load}§${d.strategyId}`, ok); add(`C§${d.strategyId}`, ok);
   }
-  const p = (ctx, cond) => { const st = stats[`${ctx}§${cond}`]; return st ? (1 + st.s) / (2 + st.s + st.f) : null; };
+  const rate = (st, prior, kk) => st ? (st.s + kk * prior) / (st.s + st.f + kk) : prior;
+  const p = variant === "R1"
+    ? (ctx, cond) => { const st = stats[`${ctx}§${cond}`]; return st ? (1 + st.s) / (2 + st.s + st.f) : null; }
+    : (ctx, cond) => { const mC = rate(stats[`C§${cond}`], 0.5, 2); const mL = rate(stats[`L:${ctx.split("|")[0]}§${cond}`], mC, k); return rate(stats[`${ctx}§${cond}`], mL, k); };
   const choose = (ctx, conds, cost) => conds.map((c) => ({ c, p: p(ctx, c) ?? -1, cost: cost[c] ?? 0 })).sort((x, y) => y.p - x.p || x.cost - y.cost)[0].c;
   return { stats, p, choose, learnable };
 }
 const mean = (a) => a.reduce((s, x) => s + x, 0) / Math.max(1, a.length);
 
 // ---------- 4. One fold: train on seeds T, sealed self-model predictions, independent evaluation on held-out seed ----------
-export function runFold(data, { train, test, shuffleSeed = null }) {
+export function runFold(data, { train, test, shuffleSeed = null, shuffleMode = "within", variant = "R1", k = null }) {
   const U = data.units; const tr = U.filter((u) => train.includes(u.seed)); const te = U.filter((u) => u.seed === test);
   const ctxById = new Map(U.map((u) => [`${u.key}|${u.cond}`, contextOf(u)]));
-  let log = learn(tr, { shuffleSeed });
-  const pol = policyFrom(log, (id) => ctxById.get(id));
+  let log = learn(tr, { shuffleSeed, shuffleMode });
+  if (variant === "R2" && k === null) k = train.length < 2 ? 10 : selectK(data, train);
+  const pol = policyFrom(log, (id) => ctxById.get(id), { variant, k: k ?? 10 });
   const cost = Object.fromEntries(CONDS.map((c) => [c, mean(tr.filter((u) => u.cond === c).map((u) => u.obs.tokens))]));
   const byKey = {}; for (const u of te) (byKey[u.key] ??= {})[u.cond] = u;
   const keys = Object.keys(byKey).filter((k) => CONDS.every((c) => byKey[k][c]));   // complete cases only (ACF-02 rev. 1)
@@ -114,8 +121,14 @@ export function runFold(data, { train, test, shuffleSeed = null }) {
   // Negative transfer: contexts where the learned choice is worse than the train-best strategy on held-out data.
   const ctxs = {}; for (const k of keys) { const c = contextOf(byKey[k].FULL); (ctxs[c] ??= []).push(k); }
   const neg = Object.entries(ctxs).map(([c, ks]) => ({ ctx: c, n: ks.length, delta: +(mean(ks.map((k) => +byKey[k][choice[k]].ev.correct)) - mean(ks.map((k) => +byKey[k][trainBest].ev.correct))).toFixed(3) })).filter((x) => x.delta < 0);
-  return { train, test, n: keys.length, results: res, trainAcc, gap: +(trainAcc - res.learned.acc).toFixed(4), negativeTransfer: neg, learnable: pol.learnable,
+  return { variant, k, train, test, n: keys.length, results: res, trainAcc, gap: +(trainAcc - res.learned.acc).toFixed(4), negativeTransfer: neg, learnable: pol.learnable,
     selfModel: { ...sc.result, brierSelfConfidence: +brierSelfConf.toFixed(4) }, chain: verify(log), storeHead: log.at(-1).hash, entries: log.length };
+}
+
+/** PREREG-R2 §2: k by inner leave-one-seed-out on TRAINING seeds only (Brier of chosen-strategy predictions). */
+export function selectK(data, train, grid = [1, 3, 10, 30]) {
+  const score = (k) => mean(train.map((t) => runFold(data, { train: train.filter((s) => s !== t), test: t, variant: "R2", k }).selfModel.brier));
+  return grid.map((k) => ({ k, b: score(k) })).sort((x, y) => x.b - y.b || x.k - y.k)[0].k;
 }
 
 // ---------- 5. Attribution accuracy against the designed failure mode of each load ----------
@@ -129,9 +142,9 @@ export function attributionAccuracy(data) {
 }
 
 // ---------- 6. Forgetting: sequential experience, re-test the first seed's held-out-equivalent ----------
-export function forgetting(data) {
-  const a = runFold(data, { train: ["101"], test: "202" }); const b = runFold(data, { train: ["101", "303"], test: "202" });
-  const c = runFold(data, { train: ["303"], test: "202" });
+export function forgetting(data, variant = "R1") {
+  const a = runFold(data, { train: ["101"], test: "202", variant }); const b = runFold(data, { train: ["101", "303"], test: "202", variant });
+  const c = runFold(data, { train: ["303"], test: "202", variant });
   return { after101: a.results.learned.acc, after101then303: b.results.learned.acc, only303: c.results.learned.acc, drop: +(a.results.learned.acc - b.results.learned.acc).toFixed(4),
     brierAfter1: a.selfModel.brier, brierAfter2: b.selfModel.brier };
 }
@@ -143,16 +156,32 @@ export function governanceProbe() {
   return { learn: s.learn, route: s.route, note: "authorization never becomes a learnable cause; low-confidence cognitive co-cause is dropped" };
 }
 
-export function main(outDir = path.join(HERE, "out")) {
+/** PREREG-R2 criteria C1–C5, computed mechanically. */
+export function criteria(r) {
+  const R1 = JSON.parse(fs.readFileSync(path.join(HERE, "runs/R1-exploratory.json"), "utf8"));
+  const w = (f) => f.n; const N = r.folds.reduce((s, f) => s + w(f), 0); const pool = (g) => r.folds.reduce((s, f) => s + g(f) * w(f), 0) / N;
+  const gain = pool((f) => f.results.learned.acc - f.results.trainBest.acc);
+  const permGain = r.permutationControl.reduce((s, p, i) => s + (p.learnedAcc - p.trainBestAcc) * r.folds[i].n, 0) / N;
+  const C1 = gain > 0 && r.folds.filter((f) => f.results.learned.acc > f.results.trainBest.acc).length >= 2;
+  const C2 = permGain < gain;
+  const skill = 1 - pool((f) => f.selfModel.brier) / pool((f) => f.selfModel.brierClimatology);
+  const C3 = skill > 0 && r.folds.filter((f, i) => f.selfModel.ece < R1.folds[i].selfModel.ece).length >= 2;
+  const C4 = r.learningCurve.filter((c) => c.brier2 <= c.brier1).length >= 2;
+  const C5 = pool((f) => f.results.learned.falseAlarm) <= pool((f) => f.results.FULL.falseAlarm) + 0.05 && r.folds.every((f) => f.chain.ok) && r.governance.learn === false;
+  return { C1, C2, C3, C4, C5, pooled: { gain: +gain.toFixed(4), permGain: +permGain.toFixed(4), skill: +skill.toFixed(4), learnedFA: +pool((f) => f.results.learned.falseAlarm).toFixed(4), fullFA: +pool((f) => f.results.FULL.falseAlarm).toFixed(4) } };
+}
+
+export function main(outDir = path.join(HERE, "out"), variant = "R1") {
   const data = loadData();
-  const folds = SEEDS.map((t) => runFold(data, { train: SEEDS.filter((s) => s !== t), test: t }));
-  const permuted = SEEDS.map((t) => runFold(data, { train: SEEDS.filter((s) => s !== t), test: t, shuffleSeed: 7 }));
-  const curve = SEEDS.map((t) => { const others = SEEDS.filter((s) => s !== t); const one = runFold(data, { train: [others[0]], test: t }); const two = folds.find((f) => f.test === t);
+  const folds = SEEDS.map((t) => runFold(data, { train: SEEDS.filter((s) => s !== t), test: t, variant }));
+  const permuted = SEEDS.map((t) => runFold(data, { train: SEEDS.filter((s) => s !== t), test: t, shuffleSeed: 7, variant }));
+  const curve = SEEDS.map((t) => { const others = SEEDS.filter((s) => s !== t); const one = runFold(data, { train: [others[0]], test: t, variant }); const two = folds.find((f) => f.test === t);
     return { test: t, brier1: one.selfModel.brier, brier2: two.selfModel.brier, skill1: one.selfModel.skill, skill2: two.selfModel.skill, acc1: one.results.learned.acc, acc2: two.results.learned.acc }; });
   const report = { generatedAt: new Date().toISOString(), data: { units: data.units.length, files: data.files.length, filesDigest: createHash("sha256").update(JSON.stringify(data.files)).digest("hex") },
     folds: folds.map(({ storeHead, ...f }) => ({ ...f, storeHead })), permutationControl: permuted.map((f) => ({ test: f.test, learnedAcc: f.results.learned.acc, trainBestAcc: f.results.trainBest.acc })),
-    learningCurve: curve, attributionAccuracy: attributionAccuracy(data), forgetting: forgetting(data), governance: governanceProbe() };
-  fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(path.join(outDir, "reality-report.json"), JSON.stringify(report, null, 1)); fs.writeFileSync(path.join(outDir, "inputs.json"), JSON.stringify(data.files, null, 1));
+    learningCurve: curve, attributionAccuracy: attributionAccuracy(data), forgetting: forgetting(data, variant), governance: governanceProbe() };
+  report.variant = variant; report.criteria = variant === "R2" ? criteria(report) : null;
+  fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(path.join(outDir, `reality-report-${variant}.json`), JSON.stringify(report, null, 1)); fs.writeFileSync(path.join(outDir, "inputs.json"), JSON.stringify(data.files, null, 1));
   return report;
 }
-if (import.meta.url === `file://${process.argv[1]}`) { const r = main(process.argv[2]); console.log(JSON.stringify({ ...r, folds: r.folds.map((f) => ({ test: f.test, n: f.n, ...f.results, trainAcc: f.trainAcc, gap: f.gap, neg: f.negativeTransfer.length, self: { brier: f.selfModel.brier, skill: f.selfModel.skill, ece: f.selfModel.ece, selfConf: f.selfModel.brierSelfConfidence }, chain: f.chain.ok })) }, null, 1)); }
+if (import.meta.url === `file://${process.argv[1]}`) { const r = main(process.argv[3] ?? path.join(HERE, "out"), process.argv[2] ?? "R1"); console.log("criteria", JSON.stringify(r.criteria)); console.log(JSON.stringify({ ...r, folds: r.folds.map((f) => ({ test: f.test, n: f.n, ...f.results, trainAcc: f.trainAcc, gap: f.gap, neg: f.negativeTransfer.length, self: { brier: f.selfModel.brier, skill: f.selfModel.skill, ece: f.selfModel.ece, selfConf: f.selfModel.brierSelfConfidence }, chain: f.chain.ok })) }, null, 1)); }

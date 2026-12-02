@@ -1,0 +1,426 @@
+{
+ "generatedAt": "2026-12-02T22:43:57.677Z",
+ "data": {
+  "units": 2130,
+  "files": 71,
+  "filesDigest": "3d01a345344b32dbf26e4f9005e4f1b162070cd7aef421171bcda1c5b880f604"
+ },
+ "folds": [
+  {
+   "variant": "R2",
+   "k": 10,
+   "train": [
+    "202",
+    "303"
+   ],
+   "test": "101",
+   "n": 120,
+   "results": {
+    "learned": {
+     "acc": 0.6583,
+     "rdAcc": 0.6724,
+     "falseAlarm": 0.3548,
+     "tokens": 983
+    },
+    "trainBest": {
+     "cond": "FULL",
+     "acc": 0.6417,
+     "rdAcc": 0.5345,
+     "falseAlarm": 0.2581,
+     "tokens": 1605
+    },
+    "FULL": {
+     "acc": 0.6417,
+     "rdAcc": 0.5345,
+     "falseAlarm": 0.2581,
+     "tokens": 1605
+    },
+    "META": {
+     "acc": 0.6833,
+     "rdAcc": 0.8276,
+     "falseAlarm": 0.4516,
+     "tokens": 255
+    },
+    "randomExpected": {
+     "acc": 0.6167
+    },
+    "oracle": {
+     "acc": 0.9
+    }
+   },
+   "trainAcc": 0.8143,
+   "gap": 0.156,
+   "negativeTransfer": [
+    {
+     "ctx": "srcswap|copy|false",
+     "n": 6,
+     "delta": -0.167
+    },
+    {
+     "ctx": "trap|purge|false",
+     "n": 6,
+     "delta": -0.167
+    },
+    {
+     "ctx": "trap|link|true",
+     "n": 6,
+     "delta": -0.167
+    },
+    {
+     "ctx": "undersupply|copy|false",
+     "n": 6,
+     "delta": -0.167
+    },
+    {
+     "ctx": "undersupply|purge|false",
+     "n": 6,
+     "delta": -0.167
+    }
+   ],
+   "learnable": {
+    "used": 1410,
+    "blocked": 0
+   },
+   "selfModel": {
+    "batchId": "fold-101",
+    "seal": "9be077fb1940c306e639e5d4b2da258225819e338da2fee7186b1ddac37f0336",
+    "n": 120,
+    "unscored": 0,
+    "brier": 0.2568,
+    "brierClimatology": 0.2249,
+    "skill": -0.1415,
+    "ece": 0.1726,
+    "calibration": [
+     {
+      "bin": 2,
+      "n": 6,
+      "predicted": 0.582,
+      "observed": 0.833
+     },
+     {
+      "bin": 3,
+      "n": 54,
+      "predicted": 0.724,
+      "observed": 0.648
+     },
+     {
+      "bin": 4,
+      "n": 60,
+      "predicted": 0.902,
+      "observed": 0.65
+     }
+    ],
+    "scorer": "evaluator:acf-truth",
+    "brierSelfConfidence": 0.2309
+   },
+   "chain": {
+    "ok": true,
+    "length": 4233,
+    "head": "622c318b21d37aab42cc8ba7ddc35c2b0029fbc31d9473e04a4d6b6880bad5be"
+   },
+   "entries": 4233,
+   "storeHead": "622c318b21d37aab42cc8ba7ddc35c2b0029fbc31d9473e04a4d6b6880bad5be"
+  },
+  {
+   "variant": "R2",
+   "k": 10,
+   "train": [
+    "101",
+    "303"
+   ],
+   "test": "202",
+   "n": 120,
+   "results": {
+    "learned": {
+     "acc": 0.7417,
+     "rdAcc": 0.7273,
+     "falseAlarm": 0.25,
+     "tokens": 616
+    },
+    "trainBest": {
+     "cond": "META",
+     "acc": 0.6583,
+     "rdAcc": 0.6591,
+     "falseAlarm": 0.3421,
+     "tokens": 252
+    },
+    "FULL": {
+     "acc": 0.775,
+     "rdAcc": 0.7273,
+     "falseAlarm": 0.1974,
+     "tokens": 1589
+    },
+    "META": {
+     "acc": 0.6583,
+     "rdAcc": 0.6591,
+     "falseAlarm": 0.3421,
+     "tokens": 252
+    },
+    "randomExpected": {
+     "acc": 0.7125
+    },
+    "oracle": {
+     "acc": 0.9
+    }
+   },
+   "trainAcc": 0.7524,
+   "gap": 0.0107,
+   "negativeTransfer": [
+    {
+     "ctx": "undersupply|purge|false",
+     "n": 6,
+     "delta": -0.167
+    }
+   ],
+   "learnable": {
+    "used": 1410,
+    "blocked": 0
+   },
+   "selfModel": {
+    "batchId": "fold-202",
+    "seal": "aef998e7a6789d032577ef7a08394739fd5c68842f72604c35548e8c07aa5703",
+    "n": 120,
+    "unscored": 0,
+    "brier": 0.1896,
+    "brierClimatology": 0.1916,
+    "skill": 0.0105,
+    "ece": 0.0828,
+    "calibration": [
+     {
+      "bin": 2,
+      "n": 12,
+      "predicted": 0.573,
+      "observed": 0.833
+     },
+     {
+      "bin": 3,
+      "n": 90,
+      "predicted": 0.723,
+      "observed": 0.678
+     },
+     {
+      "bin": 4,
+      "n": 18,
+      "predicted": 0.846,
+      "observed": 1
+     }
+    ],
+    "scorer": "evaluator:acf-truth",
+    "brierSelfConfidence": 0.2465
+   },
+   "chain": {
+    "ok": true,
+    "length": 4233,
+    "head": "fd553e804c1aa66e51f198c24c146ace83882c32801bf4bfa38eab7199fef6bd"
+   },
+   "entries": 4233,
+   "storeHead": "fd553e804c1aa66e51f198c24c146ace83882c32801bf4bfa38eab7199fef6bd"
+  },
+  {
+   "variant": "R2",
+   "k": 30,
+   "train": [
+    "101",
+    "202"
+   ],
+   "test": "303",
+   "n": 90,
+   "results": {
+    "learned": {
+     "acc": 0.6667,
+     "rdAcc": 0.5789,
+     "falseAlarm": 0.2692,
+     "tokens": 513
+    },
+    "trainBest": {
+     "cond": "FULL",
+     "acc": 0.6778,
+     "rdAcc": 0.5526,
+     "falseAlarm": 0.2308,
+     "tokens": 1461
+    },
+    "FULL": {
+     "acc": 0.6778,
+     "rdAcc": 0.5526,
+     "falseAlarm": 0.2308,
+     "tokens": 1461
+    },
+    "META": {
+     "acc": 0.6667,
+     "rdAcc": 0.5526,
+     "falseAlarm": 0.25,
+     "tokens": 251
+    },
+    "randomExpected": {
+     "acc": 0.6648
+    },
+    "oracle": {
+     "acc": 0.8667
+    }
+   },
+   "trainAcc": 0.775,
+   "gap": 0.1083,
+   "negativeTransfer": [
+    {
+     "ctx": "srcswap|link|true",
+     "n": 6,
+     "delta": -0.167
+    },
+    {
+     "ctx": "undersupply|put|false",
+     "n": 6,
+     "delta": -0.167
+    }
+   ],
+   "learnable": {
+    "used": 1440,
+    "blocked": 0
+   },
+   "selfModel": {
+    "batchId": "fold-303",
+    "seal": "2872b1335ff9503119ca661fa024b18205cc06acaea2b0f9e204eb475f910697",
+    "n": 90,
+    "unscored": 0,
+    "brier": 0.2256,
+    "brierClimatology": 0.2222,
+    "skill": -0.0153,
+    "ece": 0.0422,
+    "calibration": [
+     {
+      "bin": 2,
+      "n": 6,
+      "predicted": 0.589,
+      "observed": 0.667
+     },
+     {
+      "bin": 3,
+      "n": 84,
+      "predicted": 0.706,
+      "observed": 0.667
+     }
+    ],
+    "scorer": "evaluator:acf-truth",
+    "brierSelfConfidence": 0.234
+   },
+   "chain": {
+    "ok": true,
+    "length": 4323,
+    "head": "fa5c6b98e1645a41855249cd5eed7c61edc9a6f90d92d53c13b24692899939f5"
+   },
+   "entries": 4323,
+   "storeHead": "fa5c6b98e1645a41855249cd5eed7c61edc9a6f90d92d53c13b24692899939f5"
+  }
+ ],
+ "permutationControl": [
+  {
+   "test": "101",
+   "learnedAcc": 0.6583,
+   "trainBestAcc": 0.6417
+  },
+  {
+   "test": "202",
+   "learnedAcc": 0.7417,
+   "trainBestAcc": 0.6583
+  },
+  {
+   "test": "303",
+   "learnedAcc": 0.6667,
+   "trainBestAcc": 0.6778
+  }
+ ],
+ "learningCurve": [
+  {
+   "test": "101",
+   "brier1": 0.2731,
+   "brier2": 0.2568,
+   "skill1": -0.1554,
+   "skill2": -0.1415,
+   "acc1": 0.6167,
+   "acc2": 0.6583
+  },
+  {
+   "test": "202",
+   "brier1": 0.2174,
+   "brier2": 0.1896,
+   "skill1": -0.0046,
+   "skill2": 0.0105,
+   "acc1": 0.6833,
+   "acc2": 0.7417
+  },
+  {
+   "test": "303",
+   "brier1": 0.2305,
+   "brier2": 0.2256,
+   "skill1": -0.0372,
+   "skill2": -0.0153,
+   "acc1": 0.6667,
+   "acc2": 0.6667
+  }
+ ],
+ "attributionAccuracy": {
+  "srcswap": {
+   "n": 227,
+   "hit": 12,
+   "top": {
+    "undersupply": 62,
+    "wrong_source": 12,
+    "false_analogy": 46,
+    "overload": 8,
+    "premature_closure": 10,
+    "strategy": 89
+   },
+   "accuracy": 0.053
+  },
+  "trap": {
+   "n": 179,
+   "hit": 27,
+   "top": {
+    "overload": 18,
+    "false_analogy": 27,
+    "undersupply": 14,
+    "premature_closure": 24,
+    "strategy": 96
+   },
+   "accuracy": 0.151
+  },
+  "undersupply": {
+   "n": 196,
+   "hit": 30,
+   "top": {
+    "false_analogy": 78,
+    "strategy": 81,
+    "undersupply": 30,
+    "premature_closure": 7
+   },
+   "accuracy": 0.153
+  }
+ },
+ "forgetting": {
+  "after101": 0.6833,
+  "after101then303": 0.7417,
+  "only303": 0.7417,
+  "drop": -0.0584,
+  "brierAfter1": 0.2174,
+  "brierAfter2": 0.1896
+ },
+ "governance": {
+  "learn": false,
+  "route": "governance_review",
+  "note": "authorization never becomes a learnable cause; low-confidence cognitive co-cause is dropped"
+ },
+ "variant": "R2",
+ "criteria": {
+  "C1": true,
+  "C2": false,
+  "C3": false,
+  "C4": true,
+  "C5": false,
+  "pooled": {
+   "gain": 0.0333,
+   "permGain": 0.0333,
+   "skill": -0.0556,
+   "learnedFA": 0.2933,
+   "fullFA": 0.2286
+  }
+ }
+}
