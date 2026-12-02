@@ -30,4 +30,15 @@ Compression into rules lost exactly the information transfer needed.
 strategies without their evidence. The only justified next step stays research-side: the `check` predicate +
 `validateOnRecords` in `strategyEvolution` (INTEGRATION-XMT02.md), extended so that a candidate always carries its source
 records and an invalid check blocks adoption. Prepared as a separate approvable item; not applied. P0 stays HOLD.
-Pending: independent Codex review (D4).
+## D4 Independent review (Codex, m-36dc1134, result_sha256 122a6dd3; conflict of interest: Codex was model A)
+Verdict: descriptive evidence favours raw oracle outcomes (E); cause and reproducibility unresolved. Agrees: no benefit shown
+for rule revision, strategy field or rule memory; calibration improved. **Corrects this memo:** the mechanism ("E found the latent
+tier", "compression caused the loss") is a hypothesis, not shown by aggregate scores — analogy from copy cases is an equally good
+explanation. High-severity threats: provenance/leakage audit incl. both stage-C runs; unequal evidence (E had probe outcomes, R
+lossy summaries — cross probe access × representation); single seed/model, endpoint naming and multiplicity. Medium: wording/length
+cue as prior; exploration cost (adaptive vs fixed probes at matched counts). Integration: keep `strategyEvolution` research-only;
+source records required; check + `validateOnRecords` in evaluation; separate held-out validation before any production use —
+consistent with D7. A reviewer not involved in rule generation should repeat the review.
+Main-run design changes adopted from D4: 2×2 probe access × representation (incl. rules + source cases), forced budget use vs
+adaptive stop, scope-neutral rule wording, a latent mapping that breaks the length heuristic, ≥3 seeds, ≥2 model-B families,
+paired item outcomes published, Holm correction over H1–H4.
