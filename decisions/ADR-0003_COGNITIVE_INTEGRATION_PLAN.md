@@ -1,0 +1,92 @@
+# ADR-0003 — Cognitive Integration Program: verbindlicher Integrationsplan (Phase 1)
+
+Status: **VORGESCHLAGEN** (Owner-Freigabe ausstehend) · 2026-12-02 · Autor: Claude Code (agent) ·
+Auftrag: Owner Johannes Süß, „NYXA – Cognitive Integration Program“ · Branch `agent/cognitive-integration`
+Basis: `research/acf-01` @ 074e05c · Live-Abgleich: Registry-Epoch `52ace1e38bbe511d` (toolbox 1.2.0, 55 Capabilities,
+consistency: keine fehlenden Dateien/Capabilities), Runtime-Self-Model (Domain `capability_limitation`: leer).
+Grenzen: P0 HOLD · keine Produktionsintegration · keine Memory-Promotion · keine Änderung an Governance/Authority ·
+keine Mandate für Experimente · experimentelle Komponenten nur Sandbox/Shadow.
+
+## 1. Kontext
+NYXA besteht heute aus einer **produktiven, governten Runtime** (Server B, Policy, Capability-Registry, Authority V2,
+Human Gate) und aus **getesteten, aber nicht verbundenen Kognitionsmodulen** im Repo. Ziel ist ein integriertes,
+überprüfbares System statt einer Sammlung von Prototypen.
+
+## 2. Inventur (Ist-Zustand)
+
+| Komponente | Ort | Status | Live in Runtime? |
+|---|---|---|---|
+| Governance, Policy, Capability-Gate, Authority V2, Human Gate | Runtime (`dist/policy`, `dist/toolbox/registry.js`) | produktiv | ja |
+| Order-Passport (Evaluator) | `modules/integration/order-chain/orderPassportV1.mjs` ↔ `nyxa.order.passport` | produktiv, read | ja |
+| Erfahrung/Autobiografie | dto. ↔ `nyxa.experience.recall`, Aktion `nyxa_experience_record` | produktiv | ja |
+| Agent-Mailbox | `modules/integration/agent-mailbox/agentMailboxV1.mjs` ↔ `nyxa.agent.inbox` | produktiv | ja |
+| Codex-Worker | `/opt/nyxa-mailbox-worker` (extern, principal codex) | produktiv | ja |
+| Registry-Epoch | `modules/integration/registry-epoch/registryEpochV1.mjs` | produktiv | ja |
+| Newsroom-Evidenz | `modules/integration/newsroom-provenance/*` ↔ `nyxa.evidence.newsroom` | produktiv | ja |
+| Self-Model (Identität, Ziele, Grenzen, Autobiografie) | nur Runtime (`nyxa_self_model_read`) | produktiv, read | ja (kein Repo-Gegenstück) |
+| Continuity (Episoden, Fehlerklassen, Recall, Kandidat) | `modules/cognition/continuity/` | TESTED-IN-ISOLATION (M10) | **nein** |
+| Strategy-Evolution | `modules/cognition/strategy-evolution/` | IMPLEMENTED/TESTED | **nein** |
+| Epistemic-/Relational-Evolution | `modules/cognition/epistemic-evolution/` | IMPLEMENTED/TESTED | **nein** |
+| Counterfactual Estimation (CEE) | `modules/cognition/counterfactual/cee.mjs` | Forschung | **nein** |
+| ACF (Aufmerksamkeitssteuerung) | `research/acf/` | Pilot, NO-GO Produktion | **nein** |
+| Human-Authority-Lifecycle V2.1 | `modules/authority/human-authority-lifecycle` | gebaut, nicht installiert (M11) | nein — außerhalb dieses Programms |
+
+## 3. Befunde
+**Redundanzen**
+- R1 `research/selfx/harness.mjs`, `harness2.mjs`, `harness3.mjs`: identische Exporte; `harness4` ist die aktuelle Fassung.
+  Bereinigung nur nach Prüfung, dass XMT-02-Ergebnisse reproduzierbar bleiben (XMT-02 ist abgeschlossen und bleibt unverändert) → als *archiviert* markieren, nicht löschen.
+- R2 Drei Fehler-/Ursachen-Taxonomien: `continuity.classifyFailure`, `orderPassport`-Erfahrungsereignisse, ACF-02-Fehlerursachen.
+  → **eine** kanonische Taxonomie (WP2), die anderen mappen darauf.
+- R3 Drei Digest-/Append-only-Mechanismen (`strategyEvolution.digest`, Mailbox-State-Chain, Newsroom-Store). → Wiederverwendung des
+  Strategy-Digests für den Forschungsspeicher; keine vierte Variante.
+
+**Integrationslücken**
+- G1 Kognitionsmodule haben keinen Konsumenten: Kein Pfad Erfahrung → Ursachenanalyse → Strategie-Kandidat → unabhängige Prüfung.
+- G2 Self-Model existiert nur in der Runtime; Epistemic-Evolution (`metacognition`, `CompetenceRelations`) schreibt nirgends hin und liest es nicht.
+- G3 Erfahrungen aus `nyxa.experience.recall` fließen nicht in Strategiewahl oder ACF.
+- G4 Kein Mechanismus, Entscheidungen mit **späteren** Ergebnissen zu verknüpfen (Owner-Punkt ACF-02).
+- G5 Keine Sicht (Mission Control) auf Aufgaben, Agenten, Lernfortschritt, fehlgeschlagene Hypothesen.
+
+**Ungenutzte Komponenten**: `strategyEvolution.{regressionWatch, ModeSelector, distillProcedure, breakEven}`,
+`epistemicEvolution.{portfolio, opportunities}`, `relationalIntelligence.*`, `continuity.transfer`, `cee.decideRoutes`.
+
+## 4. Entscheidung: Architektur
+Ein **Cognitive Loop im Shadow-Modus**, der ausschließlich *liest* aus der Runtime und *schreibt* nur in einen
+Forschungsspeicher im Repo (`modules/cognition/loop/` + `research/cognitive-loop/store/`, append-only, digest-gesichert):
+
+```
+nyxa.experience.recall / nyxa.order.passport (read)  ──►  Episode (continuity.captureEvent)
+   ──► Ursache (kanonische Taxonomie)  ──► Strategie-Kandidat (strategyEvolution.createCandidate)
+   ──► Shadow-Bewertung auf ungesehenen Aufgaben (shadowEvaluate, getrennter Evaluator)
+   ──► Kandidaten-Vorschlag (toCandidateProposal) → NUR als Vorschlag über den bestehenden governten Pfad
+Steuerung: ACF-Politik (Forschung) + epistemic.metacognition; Self-Model nur gelesen.
+```
+Wiederverwendung statt Neubau: Governance, Authority V2, Capability-Registry, Mailbox, Order-Passport, Registry-Epoch.
+Keine neue Capability, kein neuer Mandatstyp, keine Runtime-Änderung in Phase 1–3.
+
+## 5. Arbeitspakete
+
+| WP | Inhalt | Abhängig von | Abnahmekriterium (verifizierbar) |
+|---|---|---|---|
+| WP1 | Dieser Plan + Inventur | — | Owner-Freigabe; Codex-Review ohne offene Blocker |
+| WP2 | Kanonische Fehlerursachen-Taxonomie + Mapper (continuity, orderPassport, ACF) | WP1 | Unit-Tests: jede Altklasse mappt eindeutig; kein Lösungswissen als Merkmal (Invariante-Test) |
+| WP3 | Loop-Kern `modules/cognition/loop/` (Episode→Ursache→Kandidat→Shadow), reine Funktionen, Fixture-Eingaben | WP2 | Tests grün; `assertGovernanceUnchanged` grün; kein Netz-/Runtime-Write (statischer Test) |
+| WP4 | Read-Adapter Runtime → Episode (über `nyxa.experience.recall`, nur read) | WP3 | Adapter verarbeitet echte Recall-Antworten ohne Rohdaten-Persistenz (privacyAudit grün) |
+| WP5 | Outcome-Linking (verzögerte Ergebnisse) + Regressions-/Vergessens-Wächter (`regressionWatch`) | WP3 | Test: veraltete Erfahrung wird superseded; Erfolgsstrategien werden ebenfalls erfasst |
+| WP6 | Unabhängige Evaluation auf ungesehenen Aufgaben (Train/Val/Test disjunkt; Test-Set durch Red Team) | WP3, ACF-02 | Gelernter Kandidat ≥ Baseline auf Test unter Fehlalarm-Schranke; Bericht mit Negativeffekten |
+| WP7 | Agenten-Kooperation: Auftrag → Delegation (Mailbox) → Bearbeitung → unabhängige Prüfung → Abschluss, korreliert per `correlation_id` | WP1 | Ein Ende-zu-Ende-Auftrag mit lückenloser State-Chain im Inbox-Read; kein neuer Write-Pfad |
+| WP8 | Mission Control (read-only, statisch generiert aus Repo + Read-Capabilities), i18n DE/EN mit Sprachschlüsseln | WP3, WP7 | Zeigt alle 7 geforderten Sichten; keine Secrets/Infra-Details; Sprachdatei erweiterbar |
+| WP9 | Selfx-Bereinigung (R1) | WP1 | XMT-02-Scores bit-gleich reproduziert vor/nach |
+| WP10 | Produktivschaltung irgendeiner Komponente | WP6 + Owner + Human Gate | **Nicht Teil dieses Programms ohne gesonderte Freigabe. P0 HOLD.** |
+
+Reihenfolge: WP1 → WP2 → WP3 → (WP4, WP5, WP7, WP9 parallel, keine konkurrierenden Writes) → WP6 → WP8.
+
+## 6. Prüf- und Red-Team-Regeln
+- Jedes WP: Inspect → Implement → Verify (Tests) → Red Team (Codex-Review per Mailbox; Ari über Owner) → Commit → Observe.
+- Abbruch eines WP bei: Governance-Invariante verletzt, Lösungswissen in Merkmalen, Persistenz personenbezogener Rohdaten.
+- `unknown`/`unverified` wird so markiert; keine Behauptung ohne Test oder Live-Read.
+
+## 7. Offene Punkte / Blocker
+- Zweite Modellfamilie und Red Team (Ari) für WP6 — extern blockiert.
+- Ob Mission Control später in der Runtime laufen soll: eigene ADR + Owner-Freigabe.
+- Self-Model-Schreibzugriff: ausdrücklich **nicht** vorgesehen.
