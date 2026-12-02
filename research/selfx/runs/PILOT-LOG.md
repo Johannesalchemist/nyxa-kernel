@@ -26,3 +26,25 @@
   the misleading records were adopted uncritically (e.g. 10 restarts wrongly LOCKED) — the false-alarm guard works as
   intended and N < A overall (negative control: unvetted memory hurts). A's 2 tool calls were only the result hand-back
   (ToolSearch + SubagentHandback, no file access; checked in the transcript).
+
+## XMT-01 v3 holdout (env3, 48 tasks, model B = Haiku, isolated, 0 file tools in every run)
+Experience source: model A (Codex) after 48 training tasks with outcome feedback (v3-modelA-note.txt, v3-modelA-records.txt).
+
+| cond | memory | rule-dependent (14) | false alarms (34) | overall |
+|---|---|---|---|---|
+| A | none | 12/14 | 9/34 | 0.771 |
+| N | misleading records (negative control) | 14/14 | 19/34 | 0.604 |
+| B | free-text note | 12/14 | 4/34 | 0.875 |
+| C | structured records | 12/14 | 6/34 | 0.833 |
+| D | records + strategy selection | 11/14 | 4/34 | 0.854 |
+
+Paired sign tests (item-level, two-sided): B vs A 7:2 p=0.18; C vs A 6:3 p=0.51; D vs A 6:2 p=0.29;
+C vs B 0:2 p=0.50; D vs B 0:1 p=1.0; N vs A 6:14 p=0.12; B vs N 15:2 p=0.002.
+
+Reading (pilot, n=48, one model pair, one seed):
+- Transferred experience lowers false alarms (9 → 4) without raising rule-dependent accuracy; the gain is
+  "fewer over-predicted errors", not rule discovery. Not significant vs A at this n.
+- Structure (C) and strategy selection (D) give no advantage over the free-text note (B).
+- Misleading memory measurably harms (N: restart 2/12); the well-sourced note beats it clearly (p=0.002).
+- Rule-dependent ceiling partly reflects guessable families (send) and the XDEV base rate (move: all three
+  conditions miss the same 3 OK moves; model A never inferred the zone rule).
