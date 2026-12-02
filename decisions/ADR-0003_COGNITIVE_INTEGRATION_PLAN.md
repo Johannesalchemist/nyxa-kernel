@@ -1,6 +1,6 @@
 # ADR-0003 — Cognitive Integration Program: verbindlicher Integrationsplan (Phase 1)
 
-Status: **VORGESCHLAGEN** (Owner-Freigabe ausstehend) · 2026-12-02 · Autor: Claude Code (agent) ·
+Status: **FREIGEGEBEN** (Owner Johannes Süß, 2026-12-02: „ADR-0003 freigegeben“) · 2026-12-02 · Autor: Claude Code (agent) ·
 Auftrag: Owner Johannes Süß, „NYXA – Cognitive Integration Program“ · Branch `agent/cognitive-integration`
 Basis: `research/acf-01` @ 074e05c · Live-Abgleich: Registry-Epoch `52ace1e38bbe511d` (toolbox 1.2.0, 55 Capabilities,
 consistency: keine fehlenden Dateien/Capabilities), Runtime-Self-Model (Domain `capability_limitation`: leer).

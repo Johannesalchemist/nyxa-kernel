@@ -31,6 +31,13 @@ export const CAUSES = Object.freeze({
 });
 // Fields that carry solution knowledge must never be used as evidence for a cause (ACF-01 invariant I4).
 const FORBIDDEN = /^(truth|gold|answer_key|expected_answer|label|solution|correct_code|oracle)$/i;
+/** Recursive scan: solution knowledge must not hide in nested evidence objects or arrays. */
+function forbiddenKey(v, depth = 0) {
+  if (depth > 8) return "evidence_too_deep";
+  if (Array.isArray(v)) { for (const x of v) { const b = forbiddenKey(x, depth + 1); if (b) return b; } return null; }
+  if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) { if (FORBIDDEN.test(k)) return k; const b = forbiddenKey(x, depth + 1); if (b) return b; }
+  return null;
+}
 const OUTCOMES = new Set(["success", "failure", "partial", "unknown"]);
 
 const canon = (v) => JSON.stringify(v, Object.keys(v ?? {}).sort());
@@ -46,7 +53,7 @@ export function attribute({ subject, outcome, causes, at, by, basis = "ledger" }
     if (!CAUSES[c.code]) throw Error(`cause_unknown:${c.code}`);
     if (!(c.confidence >= 0 && c.confidence <= 1)) throw Error(`confidence_invalid:${c.code}`);
     if (!(c.weight > 0)) throw Error(`weight_invalid:${c.code}`);
-    for (const k of Object.keys(c.evidence ?? {})) if (FORBIDDEN.test(k)) throw Error(`solution_knowledge_as_evidence:${k}`);
+    const bad = forbiddenKey(c.evidence); if (bad) throw Error(`solution_knowledge_as_evidence:${bad}`);
     const pol = CAUSES[c.code].polarity;
     if (outcome === "success" && pol === "failure") throw Error(`polarity_mismatch:${c.code}`);
     if (outcome === "failure" && pol === "success") throw Error(`polarity_mismatch:${c.code}`);

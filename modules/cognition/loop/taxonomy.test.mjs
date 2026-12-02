@@ -12,6 +12,7 @@ test("successes are first-class", () => {
 });
 test("solution knowledge cannot be evidence", () => {
   assert.throws(() => attribute({ subject: "x", outcome: "failure", causes: [{ code: "fixation", weight: 1, confidence: 1, evidence: { truth: "B" } }], ...P }), /solution_knowledge/);
+  assert.throws(() => attribute({ subject: "x", outcome: "failure", causes: [{ code: "fixation", weight: 1, confidence: 1, evidence: { ctx: [{ meta: { gold: 1 } }] } }], ...P }), /solution_knowledge_as_evidence:gold/);
 });
 test("re-attribution is append-only and keeps history", () => {
   let log = record([], attribute({ subject: "ep3", outcome: "failure", causes: [{ code: "strategy", weight: 1, confidence: 0.3 }], ...P }));

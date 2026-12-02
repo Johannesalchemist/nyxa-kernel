@@ -1,0 +1,5 @@
+{"note":"Each entry points to the repository file that holds its evidence. Status is the recorded result, not an estimate.","items":[
+ {"id":"ACF-01-META","statement":{"de":"Handgeschriebene META-Aufmerksamkeitspolitik ist integrationsreif","en":"Hand-written META attention policy is ready for integration"},"status":"rejected","source":"research/acf/RESULT-ACF01-PILOT.md"},
+ {"id":"ACF-01-TRANSFER","statement":{"de":"Adaptive Fokussierung verbessert Transfer","en":"Adaptive focusing improves transfer"},"status":"rejected","source":"research/acf/RESULT-ACF01-PILOT.md"},
+ {"id":"SM-01-V3","statement":{"de":"Unkonditioniertes Selbstmodell verbessert Kalibrierung","en":"Unconditioned self-model improves calibration"},"status":"rejected","source":"research/selfx (commit 8a18016)"},
+ {"id":"ACF-02","statement":{"de":"Gelernte Aufmerksamkeitsregulierung schlägt META unter Fehlalarm-Schranke","en":"Learned attention regulation beats META under the false-alarm bound"},"status":"open","source":"research/acf/PROTOCOL-ACF02.md"}]}

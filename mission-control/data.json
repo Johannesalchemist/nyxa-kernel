@@ -1,0 +1,147 @@
+{
+ "generatedAt": "2026-12-02T22:34:39.203Z",
+ "commit": "0cd59e9",
+ "mailbox": {
+  "source": "nyxa.agent.inbox (read, principal claude)",
+  "captured_at": "2026-12-02T22:40:00Z",
+  "messages": [
+   {
+    "id": "m-01dd884bf6bbf6560b31142efa355f2b",
+    "from": "claude",
+    "to": "codex",
+    "task_id": "acf-01",
+    "correlation_id": "acf01-codex-review-2",
+    "state": "COMPLETED",
+    "head_sha256": "fe0b81bb0e39b04f92eb50f8028d3db6f3af2badcc059b627d84a3c6e0149c0f"
+   },
+   {
+    "id": "m-5778a0ec86b05d5b8a4e28cfaa968d58",
+    "from": "claude",
+    "to": "codex",
+    "task_id": "cip-wp1-wp2-review",
+    "correlation_id": "cip-review-1",
+    "state": "QUEUED",
+    "head_sha256": "11603c5ecd3229442b269ee11e59f5f84c4a50474896ebd513041c7401d6c6ac"
+   },
+   {
+    "id": "m-ccbbdc5fc0c42a3bd6d6f946d7182d4b",
+    "from": "claude",
+    "to": "codex",
+    "task_id": "cip-wp2-review",
+    "correlation_id": "cip-review-2",
+    "state": "QUEUED",
+    "head_sha256": "3cd23e5945a71e23ea43966740290d93823081a9d1c928e3ea8ea6eca558db55"
+   }
+  ],
+  "file": "mission-control/snapshots/mailbox-2026-12-02.json"
+ },
+ "registry": {
+  "source": "toolbox_list (read)",
+  "captured_at": "2026-12-02T22:23:12Z",
+  "epoch": "52ace1e38bbe511d",
+  "toolbox_version": "1.2.0",
+  "capability_count": 55,
+  "read": 34,
+  "effect": 21,
+  "consistency": {
+   "missing_capabilities": 0,
+   "missing_files": 0
+  },
+  "p0": "HOLD",
+  "file": "mission-control/snapshots/registry-2026-12-02.json"
+ },
+ "hypotheses": {
+  "note": "Each entry points to the repository file that holds its evidence. Status is the recorded result, not an estimate.",
+  "items": [
+   {
+    "id": "ACF-01-META",
+    "statement": {
+     "de": "Handgeschriebene META-Aufmerksamkeitspolitik ist integrationsreif",
+     "en": "Hand-written META attention policy is ready for integration"
+    },
+    "status": "rejected",
+    "source": "research/acf/RESULT-ACF01-PILOT.md"
+   },
+   {
+    "id": "ACF-01-TRANSFER",
+    "statement": {
+     "de": "Adaptive Fokussierung verbessert Transfer",
+     "en": "Adaptive focusing improves transfer"
+    },
+    "status": "rejected",
+    "source": "research/acf/RESULT-ACF01-PILOT.md"
+   },
+   {
+    "id": "SM-01-V3",
+    "statement": {
+     "de": "Unkonditioniertes Selbstmodell verbessert Kalibrierung",
+     "en": "Unconditioned self-model improves calibration"
+    },
+    "status": "rejected",
+    "source": "research/selfx (commit 8a18016)"
+   },
+   {
+    "id": "ACF-02",
+    "statement": {
+     "de": "Gelernte Aufmerksamkeitsregulierung schlägt META unter Fehlalarm-Schranke",
+     "en": "Learned attention regulation beats META under the false-alarm bound"
+    },
+    "status": "open",
+    "source": "research/acf/PROTOCOL-ACF02.md"
+   }
+  ]
+ },
+ "decisions": [
+  {
+   "file": "decisions/ADR-0001_CANONICAL_NYXA_REPOSITORY.md",
+   "title": "ADR-0001: Kanonisches NYXA Repository",
+   "status": null
+  },
+  {
+   "file": "decisions/ADR-0002_MULTI_AGENT_CONFLICT_GOVERNANCE.md",
+   "title": "ADR-0002: Deterministische Multi-Agent Conflict Governance",
+   "status": null
+  },
+  {
+   "file": "decisions/ADR-0003_COGNITIVE_INTEGRATION_PLAN.md",
+   "title": "ADR-0003 — Cognitive Integration Program: verbindlicher Integrationsplan (Phase 1)",
+   "status": "FREIGEGEBEN"
+  }
+ ],
+ "store": {
+  "file": "research/cognitive-loop/store/loop.jsonl",
+  "chain": {
+   "ok": true,
+   "length": 7,
+   "head": "193af28db19c273c30cfdfeef1e52a7b4713c3ec9d22019136c0768ec2e3e124"
+  },
+  "episodes": 3,
+  "attributions": 4,
+  "outcomes": {
+   "success": 1,
+   "unknown": 2
+  },
+  "candidates": [],
+  "evaluations": []
+ },
+ "tokens": {
+  "FULL": 1560,
+  "STATIC": 160,
+  "RANDOM": 244,
+  "FIXED": 194,
+  "ADAPT": 177,
+  "META": 252
+ },
+ "tests": [
+  {
+   "dir": "modules/cognition/loop",
+   "pass": 13,
+   "fail": 0
+  },
+  {
+   "dir": "modules/cognition/cooperation",
+   "pass": 4,
+   "fail": 0
+  }
+ ]
+}
