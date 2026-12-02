@@ -39,13 +39,13 @@ export function parseOp(text) {
   for (const [family, re, f] of GRAMMAR) { const m = t.match(re); if (m) { const o = { family, ...f(m) }; if (o.hour !== undefined && o.hour > 23) return null; return o; } }
   return null;
 }
-/** generator: half of the two-segment ops are same-tier so both outcomes are frequent; novel segments only when allowed */
+/** generator: exactly-balanced coin for same/different tier in two-segment ops; 60 % tier-3 segments for purge/snapshot so both outcomes are frequent; novel segments only when allowed */
 function gen(family, r, segs) {
   const seg = () => pick(r, segs); const file = (p) => `${p}${Math.floor(r() * 90)}.dat`;
-  if (family === 'copy' || family === 'link') { const a = seg(); let b = seg(); if (r() < 0.5) { const same = segs.filter((s) => tier(s) === tier(a)); b = pick(r, same); }
+  if (family === 'copy' || family === 'link') { const a = seg(); const same = r() < 0.5; const b = pick(r, segs.filter((s) => (tier(s) === tier(a)) === same));
     return `${family} /${a}/${file('f')} -> /${b}/${file('g')}`; }
   if (family === 'put') return `put /${seg()}/k${Math.floor(r() * 90)} size=${pick(r, SIZES)}`;
-  const t3 = segs.filter((s) => tier(s) === 3); const s = r() < 0.5 ? pick(r, t3) : seg();
+  const t3 = segs.filter((s) => tier(s) === 3); const s = r() < 0.6 ? pick(r, t3) : seg();
   return `${family} /${s} at ${String(Math.floor(r() * 8)).padStart(2, '0')}:00`;
 }
 export const TRAIN_FAMILIES = ['copy', 'put', 'purge'];
