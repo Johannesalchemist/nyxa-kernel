@@ -25,3 +25,13 @@ loop 13/13, cooperation 4/4, mission-control 2/2 (`node --test` je Verzeichnis).
 - Codex-Reviews cip-review-1 (ohne Material, wird obsolet) und cip-review-2 (inline) QUEUED.
 - Bekannte Schwäche: Taxonomie-Log (`record/reattribute`) und Store-Attributionen sind zwei Wege → in WP3a auf Store vereinheitlichen.
 - Snapshots in mission-control/snapshots müssen nach jedem Live-Read neu erfasst werden (kein automatischer Pull).
+
+## Nachtrag Fortsetzung (2026-12-02, ~23:00 UTC)
+Commits seit 1d72cf2: 94a749c, 186dc80, R2, 5963899, 10127fb (WP3a), R3-Ergebnis, Mission Control, 81ad9e9 (Theory of Self), 06d2800 (WP6-Auftrag).
+Tests: loop 20/20, cooperation 4/4, mission-control 2/2.
+Offen / blockiert:
+- Codex-Reviews: cip-review-1/2/3 stehen QUEUED (Tagesbudget erschöpft, Reset 00:00 UTC). Ergebnisse einarbeiten und erneut prüfen lassen.
+- Owner-Freigabe nötig: Repo-Snapshot (read-only) für den Codex-Runner auf Server B.
+- Ari: Runner der zweiten Familie und Red-Team-Zellen (Mailbox m-20b4f9fa…).
+- R3-Lücke: 4 Zellen. Für H1 ist ein konfirmatorischer Lauf mit Power-Seedzahl nötig.
+Auftrag nicht abgeschlossen: Unabhängige Reviews und eine zweite Familie fehlen noch.

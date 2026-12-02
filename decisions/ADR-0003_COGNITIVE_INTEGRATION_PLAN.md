@@ -111,3 +111,28 @@ Abnahmegrenzen bearbeitet. WP10 bleibt ausgeschlossen, P0 HOLD. Zusätzliche ver
 9. **Codex:** unabhängige Reviews je WP und geeignete Implementierungsteilaufgaben (ohne konkurrierende Writes: ein WP, ein Schreiber).
 10. Ein WP gilt erst als abgeschlossen, wenn seine **Wirkung überprüfbar** ist (Tests/Live-Read/Review-Beleg im Handoff).
 Ziel: ein vollständig integrierter kognitiver Forschungskreislauf, nicht nur eine gemeinsame Schnittstelle.
+
+## Revision 2 (2026-12-02, Fortsetzungsauftrag) — Stand und Befunde
+- **WP3a erledigt:** Isolierte reale Migration in einen neuen Store, mit Manifest (`research/cognitive-loop/migration/`).
+  Quellen: Live-Recall, Mailbox-Kette und 71 ACF-01-Läufe. 72/72 Altdigests verifiziert, Quellen unverändert, Rollback auf den
+  Head vor der Migration nachgewiesen. Neuaufbau des Stores über den kanonischen Re-Attributionspfad (`loop.mjs#reattribute`).
+- **Mission Control:** automatisches Read-only-Refresh (`refresh.sh`, Seite lädt sich bei neuer `data.json` neu).
+  Zeigt Aktualität, Herkunft und `unknown` je Quelle; R1–R3 und WP3a sind eingebunden; Sprachen modular (i18n/*.json).
+- **Theory of Self:** versiegelte Vorhersagen, unabhängiger Scorer, Zeitordnung, Manipulationserkennung und
+  rückverfolgbare Kalibrierkorrektur (`prediction.mjs`, 5 Tests). Ursprüngliche Vorhersagen bleiben unverändert.
+- **Realitätsprüfung:**
+  - R1 explorativ.
+  - R2 vorregistriert: C1 PASS, C4 PASS; C2, C3, C5 FAIL. C2 ist eine degenerierte Kontrolle; die Kontrolle „across“ wurde
+    nachträglich ergänzt und so gekennzeichnet.
+  - R3 prospektiv (Seed 404): P1 FAIL (keine Verbesserung gegenüber train-best), P2 PASS (Selbstvorhersage-Skill +0.060),
+    P3 PASS. 4 von 20 Zellen fehlen, weil die Isolation auch in der Wiederholung verletzt wurde.
+  - Ergebnis: Selbstvorhersage unter kontrollierten Bedingungen wirksam. Ein Strategie-Lerneffekt ist **nicht** belegt.
+  - Ursachen-Attribution schwach (0.05–0.15). Kein Vergessen. Governance-Probe: Lernen über HOLD-Ergebnisse ausgeschlossen.
+- **Codex – Ursache des fehlenden Branch-Zugriffs:** Der Runner arbeitet in einem leeren Arbeitsverzeichnis, ohne Checkout und
+  mit read-only-Sandbox. Das ist so gewollt; ein Fehler liegt nicht vor.
+  - Fix: read-only-Snapshot, gepinnt auf Commit und Dateihashes. Das ist eine Produktivänderung auf Server B und braucht eine
+    Owner-/Human-Gate-Freigabe.
+  - Bis dahin gehen Reviews hash-gebunden und inline über die Mailbox.
+  - Ein Teil des Gesamtreviews (cip-review-3) ist eingereicht; Budget-Reset um 00:00 UTC.
+- **WP6:** Arbeitsauftrag an Ari über die Mailbox (m-20b4f9fa…, `research/cognitive-loop/wp6/`). Zweite Modellfamilie
+  bleibt ein externer Blocker.
