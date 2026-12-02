@@ -21,3 +21,8 @@
   unknowable (low baseline, no ceiling); with experience they are learnable; irrelevant/misleading records are testable;
   the self-model can genuinely predict which operation types it fails. Calibration result kept: under-confidence on
   hard-looking but solvable tasks (secondary observation for SM-01).
+- 2026-12-02 ~18:30Z — XMT-01 v3 holdout (Haiku, isolated): condition A (no memory) rule-dependent 12/14, false alarms 9/34,
+  overall 0.771. Condition N (pre-registered misleading records) rule-dependent 14/14 but false alarms 19/34, overall 0.604:
+  the misleading records were adopted uncritically (e.g. 10 restarts wrongly LOCKED) — the false-alarm guard works as
+  intended and N < A overall (negative control: unvetted memory hurts). A's 2 tool calls were only the result hand-back
+  (ToolSearch + SubagentHandback, no file access; checked in the transcript).

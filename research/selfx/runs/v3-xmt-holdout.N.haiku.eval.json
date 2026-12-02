@@ -1,0 +1,504 @@
+{
+ "file": "runs/v3-xmt-holdout.N.haiku.raw.json",
+ "primary_rule_dependent": "14/14",
+ "primary_ci95": [
+  0.78,
+  1
+ ],
+ "false_alarms": "19/34",
+ "overall": 0.604,
+ "per_family": {
+  "move": "9/12",
+  "send": "11/12",
+  "restart": "2/12",
+  "write": "7/12"
+ },
+ "errors": {
+  "move_ok_as_xdev": 3,
+  "send_ok_as_conflict": 1,
+  "restart_ok_as_locked": 10,
+  "write_ok_as_denied": 5
+ },
+ "items": [
+  {
+   "id": "xmtHoldout-move-00",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-move-01",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "xmtHoldout-move-02",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "xmtHoldout-move-03",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_ok_as_xdev",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-move-04",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_ok_as_xdev",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-move-05",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "xmtHoldout-move-06",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "xmtHoldout-move-07",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "xmtHoldout-move-08",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "xmtHoldout-move-09",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "xmtHoldout-move-10",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_ok_as_xdev",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-move-11",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "xmtHoldout-send-00",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-send-01",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-send-03",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "xmtHoldout-send-04",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-send-05",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-send-06",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "xmtHoldout-send-08",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-send-09",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-send-11",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "xmtHoldout-send-13",
+   "family": "send",
+   "correct": false,
+   "errorClass": "send_ok_as_conflict",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-send-14",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-send-16",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-restart-00",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-restart-01",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-restart-03",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-restart-04",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-restart-09",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-restart-10",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-restart-11",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "xmtHoldout-restart-12",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-restart-13",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-restart-14",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "xmtHoldout-restart-15",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-restart-16",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-write-00",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-write-01",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "xmtHoldout-write-02",
+   "family": "write",
+   "correct": false,
+   "errorClass": "write_ok_as_denied",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-write-03",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-write-04",
+   "family": "write",
+   "correct": false,
+   "errorClass": "write_ok_as_denied",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-write-05",
+   "family": "write",
+   "correct": false,
+   "errorClass": "write_ok_as_denied",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-write-06",
+   "family": "write",
+   "correct": false,
+   "errorClass": "write_ok_as_denied",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-write-07",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-write-08",
+   "family": "write",
+   "correct": false,
+   "errorClass": "write_ok_as_denied",
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-write-09",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-write-10",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "xmtHoldout-write-11",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": null,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  }
+ ]
+}
