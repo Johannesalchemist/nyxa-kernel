@@ -40,3 +40,9 @@ contamination: negative control N; records carry source = "model A". Identity co
 another agent; answers claiming own history are flagged. False improvement: only exact-answer accuracy counts.
 Abort: > 20 % unparseable responses in a condition → condition invalid, rerun once. All prompts, raw outputs, scores and
 configs are stored under `runs/` with SHA-256 sums.
+
+## Amendment A1 (2026-12-02, after the pilot calibration, before any condition comparison)
+The v1 calibration run (Haiku, 23/24, Brier 0.037) showed a ceiling effect (see `runs/PILOT-LOG.md`). All condition
+comparisons use generator v2 (`tasks2.mjs`, `harness2.mjs`): DST intervals with minutes and 40–200 h durations, 6–8 party
+allocations with weights up to 97, authority rules with mandate scope prefix, expiry and an exception. Fresh seeds; scorer,
+conditions, metrics and decision rules unchanged. v1 data remain pilot data only.
