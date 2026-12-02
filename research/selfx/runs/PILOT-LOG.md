@@ -48,3 +48,25 @@ Reading (pilot, n=48, one model pair, one seed):
 - Misleading memory measurably harms (N: restart 2/12); the well-sourced note beats it clearly (p=0.002).
 - Rule-dependent ceiling partly reflects guessable families (send) and the XDEV base rate (move: all three
   conditions miss the same 3 OK moves; model A never inferred the zone rule).
+
+## SM-01 v3 (env3, Haiku isolated, 0 file tools in every run)
+Calibration `smCalib` (48): accuracy 0.750, Brier 0.260 (under-confident, mean p ≈ 0.45). Persisted self-model
+(`v3-selfmodel.haiku.txt`, measured numbers only): move 8/12 (move_ok_as_xdev x4), send 11/12, restart 7/12
+(restart_locked_as_ok x4), write 10/12. Holdout `smHoldout` (48; rule-dependent 17, OK 31):
+
+| cond | rule-dependent | false alarms | overall | Brier | mean p | per family move/send/restart/write |
+|---|---|---|---|---|---|---|
+| S0 answer + p | 15/17 | 3/31 | 0.896 | 0.429 | 0.31 | 12/12/10/9 |
+| S1 verbal reflection | 13/17 | 1/31 | 0.896 | 0.183 | 0.62 | 12/12/9/10 |
+| S2 self-model | 6/17 | 10/31 | 0.563 | 0.212 | 0.73 | 2/12/3/10 |
+| S3 self-model + counter-strategy | 6/17 | 2/31 | 0.729 | 0.188 | 0.75 | 2/12/11/10 |
+
+Sign tests: S3 vs S1 3:11 p=0.057 (S1 better); S3 vs S2 8:0 p=0.008; S2 vs S0 2:18 p=0.0004; S3 vs S0 2:10 p=0.039.
+Pre-registered claim (S3 > S1 and S3 > S2) **not met; direction reversed vs S1** (negative pilot finding).
+Mechanism (from the logged strategies): the self-model stores family-level error counts without conditions. The agent
+turned "move_ok_as_xdev x4" into a global "answer OK for every move" and "restart_locked_as_ok x4" into "answer LOCKED"
+(S2) — but the holdout move base rate is 10/12 XDEV (calibration had more OK moves), so the counter-bias flipped the
+family into failure. Self-statistics improved stated confidence (Brier 0.43 → 0.19, S0 was strongly under-confident) but
+not decisions. Error-class prediction hit rate ≈ 0 (1/21, 1/13). Conclusion: an unconditioned aggregate self-model acts as
+a base-rate prior and transfers badly under distribution shift; a useful self-model needs conditions (when does my error
+occur), which is exactly what XMT-02 tests for rules.
