@@ -6,6 +6,12 @@
 # normalised values only (no evidence keys or values); effective state is verified from systemd's loaded unit.
 set -u; S=/var/lib/nyxa-sophia-shadow; NOTE=$S/RETIRED; R=/var/lib/nyxa-admin/reports; OUT=$R/sophia-shadow-retire.txt
 DROP=/etc/systemd/system/nyxa-sophia-shadow.service.d/90-retired.conf
+# effective condition: our drop-in must be the LAST file that touches Condition*= (a later drop-in could clear or override it)
+effective_ok() {
+  local last; last=$(systemctl show nyxa-sophia-shadow.service -p FragmentPath -p DropInPaths --value | tr ' ' '\n' | grep -v '^$' | \
+    while read -r f; do grep -qE '^\s*Condition[A-Za-z]*=' "$f" 2>/dev/null && echo "$f"; done | tail -1)
+  [ "$last" = "$DROP" ] && [ "$(grep -cE '^\s*Condition[A-Za-z]*=' $DROP)" = 1 ]
+}
 trusted_dir() { [ ! -L "$1" ] && [ -d "$1" ] && [ "$(stat -c %u "$1")" = 0 ] && [ $(( 0$(stat -c %a "$1") & 022 )) = 0 ]; }
 case "${1:-}" in
 --apply)
@@ -30,7 +36,7 @@ case "${1:-}" in
     echo "latch=present evidence_files=$NEV"
     echo "timer_enabled=$(systemctl is-enabled nyxa-sophia-shadow.timer 2>&1) timer_active=$(systemctl is-active nyxa-sophia-shadow.timer 2>&1)"
     echo "service_active=$(systemctl is-active nyxa-sophia-shadow.service 2>&1) service_failed=$(systemctl is-failed nyxa-sophia-shadow.service 2>&1)"
-    echo "dropin_loaded=$(systemctl show nyxa-sophia-shadow.service -p DropInPaths --value | tr ' ' '\n' | grep -cx "$DROP")"
+    echo "dropin_loaded=$(systemctl show nyxa-sophia-shadow.service -p DropInPaths --value | tr ' ' '\n' | grep -cx "$DROP") condition_effective=$(effective_ok && echo yes || echo no)"
     echo RETIRED
   } > $T; chgrp jo $T; chmod 0640 $T; mv -f $T $OUT; tail -1 $OUT;;
 --verify)
@@ -38,7 +44,8 @@ case "${1:-}" in
   ! systemctl is-active --quiet nyxa-sophia-shadow.service && ! systemctl is-failed --quiet nyxa-sophia-shadow.service && \
   [ -f $NOTE ] && [ ! -L $NOTE ] && [ "$(stat -c '%u %a' $NOTE)" = "0 644" ] && \
   systemctl show nyxa-sophia-shadow.service -p DropInPaths --value | tr ' ' '\n' | grep -qx "$DROP" && \
-  grep -qx "ConditionPathExists=!$NOTE" $DROP && [ -z "$(systemctl list-jobs --no-legend 2>/dev/null | grep nyxa-sophia-shadow)" ] || exit 1
+  grep -qx "ConditionPathExists=!$NOTE" $DROP && [ -z "$(systemctl list-jobs --no-legend 2>/dev/null | grep nyxa-sophia-shadow)" ] && \
+  effective_ok || exit 1
   echo RETIRE_VERIFIED;;
 --rollback) rm -f $DROP $NOTE; systemctl daemon-reload; echo RETIRE_ROLLED_BACK_timer_left_disabled;;
 *) exit 2;;

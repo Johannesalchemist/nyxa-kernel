@@ -45,6 +45,20 @@ def uncertain(receipts: Path):
         if d.get("status") == "STARTED": started[d.get("grant_id")] = d.get("bundle_sha256")
         elif d.get("grant_id"): final.add(d["grant_id"])
     return {g: s for g, s in started.items() if g not in final}
+def reserved_without_receipt(ledger: Path, receipts: Path):
+    """Request reservations (not backfilled) whose grant has no receipt at all: crash between reservation and the STARTED
+    record. Execution never started from the bundle's view of the ledger, but the request stays blocked until reconciled."""
+    named = set()
+    for r in receipts.glob("*.json"):
+        try: g = json.loads(r.read_text()).get("grant_id")
+        except Exception: continue
+        if g: named.add(g)
+    out = {}
+    for m in ledger.glob("artifact-*"):
+        try: d = json.loads(m.read_text())
+        except Exception: d = {}
+        if not d.get("backfilled_from_receipt") and d.get("grant_id") not in named: out[m.name[9:]] = d.get("grant_id")
+    return out
 if __name__ == "__main__":
-    r = backfill(Path(sys.argv[1]), Path(sys.argv[2]), "--dry-run" in sys.argv); r["uncertain_executions"] = uncertain(Path(sys.argv[2]))
+    r = backfill(Path(sys.argv[1]), Path(sys.argv[2]), "--dry-run" in sys.argv); r["uncertain_executions"] = uncertain(Path(sys.argv[2])); r["reserved_without_receipt"] = reserved_without_receipt(Path(sys.argv[1]), Path(sys.argv[2]))
     print(json.dumps(r)); sys.exit(3 if r["unmapped_orphans"] else 0)   # install aborts until unmapped legacy orphans are reconciled

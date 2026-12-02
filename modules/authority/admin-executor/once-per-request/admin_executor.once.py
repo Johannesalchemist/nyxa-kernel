@@ -133,18 +133,26 @@ def write_receipt(receipts: Path, rec: dict, now, gid, kind):
     out = receipts / f"{now}-{gid}-{kind}-{os.urandom(6).hex()}.json"
     fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)
     with os.fdopen(fd, "w") as f: json.dump(rec, f, indent=1); f.flush(); os.fsync(f.fileno())
+    dfd = os.open(receipts, os.O_RDONLY | os.O_DIRECTORY); os.fsync(dfd); os.close(dfd)
 
 def run_snapshot(data: bytes, expected: str, timeout_s=300):
     """Execute exactly the verified bytes: a private root 0700 directory holds a 0500 copy, re-hashed before running,
     so later changes to the stored path cannot alter what runs (red team REDTEAM-ONCE-1, H1)."""
     import shutil, tempfile
-    for old in Path(tempfile.gettempdir()).glob("nyxa-admin-run-*"):   # leftovers of an abrupt termination (root-owned only)
+    for old in Path(tempfile.gettempdir()).glob("nyxa-admin-run-*"):   # leftovers of a dead executor only (owner pid gone)
         try:
             st = old.lstat()
-            if stat.S_ISDIR(st.st_mode) and st.st_uid == os.geteuid() and time.time() - st.st_mtime > 3600: shutil.rmtree(old)
+            if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.geteuid(): continue
+            try: pid = int((old / "owner.pid").read_text())
+            except (OSError, ValueError): pid = 0
+            if pid > 0:
+                try: os.kill(pid, 0); continue          # owner still alive: never touch a live snapshot
+                except ProcessLookupError: pass
+            shutil.rmtree(old)
         except OSError: pass
     d = tempfile.mkdtemp(prefix="nyxa-admin-run-")
     try:
+        Path(d, "owner.pid").write_text(str(os.getpid()))
         snap = Path(d) / "bundle.sh"
         fd = os.open(snap, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o500)
         with os.fdopen(fd, "wb") as f: f.write(data); f.flush(); os.fsync(f.fileno())

@@ -4,7 +4,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parent))
 import test_admin_executor as T                       # reuse grant/binding/bundle helpers of the existing suite
 spec = importlib.util.spec_from_file_location("admin_executor_once", HERE / "admin_executor.once.py"); X = importlib.util.module_from_spec(spec); spec.loader.exec_module(X)
-from ledger_backfill import backfill, uncertain
+from ledger_backfill import backfill, uncertain, reserved_without_receipt
 class Once(T.AdminExecutor):
     def setUp(self):
         super().setUp()   # bundles now run from a private snapshot: test scripts must name their state dir explicitly
@@ -84,4 +84,21 @@ class Once(T.AdminExecutor):
     def test_oversize_bundle_refused_before_reservation(self):
         p, s = T.bundle(self.d, "#" * 300_000 + "\n"); b = T.binding(p, s)
         self.assertEqual(self.run_(T.grant(self.key, b, self.now), b, p)["reason"], "bundle_too_large"); self.assertFalse(any(self.ledger.glob("artifact-*")))
+    def test_crash_between_reservation_and_started_is_reported(self):
+        p, s = T.bundle(self.d, T.GOOD); b = T.binding(p, s); real = X.write_receipt
+        X.write_receipt = lambda *a, **k: (_ for _ in ()).throw(KeyboardInterrupt())
+        try:
+            with self.assertRaises(KeyboardInterrupt): self.run_(T.grant(self.key, b, self.now), b, p)
+        finally: X.write_receipt = real
+        self.assertEqual(list(reserved_without_receipt(self.ledger, self.receipts)), [s]); self.assertEqual(uncertain(self.receipts), {})
+        self.assertEqual(self.run_(T.grant(self.key, b, self.now), b, p)["reason"], "request_already_reserved")
+    def test_live_snapshot_never_removed(self):
+        import tempfile
+        live = Path(tempfile.mkdtemp(prefix="nyxa-admin-run-")); (live / "owner.pid").write_text(str(os.getpid()))
+        dead = Path(tempfile.mkdtemp(prefix="nyxa-admin-run-")); (dead / "owner.pid").write_text("999999")
+        try:
+            p, s = T.bundle(self.d, T.GOOD); b = T.binding(p, s); self.run_(T.grant(self.key, b, self.now), b, p)
+            self.assertTrue(live.exists()); self.assertFalse(dead.exists())
+        finally:
+            import shutil; shutil.rmtree(live, ignore_errors=True)
 if __name__ == "__main__": unittest.main()
