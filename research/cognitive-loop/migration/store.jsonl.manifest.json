@@ -1,0 +1,25 @@
+{
+ "out": "/home/user/nyxa-kernel/research/cognitive-loop/migration/store.jsonl",
+ "head": "4e1b1a2b08f6e013d2c37cec8e191a682d9544f77627bf03c51cc427d519b194",
+ "length": 80,
+ "preMigrationHead": null,
+ "sources": [
+  {
+   "kind": "runtime_recall",
+   "label": "runtime_recall",
+   "digest": "5a0dd3d91e443c75588b8c052daee346dfb2a0d2b72734d02495c0d8b8f07f4c"
+  },
+  {
+   "kind": "mailbox",
+   "label": "mailbox",
+   "digest": "add551a424a125a3afae8c17eacc1b8dbe6a0dc7511cd8b8de9ce078bc73fecd"
+  },
+  {
+   "kind": "run_files",
+   "label": "acf01-haiku-raw",
+   "digest": "8a1f4295ed29b77ed3658191bc9e87dc78327fb89560162b610efe78fecc347b"
+  }
+ ],
+ "at": "2026-12-02T23:30:00Z",
+ "by": "claude:wp3a-migration"
+}

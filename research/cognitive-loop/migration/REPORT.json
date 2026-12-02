@@ -1,0 +1,21 @@
+{
+ "head": "4e1b1a2b08f6e013d2c37cec8e191a682d9544f77627bf03c51cc427d519b194",
+ "length": 80,
+ "sourcesUntouched": true,
+ "chainValid": true,
+ "counts": {
+  "episode": 3,
+  "attribution": 4,
+  "legacy": 72,
+  "migration": 1,
+  "outcome": 0,
+  "decision": 0
+ },
+ "legacyVerified": 72,
+ "rollback": {
+  "toHead": "e733b2974104ae1854100b73915ee88e66772fa7d735cbdb140117cb9f0b6dbd",
+  "length": 79,
+  "valid": true,
+  "headMatches": true
+ }
+}
