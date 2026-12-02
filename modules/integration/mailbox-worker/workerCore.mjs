@@ -35,7 +35,12 @@ function proposal(action, payload, runId, statement) {
 /** client: { inbox(query) -> result, propose(proposal) -> {policy_decision, result} }   spool: { jobs, results } dirs. */
 export async function pollOnce({ client, spool, now = Date.now(), opts = {}, fs = fsp }) {
   const o = { ...DEFAULTS, ...opts }; const report = { idle: false, actions: [], skipped: [] };
-  const ib = await client.inbox({ role: "recipient" });
+  // Only open states matter. Each state is listed separately with the maximum page size, so finished messages (which keep
+  // accumulating) can never push open work out of the listing (live finding 2026-12-02: default limit 20, sorted by id).
+  const parts = await Promise.all(["QUEUED", "ACCEPTED", "RUNNING"].map((state) => client.inbox({ role: "recipient", state, limit: 50 })));
+  const bad = parts.find((p) => !p || p.error);
+  const ib = bad ?? { me: parts[0].me, messages: parts.flatMap((p) => p.messages ?? []), truncated: parts.some((p) => p.truncated) };
+  if (ib.truncated) report.truncated_listing = true;   // > 50 open messages in one state: visible in the journal, oldest still served
   if (!ib || ib.error || ib.me !== (o.principal ?? "codex")) { report.error = ib?.error?.code ?? "inbox_unavailable_or_wrong_identity"; return report; }   // fail closed
   const refusalFile = (id) => path.join(spool.jobs, `.refused-${id}`);
   const refused = async (id) => Number((await fs.readFile(refusalFile(id), "utf8").catch(() => "0")).trim()) || 0;

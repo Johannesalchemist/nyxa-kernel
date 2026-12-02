@@ -80,3 +80,13 @@ test("RT M5: retries count against the daily budget; oversize body declined; not
   await sendMessage(mb2, { to: "codex", task_id: "t", correlation_id: "n", kind: "notice", body: "fyi" }, ctx("data-tunnel-v2"));
   await pollOnce({ client: client(mb2), spool: sp2, opts: { maxBodyBytes: 100 } }); assert.equal((await loadMessage(mb2, big.id)).state, "DECLINED");
 });
+test("live finding 2026-12-02: many finished messages must not hide new work (listing limit 20 sorted by id)", async () => {
+  const { mb, spool } = setup();
+  for (let i = 0; i < 25; i++) {   // 25 finished requests
+    const s = await ask(mb, `old-${i}`); const m = await loadMessage(mb, s.id);
+    await transition(mb, { message_id: s.id, state: "DECLINED", expected_head_sha256: m.head_sha256, note: "old" }, ctx("data-codex-worker", { i }));
+  }
+  let target; for (let i = 0; i < 400 && !target; i++) { const s = await ask(mb, `new-${i}`); if (s.id > "m-f") target = s; else { const m = await loadMessage(mb, s.id);
+    await transition(mb, { message_id: s.id, state: "DECLINED", expected_head_sha256: m.head_sha256, note: "filler" }, ctx("data-codex-worker", { f: i })); } }
+  const r = await pollOnce({ client: client(mb), spool }); assert.equal(r.dispatched?.id, target.id);   // id sorts last, still found
+});
