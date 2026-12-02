@@ -12,10 +12,11 @@ REVOKE = {"f99b7587": "de27833b08e88bf4abc2e4737b207903007f02c428164ef94203ae082
           "12121519": "4e60d548e52aa2345791310e75b811939f4222c00f85a071c73b8cdf5322953d",
           "278d5a89": "73606e28f6e629aa46d8d77fda11157a43d0444ba1f82d44d3c93640dc851454",
           "5daaef9f": "c6e3ecfc9f2259ff6171fef895c5c5c2f760aaca707978eb6b1b17b607c8edfa",
-          "6885eafd": "a71a947f7539fb26967cb43ed294ae4fac0d9d6f7d351217cc70d78c57972e02"}
+          "6885eafd": "a71a947f7539fb26967cb43ed294ae4fac0d9d6f7d351217cc70d78c57972e02",
+          "6f60df69": "8473ce32cf534587c89a9f9f69561a7c362500a7144075390a5c3b66049dc564"}
 new = (HERE / "admin_executor.once.py").read_bytes(); bf = (HERE / "ledger_backfill.py").read_bytes()
 s = f"""#!/bin/bash
-# Authority V2: at most one effective execution per request (defense in depth). Renewal 1 (offer of a71a947f expired unused). Reversible.
+# Authority V2: at most one effective execution per request (defense in depth). Renewal 2 (offers of a71a947f and 8473ce32 expired unused). Reversible.
 set -u; E=/opt/nyxa-admin-executor/admin_executor.py; L=/var/lib/nyxa-admin/ledger; RC=/var/lib/nyxa-admin/receipts
 BK=/var/lib/nyxa-admin/backup-executor-once; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 case "${{1:-}}" in
