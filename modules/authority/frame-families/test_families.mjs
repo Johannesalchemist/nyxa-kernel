@@ -36,7 +36,11 @@ t('malformed or untrusted registry fails closed', () => {
   for (const r of [{ ...reg, schema: 'x' }, { ...reg, families: [{ ...reg.families[2], scopePrefix: 'governed-dev:/' }] }, { ...reg, families: [reg.families[0], reg.families[0]] },
     { ...reg, families: [{ ...reg.families[2], extra: 1 }] }, { ...reg, families: [{ ...reg.families[2], actors: ['Codex!'] }] }, { ...reg, families: [{ ...reg.families[2], class: 'root' }] }])
     assert.throws(() => F.validateRegistry(JSON.parse(JSON.stringify(r))));
-  const p = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fam-')), 'families.json'); fs.writeFileSync(p, JSON.stringify(reg)); fs.chmodSync(p, 0o666);
+  for (const r of [{ ...reg, families: [{ ...reg.families[2], root: 'mailbox', scopePrefix: 'mailbox:/' }] },
+    { ...reg, families: [{ ...reg.families[0], action: 'nyxa_ops_probe' }] }]) assert.throws(() => F.validateRegistry(JSON.parse(JSON.stringify(r))), /family_root_reserved/);
+  const base0 = fs.mkdtempSync('/var/tmp/fam-');   // /var/tmp is world-writable+sticky: parent check must refuse it
+  const bad = path.join(base0, 'x.json'); F._resetCache(); assert.throws(() => F.loadFamilies(path.join('/var/tmp', path.basename(base0), 'missing.json')), /families_parent_untrusted/);
+  const p = path.join(fs.mkdtempSync('/root/fam-'), 'families.json'); fs.writeFileSync(p, JSON.stringify(reg)); fs.chmodSync(p, 0o666);
   F._resetCache(); assert.throws(() => F.loadFamilies(p), /families_untrusted/);
   fs.chmodSync(p, 0o644); F._resetCache(); assert.equal(F.loadFamilies(p, { owner: process.getuid() }).families.length, 3);
   fs.writeFileSync(p, '{"schema":"nyxa-frame-families-v1","families":[]}'); F._resetCache(); assert.throws(() => F.loadFamilies(p, { owner: process.getuid() }), /families_invalid/);

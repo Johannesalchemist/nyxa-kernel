@@ -13,6 +13,10 @@ const DEFAULT = Object.freeze({ schema: 'nyxa-frame-families-v1', families: [
 ] });
 const NAME = /^[a-z][a-z0-9]{1,15}(-[a-z0-9]{1,15}){0,2}$/, ACTOR = /^[a-z][a-z0-9]{1,15}$/, ACTION = /^nyxa_[a-z0-9_]{2,60}$/;
 const CLASSES = new Set(['diagnostics', 'development', 'reversible', 'operations']);
+// existing roots keep their meaning; other NYXA namespaces can never become a frame family (REVIEW-FAM-1)
+const RESERVED = Object.freeze({ 'governed-dev': 'nyxa_apply_patch', 'silicon-dev': 'nyxa_apply_patch' });
+const FORBIDDEN_ROOTS = new Set(['mailbox', 'memory', 'host', 'digitalleria', 'governed-original', 'nyxa-governance', 'nyxa-rules', 'silicon-evidence',
+  'admin', 'root', 'issuer', 'authority', 'governance', 'policy', 'audit']);
 
 export function validateRegistry(reg) {
   if (!reg || typeof reg !== 'object' || reg.schema !== 'nyxa-frame-families-v1' || !Array.isArray(reg.families) ||
@@ -24,6 +28,7 @@ export function validateRegistry(reg) {
     if (!NAME.test(f.root) || roots.has(f.root) || !ACTION.test(f.action) || f.scopePrefix !== f.root + ':/' || !CLASSES.has(f.class) ||
         !Array.isArray(f.actors) || !f.actors.length || f.actors.length > 8 || new Set(f.actors).size !== f.actors.length ||
         f.actors.some((a) => !ACTOR.test(a))) throw Error('family_invalid');
+    if (FORBIDDEN_ROOTS.has(f.root) || (Object.hasOwn(RESERVED, f.root) && RESERVED[f.root] !== f.action)) throw Error('family_root_reserved');
     roots.add(f.root);
   }
   return reg;
@@ -34,6 +39,19 @@ export function loadFamilies(path = REGISTRY_PATH, { owner = 0 } = {}) {
   if (cache && cache.path === path) return cache.reg;
   let reg;
   let fd;
+  // trusted traversal: every ancestor must be a real root-owned directory without group/other write, otherwise a rename
+  // or redirect could fake "file missing" and fall back to the default (REVIEW-FAM-1)
+  const parts = path.split('/').filter(Boolean);
+  for (let i = 0; i < parts.length - 1; i++) {
+    const dir = '/' + parts.slice(0, i + 1).join('/');
+    let st;
+    try { st = fs.lstatSync(dir); }
+    catch (e) {   // missing below trusted ancestors: nobody but root could have removed it -> genuine absence
+      if (e.code === 'ENOENT') { cache = { path, reg: DEFAULT }; return DEFAULT; }
+      throw Error('families_parent_untrusted');
+    }
+    if (!st.isDirectory() || st.uid !== owner || (st.mode & 0o022)) throw Error('families_parent_untrusted');
+  }
   try { fd = fs.openSync(path, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW); }
   catch (e) { if (e.code === 'ENOENT') { cache = { path, reg: DEFAULT }; return DEFAULT; } throw Error('families_unreadable'); }
   try {
