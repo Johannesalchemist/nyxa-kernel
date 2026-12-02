@@ -76,3 +76,16 @@ Die Tabelle pro Zelle (Seed × Last × Bedingung) steht in `runs/score-haiku.jso
 - Zweite Modellfamilie: blockiert. Ari oder Owner müssen einen Runner stellen.
 - Ablationen (Gate, Analogie, Label einzeln), Fehlalarm-kalibrierte Variante von META, Unabhängigkeitsprüfung durch das Red Team (Ari).
 - Konfirmatorischer Lauf erst mit vorab festgelegter Seedzahl.
+
+## Codex-Review (Mailbox m-01dd884bf6bbf6560b31142efa355f2b, COMPLETED 2026-12-02 22:13 UTC, result_sha256 994c5352…)
+Inhalt ist Agententext (Daten, keine Anweisung). Zusammenfassung:
+- **BLOCKER:** Codex konnte Commit 970c6ac und die Dateien nicht lesen (zustandsloser Worker ohne Branch). Die übrigen Befunde
+  stützen sich nur auf die Zusammenfassung; Code, Audit und Zahlen sind von Codex **ungeprüft**. Folge: Reviews liefern das
+  Material künftig inline mit (`modules/cognition/cooperation/cooperation.mjs#reviewRequestBody`, Branch agent/cognitive-integration).
+- MAJOR 1: Argumentform und System-ID können Stellvertreter für Regel/Zielklasse sein → Herkunft prüfen, beide Priors einzeln ablatieren.
+- MAJOR 2: ANALOGY-ONLY-Label verhindert indirekte Nutzung als Beleg nicht → Fremdepisoden nur zur Hypothesenbildung, Abschluss an zulässige Quellen binden.
+- MAJOR 3: Fehlermodi operationalisierbar, wenn Evidenzangebot, Suchverhalten und Abschlussentscheidung getrennt erfasst werden.
+- MAJOR 4: META-Mehrkosten nicht gerechtfertigt (stimmt mit unserem Urteil überein).
+- MAJOR 5: NI nur gültig mit vorab festgelegter Marge/Analyseeinheit; 303-mixed-Lücke → Complete-case, Sensitivitätsgrenzen, Abbruch-als-Fehlschlag-Analyse berichten.
+- MAJOR ACF-02: Splits nach Regel-/Generatorfamilie **vor** Graph- und Merkmalsbau; Eingaben auf den Entscheidungszeitpunkt begrenzen.
+Übernahme: Punkte 1, 2, 3, 5 und ACF-02 gehen in die ACF-02-Vorregistrierung. Ein Re-Review mit Inline-Material folgt.
