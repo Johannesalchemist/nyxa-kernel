@@ -88,6 +88,9 @@ export function fromACF(mode) { const c = ACF[mode]; if (!c) throw Error(`acf_mo
 
 /** Order-passport experience (EXPERIENCE_V1) → outcome + candidate causes (evidence from stages only). */
 export function fromOrderExperience(exp) {
+  // Older EXPERIENCE_V1 records (live, seq<=133) carry no `classification`: derive it from the verdict.
+  const cls = exp.classification ?? (exp.verdict === "PASS" ? "success" : exp.verdict === "GOVERNANCE_HOLD" ? "governance_hold_not_a_technical_error" : "failure");
+  exp = { ...exp, classification: cls };
   if (exp.classification === "governance_hold_not_a_technical_error") return { outcome: "unknown", causes: [{ code: "governance_hold", weight: 1, confidence: 1, evidence: { gamma: exp.governance?.gamma ?? null } }] };
   if (exp.classification === "success") return { outcome: "success", causes: [{ code: "sound_strategy", weight: 1, confidence: 0.5, evidence: { verdict: exp.verdict } }] };
   const fs = exp.failedStages ?? [];
