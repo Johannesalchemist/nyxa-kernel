@@ -8,3 +8,8 @@ Gebunden an Commit 81ad9e9, prediction.mjs sha256 cfdb4356…; Codex konnte den 
 | Keine Regeln zu eindeutigen IDs, Duplikaten oder Batch-Abschluss | MAJOR | IDs müssen eindeutig sein; Duplikate und unbekannte IDs werden abgelehnt; ein abschließender Outcome-Eintrag pro Batch (`batch_closed`). |
 | ECE hängt von den Bins ab | MINOR | Kalibriertabelle mit n pro Bin wird mitberichtet. |
 Tests: loop 22/22.
+
+## cip-review-1 (m-5778a0ec…, COMPLETED 00:01 UTC)
+BLOCKER "Source unavailable": Die Anfrage hatte noch kein Inline-Material, deshalb keine Befunde. Ursache bestätigt:
+Der Runner hat keinen Checkout. Eine Gesamtprüfung von WP1–9 (ca. 30 Dateien) braucht entweder ~10 Inline-Pakete oder
+den Repo-Snapshot (Owner-Freigabe, siehe Handoff).

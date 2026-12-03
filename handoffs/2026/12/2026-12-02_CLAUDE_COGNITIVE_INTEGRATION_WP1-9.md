@@ -35,3 +35,15 @@ Offen / blockiert:
 - Ari: Runner der zweiten Familie und Red-Team-Zellen (Mailbox m-20b4f9fa…).
 - R3-Lücke: 4 Zellen. Für H1 ist ein konfirmatorischer Lauf mit Power-Seedzahl nötig.
 Auftrag nicht abgeschlossen: Unabhängige Reviews und eine zweite Familie fehlen noch.
+
+## Nachtrag 2026-12-03 00:10 UTC
+- Codex cip-review-3 erledigt. 4 MAJOR-Befunde: 3 behoben (Commit 4ee0710), einer als Grenze dokumentiert (externer Seal-Anker).
+  Nachprüfung beauftragt (m-4ed1c5a7…).
+- cip-review-1: BLOCKER „kein Quellzugriff“ (Root Cause bestätigt).
+- **Owner-Freigabe beantragt (konkret):** Auf Server B ein read-only-Git-Snapshot von `agent/cognitive-integration` als
+  Bind-Mount nach `/var/lib/nyxa-codex/work/repo`.
+  - Gepinnt auf den im Review genannten Commit; ohne Credentials und ohne `.env`.
+  - Erzeugt durch einen Owner-Schritt (`git archive <commit>`), nicht durch den Worker.
+  - Rücknahme: Mount entfernen.
+  - Produktivänderung, deshalb nur nach Owner-/Human-Gate-Freigabe.
+- Ari (m-20b4f9fa…): noch QUEUED, keine Antwort.
