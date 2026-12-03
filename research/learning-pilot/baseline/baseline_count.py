@@ -20,15 +20,25 @@ ub=collections.OrderedDict()
 for s in S: ub.setdefault(s["b"],[]).append(s)
 print("E stage requests",len(S),"unique bundles",len(ub),"rejected at stage (no bundle)",SE)
 print("F bundles staged >1x",{b[:12]:len(v) for b,v in ub.items() if len(v)>1})
-res={}
+# Attribution per staging request by time order: a receipt belongs to the latest staging of the same bundle BEFORE the receipt.
+# Receipts carry no request_id, so this is a timestamp rule, not an ID match; ambiguity is reported.
+for s in S: s["rec"]=None
+amb=[]
+for r in win:
+    cands=[s for s in S if s["b"]==r["b"] and s["ts"]<=r["ts"]]
+    if len(cands)>1: amb.append((r["b"][:12],[c["req"] for c in cands]))
+    if cands: max(cands,key=lambda s:s["ts"])["rec"]=r["st"]
+print("L receipts with >1 earlier staging of same bundle (ambiguous)",amb)
 for b,v in ub.items():
-    f=[r for r in win if r["b"]==b]
-    res[b]= "NO_RECEIPT" if not f else f[0]["st"]
-c=collections.Counter(res.values()); print("G per unique bundle (first staging)",dict(c))
-k=c.get("APPLIED",0); n=len(ub)
+    if len(v)>1: print("M multi-staged",b[:12],[(s["req"],s["ts"],s["rec"]) for s in v],"receipt_ts",[r["ts"] for r in win if r["b"]==b])
 def wilson(k,n,z=1.96):
     p=k/n; d=1+z*z/n; c=(p+z*z/(2*n))/d; h=z*math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d; return round(c-h,3),round(c+h,3)
-print("H R_A (all unique bundles, NO_RECEIPT=failure)",f"{k}/{n}={k/n:.3f}",wilson(k,n))
-m=n-c.get("NO_RECEIPT",0); print("I R_B (only bundles with receipt)",f"{k}/{m}={k/m:.3f}",wilson(k,m))
-print("J R_C (stage rejections counted as attempts)",f"{k}/{n+SE}={k/(n+SE):.3f}",wilson(k,n+SE))
+first={b:v[0] for b,v in ub.items()}
+k=sum(1 for s in first.values() if s["rec"]=="APPLIED"); n=len(first)
+rb=sum(1 for s in first.values() if s["rec"]=="ROLLED_BACK"); nr=sum(1 for s in first.values() if s["rec"] is None)
+print(f"A  [Einheit: eindeutige Bundle-SHA, Receipt zur ERSTEN Einreichung] Anteil mit APPLIED-Receipt = {k}/{n} = {k/n:.3f} {wilson(k,n)}; ROLLED_BACK {rb}; ohne Receipt {nr} (Ursache nicht root-belegt; kann bewusste Nichtfreigabe sein)")
+m=k+rb
+print(f"B  [Einheit: Bundle mit Abschluss-Receipt] Ausfuehrungserfolg = {k}/{m} = {k/m:.3f} {wilson(k,m)}")
+ka=sum(1 for s in S if s["rec"]=="APPLIED"); na=len(S)+SE
+print(f"C  [Einheit: Einreichungsversuch = Stage-Request mit Bundle ({len(S)}) + Stage-Ablehnung ohne Bundle ({SE})] Versuche mit APPLIED-Receipt = {ka}/{na} = {ka/na:.3f} {wilson(ka,na)}")
 print("K orphan receipts in window (no stage)",len([r for r in win if r["b"] not in ub]))

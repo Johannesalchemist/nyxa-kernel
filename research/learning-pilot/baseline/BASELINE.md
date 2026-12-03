@@ -4,7 +4,7 @@ Provenienz: Claude, 2026-12-03 ~14:45Z, Auftrag Johannes („Baseline erneut pr�
 Belegdateien (hier im Repo, Hash identisch mit Server-Kopie in /home/jo):
 - `lp_baseline.py` sha256 4d03723c… — Extraktion: Stage-Journal (`journalctl -u nyxa-admin-stage -o json`) + `/var/lib/nyxa-admin/receipts/*.json`; nur Felder Zeit, Bundle-SHA-Präfix, Request/Grant-Präfix, ok, Schritt-rc, Status, Submission-Name. Keine stdout/stderr-Inhalte.
 - `lp_baseline.out` sha256 d086b80d… — Rohauszug (unverändert).
-- `baseline_count.py` sha256 ca04f21a… / `baseline_count.out` sha256 5a81608d… — deterministische Zählung. (Ein erstes Zählskript hatte einen Parse-Fehler in der Statusspalte; verworfen, nicht verwendet.)
+- `baseline_count.py` sha256 86e7dc27… / `baseline_count.out` sha256 35e28e12… (rev. 2: Zeitregel Doppel-Einreichung, Einheit C) — deterministische Zählung. (Ein erstes Zählskript hatte einen Parse-Fehler in der Statusspalte; verworfen, nicht verwendet.)
 
 ## Befunde (Fakt, aus root-Daten)
 - B1 Datenfenster: Stage-Journal beginnt 2026-11-29T12:18:13Z (Journal-Aufbewahrung). Die frühere Angabe „ab 2026-11-01“ war FALSCH.
@@ -23,7 +23,7 @@ Belegdateien (hier im Repo, Hash identisch mit Server-Kopie in /home/jo):
 
 ## Zählregeln und Kennzahlen (Fenster ab 2026-11-29T12:18Z, Stand 2026-12-03 13:37Z)
 Einheit = eindeutige Bundle-SHA, Ergebnis = Abschluss-Receipt zum ersten Staging. 95%-Wilson-Intervall.
-- R_A alle eindeutigen Bundles, ohne Receipt = Ausfall: 38/56 = 0,679 [0,548; 0,786]
-- R_B nur Bundles mit Receipt (Ausführungserfolg): 38/39 = 0,974 [0,868; 0,995]
-- R_C Stage-Ablehnungen als Versuche gezählt: 38/77 = 0,494 [0,385; 0,603]
+- A (primär) „Anteil mit APPLIED-Receipt“ je eindeutiger Bundle-SHA: 38/56 = 0,679 [0,548; 0,786] — siehe s0/RESULT.md
+- B Ausführungserfolg je Bundle mit Receipt: 38/39 = 0,974 [0,868; 0,995]
+- C je Einreichungsversuch (57+21): 38/78 = 0,487 [0,379; 0,596] (korrigiert; 38/77 zurückgezogen)
 Keine dieser Zahlen ist eine Untergrenze für „Erfolg je Änderungsvorhaben“: Bundles lassen sich aus root-Daten nicht zu Vorhaben gruppieren (Ersetzungen, Tests, bewusste Nicht-Freigaben unbekannt), und Stage-Ablehnungen haben keine SHA. Welche Definition gilt, ist eine Entscheidung (siehe Protokoll D2).

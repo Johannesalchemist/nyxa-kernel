@@ -12,7 +12,7 @@ Status: ENTWURF, korrigiert 2026-12-03 nach Owner-Instruktion (Baseline, Signalc
 ## 2. Messgrößen (vorab fixiert, korrigiert 2026-12-03)
 Einheit: eindeutige Bundle-SHA; Ergebnis: Abschluss-Receipt (APPLIED / ROLLED_BACK) zum ERSTEN Staging; kein Receipt = NO_RECEIPT.
 Berichtet werden IMMER getrennt: Zähler, Nenner, NO_RECEIPT-Anzahl, ROLLED_BACK-Anzahl, Stage-Ablehnungen, 95%-Wilson-Intervall — nie nur eine Quote.
-Kennzahlen: R_A (NO_RECEIPT = Ausfall), R_B (nur mit Receipt), R_C (Stage-Ablehnungen als Versuche). Welche primär ist: Entscheidung D2.
+Kennzahlen (Owner-Entscheidung 2026-12-03): A primär „Anteil mit APPLIED-Receipt“ (je Bundle-SHA); B Ausführungserfolg (je Bundle mit Receipt) und C (je Einreichungsversuch) ergänzend, jeweils mit Einheit und Einschränkung. Ursachen der Fälle ohne Receipt werden nicht nachträglich klassifiziert; Einzelauskünfte des Owners nur als „menschliche Aussage“.
 Quellen ausschließlich root-geschrieben: Stage-Journal, Executor-Receipts. Agent-Auskünfte und Mailbox-Inhalte sind keine Ergebnisquelle.
 Ursachenklassen nur, wenn root-belegt; sonst UNBEKANNT. Menschliche Aussagen zur Ursache werden als solche markiert, nicht als Fakt.
 

@@ -4,8 +4,9 @@ C final before journal start 8 | in window 39 {'APPLIED': 38, 'ROLLED_BACK': 1}
 D markers without final []
 E stage requests 57 unique bundles 56 rejected at stage (no bundle) 21
 F bundles staged >1x {'09799cd8d32a': 2}
-G per unique bundle (first staging) {'APPLIED': 38, 'ROLLED_BACK': 1, 'NO_RECEIPT': 17}
-H R_A (all unique bundles, NO_RECEIPT=failure) 38/56=0.679 (0.548, 0.786)
-I R_B (only bundles with receipt) 38/39=0.974 (0.868, 0.995)
-J R_C (stage rejections counted as attempts) 38/77=0.494 (0.385, 0.603)
+L receipts with >1 earlier staging of same bundle (ambiguous) []
+M multi-staged 09799cd8d32a [('3a2d7162', 1795955503, 'APPLIED'), ('4e09a4df', 1795962064, None)] receipt_ts [1795956326]
+A  [Einheit: eindeutige Bundle-SHA, Receipt zur ERSTEN Einreichung] Anteil mit APPLIED-Receipt = 38/56 = 0.679 (0.548, 0.786); ROLLED_BACK 1; ohne Receipt 17 (Ursache nicht root-belegt; kann bewusste Nichtfreigabe sein)
+B  [Einheit: Bundle mit Abschluss-Receipt] Ausfuehrungserfolg = 38/39 = 0.974 (0.868, 0.995)
+C  [Einheit: Einreichungsversuch = Stage-Request mit Bundle (57) + Stage-Ablehnung ohne Bundle (21)] Versuche mit APPLIED-Receipt = 38/78 = 0.487 (0.379, 0.596)
 K orphan receipts in window (no stage) 0
