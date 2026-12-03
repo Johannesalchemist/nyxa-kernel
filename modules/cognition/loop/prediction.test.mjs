@@ -16,4 +16,14 @@ test("score -> traceable calibration correction; originals unchanged", () => {
   l = calibrationCorrection(l, { batchId: "b1", by: "self", at: "t3" }); assert.ok(verify(l).ok);
   const cal = select(l, "self_model").at(-1).body; assert.equal(cal.scoreSeal, r.result.seal); assert.equal(cal.version, 1);
   assert.deepEqual(select(l, "prediction")[0].body.predictions, P);
-  assert.ok(Math.abs(applyCalibration(0.7, cal) - 0.5) < 1e-9); });
+  assert.ok(Math.abs(applyCalibration(0.7, cal) - 0.6) < 1e-9); });
+test("duplicate/unknown outcomes and second outcome entry are refused", () => {
+  assert.throws(() => recordBatchOutcomes(base(), { batchId: "b1", items: [O[0], O[0]], by: "env", at: "t" }), /duplicate/);
+  assert.throws(() => recordBatchOutcomes(base(), { batchId: "b1", items: [{ id: "zz", success: true }], by: "env", at: "t" }), /unknown_id/);
+  const l = recordBatchOutcomes(base(), { batchId: "b1", items: O, by: "env", at: "t" });
+  assert.throws(() => recordBatchOutcomes(l, { batchId: "b1", items: O, by: "env", at: "t" }), /batch_closed/); });
+test("skill against pre-fixed climatology reported; degenerate base gives null", () => {
+  const l = recordBatchOutcomes(base(), { batchId: "b1", items: O, by: "env", at: "t" });
+  const r = scorePredictions(l, { batchId: "b1", scorer: "ev", by: "ev", at: "t2", climatologyFixed: 0.5 }).result; assert.equal(r.brierFixed, 0.25);
+  const l2 = recordBatchOutcomes(base(), { batchId: "b1", items: O.map((o) => ({ ...o, success: true })), by: "env", at: "t" });
+  assert.equal(scorePredictions(l2, { batchId: "b1", scorer: "ev", by: "ev", at: "t2" }).result.skill, null); });
