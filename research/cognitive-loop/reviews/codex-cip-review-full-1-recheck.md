@@ -18,3 +18,9 @@ Tests: 23 grün; ein Store-Test EROFS (read-only Sandbox).
 - `attribute` skaliert vor der Summe (kein Überlauf), lehnt auf 0 gerundete Gewichte ab (`weight_underflow`).
 - `evaluate`: Train-Set umfasst `episode`-subject/eventHash.
 - Test ergänzt; 25/25 grün. Nachprüfung durch Codex beauftragt (Diff im Auftrag, Snapshot noch 2c4135b).
+
+## Re-Check 2 (Codex, m-44cacf4e, result_sha256 6a2aeaf4…, 2026-12-03T10:17Z)
+- validateAttribution: teilweise (attribute() rundet intern weiter, Ergebnis im ID-Zweig verworfen; dient nur der Regelprüfung).
+- attribute Überlauf/Unterlauf: erledigt. evaluate Train-Set: erledigt.
+- Neuer Befund: 1002 gleiche Ursachen → Summe ≈1.002 > Toleranz 1e-3. Fix: Toleranz n·5e-5 (max. Rundungsfehler je Gewicht); Test ergänzt, 26/26.
+- Hash-Abweichung taxonomy.mjs bei Codex: Rekonstruktion aus Diff-Auszug, nicht aus vollständigem Diff; unabhängige Bestätigung erfordert Snapshot-Refresh (Human Gate). Offen.

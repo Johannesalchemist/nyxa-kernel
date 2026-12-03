@@ -36,3 +36,7 @@ test("Codex recheck: stored attributions validate as-is; overflow and underflow 
   const forged = { ...mk(2, 1) }; forged.causes = forged.causes.map((c) => ({ ...c, weight: 0.5 }));
   assert.throws(() => validateAttribution(forged), /attribution_not_canonical/);
 });
+test("Codex recheck 2: many equal causes round-trip (rounding tolerance scales with n)", () => {
+  const causes = Array.from({ length: 1002 }, () => ({ code: "undersupply", weight: 1, confidence: 0.5 }));
+  const a = attribute({ subject: "e", outcome: "failure", causes, ...P }); assert.equal(validateAttribution(a).id, a.id);
+});

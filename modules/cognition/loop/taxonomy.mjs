@@ -52,7 +52,7 @@ export function validateAttribution(a) {
   const body = { v: 1, subject: a.subject, outcome: a.outcome, causes: a.causes, basis: a.basis ?? "ledger", at: a.at, by: a.by };
   if ("att-" + digestOf(body).slice(0, 24) !== a.id) throw Error("attribution_not_canonical");
   const sum = a.causes.reduce((s, c) => s + c.weight, 0);
-  if (Math.abs(sum - 1) > 1e-3 || a.causes.some((c) => c.family !== CAUSES[c.code].family)) throw Error("attribution_not_canonical");
+  if (Math.abs(sum - 1) > a.causes.length * 5e-5 + 1e-9 || a.causes.some((c) => c.family !== CAUSES[c.code].family)) throw Error("attribution_not_canonical");
   return { ...body, id: a.id };
 }
 export function attribute({ subject, outcome, causes, at, by, basis = "ledger" }) {
