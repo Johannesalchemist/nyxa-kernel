@@ -12,10 +12,11 @@ const sources = [{ kind: "runtime_recall", file: path.join(R, "modules/cognition
 const before = sources.filter((s) => s.file).map((s) => fs.readFileSync(s.file, "utf8"));
 const out = path.join(D, "store.jsonl"); const m = migrate({ sources, out, by: "claude:wp3a-migration", at: "2026-12-02T23:30:00Z" });
 const log = load(out); const untouched = sources.filter((s) => s.file).every((s, i) => fs.readFileSync(s.file, "utf8") === before[i]);
-const rb = rollback({ store: out, toHead: select(log, "migration").length ? log.at(-2).hash : null, out: path.join(D, "rollback-proof.jsonl") });
+const rb = rollback({ store: out, toHead: m.preMigrationHead, out: path.join(D, "rollback-proof.jsonl") });   // back to the real pre-migration head (null = empty store)
 const rbLog = load(path.join(D, "rollback-proof.jsonl"));
 const report = { head: m.head, length: m.length, sourcesUntouched: untouched, chainValid: verify(log).ok,
   counts: Object.fromEntries(["episode", "attribution", "legacy", "migration", "outcome", "decision"].map((k) => [k, select(log, k).length])),
   legacyVerified: select(log, "legacy").filter((e) => e.body.origin.verified).length,
-  rollback: { toHead: log.at(-2).hash, length: rb.length, valid: verify(rbLog).ok, headMatches: rbLog.at(-1).hash === log.at(-2).hash } };
+  legacyUnverifiable: select(log, "legacy").filter((e) => !e.body.origin.verify).map((e) => e.body.origin.source),
+  rollback: { toHead: m.preMigrationHead, length: rb.length, valid: verify(rbLog).ok, headMatches: m.preMigrationHead === null ? rbLog.length === 0 : rbLog.at(-1)?.hash === m.preMigrationHead } };
 fs.writeFileSync(path.join(D, "REPORT.json"), JSON.stringify(report, null, 1)); console.log(JSON.stringify(report));

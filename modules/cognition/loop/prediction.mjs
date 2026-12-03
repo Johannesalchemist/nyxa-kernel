@@ -41,7 +41,7 @@ export function recordBatchOutcomes(log, { batchId, items, by, at }) {
   const pr = select(log, "prediction", (b) => b.batchId === batchId)[0]; if (!pr) throw Error("predict_before_outcome");
   if (select(log, "outcome", (b) => b.batchId === batchId).length) throw Error("batch_closed");   // one closing outcome entry per batch
   const ids = new Set(pr.body.predictions.map((p) => p.id)); const seen = new Set();
-  for (const o of items) { if (!ids.has(o.id)) throw Error(`outcome_unknown_id:${o.id}`); if (seen.has(o.id)) throw Error(`outcome_duplicate:${o.id}`); seen.add(o.id); }
+  for (const o of items) { if (!(o.success === true || o.success === false || o.success === null)) throw Error(`outcome_not_boolean:${o.id}`); if (!ids.has(o.id)) throw Error(`outcome_unknown_id:${o.id}`); if (seen.has(o.id)) throw Error(`outcome_duplicate:${o.id}`); seen.add(o.id); }
   return append(log, { kind: "outcome", body: { batchId, items }, provenance: { by, at } });
 }
 /** Self-correction after scoring: derives a per-bin calibration map from a STORED score and appends it as a new self_model

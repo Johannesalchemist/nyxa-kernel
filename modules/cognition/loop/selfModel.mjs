@@ -29,7 +29,7 @@ export function emptyResearchSelf() { return { v: 1, kind: "research_self_model"
 /** Current research self-model = fold of self_model entries in the store (append-only; revert = new entry). */
 export function currentSelf(log) {
   let s = emptyResearchSelf();
-  for (const e of select(log, "self_model")) s = e.body.op === "revert" ? e.body.restored : e.body.next;
+  for (const e of select(log, "self_model")) { if (e.body.op === "revert") s = e.body.restored; else if (e.body.op === "update" || e.body.next) s = e.body.next ?? s; }   // calibration entries are not part of this fold
   return s;
 }
 /** Controlled update: only from a PASSED evaluation of the candidate it names; carries provenance; reversible. */
@@ -37,6 +37,8 @@ export function updateFromEvaluation(log, { candidateId, by, at }) {
   const ev = select(log, "evaluation", (b) => b.candidateId === candidateId).at(-1)?.body;
   if (!ev) throw Error("no_evaluation");
   if (!ev.pass) throw Error("evaluation_not_passed");
+  const ee = select(log, "evaluation", (b) => b.candidateId === candidateId).at(-1), ce = select(log, "candidate", (b) => b.candidateId === candidateId)[0];
+  if (!ce || ee.seq < ce.seq || ee.provenance.by === ce.provenance.by || ee.provenance.by !== ev.evaluator) throw Error("evaluation_not_independent");
   const cand = select(log, "candidate", (b) => b.candidateId === candidateId)[0].body;
   const prev = currentSelf(log);
   const next = structuredClone(prev);

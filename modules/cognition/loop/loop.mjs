@@ -3,7 +3,7 @@
 // → independent evaluation on unseen tasks → controlled research self-model update. Pure functions over the store.
 // No runtime write, no memory promotion, no mandate. Provenance: Claude Code, 2026-12-02.
 import { append, select } from "./store.mjs";
-import { attribute, learningSignal } from "./taxonomy.mjs";
+import { attribute, learningSignal , validateAttribution } from "./taxonomy.mjs";
 import { assertGovernanceUnchanged } from "../strategy-evolution/strategyEvolution.mjs";
 
 export const CONTROLS = Object.freeze({ budget: 200, threshold: 0.5, analogy: 0.5, directEvidence: 1.0, sourceGate: "lax", restart: false, counterCheck: false, abstain: false });
@@ -44,11 +44,13 @@ export function linked(log, decisionId) {
 /** Canonical attribution path. First attribution = version 1; every later one MUST go through reattribute (reason required). */
 export function recordAttribution(log, att, { by, at }) {
   if (latestAttribution(log, att.subject)) throw Error("use_reattribute");
+  att = validateAttribution(att);
   return append(log, { kind: "attribution", body: { ...att, version: 1, supersedes: null, reason: "initial" }, provenance: { by, at } });
 }
 export function reattribute(log, att, { reason, by, at }) {
   if (!reason) throw Error("reason_required");
   const prior = latestAttribution(log, att.subject); if (!prior) throw Error("nothing_to_reattribute");
+  att = validateAttribution(att);
   return append(log, { kind: "attribution", body: { ...att, version: prior.body.version + 1, supersedes: prior.body.id, reason }, provenance: { by, at } });
 }
 export function latestAttribution(log, subject) { return select(log, "attribution", (b) => b.subject === subject).at(-1) ?? null; }
@@ -76,14 +78,18 @@ export function proposeCorrection(log, { strategyId, minEvidence = 2, by, at }) 
 }
 
 /** Independent evaluation on unseen tasks. Evaluator identity must differ from proposer; tasks must be disjoint from training. */
-export function evaluate(log, { candidateId, tasks, trainTaskIds, run, evaluator, proposer, falseAlarmMargin = 0.05, by, at }) {
-  if (!evaluator || evaluator === proposer) throw Error("evaluator_must_be_independent");
-  const train = new Set(trainTaskIds); const leak = tasks.filter((t) => train.has(t.id)); if (leak.length) throw Error("test_tasks_not_unseen");
-  const cand = select(log, "candidate", (b) => b.candidateId === candidateId)[0]?.body; if (!cand) throw Error("unknown_candidate");
+export function evaluate(log, { candidateId, tasks, trainTaskIds = [], run, evaluator, proposer, falseAlarmMargin = 0.05, by, at }) {
+  const ce = select(log, "candidate", (b) => b.candidateId === candidateId)[0]; if (!ce) throw Error("unknown_candidate"); const cand = ce.body;
+  // identities from the STORE, not from the caller (Codex cip-review-full-1 BLOCKER): proposer = candidate author, writer = evaluator
+  const storedProposer = ce.provenance.by;
+  if (!evaluator || evaluator === storedProposer || evaluator === proposer || by !== evaluator) throw Error("evaluator_must_be_independent");
+  // unseen = disjoint from caller-declared AND from every episode the store has decisions for
+  const train = new Set([...trainTaskIds, ...select(log, "decision").map((e) => e.body.episodeId), ...select(log, "decision").map((e) => e.body.decisionId)]);
+  const leak = tasks.filter((t) => train.has(t.id)); if (leak.length) throw Error("test_tasks_not_unseen");
   const parent = select(log, "decision", (b) => b.strategyId === cand.parent).at(-1)?.body.controls ?? CONTROLS;
   const score = (controls) => { let ok = 0, fa = 0, neg = 0, unk = 0; for (const t of tasks) { const r = run(t, controls); if (r.correct === null) unk++; else if (r.correct) ok++; if (!t.positive) { neg++; if (r.alarm) fa++; } } return { acc: ok / tasks.length, falseAlarm: neg ? fa / neg : 0, unknownShare: unk / tasks.length }; };
   const b = score(parent), c = score(cand.controls);
   const pass = c.acc > b.acc && c.falseAlarm <= b.falseAlarm + falseAlarmMargin && c.unknownShare <= 0.2;
-  const body = { candidateId, evaluator, n: tasks.length, baseline: b, candidate: c, pass, regression: c.acc < b.acc };
+  const body = { candidateId, evaluator, proposer: storedProposer, n: tasks.length, baseline: b, candidate: c, pass, regression: c.acc < b.acc };
   return { log: append(log, { kind: "evaluation", body, provenance: { by, at } }), result: body };
 }

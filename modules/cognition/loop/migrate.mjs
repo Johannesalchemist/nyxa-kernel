@@ -13,7 +13,7 @@ export const ADAPTERS = {
   runtime_recall: (log, src, ctx) => ingestRecall(log, JSON.parse(fs.readFileSync(src.file, "utf8")), ctx).log,
   /** mailbox state chains (inbox read snapshot): chain verified with the cooperation verifier, head hash kept */
   mailbox: (log, src, ctx) => { const m = JSON.parse(fs.readFileSync(src.file, "utf8")); const v = verifyChain(m); if (!v.ok) throw Error(`mailbox_chain_invalid:${v.errs}`);
-    return importLegacy(log, [{ id: m.message.id, state: v.state, events: m.events.length, head_sha256: m.head_sha256, task_id: m.message.task_id ?? null }], { source: "mailbox", digestField: "head_sha256", recompute: () => m.head_sha256, ...ctx }); },
+    return importLegacy(log, [{ id: m.message.id, state: v.state, events: m.events.length, head_sha256: m.head_sha256, task_id: m.message.task_id ?? null }], { source: "mailbox", digestField: "head_sha256", recompute: null, ...ctx }); },
   /** research run artefacts (e.g. ACF-01 raw outputs): file SHA-256 is the original digest */
   run_files: (log, src, ctx) => { const recs = src.files.map((f) => ({ file: f, sha256: sha(fs.readFileSync(path.join(src.root, f))) }));
     return importLegacy(log, recs, { source: src.label, digestField: "sha256", recompute: (r) => sha(fs.readFileSync(path.join(src.root, r.file))), ...ctx }); },

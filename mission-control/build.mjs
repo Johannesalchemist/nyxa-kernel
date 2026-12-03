@@ -5,7 +5,7 @@ import fs from "node:fs"; import path from "node:path"; import { execFileSync } 
 import { verify } from "../modules/cognition/loop/store.mjs";
 const R = path.resolve(path.dirname(new URL(import.meta.url).pathname), ".."); const J = (p) => JSON.parse(fs.readFileSync(path.join(R, p), "utf8"));
 const tryJ = (p) => { try { return J(p); } catch { return null; } };
-const latest = (dir, prefix) => { const f = fs.readdirSync(path.join(R, dir)).filter((x) => x.startsWith(prefix)).sort().at(-1); return f ? { ...J(`${dir}/${f}`), file: `${dir}/${f}` } : null; };
+const latest = (dir, prefix) => { if (!fs.existsSync(path.join(R, dir))) return null; const f = fs.readdirSync(path.join(R, dir)).filter((x) => x.startsWith(prefix)).sort().at(-1); return f ? { ...J(`${dir}/${f}`), file: `${dir}/${f}` } : null; };
 
 export function collect({ runTests = true } = {}) {
   const store = (() => { const f = path.join(R, "research/cognitive-loop/store/loop.jsonl"); if (!fs.existsSync(f)) return null;
@@ -21,13 +21,13 @@ export function collect({ runTests = true } = {}) {
   if (runTests) { const run = (dir) => { try { const o = execFileSync("node", ["--test"], { cwd: path.join(R, dir), encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); return { dir, pass: +(o.match(/# pass (\d+)/)?.[1] ?? 0), fail: +(o.match(/# fail (\d+)/)?.[1] ?? 0) }; } catch (e) { const o = String(e.stdout ?? ""); return { dir, pass: +(o.match(/# pass (\d+)/)?.[1] ?? 0), fail: +(o.match(/# fail (\d+)/)?.[1] ?? 1) }; } };
     tests = ["modules/cognition/loop", "modules/cognition/cooperation"].map(run); }
   let commit = null; try { commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: R, encoding: "utf8" }).trim(); } catch {}
-  const age = (iso) => iso ? Math.round((Date.now() - Date.parse(iso)) / 60000) : null;
+  const age = (iso) => { const t = Date.parse(iso ?? ""); return Number.isFinite(t) ? Math.round((Date.now() - t) / 60000) : null; };
   const exp = { R1: tryJ("research/cognitive-loop/reality/runs/R1-exploratory.json")?.criteria ?? null, R2: tryJ("research/cognitive-loop/reality/runs/R2/reality-report-R2.json")?.criteria ?? null,
     R3: tryJ("research/cognitive-loop/r3/RESULT-R3.json"), migration: tryJ("research/cognitive-loop/migration/REPORT.json") };
   const mbS = latest("mission-control/snapshots", "mailbox-"), rgS = latest("mission-control/snapshots", "registry-");
   const freshness = [["mailbox", mbS?.source ?? null, mbS?.captured_at ?? null], ["registry", rgS?.source ?? null, rgS?.captured_at ?? null],
     ["store", "research/cognitive-loop/store/loop.jsonl", null], ["tests", "node --test (live at build)", runTests ? new Date().toISOString() : null]]
-    .map(([k, source, at]) => ({ k, source, capturedAt: at, ageMin: age(at), state: at === null ? "unknown" : age(at) > 1440 ? "stale" : "fresh" }));
+    .map(([k, source, at]) => ({ k, source, capturedAt: at, ageMin: age(at), state: age(at) === null ? "unknown" : age(at) > 1440 ? "stale" : "fresh" }));
   return { generatedAt: new Date().toISOString(), commit, freshness, experiments: exp, mailbox: latest("mission-control/snapshots", "mailbox-"), registry: latest("mission-control/snapshots", "registry-"),
     hypotheses: tryJ("mission-control/hypotheses.json"), decisions, store, tokens: score?.cost_ctx_tokens_per_task ?? null, tests };
 }

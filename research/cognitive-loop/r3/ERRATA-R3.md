@@ -14,3 +14,6 @@ Strategie-Lerneffekt.
 **Unsicherheit.** Es gibt nur einen Seed. Die 5 Strategien je Aufgabe hängen voneinander ab, und ein Intervall auf Seed-Ebene fehlt.
 
 Gefunden von Ari (WP6-Review). Die Werte hat Claude lesend bestätigt.
+
+**Weitere Grenzen (Codex cip-review-full-1):** Das Isolations-Audit (`extract.mjs`) prüft den Toolnamen, nicht den Lesepfad.
+Die Trainingsbaseline lag außerhalb des Seals. R3 bleibt geschlossen.

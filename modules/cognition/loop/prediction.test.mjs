@@ -27,3 +27,4 @@ test("skill against pre-fixed climatology reported; degenerate base gives null",
   const r = scorePredictions(l, { batchId: "b1", scorer: "ev", by: "ev", at: "t2", climatologyFixed: 0.5 }).result; assert.equal(r.brierFixed, 0.25);
   const l2 = recordBatchOutcomes(base(), { batchId: "b1", items: O.map((o) => ({ ...o, success: true })), by: "env", at: "t" });
   assert.equal(scorePredictions(l2, { batchId: "b1", scorer: "ev", by: "ev", at: "t2" }).result.skill, null); });
+test("non-boolean outcome is refused (no truthiness scoring)", () => assert.throws(() => recordBatchOutcomes(base(), { batchId: "b1", items: [{ id: "t0", success: "yes" }], by: "env", at: "t" }), /not_boolean/));

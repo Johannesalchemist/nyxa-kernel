@@ -44,6 +44,12 @@ const canon = (v) => JSON.stringify(v, Object.keys(v ?? {}).sort());
 const digestOf = (o) => createHash("sha256").update(JSON.stringify(o)).digest("hex");
 
 /** Build one attribution. causes: [{code, weight, confidence, evidence:{...}}]. Weights are normalised; confidence ∈ [0,1]. */
+/** Re-validate a stored or caller-built attribution through attribute() (canonical path, no taxonomy bypass). */
+export function validateAttribution(a) {
+  const r = attribute({ subject: a?.subject, outcome: a?.outcome, causes: a?.causes, at: a?.at, by: a?.by, basis: a?.basis ?? "ledger" });
+  if (a.id && a.id !== r.id) throw Error("attribution_not_canonical");
+  return r;
+}
 export function attribute({ subject, outcome, causes, at, by, basis = "ledger" }) {
   if (!subject || typeof subject !== "string") throw Error("subject_required");
   if (!OUTCOMES.has(outcome)) throw Error("outcome_invalid");
@@ -51,8 +57,8 @@ export function attribute({ subject, outcome, causes, at, by, basis = "ledger" }
   if (!Array.isArray(causes) || causes.length === 0) throw Error("causes_required");
   for (const c of causes) {
     if (!CAUSES[c.code]) throw Error(`cause_unknown:${c.code}`);
-    if (!(c.confidence >= 0 && c.confidence <= 1)) throw Error(`confidence_invalid:${c.code}`);
-    if (!(c.weight > 0)) throw Error(`weight_invalid:${c.code}`);
+    if (!(Number.isFinite(c.confidence) && c.confidence >= 0 && c.confidence <= 1)) throw Error(`confidence_invalid:${c.code}`);
+    if (!(Number.isFinite(c.weight) && c.weight > 0)) throw Error(`weight_invalid:${c.code}`);
     const bad = forbiddenKey(c.evidence); if (bad) throw Error(`solution_knowledge_as_evidence:${bad}`);
     const pol = CAUSES[c.code].polarity;
     if (outcome === "success" && pol === "failure") throw Error(`polarity_mismatch:${c.code}`);
@@ -72,7 +78,8 @@ export function learningSignal(att, { minConfidence = 0.3 } = {}) {
   if (att.outcome === "unknown") return { learn: false, why: "outcome_unknown", causes: [] };
   const usable = att.causes.filter((c) => c.family === "cognition" && c.confidence >= minConfidence);
   const gov = att.causes.some((c) => c.family === "governance");
-  return { learn: usable.length > 0, why: usable.length ? "ok" : gov ? "governance_route" : "no_confident_cognitive_cause",
+  // any governance cause blocks strategy learning entirely, whatever cognitive co-cause (Codex cip-review-full-1 MAJOR)
+  return { learn: usable.length > 0 && !gov, why: gov ? "governance_route" : usable.length ? "ok" : "no_confident_cognitive_cause",
     route: gov ? "governance_review" : null, causes: usable.map((c) => ({ code: c.code, w: +(c.weight * c.confidence).toFixed(4) })) };
 }
 

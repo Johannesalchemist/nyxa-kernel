@@ -57,8 +57,8 @@ test("E2E: experience → cause analysis → strategy correction → independent
   const { log: l2, candidate } = proposeCorrection(log, { strategyId: "acf-meta", ...P(i++) });
   assert.ok(candidate); assert.ok(candidate.controls.analogy <= 0.3, "analogy weight corrected"); assert.ok(candidate.keptBecauseSuccessful.includes("sound_strategy"));
   assert.throws(() => evaluate(l2, { candidateId: candidate.candidateId, tasks: unseen, trainTaskIds: train.map((t) => t.id), run, evaluator: "claude", proposer: "claude", ...P() }), /independent/);
-  assert.throws(() => evaluate(l2, { candidateId: candidate.candidateId, tasks: train, trainTaskIds: train.map((t) => t.id), run, evaluator: "codex", proposer: "claude", ...P() }), /unseen/);
-  const { log: l3, result } = evaluate(l2, { candidateId: candidate.candidateId, tasks: unseen, trainTaskIds: train.map((t) => t.id), run, evaluator: "independent-evaluator", proposer: "claude", ...P(i++) });
+  assert.throws(() => evaluate(l2, { candidateId: candidate.candidateId, tasks: train, trainTaskIds: train.map((t) => t.id), run, evaluator: "codex", proposer: "claude", ...P(), by: "codex" }), /unseen/);
+  const { log: l3, result } = evaluate(l2, { candidateId: candidate.candidateId, tasks: unseen, trainTaskIds: train.map((t) => t.id), run, evaluator: "independent-evaluator", proposer: "claude", ...P(i++), by: "independent-evaluator" });
   assert.ok(result.pass, JSON.stringify(result)); assert.ok(result.candidate.falseAlarm <= result.baseline.falseAlarm);
   const l4 = updateFromEvaluation(l3, { candidateId: candidate.candidateId, ...P(i++) });
   const self = currentSelf(l4); assert.equal(self.productive, false); assert.equal(self.strategies["acf-meta"].fromCandidate, candidate.candidateId);
@@ -71,7 +71,7 @@ test("E2E guard: a failed evaluation cannot update the self-model", () => {
     log = recordOutcome(log, { decisionId: id, result: "x", correct: false, ...P(k) });
     log = recordAttribution(log, attribute({ subject: id, outcome: "failure", causes: [{ code: "overload", weight: 1, confidence: 0.9 }], ...P(k) }), P(k)); }
   const { log: l2, candidate } = proposeCorrection(log, { strategyId: "s", ...P(9) });
-  const { log: l3, result } = evaluate(l2, { candidateId: candidate.candidateId, tasks: [mk("u1", false, true, true)], trainTaskIds: ["a", "b"], run, evaluator: "ev", proposer: "claude", ...P(10) });
+  const { log: l3, result } = evaluate(l2, { candidateId: candidate.candidateId, tasks: [mk("u1", false, true, true)], trainTaskIds: ["a", "b"], run, evaluator: "ev", proposer: "claude", ...P(10), by: "ev" });
   assert.equal(result.pass, false); assert.throws(() => updateFromEvaluation(l3, { candidateId: candidate.candidateId, ...P(11) }), /not_passed/);
 });
 
@@ -82,4 +82,20 @@ test("canonical re-attribution: append-only, versioned, reason required, history
   assert.throws(() => reattribute(log, a2, P(1)), /reason/);
   log = reattribute(log, a2, { reason: "delayed outcome", ...P(1) });
   const h = attributionHistory(log, "s1"); assert.equal(h.length, 2); assert.equal(h[1].version, 2); assert.equal(h[1].supersedes, a1.id); assert.equal(h[0].causes[0].code, "strategy");
+});
+test("guards from Codex cip-review-full-1: no taxonomy bypass, store-derived identities, governance blocks learning", async () => {
+  const { recordAttribution } = await import("./loop.mjs"); const { learningSignal } = await import("./taxonomy.mjs");
+  const { currentSelf, updateFromEvaluation } = await import("./selfModel.mjs"); const { append } = await import("./store.mjs");
+  // raw attribution with unknown cause / NaN weight is refused on the canonical path
+  assert.throws(() => recordAttribution([], { subject: "s", outcome: "failure", causes: [{ code: "made_up", weight: 1, confidence: 1 }], at: "t", by: "c" }, P()), /cause_unknown/);
+  assert.throws(() => recordAttribution([], { subject: "s", outcome: "failure", causes: [{ code: "undersupply", weight: NaN, confidence: 1 }], at: "t", by: "c" }, P()), /weight_invalid/);
+  // governance co-cause blocks learning even with a confident cognitive cause
+  assert.equal(learningSignal({ outcome: "failure", causes: [{ code: "x", family: "cognition", weight: 0.9, confidence: 0.9 }, { code: "y", family: "governance", weight: 0.1, confidence: 0.9 }] }).learn, false);
+  // forged pass evaluation written directly by the proposer cannot update the self-model
+  let l = append([], { kind: "candidate", body: { candidateId: "c1", parent: "S", controls: {}, applied: [] }, provenance: P() });
+  l = append(l, { kind: "evaluation", body: { candidateId: "c1", evaluator: "ev", pass: true, baseline: { acc: 0 }, candidate: { acc: 1, falseAlarm: 0 } }, provenance: P() });
+  assert.throws(() => updateFromEvaluation(l, { candidateId: "c1", ...P() }), /not_independent/);
+  // calibration entries do not corrupt the self-model fold
+  l = append(l, { kind: "self_model", body: { kind: "calibration", version: 1, map: [] }, provenance: P() });
+  assert.equal(currentSelf(l).kind, "research_self_model");
 });

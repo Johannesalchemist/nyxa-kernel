@@ -1,19 +1,19 @@
 {
- "generatedAt": "2026-12-02T22:49:35.460Z",
- "commit": "95767ae",
+ "generatedAt": "2026-12-03T09:25:45.882Z",
+ "commit": "6777966",
  "freshness": [
   {
    "k": "mailbox",
    "source": "nyxa.agent.inbox (read, principal claude)",
    "capturedAt": "2026-12-02T22:40:00Z",
-   "ageMin": 10,
+   "ageMin": 646,
    "state": "fresh"
   },
   {
    "k": "registry",
    "source": "toolbox_list (read)",
    "capturedAt": "2026-12-02T22:23:12Z",
-   "ageMin": 26,
+   "ageMin": 663,
    "state": "fresh"
   },
   {
@@ -26,7 +26,7 @@
   {
    "k": "tests",
    "source": "node --test (live at build)",
-   "capturedAt": "2026-12-02T22:49:35.459Z",
+   "capturedAt": "2026-12-03T09:25:45.882Z",
    "ageMin": 0,
    "state": "fresh"
   }
@@ -111,7 +111,7 @@
    "chain": true
   },
   "migration": {
-   "head": "4e1b1a2b08f6e013d2c37cec8e191a682d9544f77627bf03c51cc427d519b194",
+   "head": "e488a7cd0d165549e6a543d3a18ffba519beb7e38850bd8738aeb4826fae6111",
    "length": 80,
    "sourcesUntouched": true,
    "chainValid": true,
@@ -123,10 +123,13 @@
     "outcome": 0,
     "decision": 0
    },
-   "legacyVerified": 72,
+   "legacyVerified": 71,
+   "legacyUnverifiable": [
+    "mailbox"
+   ],
    "rollback": {
-    "toHead": "e733b2974104ae1854100b73915ee88e66772fa7d735cbdb140117cb9f0b6dbd",
-    "length": 79,
+    "toHead": null,
+    "length": 0,
     "valid": true,
     "headMatches": true
    }
@@ -244,7 +247,7 @@
   "chain": {
    "ok": true,
    "length": 7,
-   "head": "f29481c729cd3bb1f84f2dab2fed52e07b81d8e63ab2876dc84f96612fd23304"
+   "head": "42cac6cc7a4be619751fc9c1d621f1703267ee1af3c6fe6dcfb1c15b6fdcf84d"
   },
   "episodes": 3,
   "attributions": 4,
@@ -266,7 +269,7 @@
  "tests": [
   {
    "dir": "modules/cognition/loop",
-   "pass": 15,
+   "pass": 24,
    "fail": 0
   },
   {
