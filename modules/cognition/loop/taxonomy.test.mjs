@@ -47,3 +47,13 @@ test("Codex recheck 3: stored form must be canonical (order, 4 decimals)", () =>
   const rev = { ...b, causes: [...b.causes].reverse() }; assert.throws(() => validateAttribution({ ...rev, id: dig(rev) }), /not_canonical/);
   const fine = { ...b, causes: b.causes.map((c, i) => ({ ...c, weight: i ? 0.33333 : 0.66667 })) }; assert.throws(() => validateAttribution({ ...fine, id: dig(fine) }), /not_canonical/);
 });
+test("value-based leakage: known solution values are rejected under any key", () => {
+  const mk = (evidence, solutionValues) => attribute({ subject: "e", outcome: "failure", causes: [{ code: "undersupply", weight: 1, confidence: 0.5, evidence }], ...P, solutionValues });
+  assert.throws(() => mk({ note: "the answer is Paris" }, ["paris"]), /solution_knowledge_as_evidence:value/);
+  assert.throws(() => mk({ hint: [{ x: 42 }] }, [42]), /value/);
+  assert.throws(() => mk({ s: "  PARIS " }, ["Paris"]), /value/);
+  assert.ok(mk({ note: "missing source" }, ["paris", 42]));
+  assert.ok(mk({ n: 420 }, [42]));               // numbers: exact only
+  assert.ok(mk({ note: "paris" }, []));           // no solution set given: key check only
+  assert.throws(() => mk({}, "paris"), /solution_values_invalid/);
+});

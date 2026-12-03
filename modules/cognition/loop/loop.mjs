@@ -42,15 +42,15 @@ export function linked(log, decisionId) {
   return { decision: d, outcomes: outs, final, ready: !!final && final.correct !== null, surprise };
 }
 /** Canonical attribution path. First attribution = version 1; every later one MUST go through reattribute (reason required). */
-export function recordAttribution(log, att, { by, at }) {
+export function recordAttribution(log, att, { by, at, solutionValues = [] }) {
   if (latestAttribution(log, att.subject)) throw Error("use_reattribute");
-  att = validateAttribution(att);
+  att = validateAttribution(att, { solutionValues });
   return append(log, { kind: "attribution", body: { ...att, version: 1, supersedes: null, reason: "initial" }, provenance: { by, at } });
 }
-export function reattribute(log, att, { reason, by, at }) {
+export function reattribute(log, att, { reason, by, at, solutionValues = [] }) {
   if (!reason) throw Error("reason_required");
   const prior = latestAttribution(log, att.subject); if (!prior) throw Error("nothing_to_reattribute");
-  att = validateAttribution(att);
+  att = validateAttribution(att, { solutionValues });
   return append(log, { kind: "attribution", body: { ...att, version: prior.body.version + 1, supersedes: prior.body.id, reason }, provenance: { by, at } });
 }
 export function latestAttribution(log, subject) { return select(log, "attribution", (b) => b.subject === subject).at(-1) ?? null; }

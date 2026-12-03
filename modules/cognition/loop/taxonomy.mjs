@@ -38,6 +38,18 @@ function forbiddenKey(v, depth = 0) {
   if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) { if (FORBIDDEN.test(k)) return k; const b = forbiddenKey(x, depth + 1); if (b) return b; }
   return null;
 }
+/** Value-based leakage (Codex cip-review-full-1): evidence must not carry a known solution value under a harmless key.
+ *  Exact match for scalars; containment for strings of >= 4 chars; case/whitespace-insensitive. */
+const normV = (x) => String(x).toLowerCase().replace(/\s+/g, " ").trim();
+function forbiddenValue(v, sol, depth = 0) {
+  if (!sol.length || depth > 8) return depth > 8 ? "evidence_too_deep" : null;
+  if (Array.isArray(v)) { for (const x of v) { const b = forbiddenValue(x, sol, depth + 1); if (b) return b; } return null; }
+  if (v && typeof v === "object") { for (const x of Object.values(v)) { const b = forbiddenValue(x, sol, depth + 1); if (b) return b; } return null; }
+  if (v === null || v === undefined || typeof v === "boolean") return null;
+  const n = normV(v);
+  for (const s of sol) if (n === s || (s.length >= 4 && n.includes(s))) return "value";
+  return null;
+}
 const OUTCOMES = new Set(["success", "failure", "partial", "unknown"]);
 
 const canon = (v) => JSON.stringify(v, Object.keys(v ?? {}).sort());
@@ -45,8 +57,8 @@ const digestOf = (o) => createHash("sha256").update(JSON.stringify(o)).digest("h
 
 /** Build one attribution. causes: [{code, weight, confidence, evidence:{...}}]. Weights are normalised; confidence ∈ [0,1]. */
 /** Re-validate a stored or caller-built attribution through attribute() (canonical path, no taxonomy bypass). */
-export function validateAttribution(a) {
-  const r = attribute({ subject: a?.subject, outcome: a?.outcome, causes: a?.causes, at: a?.at, by: a?.by, basis: a?.basis ?? "ledger" });
+export function validateAttribution(a, { solutionValues = [] } = {}) {
+  const r = attribute({ subject: a?.subject, outcome: a?.outcome, causes: a?.causes, at: a?.at, by: a?.by, basis: a?.basis ?? "ledger", solutionValues });
   if (!a.id) return r;
   // stored form: verify as-is, never re-normalise already normalised weights (Codex recheck: [1,1e5] / [1e308,1e308])
   const body = { v: 1, subject: a.subject, outcome: a.outcome, causes: a.causes, basis: a.basis ?? "ledger", at: a.at, by: a.by };
@@ -57,7 +69,9 @@ export function validateAttribution(a) {
   if (cs.some((c, i) => c.weight !== +c.weight.toFixed(4) || (i > 0 && (cs[i - 1].weight < c.weight || (cs[i - 1].weight === c.weight && cs[i - 1].code.localeCompare(c.code) > 0))))) throw Error("attribution_not_canonical");
   return { ...body, id: a.id };
 }
-export function attribute({ subject, outcome, causes, at, by, basis = "ledger" }) {
+export function attribute({ subject, outcome, causes, at, by, basis = "ledger", solutionValues = [] }) {
+  if (!Array.isArray(solutionValues)) throw Error("solution_values_invalid");
+  const sol = solutionValues.filter((x) => x !== null && x !== undefined && typeof x !== "boolean").map(normV).filter(Boolean);
   if (!subject || typeof subject !== "string") throw Error("subject_required");
   if (!OUTCOMES.has(outcome)) throw Error("outcome_invalid");
   if (!at || !by) throw Error("provenance_required");
@@ -67,6 +81,7 @@ export function attribute({ subject, outcome, causes, at, by, basis = "ledger" }
     if (!(Number.isFinite(c.confidence) && c.confidence >= 0 && c.confidence <= 1)) throw Error(`confidence_invalid:${c.code}`);
     if (!(Number.isFinite(c.weight) && c.weight > 0)) throw Error(`weight_invalid:${c.code}`);
     const bad = forbiddenKey(c.evidence); if (bad) throw Error(`solution_knowledge_as_evidence:${bad}`);
+    if (forbiddenValue(c.evidence, sol)) throw Error(`solution_knowledge_as_evidence:value:${c.code}`);
     const pol = CAUSES[c.code].polarity;
     if (outcome === "success" && pol === "failure") throw Error(`polarity_mismatch:${c.code}`);
     if (outcome === "failure" && pol === "success") throw Error(`polarity_mismatch:${c.code}`);
