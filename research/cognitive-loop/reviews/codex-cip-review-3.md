@@ -13,3 +13,11 @@ Tests: loop 22/22.
 BLOCKER "Source unavailable": Die Anfrage hatte noch kein Inline-Material, deshalb keine Befunde. Ursache bestätigt:
 Der Runner hat keinen Checkout. Eine Gesamtprüfung von WP1–9 (ca. 30 Dateien) braucht entweder ~10 Inline-Pakete oder
 den Repo-Snapshot (Owner-Freigabe, siehe Handoff).
+
+## Re-Check cip-review-3b (m-4ed1c5a7…, COMPLETED 2026-12-03 08:33 UTC, result_sha256 79aece89…)
+Codex bestätigt die Umsetzung der Befunde 1 (Klimatologie), 3 (Shrinkage) und 4 (IDs, Duplikate, Mehrfachzählung) **anhand der
+Beschreibung**. Ohne Checkout ist das nicht unabhängig verifiziert; mit dem Repo-Snapshot wird die Prüfung wiederholt.
+Offen bleiben:
+- MAJOR 2 (externer Zeitanker, authentifizierte Rollen): bleibt als Grenze bestehen.
+- Neu zu 4: Genau ein finaler Eintrag muss auch bei parallelen Schreibversuchen garantiert sein, und die nötige Outcome-Abdeckung
+  muss durchgesetzt werden. Der Store ist ein einzelner Prozess ohne Locking; Abdeckung wird nur berichtet (`unscored`), nicht erzwungen.
