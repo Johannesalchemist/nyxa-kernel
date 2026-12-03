@@ -136,3 +136,12 @@ Ziel: ein vollständig integrierter kognitiver Forschungskreislauf, nicht nur ei
   - Ein Teil des Gesamtreviews (cip-review-3) ist eingereicht; Budget-Reset um 00:00 UTC.
 - **WP6:** Arbeitsauftrag an Ari über die Mailbox (m-20b4f9fa…, `research/cognitive-loop/wp6/`). Zweite Modellfamilie
   bleibt ein externer Blocker.
+
+## Revision 3 (2026-12-03) — Korrektur nach Ari-Review (WP6) und Snapshot-Freigabe
+- **R3 P2:** Es liegt eine Protokollabweichung vor (siehe `research/cognitive-loop/r3/ERRATA-R3.md`). Der präregistrierte Skill
+  beträgt +0.0397 (n=150, nur mixed), nicht +0.060. Die Aussage aus Revision 2 „Selbstvorhersage unter kontrollierten Bedingungen
+  wirksam“ wird eingeschränkt: Für eine Last, einen Seed und eine Modellfamilie ist die Richtung positiv. Sie ist nicht unabhängig
+  repliziert, und ein Unsicherheitsintervall fehlt.
+- R2 stützt H1 nicht konfirmatorisch. Die Permutation „across“ ist explorativ.
+- Der read-only-Snapshot für Codex ist wirksam (Grant 903e863b, Receipt APPLIED/VERIFIED). Die Gesamtprüfung von WP1–9 läuft.
+- Für die Holdouts A und B (Ari) gilt: Erst eine neue Präregistrierung, dann öffnen. Sie sind keine Ergänzung zu R3.
