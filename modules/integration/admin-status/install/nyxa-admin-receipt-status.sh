@@ -1,4 +1,5 @@
 #!/bin/bash
+# rev v3 2026-12-03: unchanged logic; re-submission after expiry of request 28ee574e (bundle 39131d0e, never applied).
 # NYXA I0 capability nyxa.admin.receipt.status (owner order 2026-12-03, candidate 2e1cae2 reviewed by Claude).
 # (1) root projection: admin receipts -> /var/lib/nyxa-admin-status/<grant>.json with ONLY grant_id, bundle_sha256, status,
 #     verification (0640 root:nyxamcp); oneshot service + path unit on the receipts dir. (2) runtime: read-only module +
