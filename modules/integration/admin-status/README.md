@@ -9,6 +9,11 @@ Provenance: Kandidat Ari/Codex `2e1cae2` (agent/read-only-receipt-status), Revie
 
 ## Integration
 - Projektion (root, oneshot + Path-Unit auf `/var/lib/nyxa-admin/receipts`): `/var/lib/nyxa-admin-status/<grant>.json`, 0640 root:nyxamcp, nur vier Felder.
-- Runtime: `dist/toolbox/adminReceiptStatusV1.js` liest ausschließlich diese Projektion (UUID, O_NOFOLLOW, root-Owner, exakt vier Schlüssel); Toolbox-Capability `nyxa.admin.receipt.status`, Eingabe `{query:{grant_id}}`; Aufrufer muss einem authentifizierten Kanal der root-eigenen Kanalkarte entsprechen.
+- Runtime: `dist/toolbox/adminReceiptStatusV1.js` liest ausschließlich diese Projektion (UUID, O_NOFOLLOW, root-Owner, exakt vier Schlüssel); Toolbox-Capability `nyxa.admin.receipt.status`, Eingabe `{query:{grant_id}}`; Aufrufer-Gate über `principalOf(channel, map)` aus dem Mailbox-Modul; erlaubt nur `ari` und `claude`, `codex`/unbekannt abgelehnt.
 - MCP-Units (nyxamcp) erhalten `ReadOnlyPaths=/var/lib/nyxa-admin-status`; Rohquittungen bleiben für nyxamcp unlesbar.
 - Bundle `install/nyxa-admin-receipt-status.sh`: `--apply` (Live-Hashes gepinnt), `--verify`, `--rollback` (stellt server.js/registry.js wieder her, entfernt Modul, Drop-ins, Units, Projektion, Neustart).
+
+## Korrektur nach Review (Ari, 2026-12-03)
+Antrag 726efbf2 (Bundle 0e3bbd97, Commit ac4f4e1) nicht ausgeführt: der Dispatch rief nur `__mailboxCtx` auf, ohne `principalOf` zu prüfen.
+Neu: `adminStatusForCaller` (principalOf, Allowlist ari/claude), markierter Dispatch-Block `/*ARS-DISPATCH-BEGIN/END*/`;
+`dispatch_check.mjs` führt genau diesen Block aus dem Live-`server.js` als nyxamcp mit der Live-Kanalkarte aus (ari/claude → vier Felder; codex → `caller_not_permitted`; unbekannt → `caller_unauthenticated`; Kanalkarte untrusted → Fehler). Teil von `--verify`.

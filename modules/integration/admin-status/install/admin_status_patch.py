@@ -11,9 +11,12 @@ R = {"server.js": [
   ("capability === 'nyxa.agent.inbox' ? ['query'] : []);", "capability === 'nyxa.agent.inbox' ? ['query'] : capability === 'nyxa.admin.receipt.status' ? ['query'] : []);"),
   ('                        case "nyxa.agent.inbox": {\n',
    '                        case "nyxa.admin.receipt.status": {\n'
-   '                            try { await this.__mailboxCtx(undefined, undefined); } catch { result = { error: { code: "caller_channel_unauthenticated" } }; break; }\n'
-   '                            const { readAdminReceiptStatus } = await import("./toolbox/adminReceiptStatusV1.js");\n'
-   '                            result = readAdminReceiptStatus("' + DIR + '", args.query);\n'
+   '                            /*ARS-DISPATCH-BEGIN*/\n'
+   '                            let actx; try { actx = await this.__mailboxCtx(undefined, undefined); } catch { result = { error: { code: "agent_channel_map_untrusted_or_missing" } }; break; }\n'
+   '                            const { principalOf } = await import("./toolbox/agentMailboxV1.js");\n'
+   '                            const { adminStatusForCaller } = await import("./toolbox/adminReceiptStatusV1.js");\n'
+   '                            result = adminStatusForCaller("' + DIR + '", args.query, actx, principalOf);\n'
+   '                            /*ARS-DISPATCH-END*/\n'
    '                            break;\n'
    '                        }\n'
    '                        case "nyxa.agent.inbox": {\n')],

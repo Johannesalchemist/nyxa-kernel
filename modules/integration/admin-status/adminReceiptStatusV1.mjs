@@ -27,3 +27,12 @@ export function readAdminReceiptStatus(dir, query, { fsImpl = fs } = {}) {
   return { grant_id: r.grant_id, bundle_sha256: r.bundle_sha256, status: r.status, verification: r.verification,
     source: "admin-executor receipt projection (four fields only)", note: "nyxa_authority_status covers the development lifecycle only; admin bundles are reported here." };
 }
+
+/** Caller gate for the MCP dispatch: the channel must resolve via the mailbox principalOf() logic to an allowed principal. */
+export const ALLOWED_PRINCIPALS = Object.freeze(["ari", "claude"]);
+export function adminStatusForCaller(dir, query, ctx, principalOf, opts) {
+  const p = typeof principalOf === "function" && ctx ? principalOf(ctx.channel, ctx.principalMap) : null;
+  if (!p) return { error: { code: "caller_unauthenticated" } };
+  if (!ALLOWED_PRINCIPALS.includes(p)) return { error: { code: "caller_not_permitted" } };
+  return readAdminReceiptStatus(dir, query, opts);
+}

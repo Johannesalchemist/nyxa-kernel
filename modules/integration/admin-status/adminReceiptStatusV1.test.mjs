@@ -27,3 +27,12 @@ test("symlinked record is refused", () => {
   const d = dir(null); const t = `${d}/t.json`; fs.writeFileSync(t, JSON.stringify(ok)); fs.symlinkSync(t, `${d}/${G}.json`);
   assert.equal(readAdminReceiptStatus(d, { grant_id: G }, { fsImpl: fake() }).error.code, "status_unavailable");
 });
+import { adminStatusForCaller } from "./adminReceiptStatusV1.mjs";
+import { principalOf } from "../agent-mailbox/agentMailboxV1.mjs";
+test("caller gate uses principalOf: ari/claude allowed, codex and unknown refused", () => {
+  const d = dir(ok), map = { "data-tunnel-v2": "ari", "data-claude-epoch-20261106": "claude", "data-codex-worker": "codex" };
+  for (const ch of ["data-tunnel-v2", "data-claude-epoch-20261106"]) assert.equal(adminStatusForCaller(d, { grant_id: G }, { channel: ch, principalMap: map }, principalOf, { fsImpl: fake() }).status, "APPLIED");
+  assert.equal(adminStatusForCaller(d, { grant_id: G }, { channel: "data-codex-worker", principalMap: map }, principalOf, { fsImpl: fake() }).error.code, "caller_not_permitted");
+  assert.equal(adminStatusForCaller(d, { grant_id: G }, { channel: "x", principalMap: map }, principalOf, { fsImpl: fake() }).error.code, "caller_unauthenticated");
+  assert.equal(adminStatusForCaller(d, { grant_id: G }, undefined, principalOf).error.code, "caller_unauthenticated");
+});
