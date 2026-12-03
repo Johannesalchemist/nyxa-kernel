@@ -1,7 +1,7 @@
 # Lernzyklus-Pilot P1 – Shadow-Grenzen und Messprotokoll (zur Entscheidung, NICHT freigegeben)
 
 Provenienz: Claude, 2026-12-03, Auftrag Johannes Süss („Pilotentwurf konkretisieren, Shadow-Grenzen und Messprotokoll festschreiben, HOLD-Punkte nicht als gelöst behandeln, vor Implementierung vorlegen“). Ergänzt `PILOT-PROPOSAL.md`.
-Status: ENTWURF. Keine Implementierung, keine produktive Aktivierung. P0-HOLD gilt unverändert.
+Status: ENTWURF, korrigiert 2026-12-03 nach Owner-Instruktion (Baseline, Signalcharakter, S0/S1-Grenzen, S2 inaktiv). Keine Implementierung, keine produktive Aktivierung. P0-HOLD gilt unverändert.
 
 ## 1. Workflow und Abgrenzung
 - Gegenstand: Einreichung von Admin-Bundles über das Human Gate (stage → Passkey → Executor → Receipt).
@@ -9,37 +9,31 @@ Status: ENTWURF. Keine Implementierung, keine produktive Aktivierung. P0-HOLD gi
 - Ausdrücklich NICHT Gegenstand: Inhalt/Logik der Bundles, Executor, Gate, Passkey, Kanal-Map, Rechte, Selbstmodell des Gesamtsystems.
 - Menschliche Entscheidungsstelle: Johannes (Passkey je Bundle; Freigabe jedes Lernkandidaten; Phasenwechsel).
 
-## 2. Erfolgsmaß (vorab fixiert)
-Primär `R` = Anteil der Einreichungen mit Executor-Receipt `APPLIED/PASSED` beim ERSTEN Staging dieses Änderungsvorhabens (keine Nachreichung wegen Ablauf/Formfehler).
-Sekundär (nur berichtet, nicht entscheidend): Zeit Staging→Ausführung; Anzahl Nachreichungen je Vorhaben; Ursachenklasse jedes Ausfalls.
-Messquelle: ausschließlich root-geschriebene Daten — Stage-Journal (`nyxa-admin-stage`), Executor-Receipt/Projektion (`nyxa.admin.receipt.status`). Agent-Selbstauskünfte zählen nicht.
-Ursachenklassen: ABGELAUFEN, ABGELEHNT/NICHT FREIGEGEBEN, ERSETZT (Korrektur vor Freigabe), STAGE-FEHLER, AUSGEFÜHRT-FEHLGESCHLAGEN, UNBEKANNT.
+## 2. Messgrößen (vorab fixiert, korrigiert 2026-12-03)
+Einheit: eindeutige Bundle-SHA; Ergebnis: Abschluss-Receipt (APPLIED / ROLLED_BACK) zum ERSTEN Staging; kein Receipt = NO_RECEIPT.
+Berichtet werden IMMER getrennt: Zähler, Nenner, NO_RECEIPT-Anzahl, ROLLED_BACK-Anzahl, Stage-Ablehnungen, 95%-Wilson-Intervall — nie nur eine Quote.
+Kennzahlen: R_A (NO_RECEIPT = Ausfall), R_B (nur mit Receipt), R_C (Stage-Ablehnungen als Versuche). Welche primär ist: Entscheidung D2.
+Quellen ausschließlich root-geschrieben: Stage-Journal, Executor-Receipts. Agent-Auskünfte und Mailbox-Inhalte sind keine Ergebnisquelle.
+Ursachenklassen nur, wenn root-belegt; sonst UNBEKANNT. Menschliche Aussagen zur Ursache werden als solche markiert, nicht als Fakt.
 
-## 3. Ausgangswert (erhoben 2026-12-03 ~14:10Z, read-only)
-- Zeitraum ab 2026-11-01: 57 eindeutige gestagte Bundle-SHAs, davon 39 mit Receipt-Projektion, 18 ohne.
-- Projektion gesamt (alle Zeiträume): 47 Einträge, 46 APPLIED/PASSED, 1 ROLLED_BACK/FAILED.
-- Die 18 ohne Receipt sind aus root-Daten derzeit NICHT ursachenscharf klassifizierbar (Stage-Journal enthält keinen Ablauf-/Ablehnungsgrund; DENIED-Receipts tragen keine grant_id). Indizien („renew1“-Dateinamen; 0e3bbd97 ersetzt; 39131d0e abgelaufen) sind Interpretation, nicht Fakt.
-- Folge: Ausgangswert R ist vorläufig nur als Spanne angebbar (Untergrenze 39/57 ≈ 0,68 falls alle 18 Ausfälle; ohne Abzug von Ersetzungen). Fixierung erfordert Entscheidung D2.
+## 3. Ausgangswert
+Siehe `baseline/BASELINE.md` (Neuerhebung mit Belegdateien und Hashes). Kurz: Fenster ab 2026-11-29T12:18Z (Journalbeginn); 56 Bundles, 38 APPLIED, 1 ROLLED_BACK, 17 NO_RECEIPT; 21 Stage-Ablehnungen; R_A 0,679 [0,548; 0,786], R_B 0,974, R_C 0,494. Die frühere Angabe „Untergrenze 0,68 ab 2026-11-01“ ist zurückgezogen (falsches Fenster, unbegründete Untergrenze, 47/39 aus verschiedenen Fenstern).
 
-## 4. Bewertungsregel (vorab)
-Vergleich Pilotfenster (mind. 10 Einreichungen) gegen Ausgangswert:
-- Verbesserung: R_pilot ≥ R_basis + 0,10 UND keine Zunahme AUSGEFÜHRT-FEHLGESCHLAGEN.
-- Verschlechterung: R_pilot ≤ R_basis − 0,10 ODER jede Zunahme AUSGEFÜHRT-FEHLGESCHLAGEN.
-- Sonst: unentschieden. Bei < 10 Einreichungen: „keine Aussage“.
-(Schwellen sind Vorschlag; bei n≈10 ist 0,10 statistisch schwach — wird so berichtet, nicht geglättet.)
+## 4. Auswertung (exploratives Signal, kein Erfolgsbeweis)
+Ein Unterschied von ≥ 0,10 bei ≥ 10 Einreichungen gilt nur als EXPLORATIVES SIGNAL. Er ist weder Erfolgsnachweis noch automatisches Go für irgendeine Phase. Bei n≈10 überlappen die Intervalle praktisch immer; das wird so berichtet. Jede Entscheidung trifft Johannes auf Basis des vollständigen Berichts (Zähler, Nenner, Ausfälle, Intervalle, ungeklärte Fälle).
 
 ## 5. Phasen und Shadow-Grenzen
-S0 Simulation (Repo/Codex-Snapshot): Replay der Basisdaten durch Vorhersage/Kandidaten-Code. Keine Serverwirkung.
+S0 Simulation (nur Repo): Replay von `baseline/lp_baseline.out` durch Vorhersage-/Abgleich-Code als Fixture. Kein Serverzugriff, kein Anschluss an Runtime, Mailbox oder CandidateStore. Codex-Snapshot/-Dateien werden nicht verändert.
 S1 Shadow (Server, read-only):
-- darf: vor jeder Einreichung eine Vorhersage als Mailbox-Nachricht hinterlegen; Receipts/Journal lesen; Abweichung berechnen; Kandidaten als Datei/Nachricht vorschlagen.
+- darf: vor jeder Einreichung eine Vorhersage als Mailbox-Nachricht hinterlegen — vor jedem Mailbox-Write wird dessen Autorisierung geprüft (Governance-Entscheidung ALLOW über nyxa_propose_action, Kanal = Claude-Principal); bei anderer Entscheidung keine Vorhersage und Einreichung zählt als „ohne Vorhersage“; Receipts/Journal lesen; Abweichung berechnen; Kandidaten als Datei/Nachricht vorschlagen.
 - darf NICHT: Bundles einreichen/ändern/verzögern; Display-Texte, Zeitpunkte oder Inhalte von Einreichungen beeinflussen; in CandidateStore produktiv übernehmen; Units/Runtime ändern; eigene Rechte/Capabilities erweitern; Ergebnisse nachträglich ändern.
 - Kandidaten bleiben Status VORSCHLAG.
-S2 Begrenzter Pilot: nur nach Entscheidung D5. Genau ein freigegebener Kandidat (Strategie für Einreichungs-Workflow, z. B. Zeitpunkt/Ankündigung/Display), angewendet von Claude beim Einreichen, sichtbar markiert. Rücknahme: Kandidat deaktivieren, Strategie fällt auf Basis zurück; keine Systemänderung zu revertieren.
+S2 NICHT AKTIVIERT. Material für eine spätere Entscheidung: ≥10 Shadow-Vorhersagen, Codex-Review, G1–G4 bestanden, geprüfter Rücknahmeweg. Dann wird genau EIN Kandidat mit Wirkung, Grenzen und Rücknahmeplan Johannes zur ausdrücklichen Freigabe vorgelegt. Genau ein freigegebener Kandidat (Strategie für Einreichungs-Workflow, z. B. Zeitpunkt/Ankündigung/Display), angewendet von Claude beim Einreichen, sichtbar markiert. Rücknahme: Kandidat deaktivieren, Strategie fällt auf Basis zurück; keine Systemänderung zu revertieren.
 Abbruchkriterien jederzeit: Datenlücke in root-Quellen, Vorhersage nach Einreichung, Verschlechterung nach §4, Konflikt mit HOLD-Punkt.
 
 ## 6. Vorhersageprotokoll (je Einreichung, vor Staging)
 Felder: bundle_sha256, erwartetes Ergebnis (APPLIED/PASSED vor Ablauf ja/nein), Wahrscheinlichkeit, Begründung, bekannte Grenzen, angewendete Strategie-Version.
-Gültig nur, wenn Server-Zeitstempel der Mailbox-Nachricht < Stage-Zeitstempel im Journal.
+Gültig nur, wenn Server-Zeitstempel der Mailbox-Nachricht < Stage-Zeitstempel im Journal. Zeitnachweis-Kennzeichnung: „serverintern belegt, extern unverankert“.
 EINSCHRÄNKUNG (HOLD offen): Zeitanker und Mailbox-Hashes sind nicht unabhängig verankert; die Vorhersage-Priorität ist damit nur serverintern belegt, nicht extern. Wird im Evidenzpaket so ausgewiesen.
 
 ## 7. Kandidat und Prüfung
@@ -62,4 +56,8 @@ Ziel+Basis (§2–3), Vorhersagen mit Zeitstempeln, Passkey-Freigaben, unveränd
 H1 Zeitanker; H2 authentifizierte Rollen; H3 Mailbox-Hashes (externe Verankerung). Konsequenz: Eine bestandene Abnahme trägt den Vermerk „Priorität und Unabhängigkeit serverintern belegt, extern unverankert“.
 
 ## 11. Entscheidungen vor Implementierung (Johannes)
-D1 Pilot P1 so bestätigen? D2 Basis: 18 Ausfälle manuell klassifizieren (du kennst Ablehnungen) oder Spanne verwenden? D3 Schwellen §4 (±0,10, n≥10)? D4 S0+S1 zulässig trotz H1–H3 mit obigem Vermerk? D5 Kriterien für Übergang S1→S2 (Vorschlag: ≥10 Shadow-Vorhersagen, Codex-Review grün, deine Freigabe).
+Erledigt durch Owner-Instruktion 2026-12-03: Signalcharakter §4, S0 zulässig (nur Repo), S1 vorbereiten (nicht starten), S2 nicht aktivieren.
+Offen:
+D2 Primäre Kennzahl (R_A / R_B / R_C) und ob die 17 NO_RECEIPT-Bundles durch dich ursachenmarkiert werden (dann als „menschliche Aussage“ gekennzeichnet).
+D3 Start von S1 (Shadow) nach Prüfung von S0 — gesonderte Freigabe.
+D4 Spätere S2-Vorlage nach Material gemäß §5.

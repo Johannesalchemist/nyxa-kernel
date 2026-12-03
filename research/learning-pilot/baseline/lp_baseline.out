@@ -1,0 +1,138 @@
+JOURNAL_FIRST 2026-11-29T12:18:13+0000
+STAGE_MSG 75 STAGE_ENTRIES 57 STAGE_ERR 21
+SE 1796022690 ['error', 'submission']
+SE 1796022691 ['error', 'submission']
+SE 1796022691 ['error', 'submission']
+SE 1796022691 ['error', 'submission']
+SE 1796022691 ['error', 'submission']
+SE 1796040783 ['error', 'submission']
+SE 1796040783 ['error', 'submission']
+SE 1796040783 ['error', 'submission']
+SE 1796040783 ['error', 'submission']
+SE 1796040783 ['error', 'submission']
+SE 1796056578 ['claim_error', 'submission', 'trigger_dropped']
+SE 1796056579 ['claim_error', 'submission', 'trigger_dropped']
+SE 1796056580 ['claim_error', 'submission', 'trigger_dropped']
+SE 1796056796 ['claim_error', 'submission', 'trigger_dropped']
+SE 1796060448 ['error', 'quarantined', 'submission']
+SE 1796060448 ['error', 'quarantined', 'submission']
+SE 1796060448 ['error', 'quarantined', 'submission']
+SE 1796060458 ['error', 'quarantined', 'submission']
+SE 1796203289 ['error', 'quarantined', 'submission']
+SE 1796203289 ['error', 'quarantined', 'submission']
+SE 1796203290 ['error', 'quarantined', 'submission']
+S 1795954693 181574689721 9e06f7d9 
+S 1795955223 9024a1d78a0c 65777f4e 
+S 1795955503 09799cd8d32a 3a2d7162 
+S 1795956929 8cbcafae985d 40e1bab3 
+S 1795962064 09799cd8d32a 4e09a4df 
+S 1795979858 64310d8f4be2 3ab9118f 
+S 1795980336 d00bfe0c6c05 d0d5f0c9 
+S 1795980990 05f3fcad82ec 929c29c4 
+S 1795982697 e6a7d6da2e14 f9aa311a 
+S 1796020716 d43265f028ef cc411545 
+S 1796021433 8a364e569577 a780964f 
+S 1796022811 99414714a50f 3f059bd1 
+S 1796024510 900ae5636321 18c5837b 
+S 1796028282 0744e8216ed1 2c6863ce 
+S 1796030655 2d40fb4c2c43 3d5a3f75 
+S 1796030914 5bf8a030a4f7 5ac2d4cd 
+S 1796031314 e2d438df45fa 57f1a47c 
+S 1796032302 6e27486b4ed7 7fc725f4 
+S 1796032853 0bcafd2365b9 1649d1fb 
+S 1796032935 0ba28a66b034 44e3daa6 
+S 1796033779 3865bddec329 6afe8779 
+S 1796035712 d5251dd96537 9c54cd4a 
+S 1796038315 e874c0e71202 b0da326b 
+S 1796041144 b41e1bf5f193 70e20b05 
+S 1796042426 ad9c66bb7f60 a3e0e41a 
+S 1796042595 5b3e585cd963 16c865d2 
+S 1796051905 358833411d22 c2f11409 
+S 1796056195 e856d81f0f18 b7f935e4 
+S 1796060197 73606e28f6e6 278d5a89 
+S 1796060210 fe63da834fda bf577671 
+S 1796060439 0b261d1d8db7 1bd5a7f1 ari-q32-valid-1796060439.json
+S 1796060458 0cb26d22ff5a fa4c1b49 ari-q32-post-1796060457.json
+S 1796121238 5a82ea21f6f5 71feb94a mcp-d2166267d5d44e5e96310eb10f3d6553.json
+S 1796122746 92bc90e48854 dd3245ad mcp-bde7a6465b4c464aaff8d38bdac128ac.json
+S 1796203273 4e60d548e52a 12121519 wp5-quarantine-v32-renew1.json
+S 1796214269 e38795abd0e1 f2403b67 sophia-shadow-inspect.json
+S 1796214655 b0ea8d09bfda 34c6982d sophia-shadow-inspect2.json
+S 1796215573 de27833b08e8 f99b7587 sophia-shadow-inspect2-renew1.json
+S 1796216519 c6e3ecfc9f22 5daaef9f sophia-shadow-retire.json
+S 1796216519 a71a947f7539 6885eafd authority-once-per-request.json
+S 1796218835 8473ce32cf53 6f60df69 authority-once-renew1.json
+S 1796229692 0f6c07058d2d e091f399 authority-once-renew2.json
+S 1796229830 ce940cdfe3b7 9441a837 sophia-shadow-retire-renew1.json
+S 1796230273 6331371bfca1 b4f2d898 mailbox-errors.json
+S 1796230814 0287a7bf3405 38c2c0eb codex-sandbox-proc.json
+S 1796231430 42cd015d03e6 bd7cd958 frame-families-1.json
+S 1796232820 b53a1145b1e1 4cd4787c codex-sandbox-proc-r1.json
+S 1796233158 5043d37fe468 82e52ded frame-families-1r1.json
+S 1796236321 27bb917fe2ee 23b68135 worker-listing.json
+S 1796288217 313ead51ab44 c86b8232 codex-repo-snapshot.json
+S 1796291010 7ec1b47f7807 9a5d21a1 codex-repo-refresh.json
+S 1796292406 e81fe571e5da 9ebd8500 nyxa-website-reflective-v0.1.json
+S 1796294888 b4412a001914 16f74d8e codex-repo-snapshot-refresh-a002095.json
+S 1796302002 3fb6ef715c40 1b1b10b3 nyxa-review-infra-7147876.json
+S 1796303071 0e3bbd97ecba 726efbf2 nyxa-admin-receipt-status.json
+S 1796303660 39131d0e94f4 28ee574e nyxa-admin-receipt-status-v2.json
+S 1796304902 87abe1fe2a31 9ddfea9e nyxa-admin-receipt-status-v3.json
+R 1795814413 e43ca62aa941 5781ffe1 True [('--apply', 0), ('--verify', 0)] APPLIED 1795814413-5781ffe1-1967-4128-
+R 1795815648 794efd824349 7985a644 True [('--apply', 0), ('--verify', 0)] APPLIED 1795815648-7985a644-5504-4792-
+R 1795830686 0c0b2aa037cc fe8b2328 True [('--apply', 0), ('--verify', 0)] APPLIED 1795830686-fe8b2328-7638-4bf1-
+R 1795870749 2acd4f1c4e05 a901d088 True [('--apply', 0), ('--verify', 0)] APPLIED 1795870749-a901d088-832d-4b9b-
+R 1795883061 ab1ecb722d79 153168c7 True [('--apply', 0), ('--verify', 0)] APPLIED 1795883061-153168c7-1d65-42be-
+R 1795883614 eeeae1d154f5 83de32ec True [('--apply', 0), ('--verify', 0)] APPLIED 1795883614-83de32ec-77cf-4292-
+R 1795886161 84e1e0ff7d65 a4541621 True [('--apply', 0), ('--verify', 0)] APPLIED 1795886161-a4541621-cd8a-459d-
+R 1795886602 1261206d760a d11f7d1b True [('--apply', 0), ('--verify', 0)] APPLIED 1795886602-d11f7d1b-650e-4df1-
+R 1795954769 181574689721 669099fe True [('--apply', 0), ('--verify', 0)] APPLIED 1795954769-669099fe-37bc-4832-
+R 1795955279 9024a1d78a0c fa9fb627 True [('--apply', 0), ('--verify', 0)] APPLIED 1795955279-fa9fb627-f54a-46ed-
+R 1795956326 09799cd8d32a 7eda071d True [('--apply', 0), ('--verify', 0)] APPLIED 1795956326-7eda071d-cbfc-4b27-
+R 1795956984 8cbcafae985d 668ed476 True [('--apply', 0), ('--verify', 0)] APPLIED 1795956984-668ed476-1efe-4edc-
+R 1795980020 64310d8f4be2 8766ba05 True [('--apply', 0), ('--verify', 0)] APPLIED 1795980020-8766ba05-b82a-4dd8-
+R 1795980819 d00bfe0c6c05 ce4a1a9f False [('--apply', 0), ('--verify', 1), ('--rollback', 0)] ROLLED_BACK 1795980819-ce4a1a9f-b65d-403a-
+R 1795981682 05f3fcad82ec e7ea70fa True [('--apply', 0), ('--verify', 0)] APPLIED 1795981682-e7ea70fa-be38-4da1-
+R 1795983071 e6a7d6da2e14 a9ecf24e True [('--apply', 0), ('--verify', 0)] APPLIED 1795983071-a9ecf24e-4593-44ee-
+R 1796020859 d43265f028ef 4c72c409 True [('--apply', 0), ('--verify', 0)] APPLIED 1796020859-4c72c409-5e23-4260-
+R 1796022857 99414714a50f e2f18e5e True [('--apply', 0), ('--verify', 0)] APPLIED 1796022857-e2f18e5e-aa96-4579-
+R 1796028332 0744e8216ed1 0ae76f33 True [('--apply', 0), ('--verify', 0)] APPLIED 1796028332-0ae76f33-da2a-4c93-
+R 1796030842 2d40fb4c2c43 ca8fd4f3 True [('--apply', 0), ('--verify', 0)] APPLIED 1796030842-ca8fd4f3-c1d5-4b56-
+R 1796031093 5bf8a030a4f7 a35a5197 True [('--apply', 0), ('--verify', 0)] APPLIED 1796031093-a35a5197-ab6b-4cfd-
+R 1796032465 6e27486b4ed7 654e5602 True [('--apply', 0), ('--verify', 0)] APPLIED 1796032465-654e5602-c8fe-4458-
+R 1796034034 3865bddec329 f23b26ad True [('--apply', 0), ('--verify', 0)] APPLIED 1796034034-f23b26ad-1f52-43c2-
+R 1796035802 d5251dd96537 ffcfc4aa True [('--apply', 0), ('--verify', 0)] APPLIED 1796035802-ffcfc4aa-c9af-4b4c-
+R 1796038647 e874c0e71202 be9c5dc5 True [('--apply', 0), ('--verify', 0)] APPLIED 1796038647-be9c5dc5-e3e1-40a6-
+R 1796041222 b41e1bf5f193 e3dd4343 True [('--apply', 0), ('--verify', 0)] APPLIED 1796041222-e3dd4343-d8fa-437f-
+R 1796042511 ad9c66bb7f60 75ba57c8 True [('--apply', 0), ('--verify', 0)] APPLIED 1796042511-75ba57c8-d6da-4b17-
+R 1796042626 5b3e585cd963 bb4afece True [('--apply', 0), ('--verify', 0)] APPLIED 1796042626-bb4afece-90a7-4b20-
+R 1796052068 358833411d22 7972e3e9 True [('--apply', 0), ('--verify', 0)] APPLIED 1796052068-7972e3e9-56a2-48ae-
+R 1796056263 e856d81f0f18 07da98e8 True [('--apply', 0), ('--verify', 0)] APPLIED 1796056263-07da98e8-de18-48d4-
+R 1796060324 fe63da834fda c6effd3d True [('--apply', 0), ('--verify', 0)] APPLIED 1796060324-c6effd3d-4c78-4542-
+R 1796122091 5a82ea21f6f5 c22a4735 True [('--apply', 0), ('--verify', 0)] APPLIED 1796122091-c22a4735-5a97-45f0-
+R 1796123195 92bc90e48854 be110220 True [('--apply', 0), ('--verify', 0)] APPLIED 1796123195-be110220-938c-4f51-
+R 1796214582 e38795abd0e1 058f82b7 True [('--apply', 0), ('--verify', 0)] APPLIED 1796214582-058f82b7-ece4-4b9d-
+R 1796214730 b0ea8d09bfda beef70fd True [('--apply', 0), ('--verify', 0)] APPLIED 1796214730-beef70fd-a039-42e5-
+R 1796229793 0f6c07058d2d 267c167e True [('--apply', 0), ('--verify', 0)] APPLIED 1796229793-267c167e-7ef8-4cfd-
+R 1796229997 ce940cdfe3b7 a4575bee True [('--apply', 0), ('--verify', 0)] APPLIED 1796229997-a4575bee-b3db-4a89-
+R 1796229997 ce940cdfe3b7 a4575bee None [] STARTED 1796229997-a4575bee-b3db-4a89-
+R 1796230693 6331371bfca1 e9c969b1 True [('--apply', 0), ('--verify', 0)] APPLIED 1796230693-e9c969b1-dd22-4041-
+R 1796230693 6331371bfca1 e9c969b1 None [] STARTED 1796230693-e9c969b1-dd22-4041-
+R 1796233133 b53a1145b1e1 5468d131 True [('--apply', 0), ('--verify', 0)] APPLIED 1796233133-5468d131-3a1e-4abe-
+R 1796233133 b53a1145b1e1 5468d131 None [] STARTED 1796233133-5468d131-3a1e-4abe-
+R 1796233191 5043d37fe468 6ed57908 True [('--apply', 0), ('--verify', 0)] APPLIED 1796233191-6ed57908-6cc8-4daf-
+R 1796233191 5043d37fe468 6ed57908 None [] STARTED 1796233191-6ed57908-6cc8-4daf-
+R 1796236385 27bb917fe2ee 76c70721 True [('--apply', 0), ('--verify', 0)] APPLIED 1796236385-76c70721-9023-4968-
+R 1796236385 27bb917fe2ee 76c70721 None [] STARTED 1796236385-76c70721-9023-4968-
+R 1796288585 313ead51ab44 903e863b True [('--apply', 0), ('--verify', 0)] APPLIED 1796288585-903e863b-bc31-49b3-
+R 1796288585 313ead51ab44 903e863b None [] STARTED 1796288585-903e863b-bc31-49b3-
+R 1796291616 7ec1b47f7807 37f43452 True [('--apply', 0), ('--verify', 0)] APPLIED 1796291616-37f43452-c0ba-429a-
+R 1796291616 7ec1b47f7807 37f43452 None [] STARTED 1796291616-37f43452-c0ba-429a-
+R 1796292517 e81fe571e5da d17404c6 True [('--apply', 0), ('--verify', 0)] APPLIED 1796292517-d17404c6-ec27-4ac7-
+R 1796292517 e81fe571e5da d17404c6 None [] STARTED 1796292517-d17404c6-ec27-4ac7-
+R 1796294923 b4412a001914 4a9c42e1 True [('--apply', 0), ('--verify', 0)] APPLIED 1796294923-4a9c42e1-fa47-4ab8-
+R 1796294923 b4412a001914 4a9c42e1 None [] STARTED 1796294923-4a9c42e1-fa47-4ab8-
+R 1796302101 3fb6ef715c40 a96d197b True [('--apply', 0), ('--verify', 0)] APPLIED 1796302101-a96d197b-ccfe-4c5e-
+R 1796302101 3fb6ef715c40 a96d197b None [] STARTED 1796302101-a96d197b-ccfe-4c5e-
+R 1796305021 87abe1fe2a31 1b801e5d True [('--apply', 0), ('--verify', 0)] APPLIED 1796305021-1b801e5d-6f09-4db1-
+R 1796305021 87abe1fe2a31 1b801e5d None [] STARTED 1796305021-1b801e5d-6f09-4db1-

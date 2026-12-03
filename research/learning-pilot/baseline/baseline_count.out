@@ -1,0 +1,11 @@
+A receipt files 58 = final 47 + STARTED markers 11
+B final by status {'APPLIED': 46, 'ROLLED_BACK': 1}
+C final before journal start 8 | in window 39 {'APPLIED': 38, 'ROLLED_BACK': 1}
+D markers without final []
+E stage requests 57 unique bundles 56 rejected at stage (no bundle) 21
+F bundles staged >1x {'09799cd8d32a': 2}
+G per unique bundle (first staging) {'APPLIED': 38, 'ROLLED_BACK': 1, 'NO_RECEIPT': 17}
+H R_A (all unique bundles, NO_RECEIPT=failure) 38/56=0.679 (0.548, 0.786)
+I R_B (only bundles with receipt) 38/39=0.974 (0.868, 0.995)
+J R_C (stage rejections counted as attempts) 38/77=0.494 (0.385, 0.603)
+K orphan receipts in window (no stage) 0
