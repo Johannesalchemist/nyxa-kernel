@@ -53,6 +53,8 @@ export function validateAttribution(a) {
   if ("att-" + digestOf(body).slice(0, 24) !== a.id) throw Error("attribution_not_canonical");
   const sum = a.causes.reduce((s, c) => s + c.weight, 0);
   if (Math.abs(sum - 1) > a.causes.length * 5e-5 + 1e-9 || a.causes.some((c) => c.family !== CAUSES[c.code].family)) throw Error("attribution_not_canonical");
+  const cs = a.causes; // canonical form: 4-decimal weights, sorted as attribute() sorts (Codex recheck 3)
+  if (cs.some((c, i) => c.weight !== +c.weight.toFixed(4) || (i > 0 && (cs[i - 1].weight < c.weight || (cs[i - 1].weight === c.weight && cs[i - 1].code.localeCompare(c.code) > 0))))) throw Error("attribution_not_canonical");
   return { ...body, id: a.id };
 }
 export function attribute({ subject, outcome, causes, at, by, basis = "ledger" }) {

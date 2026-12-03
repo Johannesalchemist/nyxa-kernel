@@ -24,3 +24,9 @@ Tests: 23 grün; ein Store-Test EROFS (read-only Sandbox).
 - attribute Überlauf/Unterlauf: erledigt. evaluate Train-Set: erledigt.
 - Neuer Befund: 1002 gleiche Ursachen → Summe ≈1.002 > Toleranz 1e-3. Fix: Toleranz n·5e-5 (max. Rundungsfehler je Gewicht); Test ergänzt, 26/26.
 - Hash-Abweichung taxonomy.mjs bei Codex: Rekonstruktion aus Diff-Auszug, nicht aus vollständigem Diff; unabhängige Bestätigung erfordert Snapshot-Refresh (Human Gate). Offen.
+
+## Re-Check 3 (Codex, m-c026b00c, result_sha256 4ba8a02c…, 2026-12-03T10:50Z, Snapshot a002095 via Grant 4a9c42e1)
+- Hashes der 4 Loop-Dateien bestätigt (Commit-Zuordnung mangels .git weiter unverifiziert).
+- attribute, evaluate, Rundungstoleranz: erledigt. validateAttribution: teilweise.
+- Tests: 23 grün, 3 (Store, 2× Migration) scheiterten an Codex' eigener Schreibsperre (TMPDIR=/dev/null); 26/26 damit nicht unabhängig bestätigt.
+- Neuer Befund: ID-Zweig prüft keine kanonische Form (Reihenfolge, 4 Dezimalen). Fix (Claude): beides geprüft, Test ergänzt, 27/27 lokal. Noch nicht von Codex nachgeprüft.

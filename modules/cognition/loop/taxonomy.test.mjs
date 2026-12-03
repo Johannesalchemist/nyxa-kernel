@@ -1,4 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { CAUSES, attribute, validateAttribution, learningSignal, fromContinuity, fromACF, fromOrderExperience } from "./taxonomy.mjs";
 const P = { at: "2026-12-02T00:00:00Z", by: "test" };
 test("multiple causes with weights and per-cause confidence", () => {
@@ -39,4 +40,10 @@ test("Codex recheck: stored attributions validate as-is; overflow and underflow 
 test("Codex recheck 2: many equal causes round-trip (rounding tolerance scales with n)", () => {
   const causes = Array.from({ length: 1002 }, () => ({ code: "undersupply", weight: 1, confidence: 0.5 }));
   const a = attribute({ subject: "e", outcome: "failure", causes, ...P }); assert.equal(validateAttribution(a).id, a.id);
+});
+test("Codex recheck 3: stored form must be canonical (order, 4 decimals)", () => {
+  const a = attribute({ subject: "e", outcome: "failure", causes: [{ code: "false_analogy", weight: 2, confidence: 0.5 }, { code: "undersupply", weight: 1, confidence: 0.5 }], ...P });
+  const { id, ...b } = a; const dig = (o) => "att-" + createHash("sha256").update(JSON.stringify(o)).digest("hex").slice(0, 24);
+  const rev = { ...b, causes: [...b.causes].reverse() }; assert.throws(() => validateAttribution({ ...rev, id: dig(rev) }), /not_canonical/);
+  const fine = { ...b, causes: b.causes.map((c, i) => ({ ...c, weight: i ? 0.33333 : 0.66667 })) }; assert.throws(() => validateAttribution({ ...fine, id: dig(fine) }), /not_canonical/);
 });
