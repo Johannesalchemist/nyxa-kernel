@@ -47,8 +47,13 @@ const digestOf = (o) => createHash("sha256").update(JSON.stringify(o)).digest("h
 /** Re-validate a stored or caller-built attribution through attribute() (canonical path, no taxonomy bypass). */
 export function validateAttribution(a) {
   const r = attribute({ subject: a?.subject, outcome: a?.outcome, causes: a?.causes, at: a?.at, by: a?.by, basis: a?.basis ?? "ledger" });
-  if (a.id && a.id !== r.id) throw Error("attribution_not_canonical");
-  return r;
+  if (!a.id) return r;
+  // stored form: verify as-is, never re-normalise already normalised weights (Codex recheck: [1,1e5] / [1e308,1e308])
+  const body = { v: 1, subject: a.subject, outcome: a.outcome, causes: a.causes, basis: a.basis ?? "ledger", at: a.at, by: a.by };
+  if ("att-" + digestOf(body).slice(0, 24) !== a.id) throw Error("attribution_not_canonical");
+  const sum = a.causes.reduce((s, c) => s + c.weight, 0);
+  if (Math.abs(sum - 1) > 1e-3 || a.causes.some((c) => c.family !== CAUSES[c.code].family)) throw Error("attribution_not_canonical");
+  return { ...body, id: a.id };
 }
 export function attribute({ subject, outcome, causes, at, by, basis = "ledger" }) {
   if (!subject || typeof subject !== "string") throw Error("subject_required");
@@ -64,9 +69,11 @@ export function attribute({ subject, outcome, causes, at, by, basis = "ledger" }
     if (outcome === "success" && pol === "failure") throw Error(`polarity_mismatch:${c.code}`);
     if (outcome === "failure" && pol === "success") throw Error(`polarity_mismatch:${c.code}`);
   }
-  const total = causes.reduce((s, c) => s + c.weight, 0);
-  const norm = causes.map((c) => ({ code: c.code, family: CAUSES[c.code].family, weight: +(c.weight / total).toFixed(4), confidence: c.confidence, evidence: c.evidence ?? {} }))
+  const max = Math.max(...causes.map((c) => c.weight)); // scale first: no overflow for huge weights
+  const total = causes.reduce((s, c) => s + c.weight / max, 0);
+  const norm = causes.map((c) => ({ code: c.code, family: CAUSES[c.code].family, weight: +((c.weight / max) / total).toFixed(4), confidence: c.confidence, evidence: c.evidence ?? {} }))
     .sort((a, b) => b.weight - a.weight || a.code.localeCompare(b.code));
+  if (norm.some((c) => !(c.weight > 0))) throw Error("weight_underflow");
   const body = { v: 1, subject, outcome, causes: norm, basis, at, by };
   return { ...body, id: "att-" + digestOf(body).slice(0, 24) };
 }

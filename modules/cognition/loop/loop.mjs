@@ -84,7 +84,7 @@ export function evaluate(log, { candidateId, tasks, trainTaskIds = [], run, eval
   const storedProposer = ce.provenance.by;
   if (!evaluator || evaluator === storedProposer || evaluator === proposer || by !== evaluator) throw Error("evaluator_must_be_independent");
   // unseen = disjoint from caller-declared AND from every episode the store has decisions for
-  const train = new Set([...trainTaskIds, ...select(log, "decision").map((e) => e.body.episodeId), ...select(log, "decision").map((e) => e.body.decisionId)]);
+  const train = new Set([...trainTaskIds, ...select(log, "decision").map((e) => e.body.episodeId), ...select(log, "decision").map((e) => e.body.decisionId), ...select(log, "episode").flatMap((e) => [e.body.subject, e.body.eventHash].filter(Boolean))]);
   const leak = tasks.filter((t) => train.has(t.id)); if (leak.length) throw Error("test_tasks_not_unseen");
   const parent = select(log, "decision", (b) => b.strategyId === cand.parent).at(-1)?.body.controls ?? CONTROLS;
   const score = (controls) => { let ok = 0, fa = 0, neg = 0, unk = 0; for (const t of tasks) { const r = run(t, controls); if (r.correct === null) unk++; else if (r.correct) ok++; if (!t.positive) { neg++; if (r.alarm) fa++; } } return { acc: ok / tasks.length, falseAlarm: neg ? fa / neg : 0, unknownShare: unk / tasks.length }; };

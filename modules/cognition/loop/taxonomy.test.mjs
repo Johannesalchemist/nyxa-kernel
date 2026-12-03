@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict";
-import { CAUSES, attribute, learningSignal, fromContinuity, fromACF, fromOrderExperience } from "./taxonomy.mjs";
+import { CAUSES, attribute, validateAttribution, learningSignal, fromContinuity, fromACF, fromOrderExperience } from "./taxonomy.mjs";
 const P = { at: "2026-12-02T00:00:00Z", by: "test" };
 test("multiple causes with weights and per-cause confidence", () => {
   const a = attribute({ subject: "ep1", outcome: "failure", causes: [{ code: "false_analogy", weight: 2, confidence: 0.7 }, { code: "undersupply", weight: 1, confidence: 0.4 }], ...P });
@@ -27,4 +27,12 @@ test("legacy mappers are total and unambiguous", () => {
   assert.equal(fromOrderExperience({ classification: "governance_hold_not_a_technical_error", governance: { gamma: "ESCALATE" } }).outcome, "unknown");
   assert.equal(fromOrderExperience({ classification: "success", verdict: "PASS" }).causes[0].code, "sound_strategy");
   assert.equal(fromOrderExperience({ classification: "failure", failedStages: ["governance", "execution"], execution: {} }).causes.length, 2);
+});
+test("Codex recheck: stored attributions validate as-is; overflow and underflow are handled", () => {
+  const mk = (w1, w2) => attribute({ subject: "e", outcome: "failure", causes: [{ code: "false_analogy", weight: w1, confidence: 0.5 }, { code: "undersupply", weight: w2, confidence: 0.5 }], ...P });
+  for (const a of [mk(2, 1), mk(1, 3), mk(1, 7)]) assert.equal(validateAttribution(a).id, a.id);
+  const big = mk(1e308, 1e308); assert.ok(big.causes.every((c) => c.weight === 0.5)); assert.equal(validateAttribution(big).id, big.id);
+  assert.throws(() => mk(1, 100000), /weight_underflow/);
+  const forged = { ...mk(2, 1) }; forged.causes = forged.causes.map((c) => ({ ...c, weight: 0.5 }));
+  assert.throws(() => validateAttribution(forged), /attribution_not_canonical/);
 });
