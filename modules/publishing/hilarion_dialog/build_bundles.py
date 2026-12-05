@@ -20,7 +20,11 @@ sys.path.insert(0, str(HERE)); import dialog_publisher as DP
 E = "/etc/nyxa-hilarion-dialog"; V = "/var/lib/nyxa-hilarion-dialog"
 SITE = "https://news.digitalleria.com/hilarious-in-hilarion/dialog"
 sha = lambda b: hashlib.sha256(b).hexdigest()
-SSH = f'ssh -i {E}/id_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile={E}/known_hosts -o ConnectTimeout=20'
+# Host key is pinned under the Tailscale name (known_hosts written at activation); we connect to Server A's public OpenSSH
+# because Tailscale SSH intercepts port 22 on the tailnet address (and would bypass authorized_keys). HostKeyAlias keeps the pin.
+SSH = (f'timeout 600 ssh -i {E}/id_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes '
+       f'-o UserKnownHostsFile={E}/known_hosts -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4')
+def ssh_to(a): return f"{SSH} -o HostKeyAlias={a.a_ip} deploy@{a.a_connect or a.a_ip}"
 
 
 def activate(a):
@@ -92,7 +96,7 @@ case "${{1:-}}" in
   cp --no-dereference "$SRC" "$W/r.tar" && [ "$(sha256sum "$W/r.tar" | cut -d' ' -f1)" = "$REL" ] || {{ echo HD_RELEASE_HASH_FAIL; exit 4; }}
   printf '%s\\n' '{{"schema":"{DP.SCHEMA}","op":"publish","release":"'$REL'","files":{files},"bundle_sha256":"'$ME'"}}' > "$W/req"
   cat "$W/r.tar" >> "$W/req"
-  {SSH} deploy@{a.a_ip} < "$W/req" > "$R/$ME.apply.json" 2>"$W/err"; rc=$?
+  {ssh_to(a)} < "$W/req" > "$R/$ME.apply.json" 2>"$W/err"; rc=$?
   cat "$R/$ME.apply.json"; [ $rc -eq 0 ] || {{ head -c 400 "$W/err"; exit 6; }}
   grep -q '"status": "PUBLISHED"' "$R/$ME.apply.json" || exit 7; echo HD_PUBLISHED;;
 --verify)
@@ -106,7 +110,7 @@ case "${{1:-}}" in
 --rollback)
   B=$(python3 -I -c 'import json,sys; p=json.load(open(sys.argv[1])).get("previous") or {{}}; print(p.get("backup",""))' "$R/$ME.apply.json" 2>/dev/null)
   [ -n "$B" ] || {{ echo HD_NO_BACKUP_TO_RESTORE; exit 0; }}
-  printf '%s\\n' '{{"schema":"{DP.SCHEMA}","op":"rollback","backup":"'$B'","bundle_sha256":"'$ME'"}}' | {SSH} deploy@{a.a_ip} > "$R/$ME.rollback.json"; cat "$R/$ME.rollback.json"; echo HD_ROLLED_BACK;;
+  printf '%s\\n' '{{"schema":"{DP.SCHEMA}","op":"rollback","backup":"'$B'","bundle_sha256":"'$ME'"}}' | {ssh_to(a)} > "$R/$ME.rollback.json"; cat "$R/$ME.rollback.json"; echo HD_ROLLED_BACK;;
 *) exit 2;;
 esac
 """
@@ -119,7 +123,7 @@ def rollback_bundle(a):
 # HILARION-PUBLIC-3D-01 rollback: restore backup {a.backup} of {SITE}/
 set -u; R={V}/receipts; ME=$(sha256sum "$0" | cut -d' ' -f1)
 case "${{1:-}}" in
---apply) printf '%s\\n' '{{"schema":"{DP.SCHEMA}","op":"rollback","backup":"{a.backup}","bundle_sha256":"'$ME'"}}' | {SSH} deploy@{a.a_ip} > "$R/$ME.rollback.json" || exit 6
+--apply) printf '%s\\n' '{{"schema":"{DP.SCHEMA}","op":"rollback","backup":"{a.backup}","bundle_sha256":"'$ME'"}}' | {ssh_to(a)} > "$R/$ME.rollback.json" || exit 6
   cat "$R/$ME.rollback.json"; grep -q ROLLED_BACK "$R/$ME.rollback.json" || exit 7;;
 --verify) c=$(curl -s -o /dev/null -w '%{{http_code}}' "{SITE}/reise.html"); [ "$c" = 200 ] && echo HD_VERIFIED || exit 1;;
 --rollback) echo HD_NOTHING_TO_UNDO;;
@@ -130,7 +134,7 @@ esac
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); p.add_argument("kind", choices=["activate", "install-a", "release", "rollback"])
-    for x in ("--a-ip", "--a-hostkey", "--a-host", "--b-ip", "--pubkey", "--src", "--releases", "--out", "--note", "--backup"): p.add_argument(x)
+    for x in ("--a-ip", "--a-hostkey", "--a-host", "--b-ip", "--pubkey", "--src", "--releases", "--out", "--note", "--backup", "--a-connect"): p.add_argument(x)
     a = p.parse_args(); out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     if a.kind == "activate": f = out / "hilarion-dialog-activate.sh"; f.write_text(activate(a))
     elif a.kind == "install-a": f = out / "install-server-a.sh"; f.write_text(install_a(a))
