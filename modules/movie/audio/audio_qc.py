@@ -149,14 +149,14 @@ def master(src, dst, profile):
           f":measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true")
     # Pass 2: linear normalisieren, dann True-Peak-sicher begrenzen (4x Oversampling-Näherung), Pass 3: Feinkorrektur
     lim = 10 ** ((p["TP"] - 0.5) / 20)
-    chain = (a2 + f",aresample=192000,alimiter=limit={lim:.4f}:level=false:attack=1:release=50,"
+    chain = (a2 + f",aformat=channel_layouts=stereo,aresample=192000,alimiter=limit={lim:.4f}:level=false:attack=1:release=50,"
              "aresample=48000,aformat=sample_rates=48000:channel_layouts=stereo")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vn", "-af", chain, dst], check=True)
     summ, _ = ebur128(dst)
     if summ["I"] is not None and abs(summ["I"] - p["I"]) > p["tol"] * 0.5:
         g = p["I"] - summ["I"]; tmp = dst + ".tmp.wav"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", dst, "-af",
-                        f"volume={g:.2f}dB,aresample=192000,alimiter=limit={lim:.4f}:level=false:attack=1:release=50,aresample=48000,"
+                        f"volume={g:.2f}dB,aformat=channel_layouts=stereo,aresample=192000,alimiter=limit={lim:.4f}:level=false:attack=1:release=50,aresample=48000,"
                         "aformat=sample_rates=48000:channel_layouts=stereo", tmp], check=True)
         os.replace(tmp, dst)
     return {"profile": profile, "input": j, "output": ebur128(dst)[0]}
