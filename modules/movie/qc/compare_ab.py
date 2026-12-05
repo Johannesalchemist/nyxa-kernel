@@ -38,7 +38,9 @@ def main(a):
         "-map", "[v]", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", f"{out}/wipe.mp4")
     flip = random.SystemRandom().random() < 0.5
     X, Y = (B, A) if flip else (A, B)
-    shutil.copy(X, f"{out}/blind/X.mp4"); shutil.copy(Y, f"{out}/blind/Y.mp4")
+    for k, src in (("X", X), ("Y", Y)):  # Remux mit neutralen Metadaten + Zufallsnonce: Hash/ID verrät die Zuordnung nicht
+        run("ffmpeg", "-v", "error", "-y", "-i", src, "-map", "0", "-c", "copy", "-map_metadata", "-1",
+            "-metadata", f"comment=blind-{k}-{os.urandom(8).hex()}", "-movflags", "+faststart", f"{out}/blind/{k}.mp4")
     json.dump({"X": "B" if flip else "A", "Y": "A" if flip else "B"}, open(f"{out}/blind_key.json", "w"))
     os.chmod(f"{out}/blind_key.json", 0o600)
     rep = {"A": {"qc": q.analyze(A, {"require_faststart": False}), "stats": temporal_stats(A)},
