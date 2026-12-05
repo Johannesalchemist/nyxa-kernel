@@ -23,7 +23,7 @@ def vdur(v):
                                 capture_output=True, text=True).stdout)
 
 def write_wav(path, x):
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", path],
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-channel_layout", "stereo", "-i", "-", path],
                    input=np.ascontiguousarray(x, np.float32).tobytes(), check=True)
 
 def roomtone(n, rng):
