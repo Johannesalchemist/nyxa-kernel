@@ -147,7 +147,7 @@ def master(src, dst, profile):
     j = json.loads(m[m.rfind("{"): m.rfind("}") + 1])
     a2 = (a + f":measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}"
           f":measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-c:v", "copy", "-af", a2 + ",aresample=48000", "-ar", "48000", dst], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vn", "-af", a2 + ",aresample=48000", "-ar", "48000", dst], check=True)
     return {"profile": profile, "input": j}
 
 def main(a):
