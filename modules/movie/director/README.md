@@ -20,3 +20,10 @@ Episode 02 (S1) auf Server B gemessen (ffprobe, blackdetect, freezedetect): 1890
 
 ## Offen (nicht erfüllt)
 Rollen Director/Technical Director als Agenten, n8n-Workflow, Modellauswahl/Rendering, VFX/Schnitt/Audio, Pilot Pantheon, Vergleich generativ vs. 3D, Kosten. Blocker: Hilarion-Ausgangsmaterial und freigegebene Charakterreferenzen nicht auffindbar.
+
+## Stand 2026-12-05 (VFX-Integration)
+- Kette `chain.mjs`: Director (checkPlan) → Technical Director (Engine-Messung) → Rendering mit Preflight (`render_vfx.sh`) → technische QC (`../qc/qc_media.py`) → Film Critic (Auto-Check + unabhängiges Urteil PENDING) → Reflective Learning (nur VORSCHLAG) → Archiv/Registrierung (`finalize_vfx.sh`, `../media-bridge/`). Zustand je Job in `chain.json`.
+- Tests: `chain.test.sh` 5/5 (Mock-Engine: gut / schwarz → Preflight-Abbruch / Standbild → QC-FAIL), `../qc/test_qc_media.py` 14/14, `../media-bridge/test_bridge.py` 20/20, `director.test.mjs` 6/6.
+- Szenen: `shots.hilarion.json` aus m-7ebc80ae (Status canon_brief, Referenzen abgerufen, inhaltlich noch nicht verifiziert). Pantheon-Einsturz = technical_test.
+- Lernfall: `../learning/LC-0001-blender-black-render.md`.
+- Bestehende FastAPI `nyxa-movie-director-api` (/opt, Eigentümer deploy, läuft nicht; Produktion = Stub) ist noch NICHT angebunden: Änderung dort braucht Deploy-Rechte bzw. Freigabe.

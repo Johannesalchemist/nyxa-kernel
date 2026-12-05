@@ -27,7 +27,8 @@ if ! python3 "$QC" frame "$PNG" > "$JOB/preflight/qc.json"; then
 fi
 log "PREFLIGHT_PASS frame=$PF"
 # 4) Vollrender
-VFX_OUT="$JOB/frames/" nice -n 15 /usr/bin/time -v "$BLENDER" -b -t "$THREADS" -P "$SCRIPT" > "$JOB/render.log" 2>&1 \
+TIMER=""; [ -x /usr/bin/time ] && TIMER="/usr/bin/time -v"
+VFX_OUT="$JOB/frames/" nice -n 15 $TIMER "$BLENDER" -b -t "$THREADS" -P "$SCRIPT" > "$JOB/render.log" 2>&1 \
   || { log "RENDER_ERROR"; exit 11; }
 log "RENDER_DONE frames=$(ls "$JOB"/frames/*.png | wc -l)"
 # 5) Abschluss
