@@ -1,0 +1,47 @@
+# ADR-0004 — Relational Architecture Consolidation & Evolutionary Governance
+
+Status: **PROPOSED** (nicht freigegeben) · 2026-12-06 · Autor: Claude Code (agent) · Auftrag: Owner Johannes Süß,
+Architektur-Handoff v0.1 (Synthese Ari) · Basis: `research/architecture-consolidation/INSPECT-2026-12-06.md`, ADR-0003
+Grenzen: keine Produktionsänderung, keine Runtime-Writes, keine Autoritätserweiterung, keine Änderung konstitutioneller Regeln.
+
+## 1. Kontext
+Der Handoff beschreibt sechs logische Ebenen (Nano, Thinking, Core, Meta-Learning & Governance, Nodes, LightNet) und
+ein gemeinsames Lernprinzip: rekursive Verbesserung der Qualität von Beziehungen. Die Inventur zeigt: Governance und
+Identität existieren produktiv, Kognition existiert getestet aber unverbunden (ADR-0003), mehrere Ebenen nur als Konzept.
+
+## 2. Entscheidungsvorschlag
+1. **Keine parallele Architektur.** ADR-0004 erweitert ADR-0003; der Cognitive Loop (Shadow) bleibt der einzige Lernpfad.
+2. **Ebenen-Zuordnung** (logisch, nicht physisch):
+
+   | Ebene | Träger | Status |
+   |---|---|---|
+   | Nano | – | conceptual; erst nach NANO-01-Machbarkeit |
+   | Thinking | `cee.decideRoutes`, `ModeSelector`, ACF-Politik | T/E; „Thinking 2.0“ = deren Zusammenführung, keine neue Engine |
+   | Core | Runtime Self-Model (read) + Forschungs-Selbstmodell (`loop/selfModel.mjs`) + Experience/Continuity | P/T |
+   | Meta-Learning & Governance | Gamma + E0 + Authority V2 + Human Gate; Strategy-Evolution mit γ-Übernahme; unabhängige Evaluatoren | P/T |
+   | Nodes | `research/*`, Sandbox/Shadow; Hunter/HammerHAI nur nach Verfügbarkeitsprüfung | E/C |
+   | LightNet | Agent Passport + Human Gate als Identitätsschicht; L0–L5 nur Teilnahme-/Lesestufen | C |
+
+3. **Relationales Gedächtnis:** typisierte Kanten (12 Typen aus Handoff §6) als Einträge im vorhandenen append-only
+   Store (WP3a-Format), versioniert und re-attribuierbar. `supersedes` und Provenienz werden wiederverwendet.
+   `affects_authority` ist eine **Markierung ohne Wirkung**; sie erzeugt höchstens einen Prüfbedarf über den governten Pfad.
+4. **Axiome AX-01…AX-12** als versionierte Kandidaten-Registry (Herkunft, Grenzfälle, Revisionsbedingung, offene Fragen).
+   Status aller Axiome: `candidate`. Annahme oder Änderung nur durch Johannes. Technische Durchsetzung nur dort, wo bereits
+   ein Mechanismus existiert (AX-02/07/09 ↔ Gamma C2/C3, Mandate, Human Gate); sonst Prüfregel, keine Behauptung.
+5. **Evolutionäre Governance:** Vorschlag → Simulation/Diskurs → unabhängige Evaluation → **Owner-Entscheidung + Human Gate**
+   → Integration. Diskurs, Simulation oder Mehrheit erzeugen nie operative Berechtigungen (Trennung Regelentwicklung/Autorisierung).
+6. **Prüfgruppen** RC-01, RI-01, EI-01, EG-01, LN-01, SI-01, NANO-01 als vorregistrierte Protokolle unter `research/`,
+   mit Baselines, Ablationen, Holdouts; negative Ergebnisse werden berichtet.
+
+## 3. Konsequenzen
+- Neu zu bauen (Phase 3/4, Sandbox): Kantentypen + Store-Adapter, Axiom-Registry + Validator, RC-01-Harness.
+- Nicht zu bauen ohne neue Entscheidung: LightNet-Dienste, Nano-Client, Self-Model-Schreibpfad, neue Mandatstypen.
+
+## 4. Offene Entscheidungen für Johannes
+- E1 Self-Model-Schreibrecht (Konflikt K1 mit ADR-0003 §7).
+- E2 Erneuerung der Operator-Registry (HOLD registry_expired).
+- E3 Freigabe der Quellen: 21 Systemfehler/7 Klassen, Nora-Gespräche (redigiert, mit Einwilligung), Map Principle, V3, Thinking 2.0.
+- E4 Annahme von ADR-0004 als Arbeitsgrundlage für Phase 2–4.
+
+## 5. Prüfung
+Codex: Code-/Integritätsreview je Phase. Ari: Synthese, Evaluationsdesign, Red Team (Phase 6). Ein Merge ersetzt keine Freigabe.
