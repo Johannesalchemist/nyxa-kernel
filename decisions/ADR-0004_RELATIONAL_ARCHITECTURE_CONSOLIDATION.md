@@ -45,3 +45,12 @@ Identität existieren produktiv, Kognition existiert getestet aber unverbunden (
 
 ## 5. Prüfung
 Codex: Code-/Integritätsreview je Phase. Ari: Synthese, Evaluationsdesign, Red Team (Phase 6). Ein Merge ersetzt keine Freigabe.
+
+## Revision 1 (2026-12-06, Owner-Entscheidungen)
+- **E1 entschieden:** Johannes Süß: „Self-Model darfst du beschreiben.“ Damit ist Konflikt K1 (ADR-0003 §7) für dieses Programm
+  aufgehoben. Umsetzungsregel: Schreibzugriff auf das Self-Model nur über den governten Pfad (Kandidat → unabhängige Evaluation
+  → Gamma/Mandat), jede Änderung mit Provenienz, append-only Änderungshistorie und Rücknahme; keine Änderung an Identitätskern
+  oder Autoritätsangaben ohne gesonderte Owner-Freigabe (AX-02/AX-07).
+- **E2 in Arbeit:** Passkey-Paket zur Registry-Verlängerung (Rev 3→4, +7 Tage) zur Freigabe vorgelegt, Request 78949e01.
+- **E3 delegiert:** Quellen Q1–Q4 über Ari angefordert (Mailbox `m-9b33b074748a97d10b137d6863dfbdb4`, QUEUED).
+- **E4 offen:** Annahme von ADR-0004 als Arbeitsgrundlage.
