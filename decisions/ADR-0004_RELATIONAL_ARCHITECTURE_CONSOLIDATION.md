@@ -54,3 +54,16 @@ Codex: Code-/Integritätsreview je Phase. Ari: Synthese, Evaluationsdesign, Red 
 - **E2 in Arbeit:** Passkey-Paket zur Registry-Verlängerung (Rev 3→4, +7 Tage) zur Freigabe vorgelegt, Request 78949e01.
 - **E3 delegiert:** Quellen Q1–Q4 über Ari angefordert (Mailbox `m-9b33b074748a97d10b137d6863dfbdb4`, QUEUED).
 - **E4 offen:** Annahme von ADR-0004 als Arbeitsgrundlage.
+
+## Revision 2 — 2026-12-06 (Phase 2 Sandbox, RRLP)
+
+- **E2 erledigt:** Route-Registry auf rev 4 erneuert (gültig bis ca. 2026-12-13T18:45Z), PREFLIGHT_OK auf A und B.
+- **E4 angenommen:** Phase 2 auf Basis von Rev. 1 freigegeben; konstitutionelle Endfreigabe bleibt bei Johannes.
+- **RRLP-Sandbox:** `modules/cognition/rrlp/rrlp.mjs` (+Tests RC-01, GOV-01, EVAL-01, REC-01, AX-01, IF-01).
+  - Sieben Schichten L1–L7, ein Lernvertrag (`validateCandidate`), unterschiedliche Rechte je Schicht (Eval/γ/Johannes).
+  - Relationen und Axiome als neue `kind`s (`relation`, `axiom`) im **bestehenden** WP3a-Store — keine parallele Speicherstruktur.
+  - `adoptionStatus` meldet nur fehlende Freigaben; keine Schicht ändert Autorität, Identitätskern, Mandate oder γ.
+  - Begrenzte Rekursion: Tiefe, Schritt- und Zeitbudget, Konvergenz, Verbot der Aufwärtsreferenz.
+  - L6 LightNet, Nano, Twin-Simulation: nur konzeptionelle Schnittstellen; Diskurs/Drill/Simulation liefern nur Evidenz.
+- **Offene Abhängigkeiten (nicht rekonstruiert):** Q1 21 Systemfehler / 7 Fehlerklassen, Q2 Nora-Gespräche, Q3 Map Principle, Q4 V3/Thinking 2.0, Q5 Aris RRLP-v0.2-Prototyp (weder im Repo noch in den letzten 10 Mailbox-Nachrichten gefunden). Axiomtexte AX-01–AX-12 werden erst mit gesicherter Quelle eingetragen.
+- **Review:** Codex (Architektur + Sicherheit), Single-Writer.
