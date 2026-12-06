@@ -1,0 +1,58 @@
+{
+  "schema": "nyxa-write-contracts-v1",
+  "source": "Live-Runtime Server B, /opt/nyxa-governed-memory-mcp-runtime (dist/server.js handleProposeAction, governance/proposal.js, connector/SecureConnector.js, toolbox/agentMailboxV1.js), gelesen 2026-12-06",
+  "entry": "nyxa_propose_action { proposal, attestation? } — direkter Tool-Aufruf von Effekten liefert DENY effect_requires_kernel_dispatch",
+  "proposal": {
+    "strict": true,
+    "required": ["actor", "action", "target", "scope", "claims", "uncertainty", "requestedCapabilityClass", "estimatedIrreversibility", "provenance"],
+    "optional": ["rationale", "opposition", "payload", "expected_target"],
+    "actor": "muss gleich der Prozessbindung NYXA_DEVELOPMENT_ACTOR sein (ChatGPT/Ari: chatgpt), sonst bei frame-v2-Mandat DENY authenticated_actor_mismatch",
+    "claims": { "minItems": 1, "item": { "tag": ["FACT", "CLAIM", "INFERENCE", "HYPOTHESIS", "MEMORY", "SIMULATION", "MODEL_OUTPUT", "EXTERNAL_EVIDENCE"], "statement": "1..2000", "source": "1..500", "asOf?": "ISO datetime" }, "strict": true },
+    "uncertainty": "0..1",
+    "capabilityClass": ["I0", "I1", "I2", "I3"],
+    "provenance": { "strict": true, "keys": ["taskId", "runId", "requestingIdentity"] },
+    "expected_target": "optional; wenn gesetzt, muss es server_id aus /etc/server-identity.json sein (C0), sonst DENY target_mismatch"
+  },
+  "actions": {
+    "nyxa_apply_patch": {
+      "capabilityClass": "I1",
+      "requires": "aktives Mandat für (actor, action, scope, target); sonst ESCALATE patch_mandate_required",
+      "scope": "<root>:/ oder Präfix innerhalb des Mandats-scopePrefix, z.B. governed-dev:/",
+      "target": "kanonisch <root>:/<relpath>, keine Segmente '', '.', '..'; sonst patch_noncanonical_target",
+      "payload": { "keys": ["patch"], "patch": "Unified diff, genau EINE Datei" },
+      "patch_rules": [
+        "genau 1x 'diff --git a/<relpath> b/<relpath>', 1x '--- a/<relpath>' (oder '--- /dev/null'), 1x '+++ b/<relpath>' — sonst patch_scope_invalid",
+        "Pfade exakt gleich dem target-relpath — sonst patch_target_mismatch",
+        "keine Löschung, Umbenennung, Binärpatches — sonst patch_operation_denied",
+        "git apply --check --recount --whitespace=error-all muss bestehen — sonst patch_check_failed (kein Trailing-Whitespace, Datei-Ende mit Newline)",
+        "danach Post-Patch-Test des Roots (governed-dev: typecheck); Fehlschlag => automatischer Rollback",
+        "identische Patch-Bytes auf identisches Ziel = Replay, keine erneute Wirkung: für jede Probe eine eindeutige Nonce verwenden"
+      ],
+      "reversal": "inverser Patch (Zeilen -/+ vertauscht); Löschen ist nicht möglich"
+    },
+    "nyxa_agent_message_send": {
+      "capabilityClass": "I1",
+      "target": "mailbox:/message",
+      "scope": "mailbox:/",
+      "payload": { "strict": true, "required": ["to", "task_id", "correlation_id", "kind", "body"], "optional": ["reply_to"],
+        "to": "bekannter Principal ≠ Absender (claude, codex, ari)", "task_id/correlation_id": "^[A-Za-z0-9._:-]{1,96}$",
+        "kind": ["request", "notice"], "body": "String, ≤16000 Bytes", "reply_to": "^m-[0-9a-f]{32}$" },
+      "sender": "serverseitig aus Kanal (/etc/nyxa-agent-channels.json), nie aus der Eingabe",
+      "idempotent": "id = hash(from,to,task_id,correlation_id,kind): gleiche Kombination => dieselbe Nachricht; für jede neue Nachricht neue correlation_id"
+    },
+    "nyxa_agent_message_transition": {
+      "capabilityClass": "I1",
+      "target": "mailbox:/message",
+      "scope": "mailbox:/",
+      "payload": { "strict": true, "required": ["message_id", "state", "expected_head_sha256"], "optional": ["note", "result"] },
+      "states": { "QUEUED": ["ACCEPTED", "DECLINED", "CANCELLED"], "ACCEPTED": ["RUNNING", "DECLINED", "CANCELLED"], "RUNNING": ["BLOCKED", "COMPLETED", "CANCELLED"], "BLOCKED": ["RUNNING", "CANCELLED"], "COMPLETED": ["VERIFIED", "RUNNING", "CANCELLED"] },
+      "who": { "ACCEPTED|RUNNING|BLOCKED|COMPLETED|DECLINED": "recipient", "VERIFIED|CANCELLED": "sender", "COMPLETED->RUNNING": "sender" },
+      "rules": ["expected_head_sha256 = aktueller head_sha256 aus nyxa.agent.inbox, sonst stale_head", "COMPLETED braucht result", "BLOCKED/DECLINED/CANCELLED brauchen note", "dasselbe Proposal zweimal => replayed_proposal"]
+    }
+  },
+  "probe": {
+    "path": "governed-dev:/authority-v1/mandate-canary.txt",
+    "baseline": "mandate-live-effect-3916c714",
+    "note": "eigens für Mandats-Proben angelegte Ein-Zeilen-Datei"
+  }
+}

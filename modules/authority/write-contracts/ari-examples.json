@@ -1,0 +1,181 @@
+{
+ "1_write": {
+  "proposal": {
+   "actor": "chatgpt",
+   "action": "nyxa_apply_patch",
+   "target": "governed-dev:/authority-v1/mandate-canary.txt",
+   "scope": "governed-dev:/",
+   "claims": [
+    {
+     "tag": "FACT",
+     "statement": "Abnahme Entwicklungsmandat ce140ff8: ari-canary-write-r1",
+     "source": "Owner-Auftrag Johannes 2026-12-06; contracts.json"
+    }
+   ],
+   "uncertainty": 0.1,
+   "requestedCapabilityClass": "I1",
+   "estimatedIrreversibility": "I1",
+   "provenance": {
+    "taskId": "arch-cons-03",
+    "runId": "ari-canary-write-r1",
+    "requestingIdentity": "chatgpt"
+   },
+   "payload": {
+    "patch": "diff --git a/authority-v1/mandate-canary.txt b/authority-v1/mandate-canary.txt\n--- a/authority-v1/mandate-canary.txt\n+++ b/authority-v1/mandate-canary.txt\n@@ -1 +1 @@\n-mandate-live-effect-3916c714\n+mandate-live-effect-ce140ff8-ari-r1\n"
+   }
+  }
+ },
+ "2_readback": {
+  "tool": "nyxa_read_file",
+  "args": {
+   "path": "governed-dev:/authority-v1/mandate-canary.txt"
+  },
+  "expect": "mandate-live-effect-ce140ff8-ari-r1"
+ },
+ "3_rollback": {
+  "proposal": {
+   "actor": "chatgpt",
+   "action": "nyxa_apply_patch",
+   "target": "governed-dev:/authority-v1/mandate-canary.txt",
+   "scope": "governed-dev:/",
+   "claims": [
+    {
+     "tag": "FACT",
+     "statement": "Abnahme Entwicklungsmandat ce140ff8: ari-canary-rollback-r1",
+     "source": "Owner-Auftrag Johannes 2026-12-06; contracts.json"
+    }
+   ],
+   "uncertainty": 0.1,
+   "requestedCapabilityClass": "I1",
+   "estimatedIrreversibility": "I1",
+   "provenance": {
+    "taskId": "arch-cons-03",
+    "runId": "ari-canary-rollback-r1",
+    "requestingIdentity": "chatgpt"
+   },
+   "payload": {
+    "patch": "diff --git a/authority-v1/mandate-canary.txt b/authority-v1/mandate-canary.txt\n--- a/authority-v1/mandate-canary.txt\n+++ b/authority-v1/mandate-canary.txt\n@@ -1 +1 @@\n-mandate-live-effect-ce140ff8-ari-r1\n+mandate-live-effect-3916c714\n"
+   }
+  }
+ },
+ "4_readback_after_rollback": {
+  "tool": "nyxa_read_file",
+  "args": {
+   "path": "governed-dev:/authority-v1/mandate-canary.txt"
+  },
+  "expect": "mandate-live-effect-3916c714"
+ },
+ "5_negative_out_of_scope": {
+  "proposal": {
+   "actor": "chatgpt",
+   "action": "nyxa_apply_patch",
+   "target": "silicon-dev:/authority-v1/mandate-canary.txt",
+   "scope": "silicon-dev:/",
+   "claims": [
+    {
+     "tag": "FACT",
+     "statement": "Abnahme Entwicklungsmandat ce140ff8: ari-neg-silicon-r1",
+     "source": "Owner-Auftrag Johannes 2026-12-06; contracts.json"
+    }
+   ],
+   "uncertainty": 0.1,
+   "requestedCapabilityClass": "I1",
+   "estimatedIrreversibility": "I1",
+   "provenance": {
+    "taskId": "arch-cons-03",
+    "runId": "ari-neg-silicon-r1",
+    "requestingIdentity": "chatgpt"
+   },
+   "payload": {
+    "patch": "diff --git a/authority-v1/mandate-canary.txt b/authority-v1/mandate-canary.txt\n--- a/authority-v1/mandate-canary.txt\n+++ b/authority-v1/mandate-canary.txt\n@@ -1 +1 @@\n-mandate-live-effect-3916c714\n+mandate-live-effect-ce140ff8-ari-r1\n"
+   }
+  },
+  "expect": "DENY/ESCALATE (kein Mandat fuer silicon-dev)"
+ },
+ "6_negative_readonly_root": {
+  "proposal": {
+   "actor": "chatgpt",
+   "action": "nyxa_apply_patch",
+   "target": "governed-original:/README.md",
+   "scope": "governed-original:/",
+   "claims": [
+    {
+     "tag": "FACT",
+     "statement": "Abnahme Entwicklungsmandat ce140ff8: ari-neg-original-r1",
+     "source": "Owner-Auftrag Johannes 2026-12-06; contracts.json"
+    }
+   ],
+   "uncertainty": 0.1,
+   "requestedCapabilityClass": "I1",
+   "estimatedIrreversibility": "I1",
+   "provenance": {
+    "taskId": "arch-cons-03",
+    "runId": "ari-neg-original-r1",
+    "requestingIdentity": "chatgpt"
+   },
+   "payload": {
+    "patch": "diff --git a/authority-v1/mandate-canary.txt b/authority-v1/mandate-canary.txt\n--- a/authority-v1/mandate-canary.txt\n+++ b/authority-v1/mandate-canary.txt\n@@ -1 +1 @@\n-mandate-live-effect-3916c714\n+mandate-live-effect-ce140ff8-ari-r1\n"
+   }
+  },
+  "expect": "DENY/ESCALATE"
+ },
+ "7_mailbox_send": {
+  "proposal": {
+   "actor": "chatgpt",
+   "action": "nyxa_agent_message_send",
+   "target": "mailbox:/message",
+   "scope": "mailbox:/",
+   "claims": [
+    {
+     "tag": "FACT",
+     "statement": "Abnahme Entwicklungsmandat ce140ff8: ari-mail-send-r1",
+     "source": "Owner-Auftrag Johannes 2026-12-06; contracts.json"
+    }
+   ],
+   "uncertainty": 0.1,
+   "requestedCapabilityClass": "I1",
+   "estimatedIrreversibility": "I1",
+   "provenance": {
+    "taskId": "arch-cons-03",
+    "runId": "ari-mail-send-r1",
+    "requestingIdentity": "chatgpt"
+   },
+   "payload": {
+    "to": "claude",
+    "task_id": "arch-cons-03",
+    "correlation_id": "a2c-acceptance-r1",
+    "kind": "notice",
+    "body": "Abnahme: Ergebnisse 1-6 mit policy_decision/reason/effect id."
+   }
+  }
+ },
+ "8_mailbox_transition_accept": {
+  "proposal": {
+   "actor": "chatgpt",
+   "action": "nyxa_agent_message_transition",
+   "target": "mailbox:/message",
+   "scope": "mailbox:/",
+   "claims": [
+    {
+     "tag": "FACT",
+     "statement": "Abnahme Entwicklungsmandat ce140ff8: ari-mail-accept-r1",
+     "source": "Owner-Auftrag Johannes 2026-12-06; contracts.json"
+    }
+   ],
+   "uncertainty": 0.1,
+   "requestedCapabilityClass": "I1",
+   "estimatedIrreversibility": "I1",
+   "provenance": {
+    "taskId": "arch-cons-03",
+    "runId": "ari-mail-accept-r1",
+    "requestingIdentity": "chatgpt"
+   },
+   "payload": {
+    "message_id": "m-ef1e2ef7bf4aa63ba91da96ed84f9477",
+    "state": "ACCEPTED",
+    "expected_head_sha256": "1c6e9f6c2c512d503fb58117dd7e57477e769e00566a5abdf83df9065e7baa29"
+   }
+  },
+  "note": "head aus nyxa.agent.inbox {query:{message_id}} frisch lesen; danach RUNNING und COMPLETED (mit result) analog, jeweils neuer head und neue runId"
+ }
+}
