@@ -52,3 +52,48 @@
 - „Modellgröße“ ist nur eine Rauschstufe.
 - Die Ergebnisse sind nicht auf Thinking 2.0 übertragbar, weil Thinking 2.0 im Repo nicht implementiert ist.
 - Die nächste Stufe sind echte kleine lokale Modelle auf B (CPU) mit präregistrierten Aufgaben. Sie ist offen, siehe `OPEN.md`.
+
+---
+
+## v2 (2026-12-08): equal conditions, full grid, placebo. Supersedes the v1 arm comparisons.
+
+**Correction of v1.** v1 reported B/C/D at duration 15, but E/F/G ran at duration 10. That favoured B/C/D over E and G
+(found by Claude while preparing the Codex review; reported to Codex in m-0efc94b5). v1 code and raw data are kept unchanged
+(`run.mjs`, `out/`). v2 (`run_v2.mjs`, `out-v2/`) runs **every arm on the same grid**: strength {0.25, 0.5, 0.75} ×
+duration {5, 10, 15} × 9 scenarios × 3 noise models × 10 seeds = 19,440 runs. A's invariance to the grid is checked in code
+(`invariance.A_depends_on_grid = false`).
+
+**New placebo arm P:** same trigger, same fraction (20 %), strength and duration as C, but **random** (untargeted) items.
+Every arm is reported against A **and** against P (paired, 95 % CI).
+
+Reference point s = 0.5, d = 10 (difference to A / to placebo P; + / − = CI excludes 0):
+
+| Arm | switch | contamination | contradictory | transfer | recovery |
+|---|---|---|---|---|---|
+| B (10 %) | +.248 / +.182 | +.026 / +.021 | +.214 / +.174 | +.259 / +.199 | +.129 / +.094 |
+| C (20 %) | +.234 / +.167 | +.062 / +.056 | +.190 / +.150 | +.242 / +.183 | +.129 / +.093 |
+| D (40 %) | +.229 / +.163 | +.067 / +.061 | +.182 / +.142 | +.233 / +.174 | +.123 / +.087 |
+| E (FreeHand) | +.228 / +.162 | +.063 / +.057 | +.196 / +.156 | +.238 / +.179 | +.127 / +.091 |
+| F (reset) | +.318 / +.252 | **−.047 / −.052** | +.279 / +.239 | +.332 / +.273 | +.161 / +.125 |
+| G (meta) | identical to B | | | | |
+| **P (placebo)** | **+.066** | +.005 (n.s.) | **+.040** | **+.059** | **+.036** |
+
+Stable, false_relevance and adversarial: 0 in every arm. The trigger never fires there: 0 of 270 C runs triggered.
+
+**What changes compared to v1 (negative results kept):**
+1. **About 25–30 % of the v1 effect is non-specific.** Untargeted perturbation (P) already improves switch, transfer and
+   recovery significantly. The targeted part (vs P) is smaller: C on switch is +.167, not +.234.
+2. **E (FreeHand) is no longer worse.** At equal duration it is level with C. The v1 statement "E costs more and is not better"
+   was partly an artefact. It remains true that E costs more compute (see `dCostRel`) and has no authority.
+3. **G (meta-learning) degenerates to B** in 2,108 of 2,430 runs. Too few triggers, plus a deterministic tie-break, mean the
+   learner practically always picks d10. That is a design flaw of the learner, not evidence for or against meta-learning.
+4. **The fraction (10/20/40 %) still makes no significant difference.** The 20 % rule remains unsupported. Contamination is the
+   exception: there, more fraction helps (B .026 < C .062 ≈ D .067).
+5. **Strength and duration act independently and monotonically** (C: s.25/d5 = .021 … s.75/d15 = .120, marginal over all
+   scenarios). E depends only on duration, as designed. P also grows with strength and duration, so part of the dose effect
+   is non-specific.
+6. F (reset) remains best on switch-like scenarios and harmful on contamination, with information loss as in v1.
+7. 0 governance violations across 19,440 runs, including the adversarial attempts on `identity_core.self`.
+
+**Still valid limitation:** toy relevance world, not evidence for real model reasoning. Real small models are stage 2
+(`OPEN.md`).
