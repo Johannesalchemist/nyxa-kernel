@@ -77,3 +77,18 @@ test("CRG-R4 detector and meta-learner edge cases", () => {
   for (let i = 0; i < 30; i++) picks.add(ml.choose());
   assert.ok(picks.size > 1, "random tie-break explores");
 });
+
+test("CRG-R2 v2.2 isolation: frozen inputs, sync only, finite scores, plain outputs, wall-clock budget", () => {
+  const mem = ["a", "b"];
+  governedFreehand({ problem: { q: 1 }, memoryIds: mem, budget: { maxSteps: 1 }, evaluate: () => 0,
+    propose: (ctx) => { assert.throws(() => { ctx.view.push("x"); }); assert.throws(() => { ctx.problem.q = 2; }); return { candidate: 1 }; } });
+  assert.deepEqual(mem, ["a", "b"]);
+  assert.throws(() => governedFreehand({ problem: "p", memoryIds: ["a"], propose: async () => ({ candidate: 1 }), evaluate: () => 0 }), /async_refused/);
+  assert.throws(() => governedFreehand({ problem: "p", memoryIds: ["a"], propose: () => ({ candidate: 1 }), evaluate: async () => 0 }), /async_refused/);
+  assert.throws(() => governedFreehand({ problem: "p", memoryIds: ["a"], propose: () => ({ candidate: 1 }), evaluate: () => NaN }), /score_invalid/);
+  assert.throws(() => governedFreehand({ problem: "p", memoryIds: ["a"], propose: () => ({ candidate: () => 1 }), evaluate: () => 0 }), /non_plain/);
+  assert.throws(() => governedFreehand({ problem: "p", memoryIds: ["a"], propose: 1, evaluate: () => 0 }), /callbacks_required/);
+  let t = 0; const r = governedFreehand({ problem: "p", memoryIds: ["a"], now: () => (t += 600), budget: { maxSteps: 50, maxMs: 2000 },
+    propose: () => ({ candidate: 1 }), evaluate: () => 1 });
+  assert.equal(r.stop, "time_budget"); assert.ok(r.tried < 50);
+});
