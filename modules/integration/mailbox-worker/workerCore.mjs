@@ -39,7 +39,7 @@ export async function pollOnce({ client, spool, now = Date.now(), opts = {}, fs 
   if (o.killSwitch && (await fs.lstat(o.killSwitch).then(() => true, () => false))) { report.killed = true; return report; }
   // Only open states matter. Each state is listed separately with the maximum page size, so finished messages (which keep
   // accumulating) can never push open work out of the listing (live finding 2026-12-02: default limit 20, sorted by id).
-  const parts = await Promise.all(["QUEUED", "ACCEPTED", "RUNNING"].map((state) => client.inbox({ role: "recipient", state, limit: 50 })));
+  const parts = await Promise.all(["QUEUED", "ACCEPTED", "RUNNING", "BLOCKED"].map((state) => client.inbox({ role: "recipient", state, limit: 50 })));
   const bad = parts.find((p) => !p || p.error);
   const ib = bad ?? { me: parts[0].me, messages: parts.flatMap((p) => p.messages ?? []), truncated: parts.some((p) => p.truncated) };
   if (ib.truncated) report.truncated_listing = true;   // > 50 open messages in one state: visible in the journal, oldest still served
@@ -58,8 +58,16 @@ export async function pollOnce({ client, spool, now = Date.now(), opts = {}, fs 
   const day = new Date(now).toISOString().slice(0, 10); const budgetFile = path.join(spool.jobs, `.budget-${day}.json`);
   const budget = await readJson(fs, budgetFile);
   const used = budget === null ? 0 : budget.__error ? Infinity : Number(budget.count) || 0;   // unreadable budget fails closed (RT M5)
+  // Coordination v1 (shared): this worker is ONE execution instance (its server-side channel). It touches only messages it owns
+  // (it wrote the ACCEPTED event) or QUEUED messages assigned to it. An unassigned QUEUED message is taken only when this instance
+  // is the principal's sole execution instance; otherwise responsibility is unclear and the worker fails closed (skips it).
+  if (typeof o.instance !== "string" || !o.instance) { report.error = "instance_unconfigured"; return report; }
+  const owner = (m) => (m.events ?? []).find((e) => e.state === "ACCEPTED")?.channel ?? null;
+  const mine = (m) => m.state === "QUEUED" ? (m.message.assignee_instance ? m.message.assignee_instance === o.instance : o.instanceExclusive === true) : owner(m) === o.instance;
   const dispatch = async (m, attempt) => {
     if (o.shadow) { report.dispatched = { id: m.message.id, attempt, shadow: true }; return false; }
+    // Codex M5: re-read state must still be RUNNING and owned by this instance (a cancel in between must not start work)
+    if (!m || m.state !== "RUNNING" || !mine(m)) { report.dispatch_refused = m?.message?.id ?? null; return false; }
     if (used >= o.maxRunsPerDay) { report.budget_exhausted = true; return false; }
     await fs.rm(path.join(spool.results, `${m.message.id}.json`), { force: true });
     await writeJob(fs, path.join(spool.jobs, `${m.message.id}.json`), { message_id: m.message.id, nonce: randomBytes(16).toString("hex"), lease_head: m.head_sha256,
@@ -67,19 +75,14 @@ export async function pollOnce({ client, spool, now = Date.now(), opts = {}, fs 
     await fs.writeFile(budgetFile, JSON.stringify({ count: used + 1 }));
     report.dispatched = { id: m.message.id, attempt }; return true;
   };
-  // Coordination v1 (shared): this worker is ONE execution instance (its server-side channel). It touches only messages it owns
-  // (it wrote the ACCEPTED event) or QUEUED messages assigned to it. An unassigned QUEUED message is taken only when this instance
-  // is the principal's sole execution instance; otherwise responsibility is unclear and the worker fails closed (skips it).
-  if (typeof o.instance !== "string" || !o.instance) { report.error = "instance_unconfigured"; return report; }
-  const owner = (m) => (m.events ?? []).find((e) => e.state === "ACCEPTED")?.channel ?? null;
-  const mine = (m) => m.state === "QUEUED" ? (m.message.assignee_instance ? m.message.assignee_instance === o.instance : o.instanceExclusive === true) : owner(m) === o.instance;
   const listed = (ib.messages ?? []).filter((m) => MID.test(m?.message?.id ?? ""));
   const all = listed.filter(mine); report.not_mine = listed.length - all.length;
   const msgs = [];
   for (const m of all) { if ((await refused(m.message.id)) >= o.maxRefusals) report.skipped.push(m.message.id); else msgs.push(m); }
   // 0) housekeeping: no job may outlive its RUNNING state (cancelled/finished/blocked work never runs - RT H2/M4)
   const running = new Set(msgs.filter((m) => m.state === "RUNNING").map((m) => m.message.id));
-  for (const f of (await fs.readdir(spool.jobs).catch(() => [])).filter((n) => /^m-[0-9a-f]{32}\.json$/.test(n))) if (!running.has(f.slice(0, -5))) await clean(f.slice(0, -5));
+  // Codex H4: never in shadow (read-only) and never on an incomplete listing (a missing entry is not proof that work ended)
+  if (!o.shadow && !ib.truncated) for (const f of (await fs.readdir(spool.jobs).catch(() => [])).filter((n) => /^m-[0-9a-f]{32}\.json$/.test(n))) if (!running.has(f.slice(0, -5))) await clean(f.slice(0, -5));
   // 1) orphaned lease (crash between ACCEPTED and RUNNING)
   for (const m of msgs.filter((x) => x.state === "ACCEPTED")) {
     const r = await step(m, "RUNNING", {}, "resume orphaned lease"); if (!r) continue;
@@ -102,7 +105,10 @@ export async function pollOnce({ client, spool, now = Date.now(), opts = {}, fs 
       return report;
     }
     // heartbeat: the runner refreshes <id>.hb while it works; a fresh heartbeat keeps the lease, a stale one lets it expire
-    const hb = await fs.stat(path.join(spool.results, `${m.message.id}.hb`)).then((st) => st.mtimeMs, () => 0);
+    // Codex M5: the heartbeat names the job nonce, so a stale heartbeat of an earlier attempt never extends a new lease
+    const hbPath = path.join(spool.results, `${m.message.id}.hb`);
+    const hbNonce = (await fs.readFile(hbPath, "utf8").catch(() => "")).trim();
+    const hb = hbNonce === job.nonce ? await fs.stat(hbPath).then((st) => st.mtimeMs, () => 0) : 0;
     const alive = hb > Date.parse(job.leased_at) && now - hb <= o.heartbeatMs;
     const age = now - Date.parse(job.leased_at);   // hard cap: a heartbeat never extends a lease beyond maxLeaseMs (timeout)
     if ((!alive && age > o.leaseMs) || age > o.maxLeaseMs) { if (await step(m, "BLOCKED", { note: `lease expired (attempt ${job.attempt})` }, "lease recovery")) await clean(m.message.id); return report; }

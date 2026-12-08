@@ -43,3 +43,13 @@ test("tool contract with call example; unknown references refused; expiry flagge
   const p = path.join(d, `${t.id}.json`); const j = JSON.parse(fs.readFileSync(p, "utf8")); j.statement = "manipuliert"; fs.chmodSync(p, 0o640); fs.writeFileSync(p, JSON.stringify(j));
   const q = await queryRecords(d, {}, ctx(ARI)); assert.equal(q.count, 0); assert.equal(q.broken[0].error, "record_corrupt");
 });
+test("Codex M7: multibyte record at the limit stays readable; an oversized one is refused before publication", async () => {
+  // every field within its own character limit, but 3-byte characters push the serialised record past the 32 KiB read limit
+  const rec = (n) => ({ type: "tool_contract", task_id: "m7", epistemic: "FACT", statement: "€".repeat(n),
+    sources: Array.from({ length: 20 }, (_, i) => ({ ref: String(i).padStart(3, "0") + "€".repeat(n >= 4000 ? 297 : 10) })), tool_call_example: "€".repeat(n >= 4000 ? 2000 : 10) });
+  const d = mk(); const big = await putRecord(d, rec(4000), ctx("data-claude-epoch-20261106")).catch((e) => e);
+  assert.match(String(big.code ?? big.message), /record_too_large/);
+  assert.equal((await queryRecords(d, { task_id: "m7" }, ctx("data-tunnel-v2"))).broken?.length ?? 0, 0, "nothing unreadable published");
+  const ok = await putRecord(d, rec(100), ctx("data-claude-epoch-20261106")); assert.equal(ok.created, true);
+  assert.equal((await queryRecords(d, { task_id: "m7" }, ctx("data-tunnel-v2"))).records.length, 1);
+});

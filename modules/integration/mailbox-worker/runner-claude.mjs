@@ -26,7 +26,7 @@ export function secretsFromCredentials(text) {   // every long string in the cre
 }
 const write = (cfg, id, obj) => { const p = path.join(cfg.results, `${id}.json`), tmp = `${p}.tmp-${process.pid}`;
   fs.writeFileSync(tmp, JSON.stringify({ message_id: id, ...obj, at: new Date().toISOString() }), { mode: 0o640, flag: "wx" }); fs.renameSync(tmp, p); };
-const beat = (cfg, id) => { const p = path.join(cfg.results, `${id}.hb`); try { const t = new Date(); fs.utimesSync(p, t, t); } catch { fs.writeFileSync(p, "", { mode: 0o640 }); } };
+const beat = (cfg, id, nonce = "") => { fs.writeFileSync(path.join(cfg.results, `${id}.hb`), String(nonce), { mode: 0o640 }); };   // content = job nonce
 /** run = (args, input, env, timeoutMs) -> Promise<{status, signal, stdout, stderr}>; injectable for tests. */
 export function spawnRun(bin) {
   return (args, input, env, timeoutMs, cwd) => new Promise((resolve) => {
@@ -36,6 +36,7 @@ export function spawnRun(bin) {
     const t = setTimeout(() => { killed = true; c.kill("SIGKILL"); }, timeoutMs);
     c.stdout.on("data", (d) => { if (out.length < 4 * 1024 * 1024) out += d; }); c.stderr.on("data", (d) => { if (err.length < 64 * 1024) err += d; });
     c.on("close", (status, signal) => { clearTimeout(t); resolve({ status: killed ? null : status, signal: killed ? "SIGKILL(timeout)" : signal, stdout: out, stderr: err }); });
+    c.stdin.on("error", () => undefined);   // child may exit before reading its input (EPIPE): the exit status decides, never a crash
     c.stdin.end(input);
   });
 }
@@ -50,10 +51,12 @@ export async function runOnce(cfg = CFG, run = spawnRun(cfg.bin)) {
     const id = job.message_id; if (!/^m-[0-9a-f]{32}$/.test(id ?? "")) continue;
     try { const prev = JSON.parse(fs.readFileSync(path.join(cfg.results, `${id}.json`), "utf8")); if (prev.nonce === job.nonce) continue; } catch { /* no result yet */ }
     if (job.broken) { write(cfg, id, { nonce: null, ok: false, error: "job_unreadable" }); done.push(id); continue; }
-    const work = path.join(cfg.home, "work"); beat(cfg, id); const hb = setInterval(() => beat(cfg, id), cfg.heartbeatMs);
+    const work = path.join(cfg.home, "work"); beat(cfg, id, job.nonce); const hb = setInterval(() => beat(cfg, id, job.nonce), cfg.heartbeatMs);
     let r; try { r = await run(claudeArgs(work), promptFor(job), { HOME: cfg.home, PATH: "/usr/bin:/bin", DISABLE_AUTOUPDATER: "1" }, cfg.timeoutMs, work); } finally { clearInterval(hb); }
     const last = String(r.stdout ?? "");
-    if (r.status !== 0 || !last.trim()) write(cfg, id, { nonce: job.nonce, ok: false, error: `claude exit=${r.status} signal=${r.signal ?? "-"} ${String(r.stderr ?? "").replace(/\s+/g, " ").slice(-300)}` });
+    // Codex H6: stderr is scanned like stdout; on any credential hit only a fixed text leaves the runner
+    const errTail = String(r.stderr ?? "").replace(/\s+/g, " ").slice(-300); const errSafe = leaks(String(r.stderr ?? ""), secrets) ? "[stderr withheld: credential material]" : errTail;
+    if (r.status !== 0 || !last.trim()) write(cfg, id, { nonce: job.nonce, ok: false, error: `claude exit=${r.status} signal=${r.signal ?? "-"} ${errSafe}` });
     else if (leaks(last, secrets)) write(cfg, id, { nonce: job.nonce, ok: false, error: "result withheld: credential material detected (fail closed)" });
     else { const cps = Array.from(last); const kept = cps.length > cfg.keep ? cps.slice(0, cfg.keep).join("") + `\n[truncated by runner: kept ${cfg.keep} of ${cps.length} code points]` : last;
       write(cfg, id, { nonce: job.nonce, ok: true, result: kept, result_sha256: sha(last) }); }

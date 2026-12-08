@@ -80,7 +80,10 @@ export async function sendMessage(dir, payload, ctx, opts = {}) {
   // a dependency must be an existing message the sender is party to (no probing of foreign messages, no dangling ids)
   for (const d of payload.depends_on ?? []) {
     let dm = null; try { dm = (await loadMessage(dir, d, { fs })).message; } catch { dm = null; }
-    if (!dm || (dm.from !== from && dm.to !== from)) throw fail("depends_on_invalid");
+    // both sender and recipient must be party: otherwise the recipient learns a foreign message's progress (Codex M2).
+    // Self-references and cycles are impossible: a dependency must already exist when this immutable message is created.
+    const party = (who) => dm && (dm.from === who || dm.to === who);
+    if (!party(from) || !party(payload.to)) throw fail("depends_on_invalid");
   }
   const id = messageId(from, payload.to, payload.task_id, payload.correlation_id, payload.kind);
   await realDir(fs, dir); const mdir = path.join(dir, id);
@@ -97,7 +100,8 @@ export async function sendMessage(dir, payload, ctx, opts = {}) {
   const created = await createOnly(fs, mdir, "message.json", msg);
   if (created) await fsyncDir(fs, mdir);
   const cur = await loadMessage(dir, id, { fs });
-  if (!created && (cur.message.body !== payload.body || cur.message.reply_to !== (payload.reply_to ?? null))) throw fail("idempotency_conflict", id);
+  const coord = (m) => canonical({ a: m.assignee_instance ?? null, d: m.depends_on ?? null });   // Codex M3: a changed assignment is a conflict, not a silent success
+  if (!created && (cur.message.body !== payload.body || cur.message.reply_to !== (payload.reply_to ?? null) || coord(cur.message) !== coord(payload))) throw fail("idempotency_conflict", id);
   return { id, created, state: cur.state, message_sha256: cur.message.message_sha256 };
 }
 async function openCount(dir, from, fs) {
@@ -124,7 +128,8 @@ export async function planTransition(dir, payload, ctx, opts = {}) {
   // must come from that same instance. A pre-assigned message may only be accepted by its assignee. Fail closed on any mismatch.
   if (role === "recipient") {
     const owner = cur.events.find((e) => e.state === "ACCEPTED")?.channel ?? null;
-    if (payload.state === "ACCEPTED" && cur.message.assignee_instance && ctx.channel !== cur.message.assignee_instance) throw fail("instance_not_assignee", { assignee: cur.message.assignee_instance });
+    // accept AND decline are reserved to the assignee (Codex M1)
+    if (cur.state === "QUEUED" && cur.message.assignee_instance && ctx.channel !== cur.message.assignee_instance) throw fail("instance_not_assignee", { assignee: cur.message.assignee_instance });
     if (owner && ctx.channel !== owner) throw fail("instance_not_owner", { owner });
     if (payload.state === "RUNNING" && cur.state === "ACCEPTED" && cur.message.depends_on?.length) {
       for (const d of cur.message.depends_on) {

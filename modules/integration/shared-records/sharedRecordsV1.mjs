@@ -59,6 +59,7 @@ export async function putRecord(dir, payload, ctx, opts = {}) {
   const id = "r-" + sha(canonical({ author, ...v })).slice(0, 32);
   const body = { schema: "nyxa-shared-record-v1", id, author, channel: ctx.channel, at: ctx.now, ...v };
   const rec = { ...body, record_sha256: sha(canonical(body)) };
+  if (Buffer.byteLength(JSON.stringify(rec) + "\n") > MAX_FILE) throw fail("record_too_large");   // Codex M7: never publish an unreadable record
   const tmp = path.join(dir, `.tmp-${randomBytes(6).toString("hex")}`);
   const fh = await fs.open(tmp, C.O_WRONLY | C.O_CREAT | C.O_EXCL | C.O_NOFOLLOW, 0o440);
   try { await fh.writeFile(JSON.stringify(rec) + "\n"); await fh.sync(); } finally { await fh.close(); }

@@ -63,3 +63,27 @@ test("NEG probing: a sender cannot depend on a message it is not party to, and t
   const e = await tr(d, s.id, "RUNNING", cloud).catch((x) => x); assert.equal(e.code, "dependency_open"); assert.equal("state" in (e.detail ?? {}), false);
   void codex;
 });
+
+// Codex review m-643c015a (2026-12-08): positive + negative test per finding
+test("Codex M1: assignee may decline; a sister instance can neither accept nor decline", async () => {
+  const d = mk(); const s = await sendMessage(d, req("m1", { assignee_instance: "data-claude-worker" }), ari);
+  await assert.rejects(tr(d, s.id, "DECLINED", cloud, { note: "x" }), /instance_not_assignee/);
+  await assert.rejects(tr(d, s.id, "ACCEPTED", cloud), /instance_not_assignee/);
+  await tr(d, s.id, "DECLINED", worker, { note: "not mine" }); assert.equal((await loadMessage(d, s.id)).state, "DECLINED");
+});
+test("Codex M2: recipient must be party of a dependency; foreign and missing references answer identically", async () => {
+  const d = mk(); const codex = ctx("data-codex-worker");
+  const ariCodex = await sendMessage(d, { to: "codex", task_id: "x", correlation_id: "ac", kind: "request", body: "ari->codex" }, ari);
+  const e1 = await sendMessage(d, req("m2a", { depends_on: [ariCodex.id] }), ari).catch((e) => e);
+  const e2 = await sendMessage(d, req("m2b", { depends_on: ["m-" + "1".repeat(32)] }), ari).catch((e) => e);
+  assert.equal(e1.code, "depends_on_invalid"); assert.equal(e2.code, e1.code); assert.deepEqual(e1.detail, e2.detail);
+  const shared = await sendMessage(d, req("m2c"), ari); await sendMessage(d, req("m2d", { depends_on: [shared.id] }), ari);   // positive
+  void codex;
+});
+test("Codex M3: identical retry keeps the original hash; a changed assignment or dependency is a conflict", async () => {
+  const d = mk(); const p = req("m3", { assignee_instance: "data-claude-worker" }); const a = await sendMessage(d, p, ari); const b = await sendMessage(d, p, ari);
+  assert.equal(b.created, false); assert.equal(b.message_sha256, a.message_sha256);
+  await assert.rejects(sendMessage(d, req("m3", { assignee_instance: "data-claude-epoch-20261106" }), ari), /idempotency_conflict/);
+  await assert.rejects(sendMessage(d, req("m3"), ari), /idempotency_conflict/);
+  const l = await sendMessage(d, req("legacy-r"), ari); assert.equal((await sendMessage(d, req("legacy-r"), ari)).message_sha256, l.message_sha256);
+});

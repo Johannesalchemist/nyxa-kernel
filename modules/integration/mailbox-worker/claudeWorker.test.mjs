@@ -39,7 +39,9 @@ test("kill switch: existing file stops before any read or write", async () => {
 test("heartbeat keeps the lease past leaseMs; stale heartbeat or hard cap expires it (BLOCKED, never a fake COMPLETED)", async () => {
   const { mb, spool } = setup(); const s = await ask(mb); const t0 = Date.now();
   await pollOnce({ client: client(mb), spool, now: t0, opts: CL });
-  const hb = path.join(spool.results, `${s.id}.hb`); const touch = (t) => { fs.writeFileSync(hb, ""); fs.utimesSync(hb, new Date(t), new Date(t)); };
+  const hb = path.join(spool.results, `${s.id}.hb`); const touch = (t, nonce = job(spool, s.id).nonce) => { fs.writeFileSync(hb, nonce); fs.utimesSync(hb, new Date(t), new Date(t)); };
+  touch(t0 + 20 * 60_000, "stale-nonce-of-an-earlier-attempt");   // Codex M5: a heartbeat of another attempt does not keep this lease
+  assert.equal((await pollOnce({ client: client(mb), spool, now: t0 + 16 * 60_000, opts: { ...CL, shadow: true } })).waiting, undefined);
   touch(t0 + 20 * 60_000); assert.equal((await pollOnce({ client: client(mb), spool, now: t0 + 21 * 60_000, opts: CL })).waiting, s.id);   // alive
   assert.equal((await loadMessage(mb, s.id)).state, "RUNNING");
   touch(t0 + 61 * 60_000); await pollOnce({ client: client(mb), spool, now: t0 + 62 * 60_000, opts: CL });   // fresh beat, but > maxLeaseMs
@@ -99,4 +101,38 @@ test("runner refuses to start without an absolute working directory", async () =
   const run = spawnRun("/bin/true");
   for (const cwd of [undefined, "", "relative/dir"]) assert.equal((await run([], "", {}, 1000, cwd)).stderr, "cwd_required");
   assert.equal((await run([], "", { PATH: "/usr/bin:/bin" }, 5000, "/")).status, 0);
+});
+
+// Codex review m-643c015a: worker/runner findings
+test("Codex H4: shadow and a truncated listing never touch the spool; live cleans a job whose work ended", async () => {
+  const { mb, spool } = setup(); const s = await ask(mb); await pollOnce({ client: client(mb), spool, opts: CL });
+  const files = () => fs.readdirSync(spool.jobs).concat(fs.readdirSync(spool.results)).sort().join();
+  const orphan = path.join(spool.jobs, "m-" + "f".repeat(32) + ".json"); fs.writeFileSync(orphan, "{}"); const before = files();
+  await pollOnce({ client: client(mb), spool, opts: { ...CL, shadow: true } }); assert.equal(files(), before, "shadow is read-only");
+  const trunc = { ...client(mb), inbox: async (q) => ({ ...(await client(mb).inbox(q)), truncated: true }) };
+  await pollOnce({ client: trunc, spool, opts: CL }); assert.ok(fs.existsSync(orphan), "incomplete listing is no proof of termination");
+  await pollOnce({ client: client(mb), spool, opts: CL }); assert.ok(!fs.existsSync(orphan), "live with full listing cleans the orphan");
+  assert.ok(fs.existsSync(path.join(spool.jobs, `${s.id}.json`)), "the running job is kept");
+});
+test("Codex M5: a job cancelled between transition and re-read is not dispatched", async () => {
+  const { mb, spool } = setup(); const s = await ask(mb);
+  let n = 0; const base = client(mb);
+  const racing = { ...base, inbox: async (q) => { const r = await base.inbox(q);
+    if (q.message_id && ++n === 2) { const h = (await loadMessage(mb, s.id)).head_sha256;
+      await transition(mb, { message_id: s.id, state: "CANCELLED", expected_head_sha256: h, note: "sender cancels" }, ctx("data-tunnel-v2", { r: 1 })); return base.inbox(q); }
+    return r; } };
+  const r = await pollOnce({ client: racing, spool, opts: CL });
+  assert.equal(r.dispatch_refused, s.id); assert.ok(!fs.existsSync(path.join(spool.jobs, `${s.id}.json`)));
+});
+test("Codex H6: a credential marker on stderr never reaches the result; harmless stderr still does", async () => {
+  const { mb, spool, s: base } = setup(); const home = path.join(base, "home"); fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
+  fs.writeFileSync(path.join(home, ".claude", ".credentials.json"), JSON.stringify({ claudeAiOauth: { accessToken: "sk-ant-oat01-MARKERMARKERMARKERMARKER" } }));
+  const cfg = { jobs: spool.jobs, results: spool.results, home, bin: "x", maxJobs: 3, keep: 12000, timeoutMs: 1000, heartbeatMs: 50 };
+  const s1 = await ask(mb, "h6a"); await pollOnce({ client: client(mb), spool, opts: CL });
+  await runOnce(cfg, async () => ({ status: 1, stdout: "", stderr: "auth failed for sk-ant-oat01-MARKERMARKERMARKERMARKER" }));
+  const r1 = fs.readFileSync(path.join(spool.results, `${s1.id}.json`), "utf8"); assert.ok(!r1.includes("MARKER")); assert.match(r1, /stderr withheld/);
+  const t2 = setup(); const cfg2 = { ...cfg, jobs: t2.spool.jobs, results: t2.spool.results };
+  const s2 = await ask(t2.mb, "h6b"); await pollOnce({ client: client(t2.mb), spool: t2.spool, opts: CL });
+  await runOnce(cfg2, async () => ({ status: 1, stdout: "", stderr: "rate limited" }));
+  assert.match(fs.readFileSync(path.join(t2.spool.results, `${s2.id}.json`), "utf8"), /rate limited/);
 });
