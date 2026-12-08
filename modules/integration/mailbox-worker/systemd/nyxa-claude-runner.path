@@ -1,0 +1,6 @@
+[Unit]
+Description=Start the Claude runner when the worker spools a job
+[Path]
+PathChanged=/var/lib/nyxa-claude-spool/jobs
+[Install]
+WantedBy=paths.target

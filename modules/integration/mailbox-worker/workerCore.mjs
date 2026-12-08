@@ -6,7 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
 import * as fsp from "node:fs/promises";
 import { constants as C } from "node:fs";
 import path from "node:path";
-export const DEFAULTS = { leaseMs: 15 * 60_000, maxAttempts: 3, maxRunsPerDay: 20, maxBodyBytes: 16_000, maxResultJsonBytes: 15_000, maxRefusals: 3 };
+export const DEFAULTS = { principal: "codex", actor: "codex-worker", shadow: false, killSwitch: null, heartbeatMs: 3 * 60_000, leaseMs: 15 * 60_000, maxLeaseMs: 60 * 60_000, maxAttempts: 3, maxRunsPerDay: 20, maxBodyBytes: 16_000, maxResultJsonBytes: 15_000, maxRefusals: 3 };
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 const MID = /^m-[0-9a-f]{32}$/;
 const jsonBytes = (s) => Buffer.byteLength(JSON.stringify(s));
@@ -28,34 +28,38 @@ export function fitResult(text, maxJson, fullSha) {
   while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); if (jsonBytes(cps.slice(0, mid).join("") + tail(mid)) <= maxJson) lo = mid; else hi = mid - 1; }
   return cps.slice(0, lo).join("") + tail(lo);
 }
-function proposal(action, payload, runId, statement) {
-  return { actor: "codex-worker", action, target: "mailbox:/message", scope: "mailbox:/", claims: [{ tag: "FACT", statement, source: "nyxa mailbox worker (dispatch-v1)" }],
-    uncertainty: 0.1, requestedCapabilityClass: "I1", estimatedIrreversibility: "I1", provenance: { taskId: "mailbox-worker", runId, requestingIdentity: "codex-worker" }, payload };
+function proposal(actor, action, payload, runId, statement) {
+  return { actor, action, target: "mailbox:/message", scope: "mailbox:/", claims: [{ tag: "FACT", statement, source: "nyxa mailbox worker (dispatch-v1)" }],
+    uncertainty: 0.1, requestedCapabilityClass: "I1", estimatedIrreversibility: "I1", provenance: { taskId: "mailbox-worker", runId, requestingIdentity: actor }, payload };
 }
 /** client: { inbox(query) -> result, propose(proposal) -> {policy_decision, result} }   spool: { jobs, results } dirs. */
 export async function pollOnce({ client, spool, now = Date.now(), opts = {}, fs = fsp }) {
-  const o = { ...DEFAULTS, ...opts }; const report = { idle: false, actions: [], skipped: [] };
+  const o = { ...DEFAULTS, ...opts }; const report = { idle: false, actions: [], skipped: [], principal: o.principal, shadow: o.shadow };
+  // kill switch: an existing file stops every action before the first read (operator stop without touching units or state)
+  if (o.killSwitch && (await fs.lstat(o.killSwitch).then(() => true, () => false))) { report.killed = true; return report; }
   // Only open states matter. Each state is listed separately with the maximum page size, so finished messages (which keep
   // accumulating) can never push open work out of the listing (live finding 2026-12-02: default limit 20, sorted by id).
   const parts = await Promise.all(["QUEUED", "ACCEPTED", "RUNNING"].map((state) => client.inbox({ role: "recipient", state, limit: 50 })));
   const bad = parts.find((p) => !p || p.error);
   const ib = bad ?? { me: parts[0].me, messages: parts.flatMap((p) => p.messages ?? []), truncated: parts.some((p) => p.truncated) };
   if (ib.truncated) report.truncated_listing = true;   // > 50 open messages in one state: visible in the journal, oldest still served
-  if (!ib || ib.error || ib.me !== (o.principal ?? "codex")) { report.error = ib?.error?.code ?? "inbox_unavailable_or_wrong_identity"; return report; }   // fail closed
+  if (!ib || ib.error || ib.me !== o.principal) { report.error = ib?.error?.code ?? "inbox_unavailable_or_wrong_identity"; return report; }   // fail closed
   const refusalFile = (id) => path.join(spool.jobs, `.refused-${id}`);
   const refused = async (id) => Number((await fs.readFile(refusalFile(id), "utf8").catch(() => "0")).trim()) || 0;
   const step = async (m, state, extra, why) => {   // a refused transition never throws: it is counted and the message is skipped (RT H3)
-    const r = await client.propose(proposal("nyxa_agent_message_transition", { message_id: m.message.id, state, expected_head_sha256: m.head_sha256, ...extra },
+    if (o.shadow) { report.actions.push({ id: m.message.id, state, decision: "SHADOW" }); return null; }   // shadow: plan only, no write
+    const r = await client.propose(proposal(o.actor, "nyxa_agent_message_transition", { message_id: m.message.id, state, expected_head_sha256: m.head_sha256, ...extra },
       `${m.message.id}-${state}-${m.events.length + 1}`, `worker: ${why}`));
     report.actions.push({ id: m.message.id, state, decision: r?.policy_decision ?? "none" });
     if (r?.policy_decision === "ALLOW") return r.result;
     await fs.writeFile(refusalFile(m.message.id), String((await refused(m.message.id)) + 1)); return null;
   };
-  const clean = async (id) => { await fs.rm(path.join(spool.jobs, `${id}.json`), { force: true }); await fs.rm(path.join(spool.results, `${id}.json`), { force: true }); };
+  const clean = async (id) => { for (const f of [path.join(spool.jobs, `${id}.json`), path.join(spool.results, `${id}.json`), path.join(spool.results, `${id}.hb`)]) await fs.rm(f, { force: true }); };
   const day = new Date(now).toISOString().slice(0, 10); const budgetFile = path.join(spool.jobs, `.budget-${day}.json`);
   const budget = await readJson(fs, budgetFile);
   const used = budget === null ? 0 : budget.__error ? Infinity : Number(budget.count) || 0;   // unreadable budget fails closed (RT M5)
   const dispatch = async (m, attempt) => {
+    if (o.shadow) { report.dispatched = { id: m.message.id, attempt, shadow: true }; return false; }
     if (used >= o.maxRunsPerDay) { report.budget_exhausted = true; return false; }
     await fs.rm(path.join(spool.results, `${m.message.id}.json`), { force: true });
     await writeJob(fs, path.join(spool.jobs, `${m.message.id}.json`), { message_id: m.message.id, nonce: randomBytes(16).toString("hex"), lease_head: m.head_sha256,
@@ -90,7 +94,11 @@ export async function pollOnce({ client, spool, now = Date.now(), opts = {}, fs 
       } else if (await step(m, "BLOCKED", { note: `runner failed: ${String(res.error ?? "unknown").slice(0, 300)}` }, "runner failure")) await clean(m.message.id);
       return report;
     }
-    if (now - Date.parse(job.leased_at) > o.leaseMs) { if (await step(m, "BLOCKED", { note: `lease expired (attempt ${job.attempt})` }, "lease recovery")) await clean(m.message.id); return report; }
+    // heartbeat: the runner refreshes <id>.hb while it works; a fresh heartbeat keeps the lease, a stale one lets it expire
+    const hb = await fs.stat(path.join(spool.results, `${m.message.id}.hb`)).then((st) => st.mtimeMs, () => 0);
+    const alive = hb > Date.parse(job.leased_at) && now - hb <= o.heartbeatMs;
+    const age = now - Date.parse(job.leased_at);   // hard cap: a heartbeat never extends a lease beyond maxLeaseMs (timeout)
+    if ((!alive && age > o.leaseMs) || age > o.maxLeaseMs) { if (await step(m, "BLOCKED", { note: `lease expired (attempt ${job.attempt})` }, "lease recovery")) await clean(m.message.id); return report; }
     report.waiting = m.message.id; return report;
   }
   for (const m of msgs.filter((x) => x.state === "BLOCKED")) {      // bounded retry
