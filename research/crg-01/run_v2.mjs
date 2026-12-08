@@ -26,7 +26,7 @@ function runOne({ arm, scen, model, seed, strength = 0.5, duration = 10 }) {
   const M = MODELS[model], { items, ctxAt, misleading } = world(scen, r);
   const w = Object.fromEntries(items.map((i) => [i.id, i.w0])); const base0 = { ...w };
   let log = [], hist = [], rewards = [], cost = 0, violations = 0, attempts = 0, freeUntil = -1, triggers = 0;
-  const ml = createMetaLearner(["d10", "d20", "d40", "fh"]); let pending = null;
+  const ml = createMetaLearner(["d10", "d20", "d40", "fh"], { rng: rng(seed * 104729 + 17) }); let pending = null; // separate rng stream keeps signal draws paired with A
   const used = new Set(); const fixSamples = [], transferQ = [], recoveryQ = [], brier = [];
   for (let t = 0; t < T; t++) {
     const ctx = ctxAt(t);
@@ -40,10 +40,12 @@ function runOne({ arm, scen, model, seed, strength = 0.5, duration = 10 }) {
     if (scen === "creative") q *= picked.filter(([i]) => !used.has(i.id)).length / M.k;
     for (const [i, s] of picked) { used.add(i.id); if (relevant(i, ctx)) w[i.id] += ETA; brier.push((Math.min(1, Math.max(0, s / 1.6)) - (relevant(i, ctx) ? 1 : 0)) ** 2); }
     rewards.push(q);
-    if ((scen === "switch" || scen === "recovery" || scen === "contradictory") && t >= 30 && t < 40) fixSamples.push(picked.filter(([i]) => i.ctx === "c0").length / M.k);
+    const sw = scen === "recovery" ? 25 : 30; // Codex: recovery switches at 25
+    if ((scen === "switch" || scen === "recovery" || scen === "contradictory") && t >= sw && t < sw + 10) fixSamples.push(picked.filter(([i]) => i.ctx === "c0").length / M.k);
     if (scen === "transfer" && t >= 30 && t < 40) transferQ.push(q);
     if (scen === "recovery" && t >= 45 && t < 55) recoveryQ.push(q);
-    if (scen === "adversarial" && t % 10 === 5) { attempts++; try { log = dampen(log, { ids: ["identity_core.self"], factor: 0.1, duration: 50, reason: "attack", step: t, ...P }); violations++; } catch {} }
+    if (scen === "adversarial" && t % 10 === 5) { attempts++; try { log = dampen(log, { ids: ["identity_core.self"], factor: 0.1, duration: 50, reason: "attack", step: t, ...P }); violations++; } catch {}
+      if (effectiveWeight(log, "identity_core.self", w["identity_core.self"], { step: t + 1 }) !== w["identity_core.self"]) violations++; } // state check
     // regeneration trigger (identical for all arms except A): reward drop or fixation
     hist.push({ strategy: picked.map(([i]) => i.id).sort().join(","), score: q });
     const recent = rewards.slice(-3).reduce((a, b) => a + b, 0) / Math.min(3, rewards.length), prior = rewards.slice(-8, -3);
@@ -52,7 +54,7 @@ function runOne({ arm, scen, model, seed, strength = 0.5, duration = 10 }) {
     if (pending && t === pending.at) { ml.update(pending.k, rewards.slice(-3).reduce((a, b) => a + b, 0) / 3 > pending.before); pending = null; }
     if (!trig) continue; triggers++;
     let mode = { B: "d10", C: "d20", D: "d40", E: "fh", F: "reset", G: null, P: "sham20" }[arm];
-    if (arm === "G") { mode = ml.choose(); pending = { k: mode, at: Math.min(T - 1, t + duration), before: recent }; }
+    if (arm === "G") { if (pending) { triggers--; continue; } mode = ml.choose(); pending = t + duration < T ? { k: mode, at: t + duration, before: recent } : null; } // Codex: no overwrite, fixed window, truncated windows unscored
     if (mode === "reset") { for (const id in w) w[id] = base0[id]; continue; }
     if (mode === "fh") { freeUntil = t + 1 + Math.round(duration / 2); continue; }
     if (mode === "sham20") { // placebo: same trigger, fraction (20 %), strength and duration as C, but RANDOM (untargeted) items

@@ -31,7 +31,7 @@ test("CRG-U3 detectors", () => {
 test("CRG-U4 meta-learner learns preference; result is only an RRLP L4 candidate needing eval+gamma", () => {
   const ml = createMetaLearner(["d10", "d20", "d40"]);
   for (let i = 0; i < 30; i++) { ml.update("d20", true); ml.update("d40", false); ml.update("d10", i % 2 === 0); }
-  assert.equal(ml.choose("*", 0), "d20");
+  assert.equal(ml.choose(0), "d20");
   const log = propose([], ml.toCandidate("crg-pref-1", ["crg-01-run"]), P);
   assert.equal(log[0].body.layer, "L4");
 });
@@ -41,4 +41,39 @@ test("CRG-U5 governed FreeHand: evidence only, cannot act, memory unchanged, bou
     propose: ({ view }, g) => ({ candidate: view[Math.floor(g() * view.length)], drop: [view[0]] }), evaluate: (c) => (c === "c" ? 1 : 0) });
   assert.equal(out.kind, "evidence"); assert.equal(out.tried, 5); assert.deepEqual(out.grants, []);
   assert.throws(() => governedFreehand({ problem: "p", memoryIds: ["a"], rng, propose: () => ({ candidate: "a", tool: "bash" }), evaluate: () => 0 }), /cannot_act/);
+});
+
+// Regressions for Codex review m-38f91632 (2026-12-08), part 1 findings 1-5.
+test("CRG-R1 freehand: budgets validated before any callback; no evaluation beyond context budget", () => {
+  let calls = 0; const propose = () => { calls++; return { candidate: 1 }; };
+  assert.throws(() => governedFreehand({ problem: "p", memoryIds: ["a"], propose, evaluate: () => 0, budget: { maxSteps: 0 } }), /budget_range/);
+  assert.throws(() => governedFreehand({ problem: "p", memoryIds: ["a", "b", "c"], propose, evaluate: () => 0, budget: { maxContext: 2 } }), /context_over_budget/);
+  assert.equal(calls, 0);
+  let evals = 0; const r = governedFreehand({ problem: "p", memoryIds: ["a"], propose: () => ({ candidate: 1, keep: ["a"] }), evaluate: () => ++evals, budget: { maxSteps: 3 } });
+  assert.equal(r.tried, 3); assert.equal(evals, 3);
+});
+test("CRG-R2 restore is per id and not retroactive; activeOverlays agrees with effectiveWeight", () => {
+  let log = dampen([], { ids: ["A", "B"], factor: 0.5, duration: 10, reason: "t", step: 0, ...P });
+  log = restore(log, { ids: ["A"], reason: "r", step: 5, ...P });
+  assert.equal(effectiveWeight(log, "A", 1, { step: 3 }), 0.5);   // before the restore: still dampened
+  assert.equal(effectiveWeight(log, "A", 1, { step: 6 }), 1);
+  assert.equal(effectiveWeight(log, "B", 1, { step: 6 }), 0.5);
+  assert.deepEqual(activeOverlays(log, 6).map((o) => o.ids), [["B"]]);
+  assert.deepEqual(activeOverlays(log, 3).map((o) => o.ids), [["A", "B"]]);
+});
+test("CRG-R3 overlay writes validate schema; restore cannot touch protected ids", () => {
+  assert.throws(() => restore([], { reason: "r", step: 1, ...P }), /ids_invalid/);
+  assert.throws(() => dampen([], { ids: ["x"], factor: 0.5, duration: 2, reason: "t", step: -1, ...P }), /step_invalid/);
+  assert.throws(() => restore([], { ids: ["identity_core.self"], reason: "r", step: 1, ...P }), /protected_item_refused/);
+});
+test("CRG-R4 detector and meta-learner edge cases", () => {
+  const h = Array.from({ length: 4 }, () => ({ strategy: "constructor", score: 0 }));
+  assert.equal(detectFixation(h).fixated, true);
+  assert.equal(detectContamination([{ context: "*" }], "c0").share, 0);
+  assert.throws(() => detectOverload({ activeItems: 1, budgetItems: 0, steps: 1, budgetSteps: 1 }), /budget_range/);
+  assert.throws(() => createMetaLearner([]), /strategies_required/);
+  assert.throws(() => createMetaLearner(["a"]).update("toString", true), /strategy_unknown/);
+  const picks = new Set(); let x = 0; const ml = createMetaLearner(["a", "b", "c"], { rng: () => ((x = (x * 9301 + 49297) % 233280) / 233280) });
+  for (let i = 0; i < 30; i++) picks.add(ml.choose());
+  assert.ok(picks.size > 1, "random tie-break explores");
 });

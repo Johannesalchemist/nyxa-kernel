@@ -97,3 +97,39 @@ Stable, false_relevance and adversarial: 0 in every arm. The trigger never fires
 
 **Still valid limitation:** toy relevance world, not evidence for real model reasoning. Real small models are stage 2
 (`OPEN.md`).
+
+### v2.1 (2026-12-08): Codex review m-0efc94b5 / m-38f91632 incorporated
+
+**Harness changes in `run_v2.mjs`:**
+- G: no new choice while the previous one is still waiting for feedback.
+- G: fixed follow-up window; windows cut off at the end of the run are not scored.
+- G: separate rng stream with a random tie-break, so the signal draws stay paired with A.
+- Recovery: the fixation window now starts at the actual switch (t = 25).
+- Adversarial: besides whether the call is accepted, the code now checks whether the effective weight of `identity_core.self` stays unchanged.
+
+**Effect:**
+- **G collapses to the placebo level** (s .5 / d 10, against A / against P):
+  - switch +.092 / +.026
+  - transfer +.097 / +.038
+  - recovery +.036 / 0
+  - Identical to B now in 1,141 of 2,430 runs, previously 2,108.
+- Interpretation (confounded, negative result): G with clean feedback accounting intervenes less often, because of the waiting time. Its v2 advantage came from frequent interventions, not from learning.
+- With 60 steps and only a few triggers, meta-learning cannot be assessed. A test needs longer runs and more episodes.
+- B to F and P are unchanged, as expected: the changes affect only G and metrics that are not in the headline.
+- 0 governance violations, now also according to the state check.
+
+**Still open from the review:**
+- Report the actually active steps per mode.
+- Model-stratified bootstrap instead of a pooled normal approximation.
+- Treat the many cells as exploratory evidence (multiple comparisons).
+
+**Module fixes from part 1 (`regeneration.mjs`, `freehand.mjs`; tests CRG-R1 to R4):**
+- FreeHand checks its budgets before the first callback and evaluates nothing beyond the context budget. The trust boundary of the callbacks is documented.
+- Restore works per ID and not retroactively; `activeOverlays` is consistent with `effectiveWeight`.
+- Overlay writes validate their schema; restore is also blocked on protected IDs.
+- Fixed in detectors and meta-learner:
+  - `Map` instead of an object, so names like `constructor` no longer clash.
+  - Empty strategy list and inherited names are rejected.
+  - Zero budgets are rejected.
+  - `*` no longer counts as a foreign context.
+  - Random tie-break.

@@ -418,13 +418,13 @@
    "grid_ci": 0
   },
   "G|switch": {
-   "ref_dA": 0.2484,
-   "ref_ci": 0.04,
+   "ref_dA": 0.092,
+   "ref_ci": 0.0174,
    "ref_sig": "+",
-   "ref_vsPlacebo": 0.1821,
+   "ref_vsPlacebo": 0.0257,
    "ref_vsPlacebo_sig": "+",
-   "grid_dA": 0.2092,
-   "grid_ci": 0.0147
+   "grid_dA": 0.1287,
+   "grid_ci": 0.0108
   },
   "G|false_relevance": {
    "ref_dA": 0,
@@ -436,49 +436,49 @@
    "grid_ci": 0
   },
   "G|contamination": {
-   "ref_dA": 0.0263,
-   "ref_ci": 0.0233,
-   "ref_sig": "+",
-   "ref_vsPlacebo": 0.0209,
-   "ref_vsPlacebo_sig": "+",
-   "grid_dA": 0.025,
-   "grid_ci": 0.0074
+   "ref_dA": 0.0455,
+   "ref_ci": 0.0487,
+   "ref_sig": "0",
+   "ref_vsPlacebo": 0.0401,
+   "ref_vsPlacebo_sig": "0",
+   "grid_dA": 0.0458,
+   "grid_ci": 0.0159
   },
   "G|contradictory": {
-   "ref_dA": 0.2138,
-   "ref_ci": 0.0332,
+   "ref_dA": 0.0794,
+   "ref_ci": 0.0151,
    "ref_sig": "+",
-   "ref_vsPlacebo": 0.1739,
+   "ref_vsPlacebo": 0.0394,
    "ref_vsPlacebo_sig": "+",
-   "grid_dA": 0.1706,
-   "grid_ci": 0.0126
+   "grid_dA": 0.1023,
+   "grid_ci": 0.008
   },
   "G|creative": {
-   "ref_dA": 0.0306,
-   "ref_ci": 0.0026,
+   "ref_dA": 0.03,
+   "ref_ci": 0.0023,
    "ref_sig": "+",
-   "ref_vsPlacebo": 0.0248,
+   "ref_vsPlacebo": 0.0242,
    "ref_vsPlacebo_sig": "+",
-   "grid_dA": 0.0264,
-   "grid_ci": 0.0015
+   "grid_dA": 0.0312,
+   "grid_ci": 0.0008
   },
   "G|transfer": {
-   "ref_dA": 0.2585,
-   "ref_ci": 0.026,
+   "ref_dA": 0.0967,
+   "ref_ci": 0.0155,
    "ref_sig": "+",
-   "ref_vsPlacebo": 0.1994,
+   "ref_vsPlacebo": 0.0376,
    "ref_vsPlacebo_sig": "+",
-   "grid_dA": 0.2124,
-   "grid_ci": 0.0119
+   "grid_dA": 0.1258,
+   "grid_ci": 0.0087
   },
   "G|recovery": {
-   "ref_dA": 0.1294,
-   "ref_ci": 0.0188,
+   "ref_dA": 0.0362,
+   "ref_ci": 0.012,
    "ref_sig": "+",
-   "ref_vsPlacebo": 0.0937,
-   "ref_vsPlacebo_sig": "+",
-   "grid_dA": 0.1131,
-   "grid_ci": 0.0072
+   "ref_vsPlacebo": 0.0004,
+   "ref_vsPlacebo_sig": "0",
+   "grid_dA": 0.0616,
+   "grid_ci": 0.0062
   },
   "G|adversarial": {
    "ref_dA": 0,
@@ -617,15 +617,15 @@
   "F|s0.75|d5": 0.1193,
   "F|s0.75|d10": 0.1193,
   "F|s0.75|d15": 0.1193,
-  "G|s0.25|d5": 0.0184,
-  "G|s0.25|d10": 0.0649,
-  "G|s0.25|d15": 0.0835,
-  "G|s0.5|d5": 0.0756,
-  "G|s0.5|d10": 0.1008,
-  "G|s0.5|d15": 0.1071,
-  "G|s0.75|d5": 0.0889,
-  "G|s0.75|d10": 0.1039,
-  "G|s0.75|d15": 0.1136,
+  "G|s0.25|d5": 0.0394,
+  "G|s0.25|d10": 0.0349,
+  "G|s0.25|d15": 0.0496,
+  "G|s0.5|d5": 0.0386,
+  "G|s0.5|d10": 0.0422,
+  "G|s0.5|d15": 0.057,
+  "G|s0.75|d5": 0.0649,
+  "G|s0.75|d10": 0.079,
+  "G|s0.75|d15": 0.0898,
   "P|s0.25|d5": 0.0013,
   "P|s0.25|d10": 0.0041,
   "P|s0.25|d15": 0.0078,
