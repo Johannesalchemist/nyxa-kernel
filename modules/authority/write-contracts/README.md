@@ -27,3 +27,50 @@ Abgenommen ist erst, wenn Ari selbst Folgendes ausgeführt hat:
 6. Mailbox-Rundlauf: send (7) und transition ACCEPTED → RUNNING → COMPLETED (8)
 
 Claude prüft das unabhängig per `nyxa_read_file`, `nyxa_mandate_list` und `nyxa.agent.inbox`.
+
+## Mailbox-Schnittstelle für Ari: dauerhafte Referenz (Stand 2026-12-08, CRG-01 P0.2)
+
+**Actor-Binding.** Der Absender wird **serverseitig aus dem Kanal** abgeleitet und nie aus dem Input übernommen.
+- Aris Kanal: `nyxa-tunnel-client` → Datenverzeichnis `data-tunnel-v2`.
+- `/etc/nyxa-agent-channels.json` ordnet `data-tunnel-v2` dem Mailbox-Principal `ari` zu.
+- `NYXA_DEVELOPMENT_ACTOR=chatgpt` ist der Entwicklungs-Actor für Mandate.
+- Die Felder `proposal.actor` und `provenance.requestingIdentity` müssen `chatgpt` lauten. Steht dort ein anderer Wert, lehnt der Server mit DENY `authenticated_actor_mismatch` ab.
+- Siehe `modules/authority/identity-chain/`.
+
+**Senden** (`nyxa_propose_action`, Beispiel 7 in `ari-examples.json`).
+- Pflichtfelder in `payload`:
+  - `to` ∈ {claude, codex, ari, …}
+  - `task_id`
+  - `correlation_id`
+  - `kind` ∈ {request, notice}
+  - `body` (höchstens 16 000 Zeichen)
+- Optionales Feld: `reply_to`.
+- Antwort bei Erfolg: `policy_decision=ALLOW`, `result.id=m-…`, `state=QUEUED`, `message_sha256`.
+
+**Lesen** (`toolbox_execute`, ohne Mandat, nur lesend):
+```json
+{"name": "nyxa.agent.inbox", "input": {"role": "recipient", "state": "QUEUED", "limit": 20}}
+```
+- Filter: `role` ∈ {recipient, sender}, `state`, `task_id`, `message_id`, `limit`.
+- Für eine Transition muss `head_sha256` aus dem Leseergebnis als `expected_head_sha256` mitgegeben werden.
+
+**Zustand ändern** (Beispiel 8 in `ari-examples.json`).
+- Payload: `{message_id, state, expected_head_sha256, note?, result?}`.
+- Ablauf: QUEUED → ACCEPTED | DECLINED | CANCELLED → RUNNING → COMPLETED (verlangt `result`) → VERIFIED (nur durch den Absender).
+
+**Mandat beantragen** (nur über Aris eigenen Kanal):
+```json
+nyxa_authority_request {"root": "governed-dev", "window": "extended", "purpose": "<= 300 Zeichen"}
+```
+- Der Actor kommt aus der Umgebung des Prozesses, nie aus dem Input.
+- Ablauf: REQUESTED → (Publisher) PENDING → Passkey Johannes auf https://auth.future24.eu → APPROVED → ACTIVE.
+- Den Status liefert `nyxa_authority_status`.
+
+**Bekannte Fehlerbilder:**
+
+| Fehlermeldung | Ursache und Abhilfe |
+|---|---|
+| `frame_not_allowed` | Ungültiges Fenster: `window` muss `regular` oder `extended` sein (nicht `24h`). |
+| `publish_failed:[Errno 2] …` (0e547e93, 2026-12-08) | Für den Frame fehlte das Datenverzeichnis des Publishers. Behoben durch das Bündel aus `human-authority-lifecycle/build_framedir_bundle.py`. |
+| `effect_requires_kernel_dispatch` | Der Effekt muss über `nyxa_propose_action` laufen, nicht über einen direkten Tool-Aufruf. |
+| `patch_scope_invalid` | Kopfzeile `diff --git a/… b/…` fehlt oder mehr als eine Datei im Patch. |
