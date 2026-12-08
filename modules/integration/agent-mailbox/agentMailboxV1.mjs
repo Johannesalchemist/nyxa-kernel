@@ -77,6 +77,11 @@ export async function loadMessage(dir, id, opts = {}) {
 export async function sendMessage(dir, payload, ctx, opts = {}) {
   const fs = opts.fs ?? fsp; const from = principalOf(ctx.channel, ctx.principalMap); if (!from) throw fail("sender_unauthenticated");
   validateSend(payload, from, Object.values(ctx.principalMap ?? {}), ctx.principalMap);
+  // a dependency must be an existing message the sender is party to (no probing of foreign messages, no dangling ids)
+  for (const d of payload.depends_on ?? []) {
+    let dm = null; try { dm = (await loadMessage(dir, d, { fs })).message; } catch { dm = null; }
+    if (!dm || (dm.from !== from && dm.to !== from)) throw fail("depends_on_invalid");
+  }
   const id = messageId(from, payload.to, payload.task_id, payload.correlation_id, payload.kind);
   await realDir(fs, dir); const mdir = path.join(dir, id);
   if (Buffer.byteLength(JSON.stringify(payload.body)) > MAX_BODY) throw fail("body_invalid");
@@ -124,7 +129,7 @@ export async function planTransition(dir, payload, ctx, opts = {}) {
     if (payload.state === "RUNNING" && cur.state === "ACCEPTED" && cur.message.depends_on?.length) {
       for (const d of cur.message.depends_on) {
         let st = null; try { st = (await loadMessage(dir, d, { fs })).state; } catch { st = null; }
-        if (st !== "COMPLETED" && st !== "VERIFIED") throw fail("dependency_open", { dependency: d, state: st });
+        if (st !== "COMPLETED" && st !== "VERIFIED") throw fail("dependency_open", { dependency: d });   // no foreign state in the error
       }
     }
   }

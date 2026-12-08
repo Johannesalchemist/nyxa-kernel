@@ -40,8 +40,7 @@ test("POS/NEG dependencies: RUNNING refused until every dependency is COMPLETED/
   await assert.rejects(tr(d, s.id, "RUNNING", cloud), /dependency_open/);
   await tr(d, dep.id, "ACCEPTED", cloud); await tr(d, dep.id, "RUNNING", cloud); await tr(d, dep.id, "COMPLETED", cloud, { result: "done" });
   await tr(d, s.id, "RUNNING", cloud); assert.equal((await loadMessage(d, s.id)).state, "RUNNING");
-  const ghost = await sendMessage(d, req("ghost", { depends_on: ["m-" + "0".repeat(32)] }), ari); await tr(d, ghost.id, "ACCEPTED", cloud);
-  await assert.rejects(tr(d, ghost.id, "RUNNING", cloud), /dependency_open/);
+  await assert.rejects(sendMessage(d, req("ghost", { depends_on: ["m-" + "0".repeat(32)] }), ari), /depends_on_invalid/);   // dangling id refused at send
   await assert.rejects(sendMessage(d, req("bad", { depends_on: ["x"] }), ari), /depends_on_invalid/);
 });
 test("NEG race: two instances accept the same unassigned message concurrently -> exactly one wins", async () => {
@@ -53,4 +52,14 @@ test("NEG race: two instances accept the same unassigned message concurrently ->
 test("POS legacy: messages without coordination fields keep their exact message shape", async () => {
   const d = mk(); const s = await sendMessage(d, req("legacy"), ari); const m = (await loadMessage(d, s.id)).message;
   assert.equal("assignee_instance" in m, false); assert.equal("depends_on" in m, false);
+});
+
+test("NEG probing: a sender cannot depend on a message it is not party to, and the error never reveals a state", async () => {
+  const d = mk(); const codex = ctx("data-codex-worker");
+  const foreign = await sendMessage(d, { to: "codex", task_id: "x", correlation_id: "f1", kind: "request", body: "claude->codex" }, cloud);
+  await assert.rejects(sendMessage(d, req("probe", { depends_on: [foreign.id] }), ari), /depends_on_invalid/);
+  const own = await sendMessage(d, req("own"), ari); const s = await sendMessage(d, req("dep-own", { depends_on: [own.id] }), ari);
+  await tr(d, s.id, "ACCEPTED", cloud);
+  const e = await tr(d, s.id, "RUNNING", cloud).catch((x) => x); assert.equal(e.code, "dependency_open"); assert.equal("state" in (e.detail ?? {}), false);
+  void codex;
 });
