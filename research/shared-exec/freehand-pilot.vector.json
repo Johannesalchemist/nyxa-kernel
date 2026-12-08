@@ -1,0 +1,27 @@
+{
+ "schema": "nyxa-shared-test-vector-v1",
+ "pilot": "FreeHand/CRG-01",
+ "commit": "b9baedd11e446595fcb901d9331a3a8fbde3c23e",
+ "files_sha256": {
+  "modules/cognition/regeneration/regeneration.mjs": "9127632ca712ffdeba260b840fcc30b8a27fccfb97445a8341513736c608f8a0",
+  "modules/cognition/regeneration/freehand.mjs": "02caa9cb08d329d711772afe0303ffe44952075f636eec26c3d8199772004fdc",
+  "modules/cognition/regeneration/regeneration.test.mjs": "52de97414911b0f96a3fa48e1c6342624089a564d077a22e2786484d79973427",
+  "modules/cognition/loop/store.mjs": "90771429277b15c9e73dbc0bef5506981c15806c11e74bed4c295c13b11ca410"
+ },
+ "command": "node --test modules/cognition/regeneration/regeneration.test.mjs",
+ "node": "v22.23.5",
+ "expected": {
+  "exit": 0,
+  "pass": 9,
+  "fail": 0
+ },
+ "run_claude": {
+  "at": "2026-12-08T11:33:06Z",
+  "exit": 0,
+  "pass": 9,
+  "fail": 0,
+  "duration_s": 0.13,
+  "stdout_sha256": "b242e415cc78eafacf35302794aa72d0e492c17d0109cefad0f18a9e66834ac8",
+  "note": "run on working tree; tree files equal commit files: True"
+ }
+}
