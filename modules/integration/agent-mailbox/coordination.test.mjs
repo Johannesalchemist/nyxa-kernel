@@ -1,0 +1,56 @@
+// Coordination v1 (shared by all NYXA agents): instance assignment, instance ownership after ACCEPTED, dependencies. Positive + negative.
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+import { sendMessage, transition, loadMessage } from "./agentMailboxV1.mjs";
+const dirs = []; const mk = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), "coord-")); dirs.push(d); return d; }; test.after(() => dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
+const MAP = { "data-tunnel-v2": "ari", "data-claude-epoch-20261106": "claude", "data-claude-worker": "claude", "data-codex-worker": "codex" };
+const ctx = (channel) => ({ channel, principalMap: MAP, decision: { outcome: "ALLOW" }, now: "2026-12-08T13:00:00Z", proposal: { actor: channel } });
+const ari = ctx("data-tunnel-v2"), cloud = ctx("data-claude-epoch-20261106"), worker = ctx("data-claude-worker");
+const tr = async (d, id, state, c, extra = {}) => transition(d, { message_id: id, state, expected_head_sha256: (await loadMessage(d, id)).head_sha256, ...extra }, { ...c, proposal: { ...c.proposal, n: Math.random() } });
+const req = (cid, extra = {}) => ({ to: "claude", task_id: "coord-1", correlation_id: cid, kind: "request", body: "b " + cid, ...extra });
+
+test("POS unassigned: first instance to ACCEPT owns it and works it to COMPLETED", async () => {
+  const d = mk(); const s = await sendMessage(d, req("u1"), ari);
+  await tr(d, s.id, "ACCEPTED", cloud); await tr(d, s.id, "RUNNING", cloud); await tr(d, s.id, "COMPLETED", cloud, { result: "ok" });
+  assert.equal((await loadMessage(d, s.id)).state, "COMPLETED");
+});
+test("NEG ownership: another instance of the SAME principal cannot move a message it did not accept", async () => {
+  const d = mk(); const s = await sendMessage(d, req("u2"), ari); await tr(d, s.id, "ACCEPTED", cloud);
+  for (const [st, x] of [["RUNNING", {}], ["DECLINED", { note: "x" }]]) await assert.rejects(tr(d, s.id, st, worker, x), /instance_not_owner/);
+  await tr(d, s.id, "RUNNING", cloud); await assert.rejects(tr(d, s.id, "COMPLETED", worker, { result: "r" }), /instance_not_owner/);
+  await assert.rejects(tr(d, s.id, "BLOCKED", worker, { note: "n" }), /instance_not_owner/);
+  assert.equal((await loadMessage(d, s.id)).events.length, 2, "no foreign event written");
+});
+test("POS/NEG assignment: only the assignee instance may ACCEPT; sender-side rights unchanged", async () => {
+  const d = mk(); const s = await sendMessage(d, req("a1", { assignee_instance: "data-claude-worker" }), ari);
+  assert.equal((await loadMessage(d, s.id)).message.assignee_instance, "data-claude-worker");
+  await assert.rejects(tr(d, s.id, "ACCEPTED", cloud), /instance_not_assignee/);
+  await tr(d, s.id, "ACCEPTED", worker); await tr(d, s.id, "RUNNING", worker); await tr(d, s.id, "COMPLETED", worker, { result: "r" });
+  await tr(d, s.id, "VERIFIED", ari);  // sender verifies regardless of instance
+  assert.equal((await loadMessage(d, s.id)).state, "VERIFIED");
+});
+test("NEG assignment must name an instance of the recipient; unknown keys still refused", async () => {
+  const d = mk();
+  await assert.rejects(sendMessage(d, req("a2", { assignee_instance: "data-codex-worker" }), ari), /assignee_instance_invalid/);
+  await assert.rejects(sendMessage(d, req("a3", { assignee_instance: "data-nope" }), ari), /assignee_instance_invalid/);
+  await assert.rejects(sendMessage(d, req("a4", { lease: 1 }), ari), /payload_unknown_keys/);
+});
+test("POS/NEG dependencies: RUNNING refused until every dependency is COMPLETED/VERIFIED; missing dependency fails closed", async () => {
+  const d = mk(); const dep = await sendMessage(d, req("dep"), ari);
+  const s = await sendMessage(d, req("main", { depends_on: [dep.id] }), ari); await tr(d, s.id, "ACCEPTED", cloud);
+  await assert.rejects(tr(d, s.id, "RUNNING", cloud), /dependency_open/);
+  await tr(d, dep.id, "ACCEPTED", cloud); await tr(d, dep.id, "RUNNING", cloud); await tr(d, dep.id, "COMPLETED", cloud, { result: "done" });
+  await tr(d, s.id, "RUNNING", cloud); assert.equal((await loadMessage(d, s.id)).state, "RUNNING");
+  const ghost = await sendMessage(d, req("ghost", { depends_on: ["m-" + "0".repeat(32)] }), ari); await tr(d, ghost.id, "ACCEPTED", cloud);
+  await assert.rejects(tr(d, ghost.id, "RUNNING", cloud), /dependency_open/);
+  await assert.rejects(sendMessage(d, req("bad", { depends_on: ["x"] }), ari), /depends_on_invalid/);
+});
+test("NEG race: two instances accept the same unassigned message concurrently -> exactly one wins", async () => {
+  const d = mk(); const s = await sendMessage(d, req("race"), ari); const h = (await loadMessage(d, s.id)).head_sha256;
+  const r = await Promise.allSettled([cloud, worker].map((c) => transition(d, { message_id: s.id, state: "ACCEPTED", expected_head_sha256: h }, c)));
+  assert.equal(r.filter((x) => x.status === "fulfilled").length, 1);
+  const m = await loadMessage(d, s.id); assert.equal(m.events.length, 1);
+});
+test("POS legacy: messages without coordination fields keep their exact message shape", async () => {
+  const d = mk(); const s = await sendMessage(d, req("legacy"), ari); const m = (await loadMessage(d, s.id)).message;
+  assert.equal("assignee_instance" in m, false); assert.equal("depends_on" in m, false);
+});

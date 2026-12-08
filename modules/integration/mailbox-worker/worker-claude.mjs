@@ -10,7 +10,7 @@ const env = { NYXA_DATA_DIR: `${RT}/data-claude-worker`, NYXA_AGENT_MODE: "draft
 const transport = new StdioClientTransport({ command: "node", args: ["dist/index.js"], cwd: RT, env });
 const mcp = new Client({ name: "nyxa-claude-worker", version: "1.0.0" }, { capabilities: {} });
 const call = async (name, args) => { const r = await mcp.callTool({ name, arguments: args }); const t = r?.content?.[0]?.text ?? "{}"; try { return JSON.parse(t); } catch { return { raw: t }; } };
-const opts = { principal: "claude", actor: "claude-worker", shadow: process.env.NYXA_CLAUDE_WORKER_LIVE !== "1", killSwitch: `${SPOOL}/STOP`, maxRunsPerDay: 10 };
+const opts = { principal: "claude", actor: "claude-worker", instance: "data-claude-worker", instanceExclusive: false, shadow: process.env.NYXA_CLAUDE_WORKER_LIVE !== "1", killSwitch: `${SPOOL}/STOP`, maxRunsPerDay: 10 };
 let code = 0;
 try {
   await mcp.connect(transport);

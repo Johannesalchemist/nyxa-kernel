@@ -6,7 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
 import * as fsp from "node:fs/promises";
 import { constants as C } from "node:fs";
 import path from "node:path";
-export const DEFAULTS = { principal: "codex", actor: "codex-worker", shadow: false, killSwitch: null, heartbeatMs: 3 * 60_000, leaseMs: 15 * 60_000, maxLeaseMs: 60 * 60_000, maxAttempts: 3, maxRunsPerDay: 20, maxBodyBytes: 16_000, maxResultJsonBytes: 15_000, maxRefusals: 3 };
+export const DEFAULTS = { principal: "codex", actor: "codex-worker", instance: "data-codex-worker", instanceExclusive: true, shadow: false, killSwitch: null, heartbeatMs: 3 * 60_000, leaseMs: 15 * 60_000, maxLeaseMs: 60 * 60_000, maxAttempts: 3, maxRunsPerDay: 20, maxBodyBytes: 16_000, maxResultJsonBytes: 15_000, maxRefusals: 3 };
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 const MID = /^m-[0-9a-f]{32}$/;
 const jsonBytes = (s) => Buffer.byteLength(JSON.stringify(s));
@@ -67,7 +67,14 @@ export async function pollOnce({ client, spool, now = Date.now(), opts = {}, fs 
     await fs.writeFile(budgetFile, JSON.stringify({ count: used + 1 }));
     report.dispatched = { id: m.message.id, attempt }; return true;
   };
-  const all = (ib.messages ?? []).filter((m) => MID.test(m?.message?.id ?? ""));
+  // Coordination v1 (shared): this worker is ONE execution instance (its server-side channel). It touches only messages it owns
+  // (it wrote the ACCEPTED event) or QUEUED messages assigned to it. An unassigned QUEUED message is taken only when this instance
+  // is the principal's sole execution instance; otherwise responsibility is unclear and the worker fails closed (skips it).
+  if (typeof o.instance !== "string" || !o.instance) { report.error = "instance_unconfigured"; return report; }
+  const owner = (m) => (m.events ?? []).find((e) => e.state === "ACCEPTED")?.channel ?? null;
+  const mine = (m) => m.state === "QUEUED" ? (m.message.assignee_instance ? m.message.assignee_instance === o.instance : o.instanceExclusive === true) : owner(m) === o.instance;
+  const listed = (ib.messages ?? []).filter((m) => MID.test(m?.message?.id ?? ""));
+  const all = listed.filter(mine); report.not_mine = listed.length - all.length;
   const msgs = [];
   for (const m of all) { if ((await refused(m.message.id)) >= o.maxRefusals) report.skipped.push(m.message.id); else msgs.push(m); }
   // 0) housekeeping: no job may outlive its RUNNING state (cancelled/finished/blocked work never runs - RT H2/M4)

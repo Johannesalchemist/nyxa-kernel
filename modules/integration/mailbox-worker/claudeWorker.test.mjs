@@ -7,12 +7,13 @@ import { runOnce, claudeArgs, TOOLS_DENIED, TOOLS_ALLOWED } from "./runner-claud
 const dirs = []; const mk = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), "cw-")); dirs.push(d); return d; }; test.after(() => dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
 const MAP = { "data-tunnel-v2": "ari", "data-codex-worker": "codex", "data-claude-epoch-20261106": "claude", "data-claude-worker": "claude" };
 const ctx = (channel, proposal = {}) => ({ channel, principalMap: MAP, decision: { outcome: "ALLOW" }, now: new Date().toISOString(), proposal });
-const CL = { principal: "claude", actor: "claude-worker" };
+const CL = { principal: "claude", actor: "claude-worker", instance: "data-claude-worker", instanceExclusive: false };   // as in worker-claude.mjs
 const client = (mb, channel = "data-claude-worker") => ({
   inbox: async (q) => inbox(mb, q, ctx(channel)),
   propose: async (p) => { try { return { policy_decision: "ALLOW", result: await transition(mb, p.payload, ctx(channel, p)) }; } catch (e) { return { policy_decision: "ESCALATE", reason: e.code }; } } });
 const setup = () => { const mb = mk(), s = mk(); const spool = { jobs: path.join(s, "jobs"), results: path.join(s, "results") }; fs.mkdirSync(spool.jobs); fs.mkdirSync(spool.results); return { mb, spool, s }; };
-const ask = (mb, c = "c-1", to = "claude") => sendMessage(mb, { to, task_id: "t", correlation_id: c, kind: "request", body: "Pruefe FreeHand." }, ctx("data-tunnel-v2"));
+// work for the server worker is assigned to its instance explicitly (coordination v1); unassigned claude work is never taken by it
+const ask = (mb, c = "c-1", to = "claude") => sendMessage(mb, { to, task_id: "t", correlation_id: c, kind: "request", body: "Pruefe FreeHand.", ...(to === "claude" ? { assignee_instance: "data-claude-worker" } : {}) }, ctx("data-tunnel-v2"));
 const job = (spool, id) => JSON.parse(fs.readFileSync(path.join(spool.jobs, `${id}.json`), "utf8"));
 
 test("identity: claude worker picks only messages to claude, transitions carry its own channel", async () => {
@@ -69,4 +70,33 @@ test("runner: read-only tool surface (no Bash/Edit/Write/Web), nonce-bound resul
   assert.match(JSON.parse(fs.readFileSync(path.join(spool.results, `${s2.id}.json`), "utf8")).error, /credential material/);
   await pollOnce({ client: client(mb), spool, opts: CL }); const m2 = await loadMessage(mb, s2.id); assert.equal(m2.state, "BLOCKED");
   assert.ok(!JSON.stringify(m2).includes("SECRETSECRET"));
+});
+
+// Coordination v1 in the shared worker core + fixed runner working directory (Ari 2026-12-08)
+import { spawnRun } from "./runner-claude.mjs";
+test("coordination: worker touches only its own instance's messages; unassigned work of a multi-instance principal is skipped", async () => {
+  const { pollOnce } = await import("./workerCore.mjs");
+  const fsm = await import("node:fs/promises"); const os = await import("node:os"); const p = await import("node:path");
+  const root = await fsm.mkdtemp(p.join(os.tmpdir(), "coordw-")); const spool = { jobs: p.join(root, "j"), results: p.join(root, "r") };
+  await fsm.mkdir(spool.jobs); await fsm.mkdir(spool.results);
+  const ev = (state, channel) => ({ state, channel, by: "claude" });
+  const msg = (id, state, events, extra = {}) => ({ state, head_sha256: "h".repeat(64), events, message: { id, kind: "request", body: "b", sent_at: "2026-12-08T12:00:00Z", ...extra } });
+  const id = (c) => "m-" + c.repeat(32);
+  const lists = { QUEUED: [msg(id("1"), "QUEUED", []), msg(id("2"), "QUEUED", [], { assignee_instance: "data-claude-worker" })],
+    ACCEPTED: [msg(id("3"), "ACCEPTED", [ev("ACCEPTED", "data-claude-epoch-20261106")])], RUNNING: [] };
+  const writes = [];
+  const client = { inbox: async (q) => q.state ? { me: "claude", messages: lists[q.state] } : { me: "claude", messages: [] },
+    propose: async (pr) => { writes.push(pr.payload); return { policy_decision: "ALLOW", result: {} }; } };
+  const opts = { principal: "claude", actor: "claude-worker", instance: "data-claude-worker", instanceExclusive: false, shadow: true };
+  const r = await pollOnce({ client, spool, opts });
+  assert.equal(r.not_mine, 2, "unassigned QUEUED + foreign-owned ACCEPTED are skipped");
+  assert.deepEqual(r.actions.map((a) => a.id), [id("2")], "only the message assigned to this instance is planned");
+  assert.equal(writes.length, 0, "shadow writes nothing");
+  const none = await pollOnce({ client, spool, opts: { ...opts, instance: "" } }); assert.equal(none.error, "instance_unconfigured");
+  await fsm.rm(root, { recursive: true, force: true });
+});
+test("runner refuses to start without an absolute working directory", async () => {
+  const run = spawnRun("/bin/true");
+  for (const cwd of [undefined, "", "relative/dir"]) assert.equal((await run([], "", {}, 1000, cwd)).stderr, "cwd_required");
+  assert.equal((await run([], "", { PATH: "/usr/bin:/bin" }, 5000, "/")).status, 0);
 });

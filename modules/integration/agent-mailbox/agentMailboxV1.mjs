@@ -29,15 +29,19 @@ const fail = (code, detail) => Object.assign(new Error(code), { code, detail });
 export function principalOf(channel, map) { const p = map && typeof map === "object" ? map[channel] : undefined; return typeof p === "string" && ID.test(p) ? p : null; }
 export function messageId(from, to, taskId, correlationId, kind) { return "m-" + sha(canonical({ from, to, taskId, correlationId, kind })).slice(0, 32); }
 
-function validateSend(p, from, principals) {
+function validateSend(p, from, principals, map) {
   if (!p || typeof p !== "object" || Array.isArray(p)) throw fail("payload_invalid");
-  const keys = ["to", "task_id", "correlation_id", "kind", "body", "reply_to"]; const extra = Object.keys(p).filter((k) => !keys.includes(k));
+  const keys = ["to", "task_id", "correlation_id", "kind", "body", "reply_to", "assignee_instance", "depends_on"]; const extra = Object.keys(p).filter((k) => !keys.includes(k));
   if (extra.length) throw fail("payload_unknown_keys", extra);
   if (!principals.includes(p.to) || p.to === from) throw fail("recipient_invalid");
   for (const k of ["task_id", "correlation_id"]) if (typeof p[k] !== "string" || !ID.test(p[k])) throw fail(`${k}_invalid`);
   if (!["request", "notice"].includes(p.kind)) throw fail("kind_invalid");
   if (typeof p.body !== "string" || p.body.length < 1 || Buffer.byteLength(JSON.stringify(p.body)) > MAX_BODY) throw fail("body_invalid");
   if (p.reply_to !== undefined && (typeof p.reply_to !== "string" || !/^m-[0-9a-f]{32}$/.test(p.reply_to))) throw fail("reply_to_invalid");
+  // Coordination v1 (shared by all agents): optional binding to ONE execution instance (= server-side channel of the recipient)
+  // and optional dependencies (other messages that must be COMPLETED/VERIFIED before work may start).
+  if (p.assignee_instance !== undefined && (typeof p.assignee_instance !== "string" || map?.[p.assignee_instance] !== p.to)) throw fail("assignee_instance_invalid");
+  if (p.depends_on !== undefined && (!Array.isArray(p.depends_on) || p.depends_on.length > 16 || !p.depends_on.every((d) => typeof d === "string" && /^m-[0-9a-f]{32}$/.test(d)))) throw fail("depends_on_invalid");
 }
 const myUid = () => (typeof process.getuid === "function" ? process.getuid() : null);
 async function realDir(fs, p) { const st = await fs.lstat(p); if (!st.isDirectory() || st.isSymbolicLink() || (myUid() !== null && st.uid !== myUid())) throw fail("store_unsafe"); }
@@ -72,7 +76,7 @@ export async function loadMessage(dir, id, opts = {}) {
 /** Governed effect: send (idempotent). Returns the message id and whether it was newly created. */
 export async function sendMessage(dir, payload, ctx, opts = {}) {
   const fs = opts.fs ?? fsp; const from = principalOf(ctx.channel, ctx.principalMap); if (!from) throw fail("sender_unauthenticated");
-  validateSend(payload, from, Object.values(ctx.principalMap ?? {}));
+  validateSend(payload, from, Object.values(ctx.principalMap ?? {}), ctx.principalMap);
   const id = messageId(from, payload.to, payload.task_id, payload.correlation_id, payload.kind);
   await realDir(fs, dir); const mdir = path.join(dir, id);
   if (Buffer.byteLength(JSON.stringify(payload.body)) > MAX_BODY) throw fail("body_invalid");
@@ -81,7 +85,9 @@ export async function sendMessage(dir, payload, ctx, opts = {}) {
   try { await fs.mkdir(mdir, { mode: 0o750 }); await fs.chmod(mdir, 0o750); await fsyncDir(fs, dir); } catch (e) { if (e.code !== "EEXIST") throw e; }
   await realDir(fs, mdir);
   const body = { schema: "nyxa-agent-message-v1", id, from, to: payload.to, task_id: payload.task_id, correlation_id: payload.correlation_id, kind: payload.kind,
-    body: payload.body, reply_to: payload.reply_to ?? null, sent_at: ctx.now, channel: ctx.channel, governance: { gamma_outcome: ctx.decision?.outcome ?? null, proposal_sha256: sha(canonical(ctx.proposal ?? {})) } };
+    body: payload.body, reply_to: payload.reply_to ?? null,
+    ...(payload.assignee_instance !== undefined ? { assignee_instance: payload.assignee_instance } : {}), ...(payload.depends_on !== undefined ? { depends_on: [...payload.depends_on] } : {}),
+    sent_at: ctx.now, channel: ctx.channel, governance: { gamma_outcome: ctx.decision?.outcome ?? null, proposal_sha256: sha(canonical(ctx.proposal ?? {})) } };
   const msg = { ...body, message_sha256: sha(canonical(body)) };
   const created = await createOnly(fs, mdir, "message.json", msg);
   if (created) await fsyncDir(fs, mdir);
@@ -109,6 +115,19 @@ export async function planTransition(dir, payload, ctx, opts = {}) {
   const allowedBy = payload.state === "RUNNING" && cur.state === "COMPLETED" ? "sender" : BY[payload.state];   // sender may reject a result
   if (role !== allowedBy) throw fail("transition_not_authorised", { actor, role, state: payload.state });
   if (!NEXT[cur.state].includes(payload.state)) throw fail("transition_invalid", { from: cur.state, to: payload.state });
+  // Instance ownership (coordination v1): ACCEPTED binds the message to the accepting channel; every later recipient-side transition
+  // must come from that same instance. A pre-assigned message may only be accepted by its assignee. Fail closed on any mismatch.
+  if (role === "recipient") {
+    const owner = cur.events.find((e) => e.state === "ACCEPTED")?.channel ?? null;
+    if (payload.state === "ACCEPTED" && cur.message.assignee_instance && ctx.channel !== cur.message.assignee_instance) throw fail("instance_not_assignee", { assignee: cur.message.assignee_instance });
+    if (owner && ctx.channel !== owner) throw fail("instance_not_owner", { owner });
+    if (payload.state === "RUNNING" && cur.state === "ACCEPTED" && cur.message.depends_on?.length) {
+      for (const d of cur.message.depends_on) {
+        let st = null; try { st = (await loadMessage(dir, d, { fs })).state; } catch { st = null; }
+        if (st !== "COMPLETED" && st !== "VERIFIED") throw fail("dependency_open", { dependency: d, state: st });
+      }
+    }
+  }
   if (payload.state === "COMPLETED" && !payload.result) throw fail("result_required");
   if (payload.state === "BLOCKED" && !payload.note) throw fail("note_required");
   if (payload.expected_head_sha256 !== cur.head_sha256) throw fail("stale_head", cur.head_sha256);

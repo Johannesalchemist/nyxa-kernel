@@ -29,8 +29,10 @@ const write = (cfg, id, obj) => { const p = path.join(cfg.results, `${id}.json`)
 const beat = (cfg, id) => { const p = path.join(cfg.results, `${id}.hb`); try { const t = new Date(); fs.utimesSync(p, t, t); } catch { fs.writeFileSync(p, "", { mode: 0o640 }); } };
 /** run = (args, input, env, timeoutMs) -> Promise<{status, signal, stdout, stderr}>; injectable for tests. */
 export function spawnRun(bin) {
-  return (args, input, env, timeoutMs) => new Promise((resolve) => {
-    const c = spawn(bin, args, { env, stdio: ["pipe", "pipe", "pipe"] }); let out = "", err = "", killed = false;
+  return (args, input, env, timeoutMs, cwd) => new Promise((resolve) => {
+    // never inherit the caller's directory: a missing or relative working directory refuses to start (fail closed)
+    if (typeof cwd !== "string" || !path.isAbsolute(cwd)) { resolve({ status: null, signal: null, stdout: "", stderr: "cwd_required" }); return; }
+    const c = spawn(bin, args, { env, cwd, stdio: ["pipe", "pipe", "pipe"] }); let out = "", err = "", killed = false;
     const t = setTimeout(() => { killed = true; c.kill("SIGKILL"); }, timeoutMs);
     c.stdout.on("data", (d) => { if (out.length < 4 * 1024 * 1024) out += d; }); c.stderr.on("data", (d) => { if (err.length < 64 * 1024) err += d; });
     c.on("close", (status, signal) => { clearTimeout(t); resolve({ status: killed ? null : status, signal: killed ? "SIGKILL(timeout)" : signal, stdout: out, stderr: err }); });
@@ -49,7 +51,7 @@ export async function runOnce(cfg = CFG, run = spawnRun(cfg.bin)) {
     try { const prev = JSON.parse(fs.readFileSync(path.join(cfg.results, `${id}.json`), "utf8")); if (prev.nonce === job.nonce) continue; } catch { /* no result yet */ }
     if (job.broken) { write(cfg, id, { nonce: null, ok: false, error: "job_unreadable" }); done.push(id); continue; }
     const work = path.join(cfg.home, "work"); beat(cfg, id); const hb = setInterval(() => beat(cfg, id), cfg.heartbeatMs);
-    let r; try { r = await run(claudeArgs(work), promptFor(job), { HOME: cfg.home, PATH: "/usr/bin:/bin", DISABLE_AUTOUPDATER: "1" }, cfg.timeoutMs); } finally { clearInterval(hb); }
+    let r; try { r = await run(claudeArgs(work), promptFor(job), { HOME: cfg.home, PATH: "/usr/bin:/bin", DISABLE_AUTOUPDATER: "1" }, cfg.timeoutMs, work); } finally { clearInterval(hb); }
     const last = String(r.stdout ?? "");
     if (r.status !== 0 || !last.trim()) write(cfg, id, { nonce: job.nonce, ok: false, error: `claude exit=${r.status} signal=${r.signal ?? "-"} ${String(r.stderr ?? "").replace(/\s+/g, " ").slice(-300)}` });
     else if (leaks(last, secrets)) write(cfg, id, { nonce: job.nonce, ok: false, error: "result withheld: credential material detected (fail closed)" });
