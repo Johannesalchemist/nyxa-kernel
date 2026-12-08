@@ -32,7 +32,9 @@ case "${{1:-}}" in
 {unpack}
   printf %s '{b64(NEW_MAP)}' | base64 -d > $W/map.json; [ "$(sha256sum $W/map.json | cut -d' ' -f1)" = "{sha(NEW_MAP)}" ] || exit 10
   for f in {APPS}; do node --check $W/$f || exit 5; done
-  id nyxa-claude >/dev/null 2>&1 && die "user nyxa-claude already exists (refusing to adopt a foreign account)"
+  if id nyxa-claude >/dev/null 2>&1; then  # only re-adopt the account an earlier run of THIS bundle created
+    E=$(getent passwd nyxa-claude); [ "$(echo "$E" | cut -d: -f6,7)" = "$H:/usr/sbin/nologin" ] && [ "$(echo "$E" | cut -d: -f3)" -lt 1000 ] || die "user nyxa-claude exists with foreign home/shell/uid (refusing to adopt)"
+  fi
   [ -e $H ] && [ "$(stat -c %U $H)" != nyxa-claude ] && die "$H foreign owner"
   for d in $SP $PKG $APP/worker-claude.mjs $APP/runner-claude.mjs; do [ -e "$d" ] && die "$d already exists"; done
   mkdir -m 700 $BK && cp -a $MAP $BK/agent-channels.json && cp -a $APP/workerCore.mjs $BK/workerCore.mjs || die backup
@@ -60,7 +62,7 @@ case "${{1:-}}" in
   [ "$(systemctl is-active nyxa-mailbox-worker.timer)" = active ] || exit 1
   echo "CLWORKER_VERIFIED claude=$(runuser -u nyxa-claude -- env HOME=$H $PKG/node_modules/@anthropic-ai/claude-code-linux-x64/claude --version 2>&1 | head -1) timer=$(systemctl is-enabled nyxa-claude-worker.timer 2>&1) path=$(systemctl is-enabled nyxa-claude-runner.path 2>&1)";;
 --rollback)
-  [ -d "$BK" ] || exit 1; systemctl disable --now nyxa-claude-worker.timer nyxa-claude-runner.path 2>/dev/null; systemctl stop nyxa-claude-worker.service nyxa-claude-runner.service 2>/dev/null
+  [ -d "$BK" ] || {{ echo CLWORKER_NOTHING_TO_ROLL_BACK; exit 0; }}; systemctl disable --now nyxa-claude-worker.timer nyxa-claude-runner.path 2>/dev/null; systemctl stop nyxa-claude-worker.service nyxa-claude-runner.service 2>/dev/null
   rm -rf $PKG $APP/worker-claude.mjs $APP/runner-claude.mjs; install -o root -g root -m 0644 $BK/workerCore.mjs $APP/workerCore.mjs
   rm -f /etc/systemd/system/nyxa-claude-worker.* /etc/systemd/system/nyxa-claude-runner.*; systemctl daemon-reload
   install -o root -g root -m 0644 $BK/agent-channels.json $MAP; mv $BK $BK.rolled-back-$(date -u +%s); echo CLWORKER_ROLLED_BACK_user_and_data_kept;;
