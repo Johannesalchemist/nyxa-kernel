@@ -33,14 +33,16 @@ case "${{1:-}}" in
   printf %s '{b64(NEW_MAP)}' | base64 -d > $W/map.json; [ "$(sha256sum $W/map.json | cut -d' ' -f1)" = "{sha(NEW_MAP)}" ] || exit 10
   for f in {APPS}; do node --check $W/$f || exit 5; done
   id nyxa-claude >/dev/null 2>&1 && die "user nyxa-claude already exists (refusing to adopt a foreign account)"
-  for d in $H $SP $PKG $APP/worker-claude.mjs $APP/runner-claude.mjs; do [ -e "$d" ] && die "$d already exists"; done
+  [ -e $H ] && [ "$(stat -c %U $H)" != nyxa-claude ] && die "$H foreign owner"
+  for d in $SP $PKG $APP/worker-claude.mjs $APP/runner-claude.mjs; do [ -e "$d" ] && die "$d already exists"; done
   mkdir -m 700 $BK && cp -a $MAP $BK/agent-channels.json && cp -a $APP/workerCore.mjs $BK/workerCore.mjs || die backup
-  useradd --system --home-dir $H --no-create-home --shell /usr/sbin/nologin --user-group nyxa-claude || die user
+  [ "$(uname -m)" = x86_64 ] && ldd --version 2>&1 | grep -qi glibc || die "platform not linux-x64 glibc"
+  id nyxa-claude >/dev/null 2>&1 || useradd --system --home-dir $H --no-create-home --shell /usr/sbin/nologin --user-group nyxa-claude || die user
   [ -z "$(id -nG nyxa-claude | tr ' ' '\\n' | grep -vx nyxa-claude)" ] || die "nyxa-claude has extra groups"
   install -d -o nyxa-claude -g nyxa-claude -m 0700 $H $H/.claude $H/work || die home
   install -d -o root -g root -m 0755 $PKG && install -o root -g root -m 0644 $W/package.json $W/package-lock.json $PKG/ || die pkg
   (cd $PKG && npm ci --ignore-scripts --no-audit --no-fund --omit=dev >/dev/null) || die "claude install (npm ci, lockfile integrity)"
-  runuser -u nyxa-claude -- env HOME=$H $PKG/node_modules/.bin/claude --version || die "claude binary"
+  runuser -u nyxa-claude -- env HOME=$H $PKG/node_modules/@anthropic-ai/claude-code-linux-x64/claude --version || die "claude binary"
   install -d -o root -g root -m 0755 $SP && install -d -o nyxamcp -g nyxa-claude -m 2750 $SP/jobs && install -d -o nyxa-claude -g nyxamcp -m 2770 $SP/results || die spool
   install -d -o nyxamcp -g nyxamcp -m 0750 $RT/data-claude-worker || die datadir
   for f in {APPS}; do install -o root -g root -m 0644 $W/$f $APP/$f; done || die app
@@ -53,10 +55,10 @@ case "${{1:-}}" in
 {chr(10).join(f'  [ "$(sha256sum $APP/{n} | cut -d" " -f1)" = "{sha(files[n])}" ] || exit 1' for n in APPF)}
   [ "$(stat -c '%U:%G %a' $SP/jobs)" = "nyxamcp:nyxa-claude 2750" ] && [ "$(stat -c '%U:%G %a' $SP/results)" = "nyxa-claude:nyxamcp 2770" ] || exit 1
   [ -z "$(id -nG nyxa-claude | tr ' ' '\\n' | grep -vx nyxa-claude)" ] || exit 1
-  runuser -u nyxa-claude -- env HOME=$H $PKG/node_modules/.bin/claude --version >/dev/null || exit 1
+  runuser -u nyxa-claude -- env HOME=$H $PKG/node_modules/@anthropic-ai/claude-code-linux-x64/claude --version >/dev/null || exit 1
   systemctl cat nyxa-claude-worker.timer >/dev/null && systemctl cat nyxa-claude-runner.path >/dev/null || exit 1
   [ "$(systemctl is-active nyxa-mailbox-worker.timer)" = active ] || exit 1
-  echo "CLWORKER_VERIFIED claude=$(runuser -u nyxa-claude -- env HOME=$H $PKG/node_modules/.bin/claude --version 2>&1 | head -1) timer=$(systemctl is-enabled nyxa-claude-worker.timer 2>&1) path=$(systemctl is-enabled nyxa-claude-runner.path 2>&1)";;
+  echo "CLWORKER_VERIFIED claude=$(runuser -u nyxa-claude -- env HOME=$H $PKG/node_modules/@anthropic-ai/claude-code-linux-x64/claude --version 2>&1 | head -1) timer=$(systemctl is-enabled nyxa-claude-worker.timer 2>&1) path=$(systemctl is-enabled nyxa-claude-runner.path 2>&1)";;
 --rollback)
   [ -d "$BK" ] || exit 1; systemctl disable --now nyxa-claude-worker.timer nyxa-claude-runner.path 2>/dev/null; systemctl stop nyxa-claude-worker.service nyxa-claude-runner.service 2>/dev/null
   rm -rf $PKG $APP/worker-claude.mjs $APP/runner-claude.mjs; install -o root -g root -m 0644 $BK/workerCore.mjs $APP/workerCore.mjs

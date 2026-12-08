@@ -6,7 +6,7 @@
 import fs from "node:fs"; import path from "node:path"; import { spawn } from "node:child_process"; import { createHash } from "node:crypto";
 import { leaks } from "./runner.mjs";
 export const CFG = { jobs: "/var/lib/nyxa-claude-spool/jobs", results: "/var/lib/nyxa-claude-spool/results", home: "/var/lib/nyxa-claude",
-  bin: "/opt/nyxa-claude-runner/node_modules/.bin/claude", maxJobs: 3, keep: 12000, timeoutMs: 600_000, heartbeatMs: 30_000 };
+  bin: "/opt/nyxa-claude-runner/node_modules/@anthropic-ai/claude-code-linux-x64/claude", maxJobs: 3, keep: 12000, timeoutMs: 600_000, heartbeatMs: 30_000 };
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 // Read-only tool surface. Everything that writes, executes or reaches the network is denied explicitly (deny wins over allow).
 export const TOOLS_ALLOWED = ["Read", "Grep", "Glob"];
