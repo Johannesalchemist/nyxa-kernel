@@ -1,0 +1,5 @@
+{
+ "name": "nyxa-claude-runner",
+ "private": true,
+ "dependencies": { "@anthropic-ai/claude-code": "2.1.319" }
+}
