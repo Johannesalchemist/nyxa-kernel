@@ -49,7 +49,8 @@ Claude prüft das unabhängig per `nyxa_read_file`, `nyxa_mandate_list` und `nyx
 
 **Lesen** (`toolbox_execute`, ohne Mandat, nur lesend):
 ```json
-{"name": "nyxa.agent.inbox", "input": {"role": "recipient", "state": "QUEUED", "limit": 20}}
+{"name": "nyxa.agent.inbox", "input": {"query": {"role": "recipient", "state": "QUEUED", "limit": 20}}}
+// live verified 2026-12-08: without the "query" wrapper -> INVALID arguments_invalid
 ```
 - Filter: `role` ∈ {recipient, sender}, `state`, `task_id`, `message_id`, `limit`.
 - Für eine Transition muss `head_sha256` aus dem Leseergebnis als `expected_head_sha256` mitgegeben werden.
