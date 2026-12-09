@@ -6,7 +6,7 @@ PACKAGES Android artifacts with the existing toolchain in /home/deploy/android-b
 
 Routes
   GET  /health              liveness only (process answers). Never a readiness claim.
-  GET  /ready               REAL readiness: every build precondition is measured; 200 only if all hold, else 503 + failing checks.
+  GET  /ready[/native|/web] REAL readiness: every precondition measured per call; 200 only if all checks of that path hold.
   POST /jobs, /build-sync   UNCHANGED v1 web/Capacitor path (generated_html -> Capacitor shell). Rejects native projects.
   POST /native/jobs         native Kotlin/Gradle path (async). Never goes through the HTML/Capacitor path.
   POST /native/build-sync   same, synchronous.
@@ -73,6 +73,15 @@ def readiness():
     with lock: busy = sum(1 for j in jobs.values() if j.get("status") in ("queued", "running"))
     chk("capacity", busy < 1, f"{busy} build(s) running (2 cores / 4 GB: one at a time)")
     return all(c["ok"] for c in checks.values()), checks
+
+
+WEB_ONLY = {"capacitor_template"}                      # the native path does not use the Capacitor template
+
+
+def readiness_for(path):
+    ok, checks = readiness()
+    if path == "native": return all(v["ok"] for k, v in checks.items() if k not in WEB_ONLY), checks
+    return ok, checks
 
 
 # ---------------------------------------------------------------- v1 web/Capacitor path (unchanged behaviour)
@@ -209,7 +218,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 threading.Thread(target=build_web, args=(jid, p), daemon=True).start(); return self.sendj(202, jobs[jid])
             if self.path in ("/native/jobs", "/native/build-sync"):
                 p = self.body(); task = validate_native(p)
-                ok, checks = readiness()
+                ok, checks = readiness_for("native")
                 if not ok: return self.sendj(503, {"error": "not ready", "checks": {k: v for k, v in checks.items() if not v["ok"]}})
                 jid = str(uuid.uuid4())
                 with lock: jobs[jid] = {"id": jid, "status": "queued", "created_at": time.time(), "path_kind": "native-gradle"}
@@ -224,8 +233,11 @@ class H(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/health": return self.sendj(200, {"ok": True, "service": "android-adapter", "version": 2, "scope": "liveness_only"})
-        if self.path == "/ready":
-            ok, checks = readiness(); return self.sendj(200 if ok else 503, {"ready": ok, "checks": checks})
+        rm = re.fullmatch(r"/ready(?:/(native|web))?", self.path)
+        if rm:   # /ready = every path; /ready/native, /ready/web = that path only (measured each call)
+            path = rm.group(1) or "all"; ok, checks = readiness_for(path)
+            paths = {"native": readiness_for("native")[0], "web": readiness()[0]}
+            return self.sendj(200 if ok else 503, {"ready": ok, "path": path, "paths": paths, "checks": checks})
         m = re.fullmatch(r"/jobs/([0-9a-f-]{36})(/apk)?", self.path)
         if m:
             j = jobs.get(m.group(1))
