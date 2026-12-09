@@ -176,5 +176,9 @@ class GatewayTest(unittest.TestCase):
         self.assertEqual((200, "NYXA_SOPHIA_BRAIN", "Hallo Johannes"), (code, r["source"], r["message"]))
         gw.shutdown(); up.shutdown()
 
+    def test_canonical_golden_shared_with_android_client(self):
+        # The same literal is asserted in the Android unit test (GatewayProtocolTest); both sides must sign exactly these bytes.
+        self.assertEqual('POST\n/v1/chat\n1700000000\nAAAAAAAAAAAAAAAAAAAAAA\n25e238f65eecac838e9480ae7b7d81a48922ed52858dc691c73d3efdb06d5ca5'.encode(), self.mg.canonical("POST", "/v1/chat", "1700000000", "AAAAAAAAAAAAAAAAAAAAAA", b'{"message":"Hallo"}'))
+
 if __name__ == "__main__":
     unittest.main()
