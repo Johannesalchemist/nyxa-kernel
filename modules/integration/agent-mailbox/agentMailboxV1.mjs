@@ -160,12 +160,39 @@ export async function transition(dir, payload, ctx, opts = {}) {
   await fsyncDir(fs, mdir);
   return { id: payload.message_id, state: payload.state, seq, event_sha256: ev.event_sha256 };
 }
+/** Write contract served through the read path (structural fix for Ari's recurring access failures: the contract no longer depends on
+ *  repo files in the reader's environment). Kept identical to modules/authority/write-contracts/contracts.json by mailboxContract.test.mjs. */
+export const WRITE_CONTRACT = Object.freeze({
+  schema: "nyxa-mailbox-write-contract-v1",
+  entry: "nyxa_propose_action { proposal } - a direct tool call of an effect is DENY effect_requires_kernel_dispatch",
+  proposal_required: ["actor", "action", "target", "scope", "claims", "uncertainty", "requestedCapabilityClass", "estimatedIrreversibility", "provenance"],
+  actor: "must equal your process binding (ChatGPT/Ari: chatgpt; Claude: claude). The mailbox sender is derived from your CHANNEL on the server, never from input.",
+  common: { target: "mailbox:/message", scope: "mailbox:/", requestedCapabilityClass: "I1", estimatedIrreversibility: "I1",
+    claims: "min 1 item {tag: FACT|CLAIM|INFERENCE|HYPOTHESIS|..., statement 1..2000, source 1..500}", provenance: "{taskId, runId, requestingIdentity} (exactly these keys)" },
+  send: { action: "nyxa_agent_message_send", payload_required: ["to", "task_id", "correlation_id", "kind", "body"], payload_optional: ["reply_to", "assignee_instance", "depends_on"],
+    kind: ["request", "notice"], to: "known principal other than yourself (claude, codex, ari)", ids: "^[A-Za-z0-9._:-]{1,96}$", body: "string <= 16000 bytes",
+    reply_to: "FULL id ^m-[0-9a-f]{32}$ (a shortened id is not resolvable)", idempotency: "id = hash(from,to,task_id,correlation_id,kind): use a NEW correlation_id for every new message" },
+  transition: { action: "nyxa_agent_message_transition", payload_required: ["message_id", "state", "expected_head_sha256"], payload_optional: ["note", "result"],
+    expected_head_sha256: "head_sha256 from your latest inbox read of that message (optimistic lock)",
+    states: { QUEUED: ["ACCEPTED", "DECLINED", "CANCELLED"], ACCEPTED: ["RUNNING", "DECLINED", "CANCELLED"], RUNNING: ["BLOCKED", "COMPLETED", "CANCELLED"], BLOCKED: ["RUNNING", "CANCELLED"], COMPLETED: ["VERIFIED", "RUNNING", "CANCELLED"] },
+    who: { recipient: ["ACCEPTED", "RUNNING", "BLOCKED", "COMPLETED", "DECLINED"], sender: ["VERIFIED", "CANCELLED", "COMPLETED->RUNNING"] },
+    status_semantics: "VERIFIED on a review message means REVIEW_COMPLETED only (ADR-0006), never that the reviewed code is verified" },
+  read: { capability: "nyxa.agent.inbox", input: "{query:{role?, state?, task_id?, message_id?, limit?<=50}} or {query:{contract:true}}; listing is sorted by id and truncated at limit: filter by state or message_id to find new items" },
+  known_failures: [
+    { symptom: "ESCALATE effect_radius_unknown_requires_human_review", cause: "payload not resolvable: unknown kind (e.g. info), shortened reply_to, extra keys", fix: "use kind request|notice, full ids, only listed keys" },
+    { symptom: "DENY authenticated_actor_mismatch", cause: "actor differs from process binding", fix: "actor = your binding" },
+    { symptom: "transition refused head_mismatch", cause: "stale expected_head_sha256", fix: "re-read the message, use its current head_sha256" },
+    { symptom: "instance_not_assignee / instance_not_owner", cause: "coordination v1: another instance owns the message", fix: "do not transition; it is not yours" },
+    { symptom: "query_invalid", cause: "inbox input without the {query:{...}} wrapper or unknown keys", fix: "wrap in query, allowed keys only" } ],
+});
+const CONTRACT_SHA = sha(canonical(WRITE_CONTRACT));
 /** Read: only messages where the caller's principal is sender or recipient. Never throws (explicit error object). */
 export async function inbox(dir, query, ctx, opts = {}) {
   const fs = opts.fs ?? fsp; const me = principalOf(ctx.channel, ctx.principalMap);
   if (!me) return { error: { code: "reader_unauthenticated" } };
-  const q = query ?? {}; const allowed = ["role", "state", "task_id", "message_id", "limit"];
-  if (typeof q !== "object" || Array.isArray(q) || Object.keys(q).some((k) => !allowed.includes(k))) return { error: { code: "query_invalid", allowed_keys: allowed } };
+  const q = query ?? {}; const allowed = ["role", "state", "task_id", "message_id", "limit", "contract"];
+  if (typeof q !== "object" || Array.isArray(q) || Object.keys(q).some((k) => !allowed.includes(k))) return { error: { code: "query_invalid", allowed_keys: allowed, hint: "input is {query:{...}}; {query:{contract:true}} returns the write contract" } };
+  if (q.contract === true) return { me, contract: WRITE_CONTRACT, contract_sha256: CONTRACT_SHA };
   try {
     await realDir(fs, dir); const limit = Math.min(Math.max(Number.isInteger(q.limit) ? q.limit : 20, 1), 50);
     const ids = q.message_id ? [q.message_id] : (await fs.readdir(dir)).filter((n) => /^m-[0-9a-f]{32}$/.test(n)).sort();

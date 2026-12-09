@@ -1,49 +1,238 @@
 {
  "schema": "nyxa-lessons-v1",
- "source": "Codex review m-643c015a (8 findings) + runner EPIPE incident; H8 per Ari directive 2026-12-09",
+ "source": "Codex review m-643c015a (8 findings) + runner EPIPE incident; H8 per Ari directive 2026-12-09; Codex re-review m-a962bbb4 (H6/H8 partial) + live tests Server B 2026-12-09",
  "status_model": "decisions/ADR-0006_STATUS_SEMANTICS.md",
  "lessons": [
-  {"id": "L-M1", "finding": "M1", "severity": "MEDIUM",
+  {
+   "id": "L-M1",
+   "finding": "M1",
+   "severity": "MEDIUM",
    "rule": "Every state transition that a guard restricts must be restricted for ALL its verbs (accept AND decline), not only the obvious one.",
-   "files": ["modules/integration/agent-mailbox/agentMailboxV1.mjs"], "tests": ["modules/integration/agent-mailbox/coordination.test.mjs::Codex M1"],
-   "depends_on": [], "blast_radius": "all agents using assignee_instance (codex, claude workers)"},
-  {"id": "L-M2", "finding": "M2", "severity": "MEDIUM",
+   "files": [
+    "modules/integration/agent-mailbox/agentMailboxV1.mjs"
+   ],
+   "tests": [
+    "modules/integration/agent-mailbox/coordination.test.mjs::Codex M1"
+   ],
+   "depends_on": [],
+   "blast_radius": "all agents using assignee_instance (codex, claude workers)"
+  },
+  {
+   "id": "L-M2",
+   "finding": "M2",
+   "severity": "MEDIUM",
    "rule": "A reference to another object is valid only if the caller is party to it; missing and foreign references answer identically (no oracle).",
-   "files": ["modules/integration/agent-mailbox/agentMailboxV1.mjs"], "tests": ["modules/integration/agent-mailbox/coordination.test.mjs::Codex M2"],
-   "depends_on": [], "blast_radius": "depends_on across every mailbox principal; information leak between agents"},
-  {"id": "L-M3", "finding": "M3", "severity": "MEDIUM",
+   "files": [
+    "modules/integration/agent-mailbox/agentMailboxV1.mjs"
+   ],
+   "tests": [
+    "modules/integration/agent-mailbox/coordination.test.mjs::Codex M2"
+   ],
+   "depends_on": [],
+   "blast_radius": "depends_on across every mailbox principal; information leak between agents"
+  },
+  {
+   "id": "L-M3",
+   "finding": "M3",
+   "severity": "MEDIUM",
    "rule": "Idempotency keys cover every field that changes meaning; a retry with a changed field is a conflict, never a silent success.",
-   "files": ["modules/integration/agent-mailbox/agentMailboxV1.mjs"], "tests": ["modules/integration/agent-mailbox/coordination.test.mjs::Codex M3"],
-   "depends_on": ["L-M1", "L-M2"], "blast_radius": "message hashes, audit chain"},
-  {"id": "L-H4", "finding": "H4", "severity": "HIGH",
+   "files": [
+    "modules/integration/agent-mailbox/agentMailboxV1.mjs"
+   ],
+   "tests": [
+    "modules/integration/agent-mailbox/coordination.test.mjs::Codex M3"
+   ],
+   "depends_on": [
+    "L-M1",
+    "L-M2"
+   ],
+   "blast_radius": "message hashes, audit chain"
+  },
+  {
+   "id": "L-H4",
+   "finding": "H4",
+   "severity": "HIGH",
    "rule": "Shadow mode and partial (truncated) views never delete or mutate state. Cleanup runs only in LIVE mode on a complete listing.",
-   "files": ["modules/integration/mailbox-worker/workerCore.mjs", "modules/integration/mailbox-worker/install/build_claude_worker_pause.py"],
-   "tests": ["modules/integration/mailbox-worker/claudeWorker.test.mjs::Codex H4"],
-   "depends_on": [], "blast_radius": "claude spool on Server B; installed shadow worker paused (receipt 40ebc0be) until fixed worker deployed"},
-  {"id": "L-M5", "finding": "M5", "severity": "MEDIUM",
+   "files": [
+    "modules/integration/mailbox-worker/workerCore.mjs",
+    "modules/integration/mailbox-worker/install/build_claude_worker_pause.py"
+   ],
+   "tests": [
+    "modules/integration/mailbox-worker/claudeWorker.test.mjs::Codex H4"
+   ],
+   "depends_on": [],
+   "blast_radius": "claude spool on Server B; installed shadow worker paused (receipt 40ebc0be) until fixed worker deployed"
+  },
+  {
+   "id": "L-M5",
+   "finding": "M5",
+   "severity": "MEDIUM",
    "rule": "Re-read authoritative state immediately before any side effect (dispatch); liveness signals (heartbeat) are bound to the job nonce.",
-   "files": ["modules/integration/mailbox-worker/workerCore.mjs", "modules/integration/mailbox-worker/runner-claude.mjs"],
-   "tests": ["modules/integration/mailbox-worker/claudeWorker.test.mjs::Codex M5", "modules/integration/mailbox-worker/claudeWorker.test.mjs::heartbeat keeps the lease"],
-   "depends_on": ["L-H4"], "blast_radius": "lease/heartbeat of all mailbox workers (workerCore is shared with codex)"},
-  {"id": "L-H6", "finding": "H6", "severity": "HIGH",
-   "rule": "A model runner gets three independent layers: OS (systemd unit: fs/network/socket/caps/syscalls), tool level (deny rules + fresh empty per-job dir), output (credential scan on stdout AND stderr). No layer is trusted alone; credentials never leave via any channel.",
-   "files": ["modules/integration/mailbox-worker/runner-claude.mjs", "modules/integration/mailbox-worker/systemd/nyxa-claude-runner.service"],
-   "tests": ["modules/integration/mailbox-worker/claudeWorker.test.mjs::Codex H6", "modules/integration/mailbox-worker/runnerIsolation.test.mjs::H6"],
-   "depends_on": ["L-EPIPE"], "residual_risk": "the claude process itself must read its own OAuth credentials (same UID); mitigated by tool deny rules + output scan, not by OS separation. Full fix = credential proxy (split process).",
-   "blast_radius": "Server B: nyxa-claude user, claude OAuth account, everything reachable from the runner"},
-  {"id": "L-M7", "finding": "M7", "severity": "MEDIUM",
+   "files": [
+    "modules/integration/mailbox-worker/workerCore.mjs",
+    "modules/integration/mailbox-worker/runner-claude.mjs"
+   ],
+   "tests": [
+    "modules/integration/mailbox-worker/claudeWorker.test.mjs::Codex M5",
+    "modules/integration/mailbox-worker/claudeWorker.test.mjs::heartbeat keeps the lease"
+   ],
+   "depends_on": [
+    "L-H4"
+   ],
+   "blast_radius": "lease/heartbeat of all mailbox workers (workerCore is shared with codex)"
+  },
+  {
+   "id": "L-H6",
+   "finding": "H6",
+   "severity": "HIGH",
+   "rule": "A model runner never holds a credential: a proxy under another UID injects it, forwards only allow-listed method+path to one fixed host, never logs/echoes it. The runner has no network (PrivateNetwork), no home, only spool+results+proxy socket. Output scan covers raw and encoded forms on every channel; any hit withholds the whole result. No proxy -> no model call.",
+   "files": [
+    "modules/integration/mailbox-worker/runner-claude.mjs",
+    "modules/integration/mailbox-worker/systemd/nyxa-claude-runner.service",
+    "modules/integration/mailbox-worker/credProxy.mjs",
+    "modules/integration/mailbox-worker/systemd/nyxa-claude-proxy.service"
+   ],
+   "tests": [
+    "modules/integration/mailbox-worker/claudeWorker.test.mjs::Codex H6",
+    "modules/integration/mailbox-worker/runnerIsolation.test.mjs::H6",
+    "modules/integration/mailbox-worker/credProxy.test.mjs::POS",
+    "modules/integration/mailbox-worker/credProxy.test.mjs::NEG",
+    "modules/integration/mailbox-worker/runnerIsolation.test.mjs::H6 v2"
+   ],
+   "depends_on": [
+    "L-EPIPE"
+   ],
+   "residual_risk": "CLI and runner share UID nyxa-claude: the CLI could write the results dir at OS level (mitigated: no write tools, deny rules, nonce-bound results checked by the worker). Unknown whether the CLI calls endpoints outside the allow-list (proxy logs denials; to be tuned in shadow). Proxy needs a long-lived OAuth token generated by the owner (claude setup-token).",
+   "blast_radius": "Server B: nyxa-claude user, claude OAuth account, everything reachable from the runner",
+   "status": "IMPLEMENTED_TESTED (Codex re-review of v2 pending)"
+  },
+  {
+   "id": "L-M7",
+   "finding": "M7",
+   "severity": "MEDIUM",
    "rule": "Validate size/limits BEFORE publishing; never publish and then discover the object is unreadable.",
-   "files": ["modules/integration/shared-records/sharedRecordsV1.mjs"], "tests": ["modules/integration/shared-records/sharedRecordsV1.test.mjs::Codex M7"],
-   "depends_on": [], "blast_radius": "shared relational memory readers (all agents)"},
-  {"id": "L-H8", "finding": "H8", "severity": "HIGH",
-   "rule": "Untrusted code runs in a separate process with OS-enforced limits (memory incl. external, CPU, time, processes, files); language sandboxes (vm, node --permission) are an inner layer only. Kill the whole process group.",
-   "files": ["modules/cognition/regeneration/freehandIsolated.mjs"], "tests": ["modules/cognition/regeneration/freehandIsolated.test.mjs::H8"],
-   "depends_on": [], "residual_risk": "RLIMIT_NPROC counts per UID, AS/CPU per process: tree-wide limits need cgroups (memory.max, pids.max) + dedicated UID; pending Codex re-review m-d6b001f3",
-   "blast_radius": "host running CRG regeneration (memory/CPU of the parent service)"},
-  {"id": "L-EPIPE", "finding": "EPIPE", "severity": "MEDIUM",
+   "files": [
+    "modules/integration/shared-records/sharedRecordsV1.mjs"
+   ],
+   "tests": [
+    "modules/integration/shared-records/sharedRecordsV1.test.mjs::Codex M7"
+   ],
+   "depends_on": [],
+   "blast_radius": "shared relational memory readers (all agents)"
+  },
+  {
+   "id": "L-H8",
+   "finding": "H8",
+   "severity": "HIGH",
+   "rule": "Untrusted code runs in its own cgroup (transient systemd unit): memory.max incl. external memory, swap 0, pids.max, CPU quota, RuntimeMaxSec backstop, KillMode=control-group; production adds a dedicated DynamicUser UID, no network, strict fs, syscall filter, no caps. rlimits and language sandboxes (node --permission, vm) are inner layers only. Terminate by killing the cgroup, never just the process group. No tree backend -> refuse.",
+   "files": [
+    "modules/cognition/regeneration/freehandIsolated.mjs"
+   ],
+   "tests": [
+    "modules/cognition/regeneration/freehandIsolated.test.mjs::H8",
+    "modules/cognition/regeneration/freehandTree.test.mjs::H8v3 static",
+    "modules/cognition/regeneration/freehandTree.test.mjs::H8v3 NEG fail-closed",
+    "modules/cognition/regeneration/freehandTree.test.mjs::H8v3 LIVE NEG: setsid",
+    "modules/cognition/regeneration/freehandTree.test.mjs::H8v3 LIVE NEG: pids.max"
+   ],
+   "depends_on": [],
+   "residual_risk": "systemd-system backend (DynamicUser) only verifiable as root: needs the deploy --verify on Server B; systemd-user backend has the cgroup budget but no dedicated UID (dev/verify only). Verified live as systemd-user on Server B 2026-12-09: 26/26.",
+   "blast_radius": "host running CRG regeneration (memory/CPU of the parent service)",
+   "status": "IMPLEMENTED_TESTED (Codex re-review of v3 pending)"
+  },
+  {
+   "id": "L-EPIPE",
+   "finding": "EPIPE",
+   "severity": "MEDIUM",
    "rule": "Every child stdin gets an error handler; the exit status decides the outcome, a closed pipe never crashes the parent. A child never inherits the parent's cwd (absolute cwd required).",
-   "files": ["modules/integration/mailbox-worker/runner-claude.mjs"],
-   "tests": ["modules/integration/mailbox-worker/runnerIsolation.test.mjs::EPIPE", "modules/integration/mailbox-worker/claudeWorker.test.mjs::runner refuses to start without an absolute working directory"],
-   "depends_on": [], "blast_radius": "runner process (all jobs of a run)"}
+   "files": [
+    "modules/integration/mailbox-worker/runner-claude.mjs"
+   ],
+   "tests": [
+    "modules/integration/mailbox-worker/runnerIsolation.test.mjs::EPIPE",
+    "modules/integration/mailbox-worker/claudeWorker.test.mjs::runner refuses to start without an absolute working directory"
+   ],
+   "depends_on": [],
+   "blast_radius": "runner process (all jobs of a run)"
+  },
+  {
+   "id": "L-NPROC",
+   "finding": "live test Server B",
+   "severity": "MEDIUM",
+   "rule": "RLIMIT_NPROC counts threads of the REAL UID: never set it under a shared login UID (it breaks node's own threads); only under a dedicated UID, sized for the runtime's threads.",
+   "files": [
+    "modules/cognition/regeneration/freehandIsolated.mjs"
+   ],
+   "tests": [
+    "modules/cognition/regeneration/freehandTree.test.mjs::H8v3 LIVE: kernel CPU"
+   ],
+   "depends_on": [
+    "L-H8"
+   ],
+   "blast_radius": "every jailed child under a shared UID"
+  },
+  {
+   "id": "L-ENV",
+   "finding": "live test Server B",
+   "severity": "LOW",
+   "rule": "A service manager injects its own environment; an empty child environment must be enforced inside the unit (env -i), not assumed from the caller.",
+   "files": [
+    "modules/cognition/regeneration/freehandIsolated.mjs"
+   ],
+   "tests": [
+    "modules/cognition/regeneration/freehandIsolated.test.mjs::H8 jail NEG: no child processes"
+   ],
+   "depends_on": [
+    "L-H8"
+   ],
+   "blast_radius": "environment leaks into jailed code"
+  },
+  {
+   "id": "L-STATUS",
+   "finding": "ADR-0006 violation m-643c015a",
+   "severity": "HIGH",
+   "rule": "Status transitions are enforced, not documented: each state needs its evidence; INDEPENDENTLY_VERIFIED is refused for the implementer's principal or channel, for another commit than the tested+snapshotted one, and with any open HIGH.",
+   "files": [
+    "modules/governance/status-ledger/statusLedger.mjs",
+    "decisions/ADR-0006_STATUS_SEMANTICS.md"
+   ],
+   "tests": [
+    "modules/governance/status-ledger/statusLedger.test.mjs::NEG: the implementer cannot verify"
+   ],
+   "depends_on": [],
+   "blast_radius": "every release decision (live/production gates)"
+  },
+  {
+   "id": "L-SNAPSHOT",
+   "finding": "m-d6b001f3/m-eeb4c71a BLOCKED_STALE_SNAPSHOT",
+   "severity": "LOW",
+   "rule": "Order for independent review: commit -> hash-bound snapshot applied and verified -> review request naming that full commit. A request sent before its snapshot is wasted.",
+   "files": [
+    "modules/authority/admin-executor/build_codex_snapshot_bundle.py"
+   ],
+   "tests": [
+    "modules/governance/status-ledger/statusLedger.test.mjs::NEG: open HIGH"
+   ],
+   "depends_on": [
+    "L-STATUS"
+   ],
+   "blast_radius": "review latency only"
+  },
+  {
+   "id": "L-CONTRACT",
+   "finding": "recurring Ari access failures",
+   "severity": "MEDIUM",
+   "rule": "A contract other agents must follow is served through the interface they are authorised to read (nyxa.agent.inbox {query:{contract:true}}), with a hash, and a test keeps it identical to the documented source.",
+   "files": [
+    "modules/integration/agent-mailbox/agentMailboxV1.mjs",
+    "modules/authority/write-contracts/contracts.json"
+   ],
+   "tests": [
+    "modules/integration/agent-mailbox/mailboxContract.test.mjs::no drift",
+    "modules/integration/agent-mailbox/mailboxContract.test.mjs::POS"
+   ],
+   "depends_on": [],
+   "blast_radius": "all mailbox writers (ari, claude, codex)"
+  }
  ]
 }
