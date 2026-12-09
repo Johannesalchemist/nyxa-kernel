@@ -189,7 +189,9 @@ def build_native(jid, p, task):
                "-e", "GRADLE_USER_HOME=/cache/gradle", "-e", "ANDROID_HOME=/opt/android-sdk", "-e", "ANDROID_SDK_ROOT=/opt/android-sdk",
                "-e", "GRADLE_OPTS=-Dorg.gradle.jvmargs=-Xmx1536m -Dorg.gradle.workers.max=2",
                "-v", f"{src}:/workspace", "-v", f"{SDK}:/opt/android-sdk", "-v", f"{GRADLE_DIST}:/opt/gradle:ro",
-               "-v", f"{ROOT}/.gradle-native-cache:/cache/gradle", "-w", "/workspace", JDK_IMAGE,
+               "-v", f"{ROOT}/.gradle-native-cache:/cache/gradle",
+               "-v", f"{ROOT}/robolectric-deps:/cache/robolectric:ro", "-e", "ROBOLECTRIC_DEPS_DIR=/cache/robolectric",   # pinned offline android-all jars (SHA256SUMS), no Maven Central at test time
+               "-w", "/workspace", JDK_IMAGE,
                "sh", "-lc", f"java -version 2>&1 | head -1; {gradle} --version | sed -n 3p; {gradle} {task} --no-daemon --stacktrace"]
         os.makedirs(f"{ROOT}/.gradle-native-cache", exist_ok=True)
         t0 = time.time(); rc, log = run(cmd, timeout=NATIVE_TIMEOUT)
