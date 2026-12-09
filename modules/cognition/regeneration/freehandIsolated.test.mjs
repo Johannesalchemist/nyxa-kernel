@@ -36,7 +36,7 @@ import { spawn, execFileSync } from "node:child_process"; import fsx from "node:
 // hostile code runs through the SAME launcher as production (backend BK), with the node permission layer ON
 const jail = (code, extra = {}) => runJailed(BK, { ...ISOLATION_LIMITS, hardMs: 5000, ...extra }, code);
 const secret = pathx.join(osx.tmpdir(), "freehand-secret-" + process.pid); fsx.writeFileSync(secret, "TOPSECRET");
-test.after(() => fsx.rmSync(secret, { force: true }));
+test.after(() => { fsx.rmSync(secret, { force: true }); fsx.rmSync(pathx.join(osx.tmpdir(), "freehand-link-" + process.pid), { force: true }); });
 test("H8 jail NEG: no file read (absolute, traversal, symlink), no write, no temp files", async () => {
   const link = pathx.join(osx.tmpdir(), "freehand-link-" + process.pid); try { fsx.symlinkSync(secret, link); } catch {}
   for (const p of [secret, "../../../../" + secret, link, "/etc/passwd", "/proc/self/environ"]) {
@@ -71,6 +71,7 @@ test("H8 jail NEG: external memory, heap and CPU exhaustion are contained; paren
   assert.notEqual(cpu.error, "hard_deadline_preempted"); assert.ok(cpu.signal || cpu.code !== 0, JSON.stringify(cpu)); assert.ok(Date.now() - t0 < 5000);
   const ok = await iso({ ...base, proposeSrc: "(ctx, rng) => ({ candidate: rng() })" }); assert.equal(ok.ok, true, "next run succeeds");
 });
+// stray-process check is global (ps): run the suite with --test-concurrency=1 (see the shared vector) so no sibling file runs jails
 test("H8 crash + runaway: crash reported, deadline kills the whole group, no stray processes, temp dir removed", async () => {
   const before = fsx.readdirSync(osx.tmpdir()).filter((n) => n.startsWith("freehand-")).length;
   const crash = await iso({ ...base, proposeSrc: "() => { throw new Error('boom') }" }); assert.equal(crash.ok, false); assert.match(crash.error, /boom/);

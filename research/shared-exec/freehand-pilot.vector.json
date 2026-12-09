@@ -8,14 +8,26 @@
   "modules/cognition/regeneration/regeneration.test.mjs": "d598b3fb49211b50350284c2939698b7529eefd9b3715976c48a2bf0369d0429",
   "modules/cognition/loop/store.mjs": "90771429277b15c9e73dbc0bef5506981c15806c11e74bed4c295c13b11ca410",
   "modules/cognition/rrlp/rrlp.mjs": "e6b2d05950ef457dccaf69ad047762e1e8a9376b8fbf02a8ccd8d3eb0d4f4987",
-  "modules/cognition/regeneration/freehandIsolated.mjs": "7e466df2b7a19fdc6c7b088f96895b186267b0ca7aac27e931699dca4fcd93fa",
-  "modules/cognition/regeneration/freehandIsolated.test.mjs": "8d87c66cd63e41f777834046b3bf50edb96db19bfa494938203785ca3b9708fd"
+  "modules/cognition/regeneration/freehandIsolated.mjs": "69352f793457269d3b3931335605dceef3a64ee32b435087508c41a6fb2a0196",
+  "modules/cognition/regeneration/freehandIsolated.test.mjs": "219dbe6a2778cdd41e49d0a6acca2cefa111615d50a4f3cb76d07b2cd05f90df",
+  "modules/cognition/regeneration/freehandTree.test.mjs": "0039a1ea2af43c7d7f20e747e17b502d5e6be55b8b8362a4ce5bbbadf14da839"
  },
- "command": "node --test modules/cognition/regeneration/regeneration.test.mjs modules/cognition/regeneration/freehandIsolated.test.mjs",
+ "command": "node --test --test-concurrency=1 modules/cognition/regeneration/regeneration.test.mjs modules/cognition/regeneration/freehandIsolated.test.mjs modules/cognition/regeneration/freehandTree.test.mjs",
  "node": "v22.23.5",
  "expected": {
   "exit": 0,
-  "pass": 19,
-  "fail": 0
+  "pass": 22,
+  "fail": 0,
+  "skipped": 4,
+  "live_on_systemd_host": {
+   "pass": 26,
+   "fail": 0,
+   "skipped": 0
+  }
+ },
+ "env_live": {
+  "FREEHAND_BACKEND": "systemd-user",
+  "FREEHAND_TREE_BACKEND": "systemd-user",
+  "XDG_RUNTIME_DIR": "/run/user/<uid>"
  }
 }
