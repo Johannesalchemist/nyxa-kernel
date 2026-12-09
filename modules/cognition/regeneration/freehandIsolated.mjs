@@ -76,11 +76,13 @@ const sysctl = (args, env, timeout = 5000) => new Promise((resolve) => {
   c.stdout.on("data", (d) => { o += d; }); c.on("error", () => { clearTimeout(t); resolve({ code: null, out: o }); });
   c.on("close", (code) => { clearTimeout(t); resolve({ code, out: o.trim() }); });
 });
-export async function killUnit(backend, unit, env = {}, { attempts = 20, intervalMs = 100, ctl = sysctl } = {}) {
+// m-b8614b8e: with --collect a finished unit is unloaded at once; systemd then answers is-active with "inactive" (exit 3) for the
+// unknown name, which IS proof that no unit and no cgroup of that name exists. After a normal exit (systemd-run --wait returned)
+// nothing is killed, only confirmed; after a preemption the whole cgroup is killed first.
+export async function killUnit(backend, unit, env = {}, { attempts = 20, intervalMs = 100, ctl = sysctl, exited = false } = {}) {
   if (backend === "prlimit") return { confirmed: false, reason: "no_cgroup" };
   const u = backend === "systemd-user" ? ["--user"] : [];
-  await ctl([...u, "kill", "--signal=SIGKILL", "--kill-who=all", unit], env);
-  await ctl([...u, "stop", "--no-block", unit], env);
+  if (!exited) { await ctl([...u, "kill", "--signal=SIGKILL", "--kill-who=all", unit], env); await ctl([...u, "stop", "--no-block", unit], env); }
   for (let i = 0; i < attempts; i++) {
     const r = await ctl([...u, "is-active", unit], env, 2000);
     if (r.code !== null && r.code !== 0 && /^(inactive|failed)$/.test(r.out)) return { confirmed: true };   // m-c7119c0d: empty/error output is NOT confirmation
@@ -118,8 +120,9 @@ export function runJailed(backend, L, code, input = "", { nodePermission = true 
     let done = false, out = "", err = "";
     const c = spawn(cmd, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"], detached });
     const finish = async (r) => { if (done) return; done = true; clearTimeout(t);
-      try { process.kill(-c.pid, "SIGKILL"); } catch { /* already gone */ }
-      const k = await killUnit(backend, unit, env);
+      const exited = r.error === undefined;   // systemd-run --wait returned on its own: the unit has finished
+      if (!exited) try { process.kill(-c.pid, "SIGKILL"); } catch { /* already gone */ }
+      const k = await killUnit(backend, unit, env, { exited });
       rmSync(cwd, { recursive: true, force: true });
       // fail closed: a tree backend whose kill is not confirmed reports it, whatever the child printed
       if (backend !== "prlimit" && !k.confirmed) return resolve({ unit, out, err, ...r, error: r.error ?? "kill_unconfirmed", kill: k });

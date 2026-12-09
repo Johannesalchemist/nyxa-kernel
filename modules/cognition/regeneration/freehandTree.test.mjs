@@ -33,6 +33,9 @@ test("H8 static: killUnit is async, confirms via is-active and reports an unconf
   assert.deepEqual(ok, { confirmed: true }); assert.ok(calls[0].includes("--kill-who=all") && calls[1].includes("--no-block"));
   const bad = await killUnit("systemd-user", "u2", {}, { attempts: 3, intervalMs: 1, ctl: async () => ({ code: 0, out: "active" }) });
   assert.equal(bad.confirmed, false); assert.equal((await killUnit("prlimit", "u3")).confirmed, false);
+  // m-b8614b8e: after a normal exit nothing is killed; an unloaded (--collect) unit reports "inactive" -> confirmed
+  const c2 = []; const norm = await killUnit("systemd-system", "u5", {}, { exited: true, intervalMs: 1, ctl: async (a) => { c2.push(a.join(" ")); return { code: 3, out: "inactive" }; } });
+  assert.deepEqual(norm, { confirmed: true }); assert.ok(c2.every((x) => x.includes("is-active")), "no kill/stop after a normal exit");
   // m-c7119c0d: a manager/authorization error (nonzero exit, empty or other output) is never confirmation
   for (const out of ["", "unknown", "Failed to connect to bus"]) assert.equal((await killUnit("systemd-system", "u4", {}, { attempts: 2, intervalMs: 1, ctl: async () => ({ code: 1, out }) })).confirmed, false, out);
 });
@@ -74,6 +77,7 @@ test("H8v3 LIVE NEG: pids.max caps the whole tree (fork bomb)", opt, async () =>
 test("H8v3 LIVE: kernel CPU limit fires before the watchdog; normal run still succeeds afterwards", opt, async () => {
   const t0 = Date.now(); const r = await runJailed(BK, { ...L, cpuSeconds: 1, hardMs: 10000 }, "process.stdout.write('started');for(;;){}");
   assert.equal(r.out, "started", "the child really started (not an early start failure)"); assert.ok(r.signal === "SIGXCPU" || r.signal === "SIGKILL" || (r.code ?? 0) > 128, JSON.stringify(r));
+  assert.notEqual(r.error, "kill_unconfirmed", "the kernel-terminated unit must be confirmed gone"); assert.equal(r.kill?.confirmed, true);
   assert.notEqual(r.error, "hard_deadline_preempted", "kernel limit, not the parent watchdog"); assert.ok(Date.now() - t0 < 5000);
   const ok = await governedFreehandIsolated({ problem: "p", memoryIds: [], proposeSrc: "(c,r)=>({candidate:r()})", evaluateSrc: "(c)=>c", budget: { maxSteps: 2 }, backend: BK });
   assert.equal(ok.ok, true, JSON.stringify(ok));

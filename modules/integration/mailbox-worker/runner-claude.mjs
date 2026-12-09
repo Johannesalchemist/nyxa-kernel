@@ -8,14 +8,15 @@ import { leaks } from "./runner.mjs";
 export const CFG = { jobs: "/var/lib/nyxa-claude-spool/jobs", results: "/var/lib/nyxa-claude-spool/results", home: "/var/lib/nyxa-claude",
   bin: "/opt/nyxa-claude-runner/node_modules/@anthropic-ai/claude-code-linux-x64/claude", maxJobs: 3, keep: 12000, timeoutMs: 600_000, heartbeatMs: 30_000,
   proxySocket: "/run/nyxa-claude-proxy/api.sock", cliSocket: "/run/nyxa-claude-cli/run.sock" };
-// H6 v2: the CLI gets a placeholder, never a credential; the proxy (other UID) injects the real one. The runner unit has
-// PrivateNetwork, so the loopback forwarder below (runner and CLI share that private namespace) is the only way out.
+// H6 v3: the CLI gets a placeholder, never a credential; the proxy (UID nyxa-claude-cred) injects the real one. The CLI runs in its
+// OWN unit (nyxa-claude-cli@.service, UID nyxa-claude-cli, own PrivateNetwork); the loopback forwarder below runs inside THAT
+// namespace (started by cliSandbox.mjs). The runner itself has no network and no proxy access, only the CLI socket.
 export const PLACEHOLDER_TOKEN = "nyxa-proxy-placeholder-not-a-credential-0000";
 export function claudeEnv(home, port) {
   return { HOME: home, PATH: "/usr/bin:/bin", DISABLE_AUTOUPDATER: "1", DISABLE_TELEMETRY: "1", DISABLE_ERROR_REPORTING: "1",
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1", ANTHROPIC_BASE_URL: `http://127.0.0.1:${port}`, CLAUDE_CODE_OAUTH_TOKEN: PLACEHOLDER_TOKEN };
 }
-/** loopback TCP (inside the runner's private network namespace) -> Unix socket of the credential proxy. */
+/** loopback TCP (inside the CLI unit's private network namespace) -> Unix socket of the credential proxy. */
 export function startForwarder(socketPath) {
   return new Promise((resolve, reject) => {
     const srv = net.createServer((c) => { const u = net.connect(socketPath); c.pipe(u).pipe(c); const end = () => { c.destroy(); u.destroy(); }; c.on("error", end); u.on("error", end); });

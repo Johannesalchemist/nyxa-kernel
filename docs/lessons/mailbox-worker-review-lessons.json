@@ -242,7 +242,7 @@
    "id": "L-H6-UID",
    "finding": "Codex m-4a4e8a1f HIGH H6: CLI shared the runner UID (could write result/heartbeat, read the nonce)",
    "severity": "HIGH",
-   "rule": "The model process never shares a UID with anything that holds spool, results, nonces or credentials: it runs in its own socket-activated unit (nyxa-claude-cli@.service, User=nyxa-claude-cli) and talks to the runner only over one JSON line per connection.",
+   "rule": "The model process never shares a UID with anything that holds spool, results, nonces or credentials: it runs in its own socket-activated unit (nyxa-claude-cli@.service, User=nyxa-claude-cli) and talks to the runner only over one JSON line per connection. The installer packages bytes with `git show <commit>:<path>` (never the working tree), records SUBJECT/COMMIT/TREE, is idempotent for the same commit, and its rollback only touches an install of its own commit (the executor rolls back after any failed apply).",
    "files": [
     "modules/integration/mailbox-worker/cliSandbox.mjs",
     "modules/integration/mailbox-worker/runner-claude.mjs",
@@ -298,7 +298,7 @@
    "id": "L-KILL-CONFIRM",
    "finding": "Codex m-4a4e8a1f MEDIUM H8: synchronous killUnit blocked up to 10 s and never confirmed the kill",
    "severity": "MEDIUM",
-   "rule": "Tree termination is asynchronous and confirmed by systemd (is-active not active); an unconfirmed kill is a failure (kill_unconfirmed), never a success. Only the exact states inactive/failed count; an empty, unknown or error output (bus/authorization failure) is never confirmation.",
+   "rule": "Tree termination is asynchronous and confirmed by systemd (is-active not active); an unconfirmed kill is a failure (kill_unconfirmed), never a success. Only the exact states inactive/failed count; an empty, unknown or error output (bus/authorization failure) is never confirmation. After a normal exit nothing is killed; the unloaded (--collect) unit answering `inactive` is the confirmation.",
    "files": [
     "modules/cognition/regeneration/freehandIsolated.mjs"
    ],
@@ -330,7 +330,7 @@
    "id": "L-EVIDENCE",
    "finding": "Codex m-4a4e8a1f HIGH ADR-0006: ledger accepted claimed evidence and was not wired into any release",
    "severity": "HIGH",
-   "rule": "Ledger entries are claims. The release gate reads every piece of evidence itself from its system of record at FIXED paths, in that record's real format (mailbox via loadMessage: COMPLETED event by the reviewer on its own channel, naming the commit, with exactly one explicit open_high: N; admin receipt file: grant-bound, --verify rc 0, its stdout hash). The CLI takes no evidence argument. The ledger is replayed through the state machine on every load (hash links alone are not enough) and appended under an exclusive lock. Deploy bundles call the gate before any change.",
+   "rule": "Ledger entries are claims. The release gate reads every piece of evidence itself from its system of record at FIXED paths, in that record's real format (mailbox via loadMessage: COMPLETED event by the reviewer on its own channel, naming the commit, with exactly one explicit open_high: N; admin receipt file: grant-bound, --verify rc 0, its stdout hash). The CLI takes no evidence argument. The ledger is replayed through the state machine on every load (hash links alone are not enough) and appended under an exclusive lock. Deploy bundles call the gate before any change. Since m-b8614b8e: a review counts only for the subject+commit named in the REQUEST (lines `review_subject: <S>` / `commit: <C>`, kind request, sender not the reviewer) and only through exactly one verdict line `open_high[<S>]: N for commit <C>`. A production receipt counts only if it applied AND verified THIS bundle (bundle_sha256 in the ledger), the bundle file itself carries SUBJECT=<S> and COMMIT=<C>, and later denials of the same grant are ignored rather than making the lookup ambiguous.",
    "files": [
     "modules/governance/status-ledger/evidenceVerifiers.mjs",
     "modules/governance/status-ledger/releaseGate.mjs",
@@ -340,7 +340,9 @@
     "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG: mention of the commit is not a verdict",
     "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG: a self-consistent chain",
     "modules/governance/status-ledger/evidenceVerifiers.test.mjs::persisted ledger",
-    "modules/integration/mailbox-worker/installH6v3.test.mjs::H6 v3 installer"
+    "modules/integration/mailbox-worker/installH6v3.test.mjs::H6 v3 installer",
+    "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG m-b8614b8e: a zero-HIGH review of ANOTHER subject",
+    "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG m-b8614b8e: production validation"
    ],
    "depends_on": [
     "L-STATUS"

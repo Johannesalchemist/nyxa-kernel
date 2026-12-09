@@ -7,7 +7,7 @@ const code = (f) => { try { f(); } catch (e) { return e.code; } return "NO_ERROR
 test("POS: implemented -> independently verified (other principal, same commit, 0 HIGH) -> production validated", () => {
   let ch = tested();
   ch = transition(ch, { subject: "H8", commit: C, to: "INDEPENDENTLY_VERIFIED", ...rev, evidence: { review_message: M, snapshot_commit: C, open_high: 0 } });
-  ch = transition(ch, { subject: "H8", commit: C, to: "PRODUCTION_VALIDATED", actor: "owner", channel: "human-gate", evidence: { grant_id: "g", receipt_id: "r", verify_stdout_sha256: H } });
+  ch = transition(ch, { subject: "H8", commit: C, to: "PRODUCTION_VALIDATED", actor: "owner", channel: "human-gate", evidence: { grant_id: "g", receipt_id: "r", verify_stdout_sha256: H, bundle_sha256: H } });
   assert.equal(stateOf(ch, "H8", C), "PRODUCTION_VALIDATED"); assert.equal(verifyChain(ch), true);
 });
 test("NEG: the implementer cannot verify its own work (same principal OR same channel)", () => {
@@ -21,7 +21,7 @@ test("NEG: open HIGH, other snapshot, untested commit, skipped states and missin
   assert.equal(v({ review_message: M, snapshot_commit: C2, open_high: 0 }), "snapshot_commit_mismatch");
   assert.equal(v({ review_message: M, snapshot_commit: C2, open_high: 0 }, C2), "requires:IMPLEMENTED_TESTED");
   assert.equal(v({ snapshot_commit: C, open_high: 0 }), "evidence_missing:review_message");
-  assert.equal(code(() => transition(tested(), { subject: "H8", commit: C, to: "PRODUCTION_VALIDATED", actor: "owner", channel: "human-gate", evidence: { grant_id: "g", receipt_id: "r", verify_stdout_sha256: H } })), "requires:INDEPENDENTLY_VERIFIED");
+  assert.equal(code(() => transition(tested(), { subject: "H8", commit: C, to: "PRODUCTION_VALIDATED", actor: "owner", channel: "human-gate", evidence: { grant_id: "g", receipt_id: "r", verify_stdout_sha256: H, bundle_sha256: H } })), "requires:INDEPENDENTLY_VERIFIED");
   assert.equal(code(() => transition([], { subject: "H8", commit: C, to: "IMPLEMENTED_TESTED", ...impl, evidence: { test_vector_sha256: H, tests_passed: 5, tests_failed: 1 } })), "evidence_missing:green_tests");
 });
 test("NEG: review completion never implies verification; a review VERIFIED in the mailbox maps only to REVIEW_COMPLETED", () => {

@@ -1,8 +1,8 @@
 // H6 v2 credential proxy (Codex re-review m-a962bbb4, H6 HIGH #1): the Claude CLI never sees a credential.
 // Runs as its own user (nyxa-claude-cred) that alone can read the long-lived OAuth token; listens on a Unix socket that only the
-// runner group can connect to; forwards ONLY allow-listed method+path pairs to ONE fixed upstream host over TLS; strips every
-// client credential header and injects the real one; never logs, echoes or returns the token. The runner has no network of its
-// own (PrivateNetwork), so this socket is the only way out. Lessons: docs/lessons (L-H6). Provenance: Claude Code, 2026-12-09.
+// group nyxa-claude-proxy (= the CLI unit's UID nyxa-claude-cli, H6 v3) can connect to; the runner has no access; forwards ONLY allow-listed method+path pairs to ONE fixed upstream host over TLS; strips every
+// client credential header and injects the real one; never logs, echoes or returns the token. The CLI unit has no network of its
+// own (PrivateNetwork), so this socket is its only way out. Lessons: docs/lessons (L-H6). Provenance: Claude Code, 2026-12-09.
 import http from "node:http"; import https from "node:https"; import fs from "node:fs";
 export const UPSTREAM = "api.anthropic.com";
 export const ALLOW = Object.freeze([

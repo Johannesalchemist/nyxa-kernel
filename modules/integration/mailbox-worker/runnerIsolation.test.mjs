@@ -96,7 +96,7 @@ test("H6 v3 NEG (m-c7119c0d): an encoded marker split at ANY chunk boundary is s
   const tok = "sk-ant-oat01-" + "Q".repeat(40);
   for (const enc of [Buffer.from("zz" + tok).toString("base64"), Buffer.from("z" + tok).toString("hex"), [...tok].map((c) => "%" + c.charCodeAt(0).toString(16)).join("")]) {
     const text = "x".repeat(3000) + enc + "y".repeat(50);
-    for (const cut of [3000 + 1, 3000 + 7, 3000 + Math.floor(enc.length / 2), 3000 + enc.length - 3]) {
+    for (let cut = 2990; cut <= 3000 + enc.length + 5; cut++) {   // m-b8614b8e LOW: every cut position, not a sample
       const sc = streamScanner(10); sc.push(text.slice(0, cut)); sc.push(text.slice(cut)); assert.equal(sc.hit, true, `cut ${cut} ${enc.slice(0, 8)}`);
     }
   }

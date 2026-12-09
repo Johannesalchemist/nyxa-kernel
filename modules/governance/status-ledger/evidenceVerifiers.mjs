@@ -6,52 +6,68 @@
 //   receipt_id     -> admin executor receipt file (root-owned dir): grant_id bound, `--verify` step rc 0, its stdout_sha256.
 // The CLI (releaseGate.mjs) has fixed source paths: a caller cannot hand it evidence. Lessons: docs/lessons (L-EVIDENCE).
 // Provenance: Claude Code, 2026-12-09.
-import fs from "node:fs"; import path from "node:path";
+import fs from "node:fs"; import path from "node:path"; import { createHash } from "node:crypto";
 import { verifyChain, stateOf, transition, STATES } from "./statusLedger.mjs";
 import { loadMessage } from "../../integration/agent-mailbox/agentMailboxV1.mjs";
 export const REVIEWERS = Object.freeze({ codex: "data-codex-worker" });   // principal -> the only channel it may complete reviews on
-export const SOURCES = Object.freeze({ mailbox: "/var/lib/nyxa-agent-mailbox", receipts: "/var/lib/nyxa-admin/receipts", ledger: "/var/lib/nyxa-status-ledger/ledger.jsonl" });
+export const SOURCES = Object.freeze({ mailbox: "/var/lib/nyxa-agent-mailbox", receipts: "/var/lib/nyxa-admin/receipts", bundles: "/var/lib/nyxa-admin/bundles", ledger: "/var/lib/nyxa-status-ledger/ledger.jsonl" });
 const no = (why) => ({ ok: false, why });
-/** Only an explicit `open_high: N` counts; no explicit verdict = not a completed verification. */
-export function openHighOf(text) { const m = [...String(text).matchAll(/open_high"?\s*[:=]\s*`?(\d+)/gi)]; return m.length === 1 ? Number(m[0][1]) : null; }
-
+/** Review protocol (m-b8614b8e HIGH): the REQUEST names one subject and the commit; the reviewer's verdict is exactly one line
+ *    open_high[<subject>]: <N> for commit <40-hex>
+ * A verdict for another subject, another commit, or a loose `open_high` anywhere in prose never counts. */
+export const reviewRequestLines = (subject, commit) => `review_subject: ${subject}\ncommit: ${commit}`;
+export function openHighOf(text, subject, commit) {
+  const re = new RegExp(`^\\s*open_high\\[${subject.replace(/[^\w.-]/g, "")}\\]:\\s*(\\d+) for commit ${commit}\\s*$`, "gm");
+  const m = [...String(text).matchAll(re)]; return m.length === 1 ? Number(m[0][1]) : null;
+}
 /** Real-format fetchers over the systems of record. */
-export function diskSources({ mailbox = SOURCES.mailbox, receipts = SOURCES.receipts } = {}) {
+export function diskSources({ mailbox = SOURCES.mailbox, receipts = SOURCES.receipts, bundles = SOURCES.bundles } = {}) {
+  const rootFile = (p) => { try { const st = fs.lstatSync(p); return st.isFile() && st.uid === 0 ? fs.readFileSync(p) : null; } catch { return null; } };
   return {
     fetchMessage: (id) => loadMessage(mailbox, id),
-    fetchReceipt: async (id) => {
-      if (!/^[0-9a-f-]{36}$/.test(id ?? "")) return null;
-      const hits = fs.readdirSync(receipts).filter((n) => n.includes(`-${id}-`) && !n.includes("-started-") && n.endsWith(".json"));
-      if (hits.length !== 1) return null;
-      const p = path.join(receipts, hits[0]); const st = fs.lstatSync(p); if (!st.isFile() || st.uid !== 0) return null;
-      return JSON.parse(fs.readFileSync(p, "utf8"));
+    /** all receipts of this grant (applied AND later denials of the same grant); the verifier picks, never "first file wins" */
+    fetchReceipts: async (grant) => {
+      if (!/^[0-9a-f-]{36}$/.test(grant ?? "")) return [];
+      return fs.readdirSync(receipts).filter((n) => n.includes(`-${grant}-`) && !n.includes("-started-") && n.endsWith(".json"))
+        .map((n) => rootFile(path.join(receipts, n))).filter(Boolean).map((b) => { try { return JSON.parse(b.toString("utf8")); } catch { return null; } }).filter(Boolean);
     },
+    fetchBundle: async (sha256) => (/^[0-9a-f]{64}$/.test(sha256 ?? "") ? rootFile(path.join(bundles, `${sha256}.sh`)) : null),
   };
 }
-export async function verifyReview(ev, commit, { fetchMessage }) {
+export async function verifyReview(ev, subject, commit, { fetchMessage }) {
   let m; try { m = await fetchMessage(ev.review_message); } catch { return no("review_unreachable"); }
   if (!m?.message || m.message.id !== ev.review_message) return no("review_not_found");
   const reviewer = m.message.to;
   if (!REVIEWERS[reviewer]) return no("review_not_from_independent_reviewer");
+  if (m.message.kind !== "request" || m.message.from === reviewer) return no("review_request_invalid");
+  if (!String(m.message.body ?? "").includes(reviewRequestLines(subject, commit))) return no("review_request_not_for_subject_and_commit");
   if (m.state !== "COMPLETED" && m.state !== "VERIFIED") return no(`review_state:${m.state}`);
   const done = m.events.filter((e) => e.state === "COMPLETED").pop();
   if (!done || done.by !== reviewer || done.channel !== REVIEWERS[reviewer]) return no("review_not_completed_by_reviewer");
   const text = String(done.result ?? "");
-  if (!text.includes(commit)) return no("review_not_bound_to_commit");
   if (/BLOCKED_STALE_SNAPSHOT/.test(text)) return no("review_on_stale_snapshot");
-  const high = openHighOf(text); if (high === null) return no("review_without_explicit_open_high");
+  const high = openHighOf(text, subject, commit); if (high === null) return no("review_without_subject_verdict");
   if (high !== 0) return no(`review_open_high:${high}`);
   if (ev.open_high !== high) return no("ledger_claim_differs_from_review");
   return { ok: true, reviewer };
 }
-export async function verifyReceipt(ev, { fetchReceipt }) {
-  let r; try { r = await fetchReceipt(ev.receipt_id); } catch { return no("receipt_unreachable"); }
-  if (!r || r.schema !== "nyxa-admin-receipt-v1") return no("receipt_not_found");
-  if (r.grant_id !== ev.grant_id || r.grant_id !== ev.receipt_id) return no("receipt_grant_mismatch");
-  if (r.result?.ok !== true) return no("receipt_not_ok");
-  const v = (r.result.steps ?? []).find((s) => s.mode === "--verify");
+export async function verifyReceipt(ev, subject, commit, { fetchReceipts, fetchBundle }) {
+  if (ev.receipt_id !== ev.grant_id) return no("receipt_grant_mismatch");
+  let all; try { all = await fetchReceipts(ev.grant_id); } catch { return no("receipt_unreachable"); }
+  // m-b8614b8e: a later denial with the same grant is ignored; only receipts of THIS bundle that applied count
+  const ok = (all ?? []).filter((r) => r?.schema === "nyxa-admin-receipt-v1" && r.grant_id === ev.grant_id && r.bundle_sha256 === ev.bundle_sha256 && r.result?.ok === true);
+  if (ok.length === 0) return no("receipt_not_found");
+  if (ok.length > 1) return no("receipt_ambiguous");
+  const steps = ok[0].result.steps ?? [];
+  if (!steps.some((s) => s.mode === "--apply" && s.rc === 0)) return no("receipt_not_applied");
+  const v = steps.find((s) => s.mode === "--verify");
   if (!v || v.rc !== 0) return no("receipt_verify_failed");
   if (v.stdout_sha256 !== ev.verify_stdout_sha256) return no("receipt_verify_hash_mismatch");
+  // the deployed artifact itself must be bound to this subject and commit
+  let b; try { b = await fetchBundle(ev.bundle_sha256); } catch { b = null; }
+  if (!b || createHash("sha256").update(b).digest("hex") !== ev.bundle_sha256) return no("bundle_not_found");
+  const t = b.toString("utf8");
+  if (!new RegExp(`^SUBJECT=${subject}$`, "m").test(t) || !new RegExp(`^COMMIT=${commit}$`, "m").test(t)) return no("bundle_not_bound_to_subject_commit");
   return { ok: true };
 }
 /** Release gate: chain intact AND replayable through the state machine, commit reached `need`, every claim re-verified at source. */
@@ -62,9 +78,9 @@ export async function releaseGate(chain, { subject, commit, need = "INDEPENDENTL
   const evs = chain.filter((x) => x.subject === subject && x.commit === commit);
   const iv = evs.filter((e) => e.to === "INDEPENDENTLY_VERIFIED").pop();
   if (!iv) return no("state:no_verification_event");
-  const r = await verifyReview(iv.evidence, commit, fetchers); if (!r.ok) return r;
+  const r = await verifyReview(iv.evidence, subject, commit, fetchers); if (!r.ok) return r;
   if (r.reviewer !== iv.actor) return no("ledger_actor_differs_from_reviewer");
-  if (need === "PRODUCTION_VALIDATED") { const pv = evs.filter((e) => e.to === "PRODUCTION_VALIDATED").pop(); const q = await verifyReceipt(pv.evidence, fetchers); if (!q.ok) return q; }
+  if (need === "PRODUCTION_VALIDATED") { const pv = evs.filter((e) => e.to === "PRODUCTION_VALIDATED").pop(); const q = await verifyReceipt(pv.evidence, subject, commit, fetchers); if (!q.ok) return q; }
   return { ok: true, state: cur };
 }
 /** Rebuild the chain event by event through transition(): hash links AND every state-machine rule must hold. */
@@ -86,8 +102,8 @@ export async function appendVerified(file, input, fetchers, { lockWaitMs = 5000 
   for (;;) { try { fd = fs.openSync(lock, "wx", 0o600); break; } catch (e) { if (e.code !== "EEXIST" || Date.now() - t0 > lockWaitMs) { const x = new Error("ledger_locked"); x.code = "ledger_locked"; throw x; } await new Promise((r) => setTimeout(r, 20)); } }
   try {
     const chain = loadLedger(file);
-    if (input.to === "INDEPENDENTLY_VERIFIED") { const r = await verifyReview(input.evidence ?? {}, input.commit, fetchers); if (!r.ok) { const e = new Error(r.why); e.code = r.why; throw e; } }
-    if (input.to === "PRODUCTION_VALIDATED") { const r = await verifyReceipt(input.evidence ?? {}, fetchers); if (!r.ok) { const e = new Error(r.why); e.code = r.why; throw e; } }
+    if (input.to === "INDEPENDENTLY_VERIFIED") { const r = await verifyReview(input.evidence ?? {}, input.subject, input.commit, fetchers); if (!r.ok) { const e = new Error(r.why); e.code = r.why; throw e; } }
+    if (input.to === "PRODUCTION_VALIDATED") { const r = await verifyReceipt(input.evidence ?? {}, input.subject, input.commit, fetchers); if (!r.ok) { const e = new Error(r.why); e.code = r.why; throw e; } }
     const next = transition(chain, input); fs.appendFileSync(file, JSON.stringify(next[next.length - 1]) + "\n", { mode: 0o640 }); return next;
   } finally { fs.closeSync(fd); fs.rmSync(lock, { force: true }); }
 }

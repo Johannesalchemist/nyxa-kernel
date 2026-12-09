@@ -47,6 +47,7 @@ export function transition(chain, { subject, commit, to, actor, channel, evidenc
       if (cur !== "INDEPENDENTLY_VERIFIED") fail("requires:INDEPENDENTLY_VERIFIED");
       if (!evidence.grant_id || !evidence.receipt_id) fail("evidence_missing:human_gate");
       if (!HEX64.test(evidence.verify_stdout_sha256 ?? "")) fail("evidence_missing:verify");
+      if (!HEX64.test(evidence.bundle_sha256 ?? "")) fail("evidence_missing:bundle_sha256");
       if (actor === impl.actor) fail("self_validation_forbidden");
       break;
   }
