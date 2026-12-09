@@ -12,7 +12,8 @@ const DEPF = { "opt/x/a.mjs": Buffer.from("A"), "etc/systemd/system/a.service": 
 const DEP = Object.entries(DEPF).map(([p, b]) => [p, hx(b)]), MAN = deployManifest(DEP);
 const vec = (o = {}) => Buffer.from(JSON.stringify({ schema: "nyxa-shared-test-vector-v1", subject: "H8", commit: C, expected: { pass: 1, fail: 0 }, deployed: DEP, deploy_manifest_sha256: MAN, ...o }));
 const VEC = vec(), H = hx(VEC); const VECS = { [H]: VEC };
-const diskSources = (o) => ({ ...diskSources0(o), fetchVector: async (x) => VECS[x] ?? null });
+const RUNS = {};   // 6295076 HIGH 2: run records the (fake) runner persisted, addressed by their own hash
+const diskSources = (o) => ({ ...diskSources0(o), fetchVector: async (x) => VECS[x] ?? null, fetchRun: async (x) => RUNS[x] ?? null });
 const MAP = { "data-claude-epoch-20261106": "claude", "data-codex-worker": "codex" };
 const ctx = (channel, actor) => ({ channel, principalMap: MAP, decision: { outcome: "ALLOW" }, now: "2026-12-09T12:00:00Z", proposal: { actor, n: Math.random() } });
 const claude = () => ctx("data-claude-epoch-20261106", "claude"), codex = () => ctx("data-codex-worker", "codex-worker");
@@ -21,9 +22,13 @@ const dirs = []; const mk = () => { const d = fs.mkdtempSync(path.join(os.tmpdir
 const RUN = "7".repeat(64);
 const T = (subj = "H8", c = C, v = H, pass = 1, fail = 0, run = RUN) => `tests[${subj}]: vector ${v} run ${run} pass ${pass} fail ${fail} for commit ${c}`;
 const V = (n, subj = "H8", c = C) => `${T(subj, c)}\nopen_high[${subj}]: ${n} for commit ${c}`;
-async function review(dir, result, { to = "codex", complete = true, subject = "H8", kind = "request", body } = {}) {
-  const s = await sendMessage(dir, { to, task_id: "t", correlation_id: "c" + Math.random().toString(36).slice(2), kind, body: body ?? "Please review.\n" + reviewRequestLines(subject, C) }, claude());
+async function review(dir, result, { to = "codex", complete = true, subject = "H8", kind = "request", body, vector = H, run = {} } = {}) {
+  const s = await sendMessage(dir, { to, task_id: "t", correlation_id: "c" + Math.random().toString(36).slice(2), kind, body: body ?? "Please review.\n" + reviewRequestLines(subject, C, vector) }, claude());
   if (to !== "codex") return s.id;
+  // the runner persists a record of the run it executed for THIS request; the verdict names it by hash
+  result = String(result).replace(new RegExp(`^tests\\[([^\\]]+)\\]: vector ([0-9a-f]{64}) run ${RUN} pass (\\d+) fail (\\d+) for commit ([0-9a-f]{40})$`, "gm"), (_, sj, v, p, f2, c) => {
+    const b = Buffer.from(JSON.stringify({ schema: "nyxa-test-run-v1", vector: v, subject: sj, commit: c, runner: "codex", review_message: s.id, exit_code: 0, pass: Number(p), fail: Number(f2), ...run })), h = hx(b); RUNS[h] = b;
+    return `tests[${sj}]: vector ${v} run ${h} pass ${p} fail ${f2} for commit ${c}`; });
   for (const [state, extra] of [["ACCEPTED", {}], ["RUNNING", {}], ...(complete ? [["COMPLETED", { result }]] : [])])
     await mbx(dir, { message_id: s.id, state, expected_head_sha256: (await loadMessage(dir, s.id)).head_sha256, ...extra }, codex());
   return s.id;
@@ -65,10 +70,10 @@ test("NEG m-b8614b8e + 31d2d85 + f523161: production validation = receipt bindin
   const G = "55ab3b8c-96d1-42df-8090-17e63b2aaf03", AT = 1796800000;   // before the fixture mailbox clock (2026-12-09T12:00Z)
   const bundle = Buffer.from(IDENTITY_HEADER("H8", C) + "echo ok\n"), B = hx(bundle);
   const other = Buffer.from(IDENTITY_HEADER("H6", C) + "echo ok\n"), B2 = hx(other);
-  const rc = (o = {}) => ({ schema: "nyxa-admin-receipt-v1", at: AT, grant_id: G, bundle_sha256: B, result: { ok: true, steps: [{ mode: "--apply", rc: 0, stdout_sha256: "a" }, { mode: "--verify", rc: 0, stdout_sha256: H, stdout_tail: "NYXA-EFFECT v1 anything the bundle claims\n" }] }, ...o });
+  const rc = (o = {}) => ({ schema: "nyxa-admin-receipt-v1", at: AT, completed_ms: AT * 1000, grant_id: G, bundle_sha256: B, result: { ok: true, steps: [{ mode: "--apply", rc: 0, stdout_sha256: "a" }, { mode: "--verify", rc: 0, stdout_sha256: H, stdout_tail: "NYXA-EFFECT v1 anything the bundle claims\n" }] }, ...o });
   const denial = { schema: "nyxa-admin-receipt-v1", grant_id: G, bundle_sha256: B, result: { ok: false, error: "already_executed" } };
   const d = mk(); const P = { H8: { principal: "codex", channel: "data-codex-worker" } };   // test prober: codex plays the H8 worker
-  const probe = async ({ result = `probe[H8]: PASS for commit ${C}`, body = `probe_subject: H8\ncommit: ${C}`, complete = true } = {}) => review(d, result, { body, complete });
+  const probe = async ({ result = `probe[H8]: PASS for commit ${C}`, body = `probe_subject: H8\ncommit: ${C}\nreceipt: ${G}\nbundle: ${B}`, complete = true } = {}) => review(d, result, { body, complete });
   const mbox = diskSources0({ mailbox: d });
   const f = (rs, bundles = { [B]: bundle, [B2]: other }, files = DEPF) => ({ fetchMessage: mbox.fetchMessage, fetchReceipts: async (g) => (g === G ? rs : []), fetchBundle: async (x) => bundles[x] ?? null, fetchDeployed: async (p) => files[p] ?? null });
   const PM = await probe();
@@ -93,11 +98,17 @@ test("NEG m-b8614b8e + 31d2d85 + f523161: production validation = receipt bindin
   // live probe: observed in the mailbox, by the fixed prober, after the deployment, PASS for this subject+commit
   assert.equal((await V8(ev, f([rc()]), vv, {})).why, "effect_probe_not_defined_for_subject", "no prober defined -> never production-validated");
   assert.equal((await V8({ ...ev, effect_probe_message: await probe({ result: `probe[H8]: FAIL for commit ${C}` }) }, f([rc()]))).why, "effect_probe_not_passed");
-  assert.equal((await V8({ ...ev, effect_probe_message: await probe({ body: `probe_subject: H6\ncommit: ${C}` }) }, f([rc()]))).why, "effect_probe_not_for_subject_and_commit");
+  assert.equal((await V8({ ...ev, effect_probe_message: await probe({ body: `probe_subject: H6\ncommit: ${C}\nreceipt: ${G}\nbundle: ${B}` }) }, f([rc()]))).why, "effect_probe_not_for_subject_and_commit");
   assert.equal((await V8({ ...ev, effect_probe_message: await probe({ complete: false }) }, f([rc()]))).why, "effect_probe_not_completed_by_prober");
-  assert.equal((await V8(ev, f([rc({ at: 4102444800 })]))).why, "effect_probe_before_deployment", "a probe older than the deployment proves nothing about it");
+  assert.equal((await V8(ev, f([rc({ completed_ms: 4102444800000 })]))).why, "effect_probe_before_deployment", "a probe older than the deployment proves nothing about it");
   assert.equal((await V8(ev, f([rc()]), vv, { H8: { principal: "codex", channel: "data-other" } })).why, "effect_probe_not_completed_by_prober", "prober channel is bound");
   assert.equal((await V8({ ...ev, effect_probe_message: "m-" + "0".repeat(32) }, f([rc()]))).why, "effect_probe_unreachable");
+  // 6295076 HIGH 3: the probe is bound to THIS receipt+bundle and REQUESTED after the gate-measured completion time
+  assert.equal((await V8({ ...ev, effect_probe_message: await probe({ body: `probe_subject: H8\ncommit: ${C}` }) }, f([rc()]))).why, "effect_probe_not_bound_to_receipt", "unbound probe");
+  assert.equal((await V8({ ...ev, effect_probe_message: await probe({ body: `probe_subject: H8\ncommit: ${C}\nreceipt: ${"0".repeat(8)}-96d1-42df-8090-17e63b2aaf03\nbundle: ${B}` }) }, f([rc()]))).why, "effect_probe_not_bound_to_receipt", "probe of another receipt");
+  assert.equal((await V8(ev, f([rc({ completed_ms: undefined })]))).why, "receipt_completion_time_unknown");
+  const sentMs = Date.parse("2026-12-09T12:00:00Z");
+  assert.equal((await V8(ev, f([rc({ at: 1, completed_ms: sentMs })]))).why, "effect_probe_before_deployment", "requested before completion, even if receipt `at` is old");
   // disk measurement refuses traversal and relative paths
   const ds = diskSources0({}); for (const bad of ["../etc/shadow", "opt/../etc/shadow", "/etc/passwd", "home/jo/x"]) assert.equal(await ds.fetchDeployed(bad), null, bad);
 });
@@ -164,12 +175,27 @@ test("NEG 31d2d85 HIGH: a zero-HIGH review clears nothing without an independent
   for (const [o, why] of [[{ commit: "f".repeat(40) }, "test_vector_not_bound_to_subject_commit"], [{ subject: "H6" }, "test_vector_not_bound_to_subject_commit"], [{ expected: { pass: 1, fail: 1 } }, "test_vector_not_green"]]) {
     const b = vec(o), h = hx(b); VECS[h] = b;
     const it = transition([], { subject: "H8", commit: C, to: "IMPLEMENTED_TESTED", ...impl, evidence: { test_vector_sha256: h, tests_passed: 1, tests_failed: 0 } });
-    const ch = transition(it, { subject: "H8", commit: C, to: "INDEPENDENTLY_VERIFIED", ...rev, evidence: { review_message: await review(d, `${T("H8", C, h)}\n${OH}`), snapshot_commit: C, open_high: 0 } });
+    const ch = transition(it, { subject: "H8", commit: C, to: "INDEPENDENTLY_VERIFIED", ...rev, evidence: { review_message: await review(d, `${T("H8", C, h)}\n${OH}`, { vector: h }), snapshot_commit: C, open_high: 0 } });
     assert.equal((await releaseGate(ch, { subject: "H8", commit: C }, src)).why, why);
   }
   const it = transition([], { subject: "H8", commit: C, to: "IMPLEMENTED_TESTED", ...impl, evidence: { test_vector_sha256: "9".repeat(64), tests_passed: 1, tests_failed: 0 } });
-  const ch = transition(it, { subject: "H8", commit: C, to: "INDEPENDENTLY_VERIFIED", ...rev, evidence: { review_message: await review(d, `${T("H8", C, "9".repeat(64))}\n${OH}`), snapshot_commit: C, open_high: 0 } });
+  const ch = transition(it, { subject: "H8", commit: C, to: "INDEPENDENTLY_VERIFIED", ...rev, evidence: { review_message: await review(d, `${T("H8", C, "9".repeat(64))}\n${OH}`, { vector: "9".repeat(64) }), snapshot_commit: C, open_high: 0 } });
   assert.equal((await releaseGate(ch, { subject: "H8", commit: C }, src)).why, "test_vector_not_found", "a vector hash nobody can resolve");
+});
+test("NEG 6295076 HIGH 1+2: request names the canonical vector; the run record is resolved and bound to vector, review and result", async () => {
+  const d = mk(), src = diskSources({ mailbox: d }); const g = async (M) => (await releaseGate(chainTo(M), { subject: "H8", commit: C }, src)).why;
+  assert.equal(await g(await review(d, V(0), { vector: "d".repeat(64) })), "review_request_not_for_canonical_vector", "request for another vector");
+  assert.equal(await g(await review(d, V(0), { body: "Please review.\n" + reviewRequestLines("H8", C, H) + "\ntest_vector: " + "d".repeat(64) })), "review_request_not_for_canonical_vector", "two vectors");
+  assert.equal(await g(await review(d, V(0), { body: `review_subject: H8\ncommit: ${C}` })), "review_request_not_for_canonical_vector", "test-file hash only / no vector");
+  assert.equal(await g(await review(d, `${T("H8", C, H, 1, 0, "5".repeat(64))}\nopen_high[H8]: 0 for commit ${C}`)), "run_record_not_found", "unpersisted run digest");
+  assert.equal(await g(await review(d, V(0), { run: { vector: "d".repeat(64) } })), "run_record_not_bound_to_vector");
+  assert.equal(await g(await review(d, V(0), { run: { commit: "f".repeat(40) } })), "run_record_not_bound_to_vector");
+  assert.equal(await g(await review(d, V(0), { run: { runner: "claude" } })), "run_record_not_bound_to_review", "run by another principal");
+  assert.equal(await g(await review(d, V(0), { run: { review_message: "m-" + "1".repeat(32) } })), "run_record_not_bound_to_review", "run of another request");
+  assert.equal(await g(await review(d, V(0), { run: { exit_code: 1 } })), "run_record_result_differs");
+  assert.equal(await g(await review(d, V(0), { run: { fail: 1 } })), "run_record_result_differs");
+  const tamper = await review(d, V(0)); for (const k of Object.keys(RUNS)) RUNS[k] = Buffer.concat([RUNS[k], Buffer.from(" ")]);
+  assert.equal(await g(tamper), "run_record_not_found", "content no longer matches its address");
 });
 test("NEG 31d2d85 (parser): verdict and run lines match the subject literally; subjects outside the closed alphabet are refused", () => {
   const c = "a".repeat(40);

@@ -10,7 +10,7 @@ import fs from "node:fs"; import path from "node:path"; import { createHash } fr
 import { verifyChain, stateOf, transition, STATES } from "./statusLedger.mjs";
 import { loadMessage } from "../../integration/agent-mailbox/agentMailboxV1.mjs";
 export const REVIEWERS = Object.freeze({ codex: "data-codex-worker" });   // principal -> the only channel it may complete reviews on
-export const SOURCES = Object.freeze({ mailbox: "/var/lib/nyxa-agent-mailbox", receipts: "/var/lib/nyxa-admin/receipts", bundles: "/var/lib/nyxa-admin/bundles", ledger: "/var/lib/nyxa-status-ledger/ledger.jsonl", vectors: "/var/lib/nyxa-status-ledger/vectors" });
+export const SOURCES = Object.freeze({ mailbox: "/var/lib/nyxa-agent-mailbox", receipts: "/var/lib/nyxa-admin/receipts", bundles: "/var/lib/nyxa-admin/bundles", ledger: "/var/lib/nyxa-status-ledger/ledger.jsonl", vectors: "/var/lib/nyxa-status-ledger/vectors", runs: "/var/lib/nyxa-status-ledger/runs" });
 // 31d2d85 (parser): subjects are a closed alphabet; anything else is refused instead of being stripped or used as a pattern
 export const SUBJECT_RE = /^[A-Za-z0-9._-]{1,64}$/;
 const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -20,7 +20,9 @@ const no = (why) => ({ ok: false, why });
 /** Review protocol (m-b8614b8e HIGH): the REQUEST names one subject and the commit; the reviewer's verdict is exactly one line
  *    open_high[<subject>]: <N> for commit <40-hex>
  * A verdict for another subject, another commit, or a loose `open_high` anywhere in prose never counts. */
-export const reviewRequestLines = (subject, commit) => `review_subject: ${subject}\ncommit: ${commit}`;
+// 6295076 HIGH 1: the request names the CANONICAL test vector document (by its own hash, at SOURCES.vectors), which binds the
+// test files and the command; the reviewer runs exactly that document, never a test file the implementer picked.
+export const reviewRequestLines = (subject, commit, vector) => `review_subject: ${subject}\ncommit: ${commit}\ntest_vector: ${vector}`;
 export function openHighOf(text, subject, commit) {
   if (!SUBJECT_RE.test(subject ?? "") || !HEX40.test(commit ?? "")) return null;
   const re = new RegExp(`^\\s*open_high\\[${reEsc(subject)}\\]:\\s*(\\d+) for commit ${commit}\\s*$`, "gm");
@@ -37,23 +39,29 @@ export function testsOf(text, subject, commit) {
 /** Deployed-payload manifest: sha256 over `sha256sum`-format lines "<hash>  <path>\n" in the given order (paths relative to /). */
 export const deployManifest = (entries) => sha256(entries.map(([p, h]) => `${h}  ${p}\n`).join(""));
 /** Real-format fetchers over the systems of record. */
-export function diskSources({ mailbox = SOURCES.mailbox, receipts = SOURCES.receipts, bundles = SOURCES.bundles, vectors = SOURCES.vectors } = {}) {
+export function diskSources({ mailbox = SOURCES.mailbox, receipts = SOURCES.receipts, bundles = SOURCES.bundles, vectors = SOURCES.vectors, runs = SOURCES.runs } = {}) {
   const rootFile = (p) => { try { const st = fs.lstatSync(p); return st.isFile() && st.uid === 0 ? fs.readFileSync(p) : null; } catch { return null; } };
+  const rootMtime = (p) => { try { const st = fs.lstatSync(p); return st.isFile() && st.uid === 0 ? st.mtimeMs : null; } catch { return null; } };
   return {
     fetchMessage: (id) => loadMessage(mailbox, id),
     /** all receipts of this grant (applied AND later denials of the same grant); the verifier picks, never "first file wins" */
     fetchReceipts: async (grant) => {
       if (!/^[0-9a-f-]{36}$/.test(grant ?? "")) return [];
       return fs.readdirSync(receipts).filter((n) => n.includes(`-${grant}-`) && !n.includes("-started-") && n.endsWith(".json"))
-        .map((n) => rootFile(path.join(receipts, n))).filter(Boolean).map((b) => { try { return JSON.parse(b.toString("utf8")); } catch { return null; } }).filter(Boolean);
+        .map((n) => { const p = path.join(receipts, n), b = rootFile(p); if (!b) return null;
+          // 6295076 HIGH 3: completion time is measured by the GATE (mtime of the root-owned receipt, written after --verify ran),
+          // never taken from the receipt's content; any `completed_ms` field in the JSON is overwritten
+          try { return { ...JSON.parse(b.toString("utf8")), completed_ms: rootMtime(p) }; } catch { return null; } }).filter(Boolean);
     },
     fetchBundle: async (sha) => (HEX64.test(sha ?? "") ? rootFile(path.join(bundles, `${sha}.sh`)) : null),
     /** f523161 HIGH: the GATE measures deployed files itself (root-owned, absolute system paths, no traversal) */
     fetchDeployed: async (p) => (/^(opt|etc|usr|var)\/[A-Za-z0-9._@\/-]{1,300}$/.test(p ?? "") && !p.split("/").includes("..") ? rootFile("/" + p) : null),
     fetchVector: async (sha) => (HEX64.test(sha ?? "") ? rootFile(path.join(vectors, `${sha}.json`)) : null),
+    /** 6295076 HIGH 2: run records persisted by the root-run test runner, addressed by their own hash */
+    fetchRun: async (sha) => (HEX64.test(sha ?? "") ? rootFile(path.join(runs, `${sha}.json`)) : null),
   };
 }
-export async function verifyReview(ev, subject, commit, { fetchMessage }) {
+export async function verifyReview(ev, subject, commit, { fetchMessage }, vector) {
   let m; try { m = await fetchMessage(ev.review_message); } catch { return no("review_unreachable"); }
   if (!m?.message || m.message.id !== ev.review_message) return no("review_not_found");
   const reviewer = m.message.to;
@@ -63,6 +71,8 @@ export async function verifyReview(ev, subject, commit, { fetchMessage }) {
   const body = String(m.message.body ?? "");
   const subs = [...body.matchAll(/^review_subject:(.*)$/gm)].map((x) => x[1]), coms = [...body.matchAll(/^commit:(.*)$/gm)].map((x) => x[1]);
   if (subs.length !== 1 || coms.length !== 1 || subs[0] !== ` ${subject}` || coms[0] !== ` ${commit}`) return no("review_request_not_for_subject_and_commit");
+  const vs = [...body.matchAll(/^test_vector:(.*)$/gm)].map((x) => x[1]);
+  if (!HEX64.test(vector ?? "") || vs.length !== 1 || vs[0] !== ` ${vector}`) return no("review_request_not_for_canonical_vector");
   if (m.state !== "COMPLETED" && m.state !== "VERIFIED") return no(`review_state:${m.state}`);
   const done = m.events.filter((e) => e.state === "COMPLETED").pop();
   if (!done || done.by !== reviewer || done.channel !== REVIEWERS[reviewer]) return no("review_not_completed_by_reviewer");
@@ -99,7 +109,8 @@ async function verifyOneReceipt(ev, bundleSubject, commit, { fetchReceipts, fetc
   if (!b || createHash("sha256").update(b).digest("hex") !== ev.bundle_sha256) return no("bundle_not_found");
   if (bundleIdentity(b) === null) return no("bundle_identity_invalid");
   const id = bundleIdentity(b); if (id.subject !== bundleSubject || id.commit !== commit) return no("bundle_not_bound_to_subject_commit");
-  return { ok: true, at: Number(ok[0].at) };
+  if (!Number.isFinite(ok[0].completed_ms)) return no("receipt_completion_time_unknown");
+  return { ok: true, completed_ms: ok[0].completed_ms };
 }
 const lineOnce = (text, re) => { const m = [...String(text).matchAll(re)]; return m.length === 1 ? m[0] : null; };
 /** Live-effect probers: subject -> the worker principal and channel whose COMPLETED mailbox event is the observed behaviour.
@@ -121,11 +132,16 @@ export async function verifyReceipt(ev, subject, commit, fetchers, vector, probe
   let m; try { m = await fetchers.fetchMessage(ev.effect_probe_message); } catch { return no("effect_probe_unreachable"); }
   if (!m?.message || m.message.id !== ev.effect_probe_message || m.message.kind !== "request" || m.message.to !== pr.principal) return no("effect_probe_invalid");
   const body = String(m.message.body ?? "");
+  // 6295076 HIGH 3: the probe names THIS receipt and THIS bundle, and is REQUESTED (not only completed) after deployment completed
+  const rl = [...body.matchAll(/^receipt:(.*)$/gm)].map((x) => x[1]), bl = [...body.matchAll(/^bundle:(.*)$/gm)].map((x) => x[1]);
+  if (rl.length !== 1 || bl.length !== 1 || rl[0] !== ` ${ev.grant_id}` || bl[0] !== ` ${ev.bundle_sha256}`) return no("effect_probe_not_bound_to_receipt");
+  const sent = Date.parse((m.events ?? [])[0]?.at);
+  if (!(sent > a.completed_ms)) return no("effect_probe_before_deployment");
   const ps = [...body.matchAll(/^probe_subject:(.*)$/gm)].map((x) => x[1]), cs = [...body.matchAll(/^commit:(.*)$/gm)].map((x) => x[1]);
   if (ps.length !== 1 || cs.length !== 1 || ps[0] !== ` ${subject}` || cs[0] !== ` ${commit}`) return no("effect_probe_not_for_subject_and_commit");
   const done = (m.events ?? []).filter((e) => e.state === "COMPLETED").pop();
   if (!done || done.by !== pr.principal || done.channel !== pr.channel) return no("effect_probe_not_completed_by_prober");
-  if (!(Date.parse(done.at) > a.at * 1000)) return no("effect_probe_before_deployment");
+  if (!(Date.parse(done.at) > a.completed_ms)) return no("effect_probe_before_deployment");
   if (!lineOnce(done.result ?? "", new RegExp(`^probe\\[${reEsc(subject)}\\]: PASS for commit ${commit}$`, "gm"))) return no("effect_probe_not_passed");
   return { ok: true };
 }
@@ -156,7 +172,7 @@ export async function releaseGate(chain, { subject, commit, need = "INDEPENDENTL
  * independent test run of exactly the test vector the implementer claimed, which itself is bound to subject+commit and green. */
 export async function verifyIndependent(iv, it, subject, commit, fetchers) {
   if (!SUBJECT_RE.test(subject ?? "")) return no("subject_invalid");
-  const r = await verifyReview(iv?.evidence ?? {}, subject, commit, fetchers); if (!r.ok) return r;
+  const r = await verifyReview(iv?.evidence ?? {}, subject, commit, fetchers, it?.evidence?.test_vector_sha256); if (!r.ok) return r;
   if (r.reviewer !== iv.actor) return no("ledger_actor_differs_from_reviewer");
   if (r.channel !== iv.channel) return no("ledger_channel_differs_from_reviewer");
   if (!it) return no("state:no_test_event");
@@ -166,7 +182,19 @@ export async function verifyIndependent(iv, it, subject, commit, fetchers) {
   if (t.fail !== 0 || t.pass <= 0) return no("independent_run_not_green");
   const v = await verifyVector(t.vector, subject, commit, fetchers); if (!v.ok) return v;
   if (v.vector.expected.pass !== t.pass || it.evidence.tests_passed !== t.pass || it.evidence.tests_failed !== 0) return no("test_counts_differ");
+  const q = await verifyRun(t, subject, commit, r.reviewer, iv.evidence.review_message, fetchers); if (!q.ok) return q;
   return { ok: true, vector: v.vector };
+}
+/** 6295076 HIGH 2: the run record named in the verdict exists at its system of record (root-owned, written by the test runner,
+ * addressed by its own hash) and is bound to vector, subject, commit, the reviewer, this review request and the reported result. */
+export async function verifyRun(t, subject, commit, reviewer, reviewMessage, { fetchRun }) {
+  let b; try { b = await fetchRun?.(t.run); } catch { b = null; }
+  if (!b || sha256(b) !== t.run) return no("run_record_not_found");
+  let x; try { x = JSON.parse(b.toString("utf8")); } catch { return no("run_record_invalid"); }
+  if (x?.schema !== "nyxa-test-run-v1" || x.vector !== t.vector || x.subject !== subject || x.commit !== commit) return no("run_record_not_bound_to_vector");
+  if (x.runner !== reviewer || x.review_message !== reviewMessage) return no("run_record_not_bound_to_review");
+  if (x.exit_code !== 0 || x.pass !== t.pass || x.fail !== t.fail) return no("run_record_result_differs");
+  return { ok: true };
 }
 /** Rebuild the chain event by event through transition(): hash links AND every state-machine rule must hold. */
 export function replay(chain) {
