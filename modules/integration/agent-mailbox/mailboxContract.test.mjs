@@ -48,3 +48,31 @@ test("no drift (m-c7119c0d LOW): served state graph == server NEXT; sender's COM
   await step("RUNNING", ari()); assert.equal((await loadMessage(d, m.id)).state, "RUNNING", "the sender may reject COMPLETED -> RUNNING");
   fs.rmSync(d, { recursive: true, force: true });
 });
+// C5 (m-d985514a): Ari's QUEUED->ACCEPTED escalated with effect_radius_unknown. Root cause reproduced with Ari's exact payload shape:
+// expected_head_sha256 missing -> planTransition refuses -> server radius undefined -> gamma C5 ESCALATE (fail closed, correct).
+// The contract already required the key; the fix is the documented failure mode, not a gamma or radius change.
+import { radius } from "./agentMailboxV1.mjs";
+test("C5 adversarial: radius is server-derived and 1 only for a valid, authorized, current-head transition; everything else stays unknown", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "c5-")), MAP = { "data-tunnel-v2": "ari", "data-claude-epoch-20261106": "claude", "data-codex-worker": "codex" };
+  const c = (channel) => ({ channel, principalMap: MAP, decision: { outcome: "ALLOW" }, now: "2026-12-09T12:00:00Z", proposal: { n: Math.random() } });
+  const ari = c("data-tunnel-v2"), claude = c("data-claude-epoch-20261106"), codex = c("data-codex-worker");
+  const m = await sendMessage(dir, { to: "ari", task_id: "t", correlation_id: "c5", kind: "request", body: "x" }, claude);
+  const head = async () => (await loadMessage(dir, m.id)).head_sha256; const T = "nyxa_agent_message_transition";
+  assert.equal(await radius(dir, T, { message_id: m.id, state: "ACCEPTED" }, ari), undefined, "Ari's payload of m-d985514a (no expected_head) -> unknown radius");
+  assert.equal(await radius(dir, T, { message_id: m.id, state: "ACCEPTED", expected_head_sha256: await head() }, ari), 1, "same call with the head -> radius 1");
+  assert.equal(await radius(dir, T, { message_id: m.id, state: "ACCEPTED", expected_head_sha256: await head() }, codex), undefined, "unauthorized actor");
+  assert.equal(await radius(dir, T, { message_id: m.id, state: "COMPLETED", expected_head_sha256: await head(), result: "r" }, ari), undefined, "wrong state");
+  assert.equal(await radius(dir, T, { message_id: "m-" + "0".repeat(32), state: "ACCEPTED", expected_head_sha256: await head() }, ari), undefined, "missing message");
+  assert.equal(await radius(dir, T, { message_id: m.id, state: "ACCEPTED", expected_head_sha256: "a".repeat(64) }, ari), undefined, "stale/forged head");
+  assert.equal(await radius(dir, T, { message_id: m.id, state: "ACCEPTED", expected_head_sha256: await head(), radius: 0 }, ari), undefined, "caller-supplied radius is an extra key");
+  const h0 = await head();
+  // concurrency: two transitions on the same head -> exactly one wins, the other is a stale head (no fork)
+  const rs = await Promise.allSettled([transition(dir, { message_id: m.id, state: "ACCEPTED", expected_head_sha256: h0 }, ari), transition(dir, { message_id: m.id, state: "DECLINED", note: "n", expected_head_sha256: h0 }, ari)]);
+  assert.equal(rs.filter((r) => r.status === "fulfilled").length, 1);
+  assert.equal(await radius(dir, T, { message_id: m.id, state: "ACCEPTED", expected_head_sha256: h0 }, ari), undefined, "replay on the consumed head");
+  // sender side: CANCELLED by the sender is valid with the current head
+  const m2 = await sendMessage(dir, { to: "ari", task_id: "t", correlation_id: "c5b", kind: "request", body: "x" }, claude);
+  assert.equal(await radius(dir, T, { message_id: m2.id, state: "CANCELLED", note: "n", expected_head_sha256: (await loadMessage(dir, m2.id)).head_sha256 }, claude), 1);
+  assert.ok(WRITE_CONTRACT.known_failures.some((f) => /C5/.test(f.cause) && /expected_head_sha256/.test(f.fix)), "documented in the served contract");
+  fs.rmSync(dir, { recursive: true, force: true });
+});

@@ -343,7 +343,7 @@
     "modules/governance/status-ledger/evidenceVerifiers.test.mjs::persisted ledger",
     "modules/integration/mailbox-worker/installH6v3.test.mjs::H6 v3 installer",
     "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG m-b8614b8e: a zero-HIGH review of ANOTHER subject",
-    "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG m-b8614b8e: production validation",
+    "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG m-b8614b8e + 31d2d85: production validation",
     "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG m-5344f3e5: malformed",
     "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG m-5344f3e5: bundle identity",
     "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG m-5344f3e5: every test attester"
@@ -352,6 +352,93 @@
     "L-STATUS"
    ],
    "blast_radius": "every deploy bundle (gate to be called by the shadow deploy builder)"
+  },
+  {
+   "id": "L-RC-ATOMIC",
+   "finding": "Codex 31d2d85 H6 HIGH x2 (root-cause class: missing atomic state transitions)",
+   "severity": "HIGH",
+   "rule": "A state that others act on (backup, completion marker, install) is built in a private staging location, checked, and published with ONE atomic step (rename). A partially built state must never be observable under its final name. Applies to installer backups, ledgers (O_EXCL lock) and mailbox heads (optimistic lock).",
+   "files": [
+    "modules/integration/mailbox-worker/install/build_claude_worker_h6v3_bundle.py"
+   ],
+   "tests": [
+    "modules/integration/mailbox-worker/installH6v3.test.mjs::H6 adversarial (31d2d85 HIGH): apply checks quiescence"
+   ],
+   "depends_on": [
+    "L-H6"
+   ],
+   "blast_radius": "every deploy bundle with backup/rollback"
+  },
+  {
+   "id": "L-RC-UNKNOWN",
+   "finding": "Codex 31d2d85 H6 + H8 HIGH (root-cause class: unknown or unobserved state treated as good)",
+   "severity": "HIGH",
+   "rule": "Absence of evidence is not evidence. A failed query, a discarded exit status, or a merely expected exit never counts as idle/stopped/gone. Required: positive observation (cgroup empty or gone, launcher exit observed, every trigger AND service inactive), and any error resets a series of confirming observations.",
+   "files": [
+    "modules/cognition/regeneration/freehandIsolated.mjs",
+    "modules/integration/mailbox-worker/install/build_claude_worker_h6v3_bundle.py"
+   ],
+   "tests": [
+    "modules/cognition/regeneration/freehandTree.test.mjs::H8 static (31d2d85)",
+    "modules/integration/mailbox-worker/installH6v3.test.mjs::H6 adversarial (31d2d85 HIGH): quiescence fails closed"
+   ],
+   "depends_on": [
+    "L-KILL-CONFIRM"
+   ],
+   "blast_radius": "process teardown, installer, rollback"
+  },
+  {
+   "id": "L-RC-BINDING",
+   "finding": "Codex 31d2d85 ADR-0006 HIGH x2 (root-cause class: insufficient identity and artifact binding)",
+   "severity": "HIGH",
+   "rule": "Every claim is bound to the full identity that produced it (principal AND channel) and to the exact artifact (subject, commit, test vector by hash, deployed manifest). Independent test evidence comes from the reviewer's own run line `tests[<S>]: vector <sha> pass N fail 0 for commit <C>`; UNVERIFIABLE never passes. Parsers match identifiers literally from a closed alphabet.",
+   "files": [
+    "modules/governance/status-ledger/evidenceVerifiers.mjs"
+   ],
+   "tests": [
+    "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG 31d2d85 HIGH: the IV event is bound",
+    "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG 31d2d85 HIGH: a zero-HIGH review clears nothing",
+    "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG 31d2d85 (parser)"
+   ],
+   "depends_on": [
+    "L-EVIDENCE"
+   ],
+   "blast_radius": "all releases through the ADR-0006 gate"
+  },
+  {
+   "id": "L-RC-EFFECT",
+   "finding": "Codex 31d2d85 ADR-0006 HIGH (root-cause class: execution success confused with effect)",
+   "severity": "HIGH",
+   "rule": "Exit code 0 proves execution, not effect. PRODUCTION_VALIDATED needs the measured deployed manifest (NYXA-EFFECT line from --verify) equal to the tested vector's manifest AND a separate live-probe receipt (<S>-probe bundle) reporting NYXA-PROBE result=PASS.",
+   "files": [
+    "modules/governance/status-ledger/evidenceVerifiers.mjs",
+    "modules/integration/mailbox-worker/install/build_claude_worker_h6v3_bundle.py"
+   ],
+   "tests": [
+    "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG m-b8614b8e + 31d2d85: production validation",
+    "modules/integration/mailbox-worker/installH6v3.test.mjs::H6 (31d2d85 HIGH, ADR-0006)"
+   ],
+   "depends_on": [
+    "L-EVIDENCE",
+    "L-LIVE-PROOF"
+   ],
+   "blast_radius": "production validation of every subject"
+  },
+  {
+   "id": "L-RC-CONTRACT-DRIFT",
+   "finding": "Ari m-d985514a P0 C5 (root-cause class: documented vs actual interface)",
+   "severity": "HIGH",
+   "rule": "The served write contract lists every failure mode the server can produce, mapped from symptom to cause and fix. C5 on transition = missing/stale expected_head_sha256 (the radius check runs the full plan). Fix the contract and the caller, never gamma or the radius; radius stays server-derived and fail-closed.",
+   "files": [
+    "modules/integration/agent-mailbox/agentMailboxV1.mjs"
+   ],
+   "tests": [
+    "modules/integration/agent-mailbox/mailboxContract.test.mjs::C5 adversarial"
+   ],
+   "depends_on": [
+    "L-CONTRACT"
+   ],
+   "blast_radius": "all mailbox writers (ari, claude, codex)"
   }
  ]
 }

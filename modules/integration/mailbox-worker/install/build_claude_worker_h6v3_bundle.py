@@ -40,6 +40,10 @@ files.update({f"gate/{p}": at(p) for p in GATE})
 unpack = "\n".join(f"  mkdir -p $W/{Path(n).parent}; printf %s '{b64(b)}' | base64 -d > $W/{n}; [ \"$(sha256sum $W/{n} | cut -d' ' -f1)\" = \"{sha(b)}\" ] || exit 10"
                    for n, b in files.items())
 appchk = "\n".join(f'  [ "$(sha256sum $APP/{n} | cut -d" " -f1)" = "{sha(files["app/" + n])}" ] || {{ echo "H6V3_VERIFY_FAIL app {n}"; exit 1; }}' for n in APPF)
+# 31d2d85 HIGH (ADR-0006): --verify MEASURES the deployed bytes and reports their manifest; the gate compares it with the
+# manifest of the independently tested vector (deployed payload == tested payload of this commit)
+DEPLOYED = [(f"opt/nyxa-mailbox-worker/{n}", sha(files["app/" + n])) for n in APPF] + [(f"etc/systemd/system/{n}", sha(files["unit/" + n])) for n in UNITS]
+MANIFEST = sha("".join(f"{h}  {p}\n" for p, h in DEPLOYED).encode())
 unitchk = "\n".join(f'  [ "$(sha256sum /etc/systemd/system/{n} | cut -d" " -f1)" = "{sha(files["unit/" + n])}" ] || {{ echo "H6V3_VERIFY_FAIL unit {n}"; exit 1; }}' for n in UNITS)
 s = f"""#!/bin/bash
 # NYXA-DEPLOY-IDENTITY v1
@@ -52,6 +56,16 @@ APP=/opt/nyxa-mailbox-worker; BK=/var/lib/nyxa-admin/backup-claude-worker-h6v3; 
 die() {{ echo "H6V3_ABORT $*"; exit 7; }}
 # exact expected states only: a failed query (bus error, missing unit) never counts as "paused" or "inactive"
 paused() {{ [ "$(systemctl is-active "$1" 2>/dev/null)" = inactive ] && [ "$(systemctl is-enabled "$1" 2>/dev/null)" = disabled ]; }}
+idle() {{ [ "$(systemctl is-active "$1" 2>/dev/null)" = inactive ]; }}
+# 31d2d85 HIGH: quiescence = no trigger can start H6 AND nothing of it is running (triggers paused, services and CLI instances idle).
+# A failed query never counts as quiescent.
+quiescent() {{
+  for u in nyxa-claude-worker.timer nyxa-claude-runner.path; do paused $u || {{ echo "not-paused $u"; return 1; }}; done
+  for u in nyxa-claude-worker.service nyxa-claude-runner.service; do idle $u || {{ echo "not-idle $u"; return 1; }}; done
+  for u in nyxa-claude-proxy.service nyxa-claude-cli.socket; do s=$(systemctl is-active $u 2>/dev/null); [ "$s" = inactive ] || {{ echo "not-idle $u"; return 1; }}; done
+  L=$(systemctl list-units --all --plain --no-legend 'nyxa-claude-cli@*' 2>/dev/null) || {{ echo "cli-instances-unknown"; return 1; }}
+  [ -z "$(printf '%s' "$L" | awk '$3!="inactive"')" ] || {{ echo "cli-instance-active"; return 1; }}
+}}
 # m-096f1294 HIGH: apply and rollback are serialized; the completion marker is published only after a successful install
 case "${{1:-}}" in --apply|--rollback) exec 9>/run/lock/nyxa-claude-h6v3.lock && flock -n 9 || {{ echo H6V3_LOCKED; exit 4; }};; esac
 case "${{1:-}}" in
@@ -61,14 +75,21 @@ case "${{1:-}}" in
     [ "$(cat $BK/commit 2>/dev/null)" = "$COMMIT" ] && {{ echo H6V3_INTERRUPTED_INSTALL_PRESENT_rollback_first; exit 3; }}
     echo H6V3_OTHER_INSTALL_PRESENT; exit 3; fi
   [ -d /var/lib/nyxa-admin/backup-claude-worker ] || die "base claude worker install missing"
-  paused nyxa-claude-worker.timer || die "worker timer not provably paused (H4)"
+  q=$(quiescent) || die "H6 not provably quiescent before writes: $q"
+  rm -rf $BK.staging   # an unpublished staging dir is never evidence of anything
 {unpack}
   for f in $W/app/*.mjs; do node --check $f || exit 5; done
   # ADR-0006: no deploy without an independently verified commit; the gate reads its sources itself
   node $W/gate/modules/governance/status-ledger/releaseGate.mjs H6 $COMMIT || {{ echo H6V3_RELEASE_GATE_BLOCK; exit 6; }}
   for u in {" ".join(NEWU)}; do [ -e /etc/systemd/system/$u ] && die "$u already exists"; done
   for f in cliSandbox.mjs credProxy.mjs; do [ -e $APP/$f ] && die "$APP/$f already exists"; done
-  mkdir -m 700 $BK && echo "$COMMIT" > $BK/commit && cp -a $APP/runner-claude.mjs $APP/runner.mjs /etc/systemd/system/nyxa-claude-runner.service $BK/ && sync || die backup
+  # 31d2d85 HIGH: the backup is staged, checked byte-for-byte against the originals, and only then published with one rename;
+  # $BK therefore always holds a complete backup plus its manifest, or does not exist
+  mkdir -m 700 $BK.staging && cp -a $APP/runner-claude.mjs $APP/runner.mjs /etc/systemd/system/nyxa-claude-runner.service $BK.staging/ || die backup-copy
+  ( cd $BK.staging && sha256sum runner-claude.mjs runner.mjs nyxa-claude-runner.service > manifest ) || die backup-manifest
+  for f in runner-claude.mjs runner.mjs; do cmp -s $APP/$f $BK.staging/$f || die "backup-mismatch $f"; done
+  cmp -s /etc/systemd/system/nyxa-claude-runner.service $BK.staging/nyxa-claude-runner.service || die backup-mismatch-unit
+  echo "$COMMIT" > $BK.staging/commit && sync -f $BK.staging/manifest && mv -T $BK.staging $BK && sync || die backup-publish
   getent group nyxa-claude-proxy >/dev/null || groupadd --system nyxa-claude-proxy || die group
   id nyxa-claude-cred >/dev/null 2>&1 || useradd --system --no-create-home --home-dir $CRED --shell /usr/sbin/nologin --user-group nyxa-claude-cred || die user-cred
   id nyxa-claude-cli >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin --user-group nyxa-claude-cli || die user-cli
@@ -82,6 +103,7 @@ case "${{1:-}}" in
   systemctl daemon-reload || die daemon-reload
   systemd-analyze verify $UV >/dev/null 2>&1 || die "systemd-analyze verify exit $?"
   for u in nyxa-claude-proxy.service nyxa-claude-cli.socket nyxa-claude-runner.path nyxa-claude-worker.timer; do paused $u || die "$u not inactive+disabled"; done
+  q=$(quiescent) || die "H6 not quiescent after install: $q"
   touch $BK/complete && sync || die marker
   echo "H6V3_INSTALLED commit=$COMMIT nothing enabled; token present: $([ -s $CRED/oauth-token ] && echo yes || echo no)";;
 --verify)
@@ -94,19 +116,30 @@ case "${{1:-}}" in
   runuser -u nyxa-claude-cli -- test -r /var/lib/nyxa-claude-spool/jobs 2>/dev/null && {{ echo H6V3_VERIFY_FAIL cli-reads-spool; exit 1; }}
   # m-096f1294 HIGH: every unit of the install provably inactive AND disabled; verifier judged by its exit status
   for u in nyxa-claude-proxy.service nyxa-claude-cli.socket nyxa-claude-runner.path nyxa-claude-worker.timer; do paused $u || {{ echo "H6V3_VERIFY_FAIL $u not inactive+disabled"; exit 1; }}; done
+  q=$(quiescent) || {{ echo "H6V3_VERIFY_FAIL not quiescent: $q"; exit 1; }}
   systemd-analyze verify $UV >/dev/null 2>&1 || {{ echo "H6V3_VERIFY_FAIL systemd-analyze exit $?"; exit 1; }}
   [ "$(cat $BK/commit 2>/dev/null)" = "$COMMIT" ] && [ -e $BK/complete ] || {{ echo H6V3_VERIFY_FAIL install-incomplete-or-other-commit; exit 1; }}
-  echo "H6V3_VERIFIED subject=$SUBJECT commit=$COMMIT tree=$TREE installed, nothing enabled, worker timer paused";;
+  M=$(cd / && sha256sum {" ".join(p for p, _ in DEPLOYED)} | sha256sum | cut -d' ' -f1)
+  [ "$M" = "{MANIFEST}" ] || {{ echo "H6V3_VERIFY_FAIL deployed manifest $M"; exit 1; }}
+  echo "H6V3_VERIFIED subject=$SUBJECT commit=$COMMIT tree=$TREE installed, nothing enabled, worker timer paused"
+  echo "NYXA-EFFECT v1 subject=$SUBJECT commit=$COMMIT deployed_manifest=$M";;
 --rollback)
   [ -d "$BK" ] || {{ echo H6V3_NOTHING_TO_ROLL_BACK; exit 0; }}
   [ "$(cat $BK/commit 2>/dev/null)" = "$COMMIT" ] || {{ echo H6V3_ROLLBACK_REFUSED_install_of_other_commit; exit 0; }}
   # m-096f1294 HIGH: the backup is retired ONLY after every restore step and the reload succeeded; otherwise it stays and we fail
-  systemctl stop nyxa-claude-cli.socket nyxa-claude-proxy.service 2>/dev/null; systemctl disable nyxa-claude-cli.socket nyxa-claude-proxy.service 2>/dev/null
+  ( cd $BK && sha256sum -c --quiet manifest ) || {{ echo H6V3_ROLLBACK_REFUSED_backup_corrupt_kept; exit 1; }}
+  # 31d2d85 HIGH: stop/disable results are not trusted; quiescence is checked, and without it nothing is touched
+  systemctl disable --now nyxa-claude-cli.socket nyxa-claude-proxy.service 2>/dev/null
+  systemctl stop 'nyxa-claude-cli@*.service' 2>/dev/null
+  q=$(quiescent) || {{ echo "H6V3_ROLLBACK_NOT_QUIESCENT_backup_kept $q"; exit 1; }}
   RB=0
   for f in runner-claude.mjs runner.mjs; do [ -e $BK/$f ] && {{ install -o root -g root -m 0644 $BK/$f $APP/$f || RB=1; }}; done
   [ -e $BK/nyxa-claude-runner.service ] && {{ install -o root -g root -m 0644 $BK/nyxa-claude-runner.service /etc/systemd/system/nyxa-claude-runner.service || RB=1; }}
   rm -f {" ".join("/etc/systemd/system/" + u for u in NEWU)} $APP/cliSandbox.mjs $APP/credProxy.mjs || RB=1
   systemctl daemon-reload || RB=1
+  for f in runner-claude.mjs runner.mjs; do cmp -s $BK/$f $APP/$f || RB=1; done
+  cmp -s $BK/nyxa-claude-runner.service /etc/systemd/system/nyxa-claude-runner.service || RB=1
+  q=$(quiescent) || RB=1
   [ $RB = 0 ] || {{ echo H6V3_ROLLBACK_INCOMPLETE_backup_kept; exit 1; }}
   mv $BK $BK.rolled-back-$(date -u +%s) || {{ echo H6V3_ROLLBACK_RETIRE_FAILED; exit 1; }}; echo H6V3_ROLLED_BACK_identities_and_cred_dir_kept;;
 *) exit 2;;
@@ -114,4 +147,4 @@ esac
 """
 import re as _re
 assert len(_re.findall(r"\b(SUBJECT|COMMIT)\s*=", s)) == 2, "identity must be declared exactly once, in the header"
-Path(out).write_text(s); print("BUNDLE", sha(s.encode()), "COMMIT", commit)
+Path(out).write_text(s); print("BUNDLE", sha(s.encode()), "COMMIT", commit, "DEPLOY_MANIFEST", MANIFEST)

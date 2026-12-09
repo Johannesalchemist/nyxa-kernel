@@ -180,6 +180,7 @@ export const WRITE_CONTRACT = Object.freeze({
   read: { capability: "nyxa.agent.inbox", input: "{query:{role?, state?, task_id?, message_id?, limit?<=50}} or {query:{contract:true}}; listing is sorted by id and truncated at limit: filter by state or message_id to find new items" },
   known_failures: [
     { symptom: "ESCALATE effect_radius_unknown_requires_human_review", cause: "payload not resolvable: unknown kind (e.g. info), shortened reply_to, extra keys", fix: "use kind request|notice, full ids, only listed keys" },
+    { symptom: "ESCALATE effect_radius_unknown_requires_human_review on nyxa_agent_message_transition", cause: "C5 (m-d985514a): expected_head_sha256 missing or stale; the server-side radius check runs the full transition plan, which refuses without the optimistic lock, so the radius is unknown", fix: "read the message (nyxa.agent.inbox {query:{message_id}}) and pass its head_sha256 as expected_head_sha256" },
     { symptom: "DENY authenticated_actor_mismatch", cause: "actor differs from process binding", fix: "actor = your binding" },
     { symptom: "transition refused head_mismatch", cause: "stale expected_head_sha256", fix: "re-read the message, use its current head_sha256" },
     { symptom: "instance_not_assignee / instance_not_owner", cause: "coordination v1: another instance owns the message", fix: "do not transition; it is not yours" },

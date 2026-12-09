@@ -10,18 +10,34 @@ import fs from "node:fs"; import path from "node:path"; import { createHash } fr
 import { verifyChain, stateOf, transition, STATES } from "./statusLedger.mjs";
 import { loadMessage } from "../../integration/agent-mailbox/agentMailboxV1.mjs";
 export const REVIEWERS = Object.freeze({ codex: "data-codex-worker" });   // principal -> the only channel it may complete reviews on
-export const SOURCES = Object.freeze({ mailbox: "/var/lib/nyxa-agent-mailbox", receipts: "/var/lib/nyxa-admin/receipts", bundles: "/var/lib/nyxa-admin/bundles", ledger: "/var/lib/nyxa-status-ledger/ledger.jsonl" });
+export const SOURCES = Object.freeze({ mailbox: "/var/lib/nyxa-agent-mailbox", receipts: "/var/lib/nyxa-admin/receipts", bundles: "/var/lib/nyxa-admin/bundles", ledger: "/var/lib/nyxa-status-ledger/ledger.jsonl", vectors: "/var/lib/nyxa-status-ledger/vectors" });
+// 31d2d85 (parser): subjects are a closed alphabet; anything else is refused instead of being stripped or used as a pattern
+export const SUBJECT_RE = /^[A-Za-z0-9._-]{1,64}$/;
+const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const HEX64 = /^[0-9a-f]{64}$/, HEX40 = /^[0-9a-f]{40}$/;
+const sha256 = (b) => createHash("sha256").update(b).digest("hex");
 const no = (why) => ({ ok: false, why });
 /** Review protocol (m-b8614b8e HIGH): the REQUEST names one subject and the commit; the reviewer's verdict is exactly one line
  *    open_high[<subject>]: <N> for commit <40-hex>
  * A verdict for another subject, another commit, or a loose `open_high` anywhere in prose never counts. */
 export const reviewRequestLines = (subject, commit) => `review_subject: ${subject}\ncommit: ${commit}`;
 export function openHighOf(text, subject, commit) {
-  const re = new RegExp(`^\\s*open_high\\[${subject.replace(/[^\w.-]/g, "")}\\]:\\s*(\\d+) for commit ${commit}\\s*$`, "gm");
+  if (!SUBJECT_RE.test(subject ?? "") || !HEX40.test(commit ?? "")) return null;
+  const re = new RegExp(`^\\s*open_high\\[${reEsc(subject)}\\]:\\s*(\\d+) for commit ${commit}\\s*$`, "gm");
   const m = [...String(text).matchAll(re)]; return m.length === 1 ? Number(m[0][1]) : null;
 }
+/** 31d2d85 HIGH (ADR-0006): the reviewer RAN the tests. Exactly one line
+ *    tests[<subject>]: vector <sha256> pass <N> fail <F> for commit <40-hex>
+ * A reviewer without authorized test access writes `tests[<subject>]: UNVERIFIABLE ...`, which never matches. */
+export function testsOf(text, subject, commit) {
+  if (!SUBJECT_RE.test(subject ?? "") || !HEX40.test(commit ?? "")) return null;
+  const re = new RegExp(`^\\s*tests\\[${reEsc(subject)}\\]:\\s*vector ([0-9a-f]{64}) pass (\\d+) fail (\\d+) for commit ${commit}\\s*$`, "gm");
+  const m = [...String(text).matchAll(re)]; return m.length === 1 ? { vector: m[0][1], pass: Number(m[0][2]), fail: Number(m[0][3]) } : null;
+}
+/** Deployed-payload manifest: sha256 over `sha256sum`-format lines "<hash>  <path>\n" in the given order (paths relative to /). */
+export const deployManifest = (entries) => sha256(entries.map(([p, h]) => `${h}  ${p}\n`).join(""));
 /** Real-format fetchers over the systems of record. */
-export function diskSources({ mailbox = SOURCES.mailbox, receipts = SOURCES.receipts, bundles = SOURCES.bundles } = {}) {
+export function diskSources({ mailbox = SOURCES.mailbox, receipts = SOURCES.receipts, bundles = SOURCES.bundles, vectors = SOURCES.vectors } = {}) {
   const rootFile = (p) => { try { const st = fs.lstatSync(p); return st.isFile() && st.uid === 0 ? fs.readFileSync(p) : null; } catch { return null; } };
   return {
     fetchMessage: (id) => loadMessage(mailbox, id),
@@ -31,7 +47,8 @@ export function diskSources({ mailbox = SOURCES.mailbox, receipts = SOURCES.rece
       return fs.readdirSync(receipts).filter((n) => n.includes(`-${grant}-`) && !n.includes("-started-") && n.endsWith(".json"))
         .map((n) => rootFile(path.join(receipts, n))).filter(Boolean).map((b) => { try { return JSON.parse(b.toString("utf8")); } catch { return null; } }).filter(Boolean);
     },
-    fetchBundle: async (sha256) => (/^[0-9a-f]{64}$/.test(sha256 ?? "") ? rootFile(path.join(bundles, `${sha256}.sh`)) : null),
+    fetchBundle: async (sha) => (HEX64.test(sha ?? "") ? rootFile(path.join(bundles, `${sha}.sh`)) : null),
+    fetchVector: async (sha) => (HEX64.test(sha ?? "") ? rootFile(path.join(vectors, `${sha}.json`)) : null),
   };
 }
 export async function verifyReview(ev, subject, commit, { fetchMessage }) {
@@ -52,9 +69,18 @@ export async function verifyReview(ev, subject, commit, { fetchMessage }) {
   const high = openHighOf(text, subject, commit); if (high === null) return no("review_without_subject_verdict");
   if (high !== 0) return no(`review_open_high:${high}`);
   if (ev.open_high !== high) return no("ledger_claim_differs_from_review");
-  return { ok: true, reviewer };
+  return { ok: true, reviewer, channel: done.channel, text };
 }
-export async function verifyReceipt(ev, subject, commit, { fetchReceipts, fetchBundle }) {
+/** Test vector at its system of record (root-owned, addressed by its own hash), bound to subject+commit, green. */
+export async function verifyVector(sha, subject, commit, { fetchVector }) {
+  let b; try { b = await fetchVector?.(sha); } catch { b = null; }
+  if (!b || sha256(b) !== sha) return no("test_vector_not_found");
+  let v; try { v = JSON.parse(b.toString("utf8")); } catch { return no("test_vector_invalid"); }
+  if (v?.schema !== "nyxa-shared-test-vector-v1" || v.subject !== subject || v.commit !== commit) return no("test_vector_not_bound_to_subject_commit");
+  const e = v.expected ?? {}; if (!(Number.isInteger(e.pass) && e.pass > 0 && e.fail === 0)) return no("test_vector_not_green");
+  return { ok: true, vector: v };
+}
+async function verifyOneReceipt(ev, bundleSubject, commit, { fetchReceipts, fetchBundle }) {
   if (ev.receipt_id !== ev.grant_id) return no("receipt_grant_mismatch");
   let all; try { all = await fetchReceipts(ev.grant_id); } catch { return no("receipt_unreachable"); }
   // m-b8614b8e: a later denial with the same grant is ignored; only receipts of THIS bundle that applied count
@@ -70,7 +96,26 @@ export async function verifyReceipt(ev, subject, commit, { fetchReceipts, fetchB
   let b; try { b = await fetchBundle(ev.bundle_sha256); } catch { b = null; }
   if (!b || createHash("sha256").update(b).digest("hex") !== ev.bundle_sha256) return no("bundle_not_found");
   if (bundleIdentity(b) === null) return no("bundle_identity_invalid");
-  const id = bundleIdentity(b); if (id.subject !== subject || id.commit !== commit) return no("bundle_not_bound_to_subject_commit");
+  const id = bundleIdentity(b); if (id.subject !== bundleSubject || id.commit !== commit) return no("bundle_not_bound_to_subject_commit");
+  return { ok: true, stdout: String(v.stdout_tail ?? "") };
+}
+const lineOnce = (text, re) => { const m = [...String(text).matchAll(re)]; return m.length === 1 ? m[0] : null; };
+/** 31d2d85 HIGH (ADR-0006): exit codes are not effect. PRODUCTION_VALIDATED needs
+ *  (1) the install receipt whose --verify MEASURED the deployed files and printed
+ *      NYXA-EFFECT v1 subject=<S> commit=<C> deployed_manifest=<sha256>
+ *      equal to the manifest in the independently tested vector (deployed bytes == tested bytes of this commit), and
+ *  (2) a separate live-probe receipt (bundle identity <S>-probe, same commit) whose --verify printed
+ *      NYXA-PROBE v1 subject=<S> commit=<C> result=PASS
+ *      i.e. observed behaviour, not just installation. */
+export async function verifyReceipt(ev, subject, commit, fetchers, vector) {
+  const a = await verifyOneReceipt(ev, subject, commit, fetchers); if (!a.ok) return a;
+  const eff = lineOnce(a.stdout, new RegExp(`^NYXA-EFFECT v1 subject=${reEsc(subject)} commit=${commit} deployed_manifest=([0-9a-f]{64})$`, "gm"));
+  if (!eff) return no("effect_not_measured");
+  if (!vector || !HEX64.test(vector.deploy_manifest_sha256 ?? "") || eff[1] !== vector.deploy_manifest_sha256) return no("deployed_payload_differs_from_tested_commit");
+  const pr = ev.effect_probe; if (!pr || typeof pr !== "object") return no("effect_probe_missing");
+  if (pr.grant_id === ev.grant_id || pr.bundle_sha256 === ev.bundle_sha256) return no("effect_probe_not_separate");
+  const b = await verifyOneReceipt(pr, `${subject}-probe`, commit, fetchers); if (!b.ok) return no(`effect_probe:${b.why}`);
+  if (!lineOnce(b.stdout, new RegExp(`^NYXA-PROBE v1 subject=${reEsc(subject)} commit=${commit} result=PASS$`, "gm"))) return no("effect_probe_not_passed");
   return { ok: true };
 }
 /** m-5344f3e5 HIGH: deployment identity = a FIXED header at the very start of the hashed bundle, made read-only before any other
@@ -91,10 +136,25 @@ export async function releaseGate(chain, { subject, commit, need = "INDEPENDENTL
   const evs = chain.filter((x) => x.subject === subject && x.commit === commit);
   const iv = evs.filter((e) => e.to === "INDEPENDENTLY_VERIFIED").pop();
   if (!iv) return no("state:no_verification_event");
-  const r = await verifyReview(iv.evidence, subject, commit, fetchers); if (!r.ok) return r;
-  if (r.reviewer !== iv.actor) return no("ledger_actor_differs_from_reviewer");
-  if (need === "PRODUCTION_VALIDATED") { const pv = evs.filter((e) => e.to === "PRODUCTION_VALIDATED").pop(); const q = await verifyReceipt(pv.evidence, subject, commit, fetchers); if (!q.ok) return q; }
+  const it = evs.filter((e) => e.to === "IMPLEMENTED_TESTED").pop();
+  const r = await verifyIndependent(iv, it, subject, commit, fetchers); if (!r.ok) return r;
+  if (need === "PRODUCTION_VALIDATED") { const pv = evs.filter((e) => e.to === "PRODUCTION_VALIDATED").pop(); const q = await verifyReceipt(pv.evidence, subject, commit, fetchers, r.vector); if (!q.ok) return q; }
   return { ok: true, state: cur };
+}
+/** 31d2d85 HIGH (ADR-0006): the IV ledger event is bound to the reviewer's authenticated principal AND channel, and to an
+ * independent test run of exactly the test vector the implementer claimed, which itself is bound to subject+commit and green. */
+export async function verifyIndependent(iv, it, subject, commit, fetchers) {
+  if (!SUBJECT_RE.test(subject ?? "")) return no("subject_invalid");
+  const r = await verifyReview(iv?.evidence ?? {}, subject, commit, fetchers); if (!r.ok) return r;
+  if (r.reviewer !== iv.actor) return no("ledger_actor_differs_from_reviewer");
+  if (r.channel !== iv.channel) return no("ledger_channel_differs_from_reviewer");
+  if (!it) return no("state:no_test_event");
+  const t = testsOf(r.text, subject, commit); if (!t) return no("review_without_independent_test_run");
+  if (t.vector !== it.evidence?.test_vector_sha256) return no("independent_run_on_other_vector");
+  if (t.fail !== 0 || t.pass <= 0) return no("independent_run_not_green");
+  const v = await verifyVector(t.vector, subject, commit, fetchers); if (!v.ok) return v;
+  if (v.vector.expected.pass !== t.pass || it.evidence.tests_passed !== t.pass || it.evidence.tests_failed !== 0) return no("test_counts_differ");
+  return { ok: true, vector: v.vector };
 }
 /** Rebuild the chain event by event through transition(): hash links AND every state-machine rule must hold. */
 export function replay(chain) {
@@ -115,8 +175,14 @@ export async function appendVerified(file, input, fetchers, { lockWaitMs = 5000 
   for (;;) { try { fd = fs.openSync(lock, "wx", 0o600); break; } catch (e) { if (e.code !== "EEXIST" || Date.now() - t0 > lockWaitMs) { const x = new Error("ledger_locked"); x.code = "ledger_locked"; throw x; } await new Promise((r) => setTimeout(r, 20)); } }
   try {
     const chain = loadLedger(file);
-    if (input.to === "INDEPENDENTLY_VERIFIED") { const r = await verifyReview(input.evidence ?? {}, input.subject, input.commit, fetchers); if (!r.ok) { const e = new Error(r.why); e.code = r.why; throw e; } }
-    if (input.to === "PRODUCTION_VALIDATED") { const r = await verifyReceipt(input.evidence ?? {}, input.subject, input.commit, fetchers); if (!r.ok) { const e = new Error(r.why); e.code = r.why; throw e; } }
+    const bad = (r) => { const e = new Error(r.why); e.code = r.why; throw e; };
+    const it = chain.filter((x) => x.subject === input.subject && x.commit === input.commit && x.to === "IMPLEMENTED_TESTED").pop();
+    // 31d2d85 HIGH: persisted IV identity must equal the identity that completed the review (principal AND channel)
+    if (input.to === "INDEPENDENTLY_VERIFIED") { const r = await verifyIndependent(input, it, input.subject, input.commit, fetchers); if (!r.ok) bad(r); }
+    if (input.to === "PRODUCTION_VALIDATED") {
+      const iv = chain.filter((x) => x.subject === input.subject && x.commit === input.commit && x.to === "INDEPENDENTLY_VERIFIED").pop();
+      const r = await verifyIndependent(iv, it, input.subject, input.commit, fetchers); if (!r.ok) bad(r);
+      const q = await verifyReceipt(input.evidence ?? {}, input.subject, input.commit, fetchers, r.vector); if (!q.ok) bad(q); }
     const next = transition(chain, input); fs.appendFileSync(file, JSON.stringify(next[next.length - 1]) + "\n", { mode: 0o640 }); return next;
   } finally { fs.closeSync(fd); fs.rmSync(lock, { force: true }); }
 }

@@ -80,13 +80,16 @@ const sysctl = (args, env, timeout = 5000) => new Promise((resolve) => {
 // "populated 0" / ENOENT), with the cgroup path learned from systemd while the unit was loaded. A unit that was never seen loaded
 // counts as never started only after the launcher has exited and systemd keeps answering not-found for a settle window.
 const readCgEvents = async (cg) => { try { return await readFile(`/sys/fs/cgroup${cg}/cgroup.events`, "utf8"); } catch (e) { return e.code === "ENOENT" ? null : undefined; } };
-export async function killUnit(backend, unit, env = {}, { attempts = 30, intervalMs = 100, ctl = sysctl, exited = false, readCg = readCgEvents, settle = 5 } = {}) {
+// 31d2d85 HIGH (H8): absence is never success on its own. "never_started" additionally needs positive proof that the launcher
+// process is gone (launcherGone: observed exit/close), and the not-found replies must be strictly consecutive: a manager error
+// or any other answer resets the series.
+export async function killUnit(backend, unit, env = {}, { attempts = 30, intervalMs = 100, ctl = sysctl, exited = false, launcherGone = exited, readCg = readCgEvents, settle = 5 } = {}) {
   if (backend === "prlimit") return { confirmed: false, reason: "no_cgroup" };
   const u = backend === "systemd-user" ? ["--user"] : [];
   let cg = null, notFound = 0, killed = exited;
   for (let i = 0; i < attempts; i++) {
     const r = await ctl([...u, "show", "-p", "LoadState", "-p", "ActiveState", "-p", "ControlGroup", unit], env, 2000);
-    if (r.code !== 0) { await new Promise((res) => setTimeout(res, intervalMs)); continue; }   // manager error: never evidence
+    if (r.code !== 0) { notFound = 0; await new Promise((res) => setTimeout(res, intervalMs)); continue; }   // manager error: never evidence, breaks the series
     const p = Object.fromEntries(r.out.split("\n").map((l) => l.split("=")).map(([k, ...v]) => [k, v.join("=")]));
     if (p.ControlGroup) cg = p.ControlGroup;
     if (p.LoadState === "loaded" && !killed) { await ctl([...u, "kill", "--signal=SIGKILL", "--kill-who=all", unit], env); await ctl([...u, "stop", "--no-block", unit], env); killed = true; }
@@ -96,11 +99,11 @@ export async function killUnit(backend, unit, env = {}, { attempts = 30, interva
         if (p.LoadState !== "loaded" || /^(inactive|failed)$/.test(p.ActiveState)) return { confirmed: true, cgroup: cg };
       }
     } else if (p.LoadState === "not-found") {
-      if (++notFound >= settle) return { confirmed: true, reason: "never_started" };
+      if (!launcherGone) { notFound = 0; } else if (++notFound >= settle) return { confirmed: true, reason: "never_started" };
     } else notFound = 0;
     await new Promise((res) => setTimeout(res, intervalMs));
   }
-  return { confirmed: false, reason: cg ? "cgroup_still_populated" : "unit_state_unresolved", cgroup: cg };
+  return { confirmed: false, reason: cg ? "cgroup_still_populated" : !launcherGone ? "launcher_not_observed_exited" : "unit_state_unresolved", cgroup: cg };
 }
 /** Is a tree-limiting backend usable here? (probe = a trivial transient unit; used by callers and the deploy --verify). */
 export function probeBackend(backend) {
@@ -136,7 +139,8 @@ export function runJailed(backend, L, code, input = "", { nodePermission = true 
       if (!exited) { try { process.kill(-c.pid, "SIGKILL"); } catch { /* already gone */ }
         // wait (bounded) for the launcher to be gone, so a pending transient start is either submitted or never will be
         if (c.exitCode === null && c.signalCode === null) await new Promise((res) => { const w = setTimeout(res, 2000); c.once("close", () => { clearTimeout(w); res(); }); }); }
-      const k = await killUnit(backend, unit, env, { exited });
+      const launcherGone = c.exitCode !== null || c.signalCode !== null;   // observed, not assumed
+      const k = await killUnit(backend, unit, env, { exited, launcherGone });
       rmSync(cwd, { recursive: true, force: true });
       // fail closed and with precedence (m-44f7234c MEDIUM): an unconfirmed tree overrides any other outcome; the cause is kept
       if (backend !== "prlimit" && !k.confirmed) return resolve({ unit, out, err, ...r, error: "kill_unconfirmed", cause: r.error ?? null, kill: k });

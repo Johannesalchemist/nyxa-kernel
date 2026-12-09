@@ -42,14 +42,24 @@ test("H8 static (m-44f7234c): confirmation = cgroup empty or gone, never unit st
   let m = 0; const gone = await killUnit("systemd-user", "u2", {}, { exited: true, intervalMs: 1, ctl: async () => (++m === 1 ? show({ l: "loaded", a: "active", cg: CG }) : show({ l: "not-found", a: "inactive" })), readCg: async () => (m === 1 ? "populated 1" : null) });
   assert.equal(gone.confirmed, true);
   // 4) never loaded: confirmed only after the settle window of consecutive not-found answers
-  let k = 0; const never = await killUnit("systemd-system", "u3", {}, { intervalMs: 1, settle: 5, ctl: async () => { k++; return show({ l: "not-found", a: "inactive" }); } });
+  let k = 0; const never = await killUnit("systemd-system", "u3", {}, { launcherGone: true, intervalMs: 1, settle: 5, ctl: async () => { k++; return show({ l: "not-found", a: "inactive" }); } });
   assert.deepEqual(never, { confirmed: true, reason: "never_started" }); assert.equal(k, 5);
+  // 4b) 31d2d85 HIGH: absence without an observed launcher exit is never confirmation
+  const alive = await killUnit("systemd-system", "u3b", {}, { attempts: 12, intervalMs: 1, settle: 5, ctl: async () => show({ l: "not-found", a: "inactive" }) });
+  assert.deepEqual(alive.confirmed, false); assert.equal(alive.reason, "launcher_not_observed_exited");
+  // 4c) 31d2d85 HIGH: a manager error breaks the not-found series (4 + error + 4 never reaches settle 5)
+  let q = 0; const broken = await killUnit("systemd-system", "u3c", {}, { launcherGone: true, attempts: 9, intervalMs: 1, settle: 5, ctl: async () => (++q === 5 ? { code: 1, out: "" } : show({ l: "not-found", a: "inactive" })) });
+  assert.equal(broken.confirmed, false);
   // 5) manager/authorization errors are never evidence; prlimit has no cgroup
   assert.equal((await killUnit("systemd-system", "u4", {}, { attempts: 3, intervalMs: 1, ctl: async () => ({ code: 1, out: "Failed to connect to bus" }) })).confirmed, false);
   assert.equal((await killUnit("prlimit", "u5")).confirmed, false);
   // 6) after a normal exit nothing is killed
   const c6 = []; await killUnit("systemd-system", "u6", {}, { exited: true, intervalMs: 1, ctl: async (a) => { c6.push(a.join(" ")); return show({ l: "not-found", a: "inactive" }); } });
   assert.ok(c6.every((x) => x.includes(" show ") || x.startsWith("show")), "no kill/stop after a normal exit");
+});
+test("H8 static (31d2d85): runJailed passes an observed launcher exit, never an assumed one", () => {
+  const src = readFileSync(new URL("./freehandIsolated.mjs", import.meta.url), "utf8");
+  assert.match(src, /const launcherGone = c\.exitCode !== null \|\| c\.signalCode !== null;/); assert.match(src, /killUnit\(backend, unit, env, \{ exited, launcherGone \}\)/);
 });
 test("H8 static (m-44f7234c MEDIUM): an unconfirmed kill overrides preemption errors and reaches the caller with its cause", () => {
   const src = readFileSync(new URL("./freehandIsolated.mjs", import.meta.url), "utf8");
