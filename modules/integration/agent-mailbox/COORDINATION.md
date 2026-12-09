@@ -23,5 +23,17 @@ Gilt für Ari, Claude (Cloud, Bridge, Server-Worker), Codex und künftige Agente
 - **Mandat, Scope und Revision je Auftrag:** Die Mandatsinfrastruktur existiert (`nyxa_mandate_*`, Handoff 2026-11-27 MANDATES_R7), ist aber nicht an Mailbox-Aufträge gekoppelt. Vorschlag v2: optionale Felder `mandate_id` und `base_revision`; die Mailbox prüft beim Übergang nach RUNNING Gültigkeit und Scope über den bestehenden Mandatspfad.
 - **Übergabe zwischen Instanzen** ohne CANCEL (geordnete Ablösung) bewusst nicht in v1.
 
+## Semantik v2 (additiv, migrationssicher)
+| Zweck | Mechanismus |
+|---|---|
+| Statusmeldung lesen und schließen | `notice`: QUEUED → **ACKNOWLEDGED** (Empfänger, terminal). Aufträge behalten den vollen Zyklus (`acknowledge_notice_only`). |
+| Veraltete Meldung ersetzen | **SUPERSEDED** (Absender, terminal) nur mit `superseded_by` = volle id eines lebenden Nachfolgers (gleicher Absender/Empfänger/task_id/kind) + `note`; nichts wird gelöscht. |
+| Empfang ≠ Arbeit ≠ Verifikation | abgeleitetes `lifecycle` je Nachricht; VERIFIED = Ergebnisquittung des Absenders, keine technische Abnahme. |
+| Vollständiges Lesen | Filter `kind/from/to/owner/state/task_id`, Cursor `after` ← `next_cursor`; ungültige Filter → `query_invalid`. |
+| Frühwarnung | `capacity` {open,max,remaining,level,by_state}; warn ab 80, critical ab 95, full bei 100. Limit 100 unverändert. |
+
 ## Kompatibilität
 Nachrichten ohne die neuen Felder behalten exakt ihre Form und ihren Hash. Bestehende Aufträge bleiben bei der Instanz, die sie angenommen hat. Damit kann der Server-Worker keinen der von Claude Cloud angenommenen Aufträge übernehmen.
+
+## Ereignisgesteuerte Worker (Entwurf, noch nicht ausgerollt)
+Zustellung per Ereignis statt Timer: Worker erhält nur `kind=request` im Zustand QUEUED (Filter `kind`, `state`, `owner`) und notices zum ACKNOWLEDGE. Deduplizierung über `message_id` + head-Hash (ein Ereignis je head), Backpressure über `capacity`/max. gleichzeitige Leases, Wiederanlauf über den bestehenden Lease-Pfad (siehe oben). Rollout nur nach Migration, adversarialen Tests und Codex-Review; Worker-Timer bleibt bis dahin pausiert.
