@@ -12,7 +12,8 @@ const fail = (code) => { const e = new Error(code); e.code = code; throw e; };
 export function stateOf(chain, subject, commit) {
   let s = null; for (const e of chain) if (e.subject === subject && e.commit === commit) s = e.to; return s;
 }
-function implementerOf(chain, subject, commit) { return chain.find((e) => e.subject === subject && e.commit === commit && e.to === "IMPLEMENTED_TESTED"); }
+// m-5344f3e5 HIGH: EVERY test attester of this subject+commit is an implementer; independence is checked against all of them.
+function implementersOf(chain, subject, commit) { return chain.filter((e) => e.subject === subject && e.commit === commit && e.to === "IMPLEMENTED_TESTED"); }
 export function verifyChain(chain) {
   let prev = null;
   for (const e of chain) { const { event_sha256, ...rest } = e; if (rest.prev_sha256 !== prev || sha(rest) !== event_sha256) fail("chain_tampered"); prev = event_sha256; }
@@ -25,7 +26,7 @@ export function transition(chain, { subject, commit, to, actor, channel, evidenc
   if (!HEX40.test(commit ?? "")) fail("commit_invalid");
   if (!STATES.includes(to)) fail("state_unknown");
   if (!actor || !channel) fail("actor_unauthenticated");
-  const cur = stateOf(chain, subject, commit); const impl = implementerOf(chain, subject, commit);
+  const cur = stateOf(chain, subject, commit); const impls = implementersOf(chain, subject, commit);
   switch (to) {
     case "REVIEW_COMPLETED":
       if (!MSG.test(evidence.review_message ?? "")) fail("evidence_missing:review_message");
@@ -37,8 +38,8 @@ export function transition(chain, { subject, commit, to, actor, channel, evidenc
       if (cur === "INDEPENDENTLY_VERIFIED" || cur === "PRODUCTION_VALIDATED") fail("transition_backwards");
       break;
     case "INDEPENDENTLY_VERIFIED":
-      if (cur !== "IMPLEMENTED_TESTED" || !impl) fail("requires:IMPLEMENTED_TESTED");
-      if (actor === impl.actor || channel === impl.channel) fail("self_verification_forbidden");
+      if (cur !== "IMPLEMENTED_TESTED" || impls.length === 0) fail("requires:IMPLEMENTED_TESTED");
+      if (impls.some((i) => actor === i.actor || channel === i.channel)) fail("self_verification_forbidden");
       if (!MSG.test(evidence.review_message ?? "")) fail("evidence_missing:review_message");
       if (evidence.snapshot_commit !== commit) fail("snapshot_commit_mismatch");
       if (evidence.open_high !== 0) fail("open_high_findings");
@@ -48,7 +49,7 @@ export function transition(chain, { subject, commit, to, actor, channel, evidenc
       if (!evidence.grant_id || !evidence.receipt_id) fail("evidence_missing:human_gate");
       if (!HEX64.test(evidence.verify_stdout_sha256 ?? "")) fail("evidence_missing:verify");
       if (!HEX64.test(evidence.bundle_sha256 ?? "")) fail("evidence_missing:bundle_sha256");
-      if (actor === impl.actor) fail("self_validation_forbidden");
+      if (impls.some((i) => actor === i.actor || channel === i.channel)) fail("self_validation_forbidden");
       break;
   }
   const rest = { subject, commit, to, actor, channel, evidence, at: at ?? new Date().toISOString(), prev_sha256: chain.length ? chain[chain.length - 1].event_sha256 : null };

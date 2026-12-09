@@ -3,7 +3,7 @@
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 import { createHash } from "node:crypto";
 import { transition } from "./statusLedger.mjs";
-import { releaseGate, openHighOf, reviewRequestLines, appendVerified, loadLedger, diskSources, replay, verifyReceipt } from "./evidenceVerifiers.mjs";
+import { releaseGate, openHighOf, reviewRequestLines, IDENTITY_HEADER, bundleIdentity, appendVerified, loadLedger, diskSources, replay, verifyReceipt } from "./evidenceVerifiers.mjs";
 import { sendMessage, loadMessage, transition as mbx } from "../../integration/agent-mailbox/agentMailboxV1.mjs";
 const C = "8990a252829c5b4116ba5721a8830eb54742404d", H = "b".repeat(64);
 const MAP = { "data-claude-epoch-20261106": "claude", "data-codex-worker": "codex" };
@@ -12,8 +12,8 @@ const claude = () => ctx("data-claude-epoch-20261106", "claude"), codex = () => 
 const dirs = []; const mk = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), "gate-")); dirs.push(d); return d; }; test.after(() => dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
 /** a real mailbox review: claude -> codex request, codex ACCEPTED/RUNNING/COMPLETED with `result` */
 const V = (n, subj = "H8", c = C) => `open_high[${subj}]: ${n} for commit ${c}`;
-async function review(dir, result, { to = "codex", complete = true, subject = "H8", kind = "request" } = {}) {
-  const s = await sendMessage(dir, { to, task_id: "t", correlation_id: "c" + Math.random().toString(36).slice(2), kind, body: "Please review.\n" + reviewRequestLines(subject, C) }, claude());
+async function review(dir, result, { to = "codex", complete = true, subject = "H8", kind = "request", body } = {}) {
+  const s = await sendMessage(dir, { to, task_id: "t", correlation_id: "c" + Math.random().toString(36).slice(2), kind, body: body ?? "Please review.\n" + reviewRequestLines(subject, C) }, claude());
   if (to !== "codex") return s.id;
   for (const [state, extra] of [["ACCEPTED", {}], ["RUNNING", {}], ...(complete ? [["COMPLETED", { result }]] : [])])
     await mbx(dir, { message_id: s.id, state, expected_head_sha256: (await loadMessage(dir, s.id)).head_sha256, ...extra }, codex());
@@ -54,8 +54,8 @@ test("NEG: a self-consistent chain that skips IMPLEMENTED_TESTED (re-hashed by h
 });
 test("NEG m-b8614b8e: production validation reads receipts AND the deployed bundle: same bundle, applied, verified, bound to subject+commit", async () => {
   const G = "55ab3b8c-96d1-42df-8090-17e63b2aaf03";
-  const bundle = Buffer.from(`#!/bin/bash\nSUBJECT=H8\nCOMMIT=${C}\n`), B = createHash("sha256").update(bundle).digest("hex");
-  const other = Buffer.from(`#!/bin/bash\nSUBJECT=H6\nCOMMIT=${C}\n`), B2 = createHash("sha256").update(other).digest("hex");
+  const bundle = Buffer.from(IDENTITY_HEADER("H8", C) + "echo ok\n"), B = createHash("sha256").update(bundle).digest("hex");
+  const other = Buffer.from(IDENTITY_HEADER("H6", C) + "echo ok\n"), B2 = createHash("sha256").update(other).digest("hex");
   const rc = (o = {}) => ({ schema: "nyxa-admin-receipt-v1", grant_id: G, bundle_sha256: B, result: { ok: true, steps: [{ mode: "--apply", rc: 0, stdout_sha256: "a" }, { mode: "--verify", rc: 0, stdout_sha256: H }] }, ...o });
   const denial = { schema: "nyxa-admin-receipt-v1", grant_id: G, bundle_sha256: B, result: { ok: false, error: "already_executed" } };
   const f = (rs, bundles = { [B]: bundle, [B2]: other }) => ({ fetchReceipts: async () => rs, fetchBundle: async (s) => bundles[s] ?? null });
@@ -87,4 +87,28 @@ test("persisted ledger: locked append re-verifies at the source; concurrent appe
 test("CLI gate takes no evidence argument; its sources are fixed system paths", () => {
   const src = fs.readFileSync(new URL("./releaseGate.mjs", import.meta.url), "utf8");
   assert.match(src, /const \[subject, commit, need = "INDEPENDENTLY_VERIFIED"\] = process\.argv\.slice\(2\)/); assert.match(src, /diskSources\(\)/); assert.doesNotMatch(src, /readFileSync/);
+});
+test("NEG m-5344f3e5: malformed or conflicting review requests never bind (prose, suffix, two subjects, two commits)", async () => {
+  const d = mk(), src = diskSources({ mailbox: d }); const g = async (body) => (await releaseGate(chainTo(await review(d, V(0), { body })), { subject: "H8", commit: C }, src)).why;
+  const W = "review_request_not_for_subject_and_commit";
+  assert.equal(await g(`please check review_subject: H8 and commit: ${C}`), W, "embedded in prose");
+  assert.equal(await g(`review_subject: H8\ncommit: ${C}x`), W, "commit with suffix");
+  assert.equal(await g(`review_subject: H8\nreview_subject: H6\ncommit: ${C}`), W, "conflicting subjects");
+  assert.equal(await g(`review_subject: H8\ncommit: ${C}\ncommit: ${"f".repeat(40)}`), W, "conflicting commits");
+  assert.equal(await g(`review_subject: H8 \ncommit: ${C}`), W, "trailing space");
+});
+test("NEG m-5344f3e5: bundle identity only from the fixed read-only header; inert or overriding declarations invalidate it", () => {
+  const ok = IDENTITY_HEADER("H8", C) + "echo run\n"; assert.deepEqual(bundleIdentity(ok), { subject: "H8", commit: C });
+  assert.equal(bundleIdentity(`#!/bin/bash\necho x\nSUBJECT=H8\nCOMMIT=${C}\n`), null, "not in the header");
+  assert.equal(bundleIdentity(ok + "SUBJECT=H6\n"), null, "later override");
+  assert.equal(bundleIdentity(ok + "# COMMIT=deadbeef\n"), null, "inert comment");
+  assert.equal(bundleIdentity(ok + "cat <<X\nSUBJECT = H6\nX\n"), null, "heredoc text");
+});
+test("NEG m-5344f3e5: every test attester is excluded from verification (two-actor attestation); unknown `need` is refused", async () => {
+  const t1 = transition([], { subject: "H8", commit: C, to: "IMPLEMENTED_TESTED", ...impl, evidence: { test_vector_sha256: H, tests_passed: 1, tests_failed: 0 } });
+  const t2 = transition(t1, { subject: "H8", commit: C, to: "IMPLEMENTED_TESTED", actor: "mallory", channel: "c-mallory", evidence: { test_vector_sha256: H, tests_passed: 1, tests_failed: 0 } });
+  assert.throws(() => transition(t2, { subject: "H8", commit: C, to: "INDEPENDENTLY_VERIFIED", actor: "mallory", channel: "c-other", evidence: { review_message: "m-" + "a".repeat(32), snapshot_commit: C, open_high: 0 } }), /self_verification_forbidden/);
+  assert.throws(() => transition(t2, { subject: "H8", commit: C, to: "INDEPENDENTLY_VERIFIED", actor: "codex", channel: "data-claude-epoch-20261106", evidence: { review_message: "m-" + "a".repeat(32), snapshot_commit: C, open_high: 0 } }), /self_verification_forbidden/);
+  const d = mk(); const M = await review(d, V(0));
+  assert.equal((await releaseGate(chainTo(M), { subject: "H8", commit: C, need: "PRODUCTION_VALIDATD" }, diskSources({ mailbox: d }))).why, "need_unknown");
 });

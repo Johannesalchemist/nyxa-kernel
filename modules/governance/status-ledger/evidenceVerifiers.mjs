@@ -40,7 +40,10 @@ export async function verifyReview(ev, subject, commit, { fetchMessage }) {
   const reviewer = m.message.to;
   if (!REVIEWERS[reviewer]) return no("review_not_from_independent_reviewer");
   if (m.message.kind !== "request" || m.message.from === reviewer) return no("review_request_invalid");
-  if (!String(m.message.body ?? "").includes(reviewRequestLines(subject, commit))) return no("review_request_not_for_subject_and_commit");
+  // m-5344f3e5 HIGH: exactly one standalone line of each, compared literally; prose, suffixes or conflicting lines never match
+  const body = String(m.message.body ?? "");
+  const subs = [...body.matchAll(/^review_subject:(.*)$/gm)].map((x) => x[1]), coms = [...body.matchAll(/^commit:(.*)$/gm)].map((x) => x[1]);
+  if (subs.length !== 1 || coms.length !== 1 || subs[0] !== ` ${subject}` || coms[0] !== ` ${commit}`) return no("review_request_not_for_subject_and_commit");
   if (m.state !== "COMPLETED" && m.state !== "VERIFIED") return no(`review_state:${m.state}`);
   const done = m.events.filter((e) => e.state === "COMPLETED").pop();
   if (!done || done.by !== reviewer || done.channel !== REVIEWERS[reviewer]) return no("review_not_completed_by_reviewer");
@@ -66,12 +69,22 @@ export async function verifyReceipt(ev, subject, commit, { fetchReceipts, fetchB
   // the deployed artifact itself must be bound to this subject and commit
   let b; try { b = await fetchBundle(ev.bundle_sha256); } catch { b = null; }
   if (!b || createHash("sha256").update(b).digest("hex") !== ev.bundle_sha256) return no("bundle_not_found");
-  const t = b.toString("utf8");
-  if (!new RegExp(`^SUBJECT=${subject}$`, "m").test(t) || !new RegExp(`^COMMIT=${commit}$`, "m").test(t)) return no("bundle_not_bound_to_subject_commit");
+  if (bundleIdentity(b) === null) return no("bundle_identity_invalid");
+  const id = bundleIdentity(b); if (id.subject !== subject || id.commit !== commit) return no("bundle_not_bound_to_subject_commit");
   return { ok: true };
+}
+/** m-5344f3e5 HIGH: deployment identity = a FIXED header at the very start of the hashed bundle, made read-only before any other
+ * line runs; any other SUBJECT=/COMMIT= assignment or declaration anywhere in the file makes the identity invalid. */
+export const IDENTITY_HEADER = (subject, commit) => `#!/bin/bash\n# NYXA-DEPLOY-IDENTITY v1\nreadonly SUBJECT=${subject} COMMIT=${commit}\n`;
+export function bundleIdentity(buf) {
+  const t = Buffer.isBuffer(buf) ? buf.toString("utf8") : String(buf);
+  const m = /^#!\/bin\/bash\n# NYXA-DEPLOY-IDENTITY v1\nreadonly SUBJECT=([A-Za-z0-9._-]{1,64}) COMMIT=([0-9a-f]{40})\n/.exec(t); if (!m) return null;
+  if ((t.match(/\b(SUBJECT|COMMIT)\s*=/g) ?? []).length !== 2) return null;   // exactly the two in the header, nowhere else
+  return { subject: m[1], commit: m[2] };
 }
 /** Release gate: chain intact AND replayable through the state machine, commit reached `need`, every claim re-verified at source. */
 export async function releaseGate(chain, { subject, commit, need = "INDEPENDENTLY_VERIFIED" }, fetchers) {
+  if (!STATES.includes(need)) return no("need_unknown");   // m-5344f3e5 MEDIUM: a typo never weakens the gate
   try { replay(chain); } catch (e) { return no(e.code ?? "chain_invalid"); }
   const cur = stateOf(chain, subject, commit);
   if (!cur || STATES.indexOf(cur) < STATES.indexOf(need)) return no(`state:${cur ?? "none"}`);

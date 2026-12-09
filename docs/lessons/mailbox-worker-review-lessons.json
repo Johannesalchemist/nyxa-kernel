@@ -242,7 +242,7 @@
    "id": "L-H6-UID",
    "finding": "Codex m-4a4e8a1f HIGH H6: CLI shared the runner UID (could write result/heartbeat, read the nonce)",
    "severity": "HIGH",
-   "rule": "The model process never shares a UID with anything that holds spool, results, nonces or credentials: it runs in its own socket-activated unit (nyxa-claude-cli@.service, User=nyxa-claude-cli) and talks to the runner only over one JSON line per connection. The installer packages bytes with `git show <commit>:<path>` (never the working tree), records SUBJECT/COMMIT/TREE, is idempotent for the same commit, and its rollback only touches an install of its own commit (the executor rolls back after any failed apply).",
+   "rule": "The model process never shares a UID with anything that holds spool, results, nonces or credentials: it runs in its own socket-activated unit (nyxa-claude-cli@.service, User=nyxa-claude-cli) and talks to the runner only over one JSON line per connection. The installer packages bytes with `git show <commit>:<path>` (never the working tree), records SUBJECT/COMMIT/TREE, is idempotent for the same commit, and its rollback only touches an install of its own commit (the executor rolls back after any failed apply). Since m-096f1294: git runs with replacement refs disabled; apply/rollback serialized by flock; completion marker published only after a successful install and exact unit-state checks; rollback keeps the backup unless every restore step and the reload succeeded; verify judges systemd-analyze by exit status and requires proxy, CLI socket, runner.path and worker timer inactive AND disabled.",
    "files": [
     "modules/integration/mailbox-worker/cliSandbox.mjs",
     "modules/integration/mailbox-worker/runner-claude.mjs",
@@ -254,7 +254,8 @@
    "tests": [
     "modules/integration/mailbox-worker/runnerIsolation.test.mjs::H6 v3 layer 1",
     "modules/integration/mailbox-worker/runnerIsolation.test.mjs::H6 layer 1 (static): runner unit",
-    "modules/integration/mailbox-worker/installH6v3.test.mjs::H6 v3 installer"
+    "modules/integration/mailbox-worker/installH6v3.test.mjs::H6 v3 installer",
+    "modules/integration/mailbox-worker/installH6v3.test.mjs::H6 installer (m-096f1294 HIGH)"
    ],
    "depends_on": [
     "L-H6"
@@ -298,12 +299,12 @@
    "id": "L-KILL-CONFIRM",
    "finding": "Codex m-4a4e8a1f MEDIUM H8: synchronous killUnit blocked up to 10 s and never confirmed the kill",
    "severity": "MEDIUM",
-   "rule": "Tree termination is asynchronous and confirmed by systemd (is-active not active); an unconfirmed kill is a failure (kill_unconfirmed), never a success. Only the exact states inactive/failed count; an empty, unknown or error output (bus/authorization failure) is never confirmation. After a normal exit nothing is killed; the unloaded (--collect) unit answering `inactive` is the confirmation.",
+   "rule": "Tree termination is asynchronous and confirmed by systemd (is-active not active); an unconfirmed kill is a failure (kill_unconfirmed), never a success. Only the exact states inactive/failed count; an empty, unknown or error output (bus/authorization failure) is never confirmation. After a normal exit nothing is killed; the unloaded (--collect) unit answering `inactive` is the confirmation. Since m-44f7234c: unit state alone is never proof; confirmation needs the unit's cgroup (learned while loaded) empty or gone, or a settle window of not-found after the launcher exited. An unconfirmed kill overrides any other outcome (cause kept) and the kill result reaches the caller.",
    "files": [
     "modules/cognition/regeneration/freehandIsolated.mjs"
    ],
    "tests": [
-    "modules/cognition/regeneration/freehandTree.test.mjs::H8 static: killUnit"
+    "modules/cognition/regeneration/freehandTree.test.mjs::H8 static (m-44f7234c)"
    ],
    "depends_on": [
     "L-H8"
@@ -330,7 +331,7 @@
    "id": "L-EVIDENCE",
    "finding": "Codex m-4a4e8a1f HIGH ADR-0006: ledger accepted claimed evidence and was not wired into any release",
    "severity": "HIGH",
-   "rule": "Ledger entries are claims. The release gate reads every piece of evidence itself from its system of record at FIXED paths, in that record's real format (mailbox via loadMessage: COMPLETED event by the reviewer on its own channel, naming the commit, with exactly one explicit open_high: N; admin receipt file: grant-bound, --verify rc 0, its stdout hash). The CLI takes no evidence argument. The ledger is replayed through the state machine on every load (hash links alone are not enough) and appended under an exclusive lock. Deploy bundles call the gate before any change. Since m-b8614b8e: a review counts only for the subject+commit named in the REQUEST (lines `review_subject: <S>` / `commit: <C>`, kind request, sender not the reviewer) and only through exactly one verdict line `open_high[<S>]: N for commit <C>`. A production receipt counts only if it applied AND verified THIS bundle (bundle_sha256 in the ledger), the bundle file itself carries SUBJECT=<S> and COMMIT=<C>, and later denials of the same grant are ignored rather than making the lookup ambiguous.",
+   "rule": "Ledger entries are claims. The release gate reads every piece of evidence itself from its system of record at FIXED paths, in that record's real format (mailbox via loadMessage: COMPLETED event by the reviewer on its own channel, naming the commit, with exactly one explicit open_high: N; admin receipt file: grant-bound, --verify rc 0, its stdout hash). The CLI takes no evidence argument. The ledger is replayed through the state machine on every load (hash links alone are not enough) and appended under an exclusive lock. Deploy bundles call the gate before any change. Since m-b8614b8e: a review counts only for the subject+commit named in the REQUEST (lines `review_subject: <S>` / `commit: <C>`, kind request, sender not the reviewer) and only through exactly one verdict line `open_high[<S>]: N for commit <C>`. A production receipt counts only if it applied AND verified THIS bundle (bundle_sha256 in the ledger), the bundle file itself carries SUBJECT=<S> and COMMIT=<C>, and later denials of the same grant are ignored rather than making the lookup ambiguous. Since m-5344f3e5: request lines parsed as exactly one standalone line each, compared literally; deployment identity only from a fixed read-only header at the start of the bundle with no other SUBJECT/COMMIT assignment anywhere; every test attester is excluded from verification; an unknown `need` is refused.",
    "files": [
     "modules/governance/status-ledger/evidenceVerifiers.mjs",
     "modules/governance/status-ledger/releaseGate.mjs",
@@ -342,7 +343,10 @@
     "modules/governance/status-ledger/evidenceVerifiers.test.mjs::persisted ledger",
     "modules/integration/mailbox-worker/installH6v3.test.mjs::H6 v3 installer",
     "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG m-b8614b8e: a zero-HIGH review of ANOTHER subject",
-    "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG m-b8614b8e: production validation"
+    "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG m-b8614b8e: production validation",
+    "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG m-5344f3e5: malformed",
+    "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG m-5344f3e5: bundle identity",
+    "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG m-5344f3e5: every test attester"
    ],
    "depends_on": [
     "L-STATUS"

@@ -16,7 +16,7 @@
 // layers stay as INNER layers; the language sandbox is never the only boundary. Without a tree-limiting backend the call is
 // refused (fail closed) unless a test explicitly opts into the insecure dev backend.
 // Provenance: Claude Code, 2026-12-08 / 2026-12-09.
-import { spawn, spawnSync } from "node:child_process"; import { randomUUID } from "node:crypto"; import { readFileSync, mkdtempSync, rmSync } from "node:fs"; import os from "node:os"; import path from "node:path";
+import { spawn, spawnSync } from "node:child_process"; import { randomUUID } from "node:crypto"; import { readFileSync, mkdtempSync, rmSync } from "node:fs"; import { readFile } from "node:fs/promises"; import os from "node:os"; import path from "node:path";
 const FH_SRC = "(() => {" + readFileSync(new URL("./freehand.mjs", import.meta.url), "utf8").replace(/^export /gm, "") + "; return governedFreehand; })()";
 const CHILD = String.raw`
 const vm = require("node:vm"); let input = "";
@@ -76,19 +76,31 @@ const sysctl = (args, env, timeout = 5000) => new Promise((resolve) => {
   c.stdout.on("data", (d) => { o += d; }); c.on("error", () => { clearTimeout(t); resolve({ code: null, out: o }); });
   c.on("close", (code) => { clearTimeout(t); resolve({ code, out: o.trim() }); });
 });
-// m-b8614b8e: with --collect a finished unit is unloaded at once; systemd then answers is-active with "inactive" (exit 3) for the
-// unknown name, which IS proof that no unit and no cgroup of that name exists. After a normal exit (systemd-run --wait returned)
-// nothing is killed, only confirmed; after a preemption the whole cgroup is killed first.
-export async function killUnit(backend, unit, env = {}, { attempts = 20, intervalMs = 100, ctl = sysctl, exited = false } = {}) {
+// m-44f7234c HIGH: unit state alone is not proof. Confirmation requires the unit's cgroup to be EMPTY or GONE (cgroup.events
+// "populated 0" / ENOENT), with the cgroup path learned from systemd while the unit was loaded. A unit that was never seen loaded
+// counts as never started only after the launcher has exited and systemd keeps answering not-found for a settle window.
+const readCgEvents = async (cg) => { try { return await readFile(`/sys/fs/cgroup${cg}/cgroup.events`, "utf8"); } catch (e) { return e.code === "ENOENT" ? null : undefined; } };
+export async function killUnit(backend, unit, env = {}, { attempts = 30, intervalMs = 100, ctl = sysctl, exited = false, readCg = readCgEvents, settle = 5 } = {}) {
   if (backend === "prlimit") return { confirmed: false, reason: "no_cgroup" };
   const u = backend === "systemd-user" ? ["--user"] : [];
-  if (!exited) { await ctl([...u, "kill", "--signal=SIGKILL", "--kill-who=all", unit], env); await ctl([...u, "stop", "--no-block", unit], env); }
+  let cg = null, notFound = 0, killed = exited;
   for (let i = 0; i < attempts; i++) {
-    const r = await ctl([...u, "is-active", unit], env, 2000);
-    if (r.code !== null && r.code !== 0 && /^(inactive|failed)$/.test(r.out)) return { confirmed: true };   // m-c7119c0d: empty/error output is NOT confirmation
+    const r = await ctl([...u, "show", "-p", "LoadState", "-p", "ActiveState", "-p", "ControlGroup", unit], env, 2000);
+    if (r.code !== 0) { await new Promise((res) => setTimeout(res, intervalMs)); continue; }   // manager error: never evidence
+    const p = Object.fromEntries(r.out.split("\n").map((l) => l.split("=")).map(([k, ...v]) => [k, v.join("=")]));
+    if (p.ControlGroup) cg = p.ControlGroup;
+    if (p.LoadState === "loaded" && !killed) { await ctl([...u, "kill", "--signal=SIGKILL", "--kill-who=all", unit], env); await ctl([...u, "stop", "--no-block", unit], env); killed = true; }
+    if (cg) {
+      const ev = await readCg(cg);
+      if (ev === null || (typeof ev === "string" && /^populated 0$/m.test(ev))) {
+        if (p.LoadState !== "loaded" || /^(inactive|failed)$/.test(p.ActiveState)) return { confirmed: true, cgroup: cg };
+      }
+    } else if (p.LoadState === "not-found") {
+      if (++notFound >= settle) return { confirmed: true, reason: "never_started" };
+    } else notFound = 0;
     await new Promise((res) => setTimeout(res, intervalMs));
   }
-  return { confirmed: false, reason: "unit_still_active" };
+  return { confirmed: false, reason: cg ? "cgroup_still_populated" : "unit_state_unresolved", cgroup: cg };
 }
 /** Is a tree-limiting backend usable here? (probe = a trivial transient unit; used by callers and the deploy --verify). */
 export function probeBackend(backend) {
@@ -106,7 +118,7 @@ export function governedFreehandIsolated({ problem, memoryIds, proposeSrc, evalu
   const payload = JSON.stringify({ problem, memoryIds, propose: proposeSrc, evaluate: evaluateSrc, seed, budget, fhSrc: FH_SRC });
   if (Buffer.byteLength(JSON.stringify({ problem, memoryIds, proposeSrc, evaluateSrc })) > L.maxInputBytes) return Promise.resolve({ ok: false, error: "input_over_budget" });
   return runJailed(backend, L, CHILD, payload).then((r) => {
-    if (r.error) return { ok: false, error: r.error };
+    if (r.error) return { ok: false, error: r.error, ...(r.cause !== undefined ? { cause: r.cause } : {}), kill: r.kill ?? null };
     if (r.signal === "SIGXCPU") return { ok: false, error: "cpu_budget" };
     try { const o = JSON.parse(r.out); return o && typeof o === "object" ? o : { ok: false, error: "child_output_invalid" }; }
     catch { return { ok: false, error: /heap|memory|allocation/i.test(r.err) ? "memory_budget" : r.signal === "SIGKILL" || r.code === 137 ? "killed" : `child_failed:${r.code ?? r.signal}` }; }
@@ -121,11 +133,13 @@ export function runJailed(backend, L, code, input = "", { nodePermission = true 
     const c = spawn(cmd, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"], detached });
     const finish = async (r) => { if (done) return; done = true; clearTimeout(t);
       const exited = r.error === undefined;   // systemd-run --wait returned on its own: the unit has finished
-      if (!exited) try { process.kill(-c.pid, "SIGKILL"); } catch { /* already gone */ }
+      if (!exited) { try { process.kill(-c.pid, "SIGKILL"); } catch { /* already gone */ }
+        // wait (bounded) for the launcher to be gone, so a pending transient start is either submitted or never will be
+        if (c.exitCode === null && c.signalCode === null) await new Promise((res) => { const w = setTimeout(res, 2000); c.once("close", () => { clearTimeout(w); res(); }); }); }
       const k = await killUnit(backend, unit, env, { exited });
       rmSync(cwd, { recursive: true, force: true });
-      // fail closed: a tree backend whose kill is not confirmed reports it, whatever the child printed
-      if (backend !== "prlimit" && !k.confirmed) return resolve({ unit, out, err, ...r, error: r.error ?? "kill_unconfirmed", kill: k });
+      // fail closed and with precedence (m-44f7234c MEDIUM): an unconfirmed tree overrides any other outcome; the cause is kept
+      if (backend !== "prlimit" && !k.confirmed) return resolve({ unit, out, err, ...r, error: "kill_unconfirmed", cause: r.error ?? null, kill: k });
       resolve({ unit, out, err, ...r, kill: k }); };
     const t = setTimeout(() => finish({ error: "hard_deadline_preempted" }), L.hardMs);
     c.stdout.on("data", (d) => { out += d; if (out.length > L.maxOutputBytes) finish({ error: "output_over_budget" }); });

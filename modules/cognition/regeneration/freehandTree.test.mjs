@@ -1,7 +1,7 @@
 // H8 v3 (Codex re-review m-a962bbb4): tree-wide limits and termination. Static tests always run; live tests run on a host with a
 // systemd backend (FREEHAND_TREE_BACKEND=systemd-user|systemd-system) and run hostile code WITHOUT the node permission layer, i.e.
 // they simulate a failed language sandbox and prove the OS layer alone holds. Lessons: docs/lessons (L-H8).
-import test from "node:test"; import fs from "node:fs"; import assert from "node:assert/strict"; import { execFileSync } from "node:child_process";
+import test from "node:test"; import { readFileSync } from "node:fs"; import fs from "node:fs"; import assert from "node:assert/strict"; import { execFileSync } from "node:child_process";
 import { launchCommand, treeProps, systemProps, runJailed, killUnit, probeBackend, governedFreehandIsolated, ISOLATION_LIMITS } from "./freehandIsolated.mjs";
 const L = { ...ISOLATION_LIMITS };
 const props = (lc) => lc.args.filter((_, i, a) => a[i - 1] === "-p");
@@ -27,17 +27,33 @@ test("H8v3 NEG fail-closed: default is the production backend; prlimit only with
   assert.equal((await governedFreehandIsolated({ ...a, backend: "vm" })).error, "unknown_backend");
 });
 
-test("H8 static: killUnit is async, confirms via is-active and reports an unconfirmed kill", async () => {
+test("H8 static (m-44f7234c): confirmation = cgroup empty or gone, never unit state alone; settle window for never-started units", async () => {
+  const CG = "/system.slice/u1.service";
+  const show = (o) => ({ code: 0, out: `LoadState=${o.l}\nActiveState=${o.a}\nControlGroup=${o.cg ?? ""}` });
+  // 1) failed unit but cgroup still populated (stop escalation timed out) -> NOT confirmed
+  const stuck = await killUnit("systemd-system", "u1", {}, { attempts: 4, intervalMs: 1, ctl: async (a) => a.includes("show") ? show({ l: "loaded", a: "failed", cg: CG }) : { code: 0, out: "" }, readCg: async () => "populated 1\nfrozen 0" });
+  assert.equal(stuck.confirmed, false); assert.equal(stuck.reason, "cgroup_still_populated");
+  // 2) preemption: kill sent once, then cgroup empties -> confirmed with the cgroup it checked
   const calls = []; let n = 0;
-  const ok = await killUnit("systemd-system", "u1", {}, { intervalMs: 1, ctl: async (a) => { calls.push(a.join(" ")); if (a.includes("is-active")) return ++n < 3 ? { code: 0, out: "deactivating" } : { code: 3, out: "inactive" }; return { code: 0, out: "" }; } });
-  assert.deepEqual(ok, { confirmed: true }); assert.ok(calls[0].includes("--kill-who=all") && calls[1].includes("--no-block"));
-  const bad = await killUnit("systemd-user", "u2", {}, { attempts: 3, intervalMs: 1, ctl: async () => ({ code: 0, out: "active" }) });
-  assert.equal(bad.confirmed, false); assert.equal((await killUnit("prlimit", "u3")).confirmed, false);
-  // m-b8614b8e: after a normal exit nothing is killed; an unloaded (--collect) unit reports "inactive" -> confirmed
-  const c2 = []; const norm = await killUnit("systemd-system", "u5", {}, { exited: true, intervalMs: 1, ctl: async (a) => { c2.push(a.join(" ")); return { code: 3, out: "inactive" }; } });
-  assert.deepEqual(norm, { confirmed: true }); assert.ok(c2.every((x) => x.includes("is-active")), "no kill/stop after a normal exit");
-  // m-c7119c0d: a manager/authorization error (nonzero exit, empty or other output) is never confirmation
-  for (const out of ["", "unknown", "Failed to connect to bus"]) assert.equal((await killUnit("systemd-system", "u4", {}, { attempts: 2, intervalMs: 1, ctl: async () => ({ code: 1, out }) })).confirmed, false, out);
+  const ok = await killUnit("systemd-system", "u1", {}, { intervalMs: 1, ctl: async (a) => { calls.push(a.join(" ")); return a.includes("show") ? show({ l: "loaded", a: ++n < 3 ? "deactivating" : "inactive", cg: CG }) : { code: 0, out: "" }; },
+    readCg: async () => (n < 3 ? "populated 1" : "populated 0") });
+  assert.deepEqual(ok, { confirmed: true, cgroup: CG }); assert.equal(calls.filter((c) => c.includes("--kill-who=all")).length, 1);
+  // 3) unit collected after the cgroup was seen: ENOENT on the cgroup = gone -> confirmed
+  let m = 0; const gone = await killUnit("systemd-user", "u2", {}, { exited: true, intervalMs: 1, ctl: async () => (++m === 1 ? show({ l: "loaded", a: "active", cg: CG }) : show({ l: "not-found", a: "inactive" })), readCg: async () => (m === 1 ? "populated 1" : null) });
+  assert.equal(gone.confirmed, true);
+  // 4) never loaded: confirmed only after the settle window of consecutive not-found answers
+  let k = 0; const never = await killUnit("systemd-system", "u3", {}, { intervalMs: 1, settle: 5, ctl: async () => { k++; return show({ l: "not-found", a: "inactive" }); } });
+  assert.deepEqual(never, { confirmed: true, reason: "never_started" }); assert.equal(k, 5);
+  // 5) manager/authorization errors are never evidence; prlimit has no cgroup
+  assert.equal((await killUnit("systemd-system", "u4", {}, { attempts: 3, intervalMs: 1, ctl: async () => ({ code: 1, out: "Failed to connect to bus" }) })).confirmed, false);
+  assert.equal((await killUnit("prlimit", "u5")).confirmed, false);
+  // 6) after a normal exit nothing is killed
+  const c6 = []; await killUnit("systemd-system", "u6", {}, { exited: true, intervalMs: 1, ctl: async (a) => { c6.push(a.join(" ")); return show({ l: "not-found", a: "inactive" }); } });
+  assert.ok(c6.every((x) => x.includes(" show ") || x.startsWith("show")), "no kill/stop after a normal exit");
+});
+test("H8 static (m-44f7234c MEDIUM): an unconfirmed kill overrides preemption errors and reaches the caller with its cause", () => {
+  const src = readFileSync(new URL("./freehandIsolated.mjs", import.meta.url), "utf8");
+  assert.match(src, /error: "kill_unconfirmed", cause: r\.error \?\? null, kill: k/); assert.match(src, /kill: r\.kill \?\? null/);
 });
 const BK = process.env.FREEHAND_TREE_BACKEND; const live = BK && probeBackend(BK).ok;
 const opt = { skip: live ? false : `no systemd backend here (set FREEHAND_TREE_BACKEND and run on Server B); probe=${BK ?? "unset"}` };
