@@ -29,6 +29,7 @@ GRADLE_DIST = os.environ.get("AA_GRADLE_DIST", ROOT + "/gradle-8.9")          # 
 MIN_FREE_GB = float(os.environ.get("AA_MIN_FREE_GB", "4"))
 NATIVE_TIMEOUT = int(os.environ.get("AA_NATIVE_TIMEOUT", "2400"))
 MAX_BODY = 200 * 1024 * 1024
+SOURCE_EXPORT = os.environ.get("AA_SOURCE_EXPORT", "http://100.116.58.45:7102")   # commit-bound source service on Server B
 os.makedirs(JOBS, exist_ok=True)
 jobs, lock = {}, threading.Lock()
 HEX40 = re.compile(r"^[0-9a-f]{40}$"); SAFE = re.compile(r"^[A-Za-z0-9._/-]{1,120}$")
@@ -125,7 +126,9 @@ def build_web(jid, payload):
 # ---------------------------------------------------------------- native Kotlin/Gradle path
 def validate_native(p):
     if "generated_html" in p: raise ValueError("native path takes no generated_html (use /jobs or /build-sync for web apps)")
-    for k in ("project", "bundle_b64", "ref", "commit"):
+    if "bundle_b64" not in p:   # preferred: commit-bound fetch from the source export service (no payload bundle)
+        p["ref"] = "export"
+    for k in ("project", "ref", "commit") + (("bundle_b64",) if "bundle_b64" in p else ()):
         if not isinstance(p.get(k), str) or not p[k]: raise ValueError(f"{k} missing")
     if not HEX40.match(p["commit"]): raise ValueError("commit must be a full 40-hex sha")
     if not SAFE.match(p["ref"]) or ".." in p["ref"]: raise ValueError("ref invalid")
@@ -142,7 +145,7 @@ def badging(apk):
     if rc: return None
     m = re.search(r"package: name='([^']+)' versionCode='([^']*)' versionName='([^']*)'", out)
     perms = re.findall(r"uses-permission: name='([^']+)'", out)
-    sdk = re.search(r"sdkVersion:'(\d+)'", out); tgt = re.search(r"targetSdkVersion:'(\d+)'", out)
+    sdk = re.search(r"(?:minSdkVersion|sdkVersion):'(\d+)'", out); tgt = re.search(r"targetSdkVersion:'(\d+)'", out)
     return m and {"package": m.group(1), "versionCode": m.group(2), "versionName": m.group(3), "permissions": perms,
                   "minSdk": sdk and sdk.group(1), "targetSdk": tgt and tgt.group(1)}
 
@@ -157,7 +160,18 @@ def build_native(jid, p, task):
     j = jobs[jid]; j.update(status="running", path_kind="native-gradle", project=p["project"], commit=p["commit"], started_at=time.time()); persist(jid)
     wd = f"{JOBS}/{jid}"; src = f"{wd}/src"; logf = f"{wd}/build.log"
     try:
-        bundle = f"{wd}/source.bundle"; open(bundle, "wb").write(base64.b64decode(p["bundle_b64"], validate=True))
+        bundle = f"{wd}/source.bundle"
+        if "bundle_b64" in p:
+            open(bundle, "wb").write(base64.b64decode(p["bundle_b64"], validate=True)); j["source_mode"] = "inline-bundle"
+        else:
+            import urllib.request
+            with urllib.request.urlopen(f"{SOURCE_EXPORT}/bundle/{p['project']}/{p['commit']}", timeout=120) as r:
+                data = r.read(MAX_BODY + 1)
+                if len(data) > MAX_BODY: raise RuntimeError("source bundle too large")
+                if r.headers.get("X-Commit") != p["commit"]: raise RuntimeError("source export answered for another commit")
+                if hashlib.sha256(data).hexdigest() != r.headers.get("X-Bundle-SHA256"): raise RuntimeError("source bundle hash mismatch")
+                j["source_branch"] = r.headers.get("X-Source-Branch")
+            open(bundle, "wb").write(data); j["source_mode"] = "source-export"
         j["bundle_sha256"] = sha_file(bundle)
         genv = {"PATH": "/usr/bin:/bin", "HOME": wd, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1", "GIT_NO_REPLACE_OBJECTS": "1"}
         rc, out = run(["git", "clone", "-q", "--no-hardlinks", "-b", p["ref"], bundle, src], env=genv, timeout=120)
