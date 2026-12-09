@@ -20,6 +20,19 @@ def main(git_dir, commit, out):
     if not re.fullmatch(r'[0-9a-f]{40}', commit): raise SystemExit('bad_commit')
     tar = Path('/home/jo/codex-snapshot') / f'nyxa-kernel-{commit}.tar'
     data = subprocess.run(['git', '-C', git_dir, 'archive', '--format=tar', '--prefix=repo/', commit], capture_output=True, check=True).stdout
+    # P0 variant A (2026-12-09): the reviewer may run git-dependent tests; ship the commit's history as a git bundle inside the
+    # read-only snapshot (repo/.nyxa-git.bundle). Built from a temporary ref that is removed again; covered by tar/files hashes.
+    ref = f'refs/heads/nyxa-snapshot-{commit}'   # a branch ref, so `git clone <bundle>` checks it out
+    subprocess.run(['git', '-C', git_dir, 'update-ref', ref, commit], check=True)
+    try:
+        gb = subprocess.run(['git', '-C', git_dir, 'bundle', 'create', '-', ref], capture_output=True, check=True).stdout
+    finally:
+        subprocess.run(['git', '-C', git_dir, 'update-ref', '-d', ref], check=True)
+    buf = io.BytesIO(data)
+    with tarfile.open(fileobj=buf, mode='a') as t:
+        ti = tarfile.TarInfo('repo/.nyxa-git.bundle'); ti.size = len(gb); ti.mode = 0o644; ti.mtime = 0
+        t.addfile(ti, io.BytesIO(gb))
+    data = buf.getvalue()
     tar.write_bytes(data); ts = hashlib.sha256(data).hexdigest()
     # Content fingerprint independent of tar metadata: sorted "sha256  path" lines of every regular file.
     lines = []
