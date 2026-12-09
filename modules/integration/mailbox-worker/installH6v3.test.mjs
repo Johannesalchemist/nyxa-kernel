@@ -52,9 +52,20 @@ const C3 = "31d2d85b6d0ff8bbc8cec8065c67a7e0d1b67f65";
 function bundleAt(C) { const repo = execFileSync("git", ["-C", here, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
   const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "h6d-")), "b.sh"); execFileSync("python3", [path.join(here, "install/build_claude_worker_h6v3_bundle.py"), repo, execFileSync("git", ["-C", repo, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(), out]); return fs.readFileSync(out, "utf8"); }
 const fn = (b, name) => { const i = b.indexOf(`${name}() {`); let d = 0, j = i; for (; j < b.length; j++) { if (b[j] === "{") d++; if (b[j] === "}" && --d === 0) break; } return b.slice(i, j + 1); };
-function fakeSystemctl(d, states) {   // states: unit -> "active|enabled" ; unknown unit -> query fails
-  const bin = path.join(d, "bin"); fs.mkdirSync(bin, { recursive: true });
-  fs.writeFileSync(path.join(bin, "systemctl"), `#!/bin/bash\nS='${JSON.stringify(states)}'\ncase "$1" in is-active) v=$(printf %s "$S" | python3 -c "import json,sys;print(json.load(sys.stdin).get(sys.argv[1],'ERR').split('|')[0])" "$2"); [ "$v" = ERR ] && exit 4; echo $v; [ "$v" = active ] && exit 0 || exit 3;;\n is-enabled) v=$(printf %s "$S" | python3 -c "import json,sys;print(json.load(sys.stdin).get(sys.argv[1],'ERR|ERR').split('|')[1])" "$2"); [ "$v" = ERR ] && exit 4; echo $v;;\n list-units) printf %s "$S" | python3 -c "import json,sys;[print(k,'loaded',v.split('|')[0]) for k,v in json.load(sys.stdin).items() if k.startswith('nyxa-claude-cli@')]";;\n esac\n`, { mode: 0o755 });
+function fakeSystemctl(d, states) {   // unit -> "active|enabled" or "absent" (not installed); unit missing from the map -> query fails; __jobs -> list-jobs output
+  const bin = path.join(d, "bin"); fs.mkdirSync(bin, { recursive: true }); fs.writeFileSync(path.join(d, "s.json"), JSON.stringify(states));
+  fs.writeFileSync(path.join(bin, "systemctl"), `#!/usr/bin/python3
+import json,sys
+S=json.load(open(${JSON.stringify(path.join(d, "s.json"))})); a=sys.argv[1:]
+if a[0]=="list-jobs": print(S.get("__jobs","")); sys.exit(0)
+if a[0]=="list-units": [print(k,"loaded",v.split("|")[0]) for k,v in S.items() if k.startswith("nyxa-claude-cli@")]; sys.exit(0)
+u=a[-1]; v=S.get(u)
+if v is None: sys.exit(4)
+act,en=("inactive","not-found") if v=="absent" else v.split("|")
+if a[0]=="is-active": print(act); sys.exit(0 if act=="active" else 3)
+if a[0]=="is-enabled": print(en if v!="absent" else "not-found"); sys.exit(0 if v!="absent" else 4)
+if a[0]=="show": print("LoadState="+("not-found" if v=="absent" else "loaded")); print("ActiveState="+act); sys.exit(0)
+`, { mode: 0o755 });
   return bin; }
 const quiet = { "nyxa-claude-worker.timer": "inactive|disabled", "nyxa-claude-runner.path": "inactive|disabled", "nyxa-claude-worker.service": "inactive|static", "nyxa-claude-runner.service": "inactive|static", "nyxa-claude-proxy.service": "inactive|disabled", "nyxa-claude-cli.socket": "inactive|disabled" };
 test("H6 adversarial (31d2d85 HIGH): quiescence fails closed on an active runner, an active poller, an enabled path trigger, a running CLI instance or an unanswerable query", () => {
@@ -68,6 +79,11 @@ test("H6 adversarial (31d2d85 HIGH): quiescence fails closed on an active runner
   assert.match(run({ ...quiet, "nyxa-claude-runner.path": "inactive|enabled" }), /not-paused nyxa-claude-runner.path/);
   assert.match(run({ ...quiet, "nyxa-claude-cli@1-2.service": "active|static" }), /cli-instance-active/);
   const { ["nyxa-claude-runner.service"]: _, ...missing } = quiet; assert.match(run(missing), /not-idle nyxa-claude-runner.service/, "failed query is never quiescent");
+  // f523161 HIGH: units not installed yet (clean apply) or already removed (rollback) are idle, not a blocker
+  assert.equal(run({ ...quiet, "nyxa-claude-proxy.service": "absent", "nyxa-claude-cli.socket": "absent" }), "ok");
+  // f523161 HIGH: a queued start job is pending execution even while every unit is inactive
+  assert.match(run({ ...quiet, __jobs: "4711 nyxa-claude-runner.service start waiting" }), /job-queued/);
+  assert.equal(run({ ...quiet, __jobs: "4712 apt-daily.service start waiting" }), "ok");
   fs.rmSync(d, { recursive: true, force: true });
 });
 test("H6 adversarial (31d2d85 HIGH): apply checks quiescence before any write; backup is staged, compared and published by one rename; rollback trusts no stop result", () => {

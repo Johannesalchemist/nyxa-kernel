@@ -56,13 +56,19 @@ APP=/opt/nyxa-mailbox-worker; BK=/var/lib/nyxa-admin/backup-claude-worker-h6v3; 
 die() {{ echo "H6V3_ABORT $*"; exit 7; }}
 # exact expected states only: a failed query (bus error, missing unit) never counts as "paused" or "inactive"
 paused() {{ [ "$(systemctl is-active "$1" 2>/dev/null)" = inactive ] && [ "$(systemctl is-enabled "$1" 2>/dev/null)" = disabled ]; }}
-idle() {{ [ "$(systemctl is-active "$1" 2>/dev/null)" = inactive ]; }}
+# f523161 HIGH: a unit that is not installed yet (or already removed) is idle when systemd answers not-found + inactive;
+# any other answer, or a failed query, is not idle
+idle() {{ local o; o=$(systemctl show -p LoadState -p ActiveState "$1" 2>/dev/null) || return 1
+  case "$(printf '%s' "$o" | sort | tr '\n' ' ')" in "ActiveState=inactive LoadState=loaded "|"ActiveState=inactive LoadState=not-found ") return 0;; *) return 1;; esac; }}
 # 31d2d85 HIGH: quiescence = no trigger can start H6 AND nothing of it is running (triggers paused, services and CLI instances idle).
 # A failed query never counts as quiescent.
 quiescent() {{
   for u in nyxa-claude-worker.timer nyxa-claude-runner.path; do paused $u || {{ echo "not-paused $u"; return 1; }}; done
   for u in nyxa-claude-worker.service nyxa-claude-runner.service; do idle $u || {{ echo "not-idle $u"; return 1; }}; done
-  for u in nyxa-claude-proxy.service nyxa-claude-cli.socket; do s=$(systemctl is-active $u 2>/dev/null); [ "$s" = inactive ] || {{ echo "not-idle $u"; return 1; }}; done
+  for u in nyxa-claude-proxy.service nyxa-claude-cli.socket; do idle $u || {{ echo "not-idle $u"; return 1; }}; done
+  # f523161 HIGH: a queued start job is a pending execution even while every unit is still inactive
+  J=$(systemctl list-jobs --no-legend --plain 2>/dev/null) || {{ echo "jobs-unknown"; return 1; }}
+  [ -z "$(printf '%s' "$J" | grep -E 'nyxa-claude')" ] || {{ echo "job-queued"; return 1; }}
   L=$(systemctl list-units --all --plain --no-legend 'nyxa-claude-cli@*' 2>/dev/null) || {{ echo "cli-instances-unknown"; return 1; }}
   [ -z "$(printf '%s' "$L" | awk '$3!="inactive"')" ] || {{ echo "cli-instance-active"; return 1; }}
 }}

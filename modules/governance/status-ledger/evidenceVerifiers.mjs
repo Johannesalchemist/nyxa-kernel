@@ -26,13 +26,13 @@ export function openHighOf(text, subject, commit) {
   const re = new RegExp(`^\\s*open_high\\[${reEsc(subject)}\\]:\\s*(\\d+) for commit ${commit}\\s*$`, "gm");
   const m = [...String(text).matchAll(re)]; return m.length === 1 ? Number(m[0][1]) : null;
 }
-/** 31d2d85 HIGH (ADR-0006): the reviewer RAN the tests. Exactly one line
- *    tests[<subject>]: vector <sha256> pass <N> fail <F> for commit <40-hex>
+/** 31d2d85 HIGH (ADR-0006): the reviewer RAN the tests. Exactly one line (f523161 HIGH: vector and run record are separate fields)
+ *    tests[<subject>]: vector <vector sha256> run <run-record sha256> pass <N> fail <F> for commit <40-hex>
  * A reviewer without authorized test access writes `tests[<subject>]: UNVERIFIABLE ...`, which never matches. */
 export function testsOf(text, subject, commit) {
   if (!SUBJECT_RE.test(subject ?? "") || !HEX40.test(commit ?? "")) return null;
-  const re = new RegExp(`^\\s*tests\\[${reEsc(subject)}\\]:\\s*vector ([0-9a-f]{64}) pass (\\d+) fail (\\d+) for commit ${commit}\\s*$`, "gm");
-  const m = [...String(text).matchAll(re)]; return m.length === 1 ? { vector: m[0][1], pass: Number(m[0][2]), fail: Number(m[0][3]) } : null;
+  const re = new RegExp(`^\\s*tests\\[${reEsc(subject)}\\]:\\s*vector ([0-9a-f]{64}) run ([0-9a-f]{64}) pass (\\d+) fail (\\d+) for commit ${commit}\\s*$`, "gm");
+  const m = [...String(text).matchAll(re)]; return m.length === 1 ? { vector: m[0][1], run: m[0][2], pass: Number(m[0][3]), fail: Number(m[0][4]) } : null;
 }
 /** Deployed-payload manifest: sha256 over `sha256sum`-format lines "<hash>  <path>\n" in the given order (paths relative to /). */
 export const deployManifest = (entries) => sha256(entries.map(([p, h]) => `${h}  ${p}\n`).join(""));
@@ -48,6 +48,8 @@ export function diskSources({ mailbox = SOURCES.mailbox, receipts = SOURCES.rece
         .map((n) => rootFile(path.join(receipts, n))).filter(Boolean).map((b) => { try { return JSON.parse(b.toString("utf8")); } catch { return null; } }).filter(Boolean);
     },
     fetchBundle: async (sha) => (HEX64.test(sha ?? "") ? rootFile(path.join(bundles, `${sha}.sh`)) : null),
+    /** f523161 HIGH: the GATE measures deployed files itself (root-owned, absolute system paths, no traversal) */
+    fetchDeployed: async (p) => (/^(opt|etc|usr|var)\/[A-Za-z0-9._@\/-]{1,300}$/.test(p ?? "") && !p.split("/").includes("..") ? rootFile("/" + p) : null),
     fetchVector: async (sha) => (HEX64.test(sha ?? "") ? rootFile(path.join(vectors, `${sha}.json`)) : null),
   };
 }
@@ -97,25 +99,34 @@ async function verifyOneReceipt(ev, bundleSubject, commit, { fetchReceipts, fetc
   if (!b || createHash("sha256").update(b).digest("hex") !== ev.bundle_sha256) return no("bundle_not_found");
   if (bundleIdentity(b) === null) return no("bundle_identity_invalid");
   const id = bundleIdentity(b); if (id.subject !== bundleSubject || id.commit !== commit) return no("bundle_not_bound_to_subject_commit");
-  return { ok: true, stdout: String(v.stdout_tail ?? "") };
+  return { ok: true, at: Number(ok[0].at) };
 }
 const lineOnce = (text, re) => { const m = [...String(text).matchAll(re)]; return m.length === 1 ? m[0] : null; };
-/** 31d2d85 HIGH (ADR-0006): exit codes are not effect. PRODUCTION_VALIDATED needs
- *  (1) the install receipt whose --verify MEASURED the deployed files and printed
- *      NYXA-EFFECT v1 subject=<S> commit=<C> deployed_manifest=<sha256>
- *      equal to the manifest in the independently tested vector (deployed bytes == tested bytes of this commit), and
- *  (2) a separate live-probe receipt (bundle identity <S>-probe, same commit) whose --verify printed
- *      NYXA-PROBE v1 subject=<S> commit=<C> result=PASS
- *      i.e. observed behaviour, not just installation. */
-export async function verifyReceipt(ev, subject, commit, fetchers, vector) {
+/** Live-effect probers: subject -> the worker principal and channel whose COMPLETED mailbox event is the observed behaviour.
+ * A subject without a defined prober can never reach PRODUCTION_VALIDATED (fail closed). Not caller-supplied: fixed here. */
+export const PROBERS = Object.freeze({});
+/** f523161 HIGH (ADR-0006): nothing a bundle prints is a measurement. PRODUCTION_VALIDATED needs
+ *  (1) the applied+verified receipt of THIS bundle (binding only),
+ *  (2) the GATE's own measurement of every deployed file listed in the independently tested vector (bytes on disk == tested bytes),
+ *  (3) a live probe observed in the mailbox (a system of record with server-derived identities): a request
+ *      `probe_subject: <S>` / `commit: <C>` to the subject's prober, COMPLETED by that prober on its channel AFTER the receipt,
+ *      with exactly one result line `probe[<S>]: PASS for commit <C>`. */
+export async function verifyReceipt(ev, subject, commit, fetchers, vector, probers = PROBERS) {
   const a = await verifyOneReceipt(ev, subject, commit, fetchers); if (!a.ok) return a;
-  const eff = lineOnce(a.stdout, new RegExp(`^NYXA-EFFECT v1 subject=${reEsc(subject)} commit=${commit} deployed_manifest=([0-9a-f]{64})$`, "gm"));
-  if (!eff) return no("effect_not_measured");
-  if (!vector || !HEX64.test(vector.deploy_manifest_sha256 ?? "") || eff[1] !== vector.deploy_manifest_sha256) return no("deployed_payload_differs_from_tested_commit");
-  const pr = ev.effect_probe; if (!pr || typeof pr !== "object") return no("effect_probe_missing");
-  if (pr.grant_id === ev.grant_id || pr.bundle_sha256 === ev.bundle_sha256) return no("effect_probe_not_separate");
-  const b = await verifyOneReceipt(pr, `${subject}-probe`, commit, fetchers); if (!b.ok) return no(`effect_probe:${b.why}`);
-  if (!lineOnce(b.stdout, new RegExp(`^NYXA-PROBE v1 subject=${reEsc(subject)} commit=${commit} result=PASS$`, "gm"))) return no("effect_probe_not_passed");
+  const dep = vector?.deployed;
+  if (!Array.isArray(dep) || dep.length === 0 || deployManifest(dep) !== vector.deploy_manifest_sha256) return no("vector_without_deployed_manifest");
+  for (const [p, h] of dep) { let b; try { b = await fetchers.fetchDeployed?.(p); } catch { b = null; }
+    if (!b || sha256(b) !== h) return no("deployed_payload_differs_from_tested_commit"); }
+  const pr = probers[subject]; if (!pr) return no("effect_probe_not_defined_for_subject");
+  let m; try { m = await fetchers.fetchMessage(ev.effect_probe_message); } catch { return no("effect_probe_unreachable"); }
+  if (!m?.message || m.message.id !== ev.effect_probe_message || m.message.kind !== "request" || m.message.to !== pr.principal) return no("effect_probe_invalid");
+  const body = String(m.message.body ?? "");
+  const ps = [...body.matchAll(/^probe_subject:(.*)$/gm)].map((x) => x[1]), cs = [...body.matchAll(/^commit:(.*)$/gm)].map((x) => x[1]);
+  if (ps.length !== 1 || cs.length !== 1 || ps[0] !== ` ${subject}` || cs[0] !== ` ${commit}`) return no("effect_probe_not_for_subject_and_commit");
+  const done = (m.events ?? []).filter((e) => e.state === "COMPLETED").pop();
+  if (!done || done.by !== pr.principal || done.channel !== pr.channel) return no("effect_probe_not_completed_by_prober");
+  if (!(Date.parse(done.at) > a.at * 1000)) return no("effect_probe_before_deployment");
+  if (!lineOnce(done.result ?? "", new RegExp(`^probe\\[${reEsc(subject)}\\]: PASS for commit ${commit}$`, "gm"))) return no("effect_probe_not_passed");
   return { ok: true };
 }
 /** m-5344f3e5 HIGH: deployment identity = a FIXED header at the very start of the hashed bundle, made read-only before any other
@@ -151,6 +162,7 @@ export async function verifyIndependent(iv, it, subject, commit, fetchers) {
   if (!it) return no("state:no_test_event");
   const t = testsOf(r.text, subject, commit); if (!t) return no("review_without_independent_test_run");
   if (t.vector !== it.evidence?.test_vector_sha256) return no("independent_run_on_other_vector");
+  if (t.run === t.vector) return no("run_record_not_distinct");
   if (t.fail !== 0 || t.pass <= 0) return no("independent_run_not_green");
   const v = await verifyVector(t.vector, subject, commit, fetchers); if (!v.ok) return v;
   if (v.vector.expected.pass !== t.pass || it.evidence.tests_passed !== t.pass || it.evidence.tests_failed !== 0) return no("test_counts_differ");
