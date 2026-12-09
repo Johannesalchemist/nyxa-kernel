@@ -1,6 +1,7 @@
 [Unit]
 Description=NYXA Claude runner (read-only analysis of spooled jobs)
-ConditionPathExists=/var/lib/nyxa-claude/.claude/.credentials.json
+Requires=nyxa-claude-proxy.service
+After=nyxa-claude-proxy.service
 [Service]
 Type=oneshot
 User=nyxa-claude
@@ -18,10 +19,13 @@ LockPersonality=yes
 MemoryMax=2G
 TasksMax=256
 CPUQuota=150%
-# only its own home and the spool are visible under /var/lib; NYXA stores, configs and the runtime are hidden
+# H6 v2: no credential and no home on this side. Only the job spool (ro), the results dir (rw) and the proxy socket dir are
+# visible; HOME of the CLI is a fresh per-job dir under PrivateTmp. The credential lives with nyxa-claude-proxy.service.
 TemporaryFileSystem=/var/lib:ro
-BindPaths=/var/lib/nyxa-claude /var/lib/nyxa-claude-spool/results
+TemporaryFileSystem=/run:ro
+BindPaths=/var/lib/nyxa-claude-spool/results /run/nyxa-claude-proxy
 BindReadOnlyPaths=/var/lib/nyxa-claude-spool/jobs
+SupplementaryGroups=nyxa-claude-proxy
 # H6 layer 1: no capabilities, no device/kernel/cgroup access, no new namespaces, syscall allow-list, private IPC
 CapabilityBoundingSet=
 AmbientCapabilities=
@@ -41,9 +45,11 @@ SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @mount @debug @module @reboot @swap @raw-io @cpu-emulation @obsolete
 UMask=0077
-# network: Internet (model API) only; no Unix sockets (docker, dbus, tailscale, bridge), no loopback/LAN/tailnet/metadata
-RestrictAddressFamilies=AF_INET AF_INET6
-IPAddressDeny=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7
-IPAddressAllow=127.0.0.53
+# network: NONE. Own network namespace (only its private loopback, no DNS, no abstract sockets of the host); the single way out
+# is the bind-mounted proxy socket. AF_INET only for the private loopback forwarder, AF_UNIX only for that socket.
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressAllow=localhost
+IPAddressDeny=any
 InaccessiblePaths=-/root -/run/docker.sock -/run/containerd -/run/dbus -/run/tailscale -/run/user -/run/sudo -/var/run/docker.sock
 InaccessiblePaths=-/opt/nyxa-governed-memory-mcp-runtime -/opt/nyxa-governed-memory-mcp -/opt/nyxa-governed-memory-mcp-dev -/opt/nyxa -/etc/nyxa -/etc/nyxa-agent-channels.json -/opt/nyxa-claude-mcp-bridge -/opt/tunnel-client -/home

@@ -3,7 +3,8 @@
 // per-job work dir; layer 3 = credential scan). Lessons: docs/LESSONS-mailbox-worker.md (L-H6).
 import test from "node:test"; import assert from "node:assert/strict";
 import fs from "node:fs"; import os from "node:os"; import path from "node:path";
-import { claudeArgs, denyRules, DENY_ROOTS, jobWorkdir, spawnRun, runOnce } from "./runner-claude.mjs";
+import { claudeArgs, denyRules, DENY_ROOTS, jobWorkdir, spawnRun, runOnce, PLACEHOLDER_TOKEN, leaksAny, startForwarder } from "./runner-claude.mjs";
+import net from "node:net";
 const here = path.dirname(new URL(import.meta.url).pathname);
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "h6-"));
 
@@ -32,9 +33,10 @@ test("H6 POS/NEG: runOnce gives each job its own empty work dir and removes it a
   ids.forEach((id, i) => fs.writeFileSync(path.join(cfg.jobs, id + ".json"), JSON.stringify({ message_id: id, nonce: "n" + i, from: "x", task_id: "t", body: "b", leased_at: String(i) })));
   const seen = [];
   await runOnce(cfg, async (args, input, env, ms, cwd) => { seen.push(cwd); assert.equal(fs.readdirSync(cwd).length, 0); assert.ok(args.includes(cwd));
-    assert.deepEqual(Object.keys(env).sort(), ["DISABLE_AUTOUPDATER", "HOME", "PATH"]); if (seen.length === 2) throw new Error("crash"); return { status: 0, stdout: "ok" }; }).catch(() => undefined);
+    assert.equal(env.CLAUDE_CODE_OAUTH_TOKEN, PLACEHOLDER_TOKEN); assert.match(env.ANTHROPIC_BASE_URL, /^http:\/\/127\.0\.0\.1:\d+$/);
+    assert.ok(!env.HOME.startsWith(cfg.home) && env.HOME !== cwd, "per-job HOME, not the service home"); for (const k of Object.keys(env)) assert.ok(!/KEY|SECRET|PASSWORD/.test(k) || k === "CLAUDE_CODE_OAUTH_TOKEN", k); if (seen.length === 2) throw new Error("crash"); return { status: 0, stdout: "ok" }; }).catch(() => undefined);
   assert.equal(seen.length, 2); assert.notEqual(seen[0], seen[1]);
-  assert.equal(fs.readdirSync(cfg.tmp).length, 0, "work dirs removed even after a crash");
+  assert.equal(fs.readdirSync(cfg.tmp).length, 0, "work and home dirs removed even after a crash");
 });
 test("H6 NEG: a real child sees only stdin/stdout/stderr content and exactly the given environment", async () => {
   const s = path.join(scratch(), "secret"); fs.writeFileSync(s, "TOPSECRET-H6"); const fd = fs.openSync(s, "r");
@@ -45,16 +47,51 @@ test("H6 NEG: a real child sees only stdin/stdout/stderr content and exactly the
   fs.closeSync(fd); delete process.env.H6_LEAK;
   const o = JSON.parse(r.stdout); assert.deepEqual(o.hit, []); assert.deepEqual(o.env, []);
 });
-test("H6 layer 1 (static): runner unit enforces fs, network, socket, capability and syscall limits", () => {
+test("H6 layer 1 (static): runner unit has no network, no credential, no home; only spool, results and the proxy socket", () => {
   const u = fs.readFileSync(path.join(here, "systemd", "nyxa-claude-runner.service"), "utf8");
   for (const d of ["User=nyxa-claude", "NoNewPrivileges=yes", "ProtectSystem=strict", "ProtectHome=yes", "PrivateTmp=yes", "ProtectProc=invisible",
-    "PrivateDevices=yes", "CapabilityBoundingSet=\n", "RestrictNamespaces=yes", "SystemCallFilter=@system-service", "RestrictAddressFamilies=AF_INET AF_INET6",
-    "IPAddressDeny=localhost", "100.64.0.0/10", "TemporaryFileSystem=/var/lib:ro", "-/run/docker.sock", "-/run/dbus", "-/root", "-/etc/nyxa-agent-channels.json"])
+    "PrivateDevices=yes", "CapabilityBoundingSet=\n", "RestrictNamespaces=yes", "SystemCallFilter=@system-service", "PrivateNetwork=yes", "IPAddressDeny=any",
+    "TemporaryFileSystem=/var/lib:ro", "TemporaryFileSystem=/run:ro", "BindPaths=/var/lib/nyxa-claude-spool/results /run/nyxa-claude-proxy",
+    "BindReadOnlyPaths=/var/lib/nyxa-claude-spool/jobs", "Requires=nyxa-claude-proxy.service", "-/etc/nyxa-agent-channels.json"])
     assert.ok(u.includes(d), d);
-  assert.doesNotMatch(u, /AF_UNIX/); assert.doesNotMatch(u, /^AmbientCapabilities=\S/m);
-  assert.doesNotMatch(u, /BindPaths=.*\/var\/lib\/nyxa-claude-spool\/jobs/, "jobs stay read-only");
+  assert.doesNotMatch(u, /^BindPaths=.*\/var\/lib\/nyxa-claude(\s|$)/m, "service home (credentials) not mounted");
+  assert.doesNotMatch(u, /nyxa-claude-cred/, "runner never sees the credential store"); assert.doesNotMatch(u, /^AmbientCapabilities=\S/m);
+});
+test("H6 layer 1 (static): proxy unit is a different UID, sees only its token, cannot reach loopback/LAN/tailnet", () => {
+  const u = fs.readFileSync(path.join(here, "systemd", "nyxa-claude-proxy.service"), "utf8");
+  for (const d of ["User=nyxa-claude-cred", "Group=nyxa-claude-proxy", "RuntimeDirectoryMode=0750", "BindReadOnlyPaths=/var/lib/nyxa-claude-cred/oauth-token",
+    "TemporaryFileSystem=/var/lib:ro", "IPAddressDeny=localhost", "100.64.0.0/10", "CapabilityBoundingSet=\n", "NoNewPrivileges=yes", "ProtectSystem=strict"])
+    assert.ok(u.includes(d), d);
+  assert.doesNotMatch(u, /User=nyxa-claude\n/); assert.doesNotMatch(u, /nyxa-claude-spool/, "proxy never sees jobs or results");
 });
 test("EPIPE regression: child exits before reading a large stdin; parent survives and reports the exit status", async () => {
   const r = await spawnRun(process.execPath)(["-e", "process.exit(3)"], "x".repeat(4 * 1024 * 1024), { PATH: "/usr/bin:/bin" }, 10_000, scratch());
   assert.equal(r.status, 3);
+});
+
+const S = "sk-ant-oat01-" + "Q".repeat(40);
+test("H6 v2 NEG: encoded credentials (base64, base64url, hex, URL) and secrets inside base64 runs are detected", () => {
+  for (const t of [S, Buffer.from(S).toString("base64"), Buffer.from(S).toString("base64url"), Buffer.from(S).toString("hex"), encodeURIComponent(S),
+    "x " + Buffer.from("token=" + S).toString("base64") + " y"]) assert.ok(leaksAny(t, [S]), t.slice(0, 30));
+  assert.ok(leaksAny(Buffer.from("sk-ant-oat01-ABCDEFGHIJKLMNOPQRSTUVWX").toString("base64"), []), "pattern inside base64 without a known secret");
+  assert.ok(!leaksAny("harmless answer with sha 0123456789abcdef0123456789abcdef", [S]));
+});
+test("H6 v2 NEG: a credential on stderr withholds even a SUCCESSFUL result; no proxy -> no model call", async () => {
+  const root = scratch(); const cfg = { jobs: path.join(root, "j"), results: path.join(root, "r"), home: path.join(root, "h"), tmp: path.join(root, "t"), maxJobs: 3, keep: 100, timeoutMs: 1000, heartbeatMs: 1000 };
+  for (const d of [cfg.jobs, cfg.results, cfg.home, cfg.tmp]) fs.mkdirSync(d, { recursive: true });
+  const id = "m-" + "c".repeat(32), id2 = "m-" + "d".repeat(32);
+  fs.writeFileSync(path.join(cfg.jobs, id + ".json"), JSON.stringify({ message_id: id, nonce: "n", from: "x", task_id: "t", body: "b", leased_at: "1" }));
+  const fakeFw = async () => ({ port: 1, close: async () => undefined });
+  await runOnce(cfg, async () => ({ status: 0, stdout: "fine", stderr: "debug " + Buffer.from(S).toString("base64") }), fakeFw);
+  const r = fs.readFileSync(path.join(cfg.results, id + ".json"), "utf8"); assert.match(r, /withheld/); assert.ok(!r.includes("fine") && !r.includes("Q".repeat(20)));
+  fs.writeFileSync(path.join(cfg.jobs, id2 + ".json"), JSON.stringify({ message_id: id2, nonce: "n2", from: "x", task_id: "t", body: "b", leased_at: "2" }));
+  let called = false; await runOnce(cfg, async () => { called = true; return { status: 0, stdout: "x" }; }, async () => { throw new Error("ENOENT"); });
+  assert.equal(called, false); assert.match(fs.readFileSync(path.join(cfg.results, id2 + ".json"), "utf8"), /proxy_unavailable/);
+});
+test("H6 v2 POS: the loopback forwarder relays to the proxy Unix socket only", async () => {
+  const d = scratch(); const sock = path.join(d, "api.sock");
+  const srv = net.createServer((c) => c.end("PROXY-OK")); await new Promise((r) => srv.listen(sock, r));
+  const fw = await startForwarder(sock);
+  const got = await new Promise((resolve) => { const c = net.connect(fw.port, "127.0.0.1"); let b = ""; c.on("data", (x) => { b += x; }); c.on("close", () => resolve(b)); });
+  assert.equal(got, "PROXY-OK"); await fw.close(); srv.close();
 });

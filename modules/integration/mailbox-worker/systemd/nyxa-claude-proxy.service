@@ -1,0 +1,44 @@
+[Unit]
+Description=NYXA Claude credential proxy (holds the OAuth token; forwards allow-listed API calls of the runner to api.anthropic.com)
+ConditionPathExists=/var/lib/nyxa-claude-cred/oauth-token
+[Service]
+Type=simple
+User=nyxa-claude-cred
+Group=nyxa-claude-proxy
+ExecStart=/usr/bin/node /opt/nyxa-mailbox-worker/credProxy.mjs /run/nyxa-claude-proxy/api.sock /var/lib/nyxa-claude-cred/oauth-token
+RuntimeDirectory=nyxa-claude-proxy
+RuntimeDirectoryMode=0750
+UMask=0007
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProcSubset=pid
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @debug @module @reboot @swap @raw-io @cpu-emulation @obsolete
+MemoryMax=256M
+TasksMax=32
+# only its token is visible under /var/lib; egress only to public addresses (fixed upstream host is enforced in code)
+TemporaryFileSystem=/var/lib:ro
+BindReadOnlyPaths=/var/lib/nyxa-claude-cred/oauth-token
+InaccessiblePaths=-/opt/nyxa -/etc/nyxa -/opt/nyxa-claude-mcp-bridge -/opt/tunnel-client -/root -/run/docker.sock -/run/dbus -/run/tailscale
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7
+IPAddressAllow=127.0.0.53

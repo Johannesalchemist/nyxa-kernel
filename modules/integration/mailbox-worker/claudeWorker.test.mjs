@@ -130,7 +130,7 @@ test("Codex H6: a credential marker on stderr never reaches the result; harmless
   const cfg = { jobs: spool.jobs, results: spool.results, home, bin: "x", maxJobs: 3, keep: 12000, timeoutMs: 1000, heartbeatMs: 50 };
   const s1 = await ask(mb, "h6a"); await pollOnce({ client: client(mb), spool, opts: CL });
   await runOnce(cfg, async () => ({ status: 1, stdout: "", stderr: "auth failed for sk-ant-oat01-MARKERMARKERMARKERMARKER" }));
-  const r1 = fs.readFileSync(path.join(spool.results, `${s1.id}.json`), "utf8"); assert.ok(!r1.includes("MARKER")); assert.match(r1, /stderr withheld/);
+  const r1 = fs.readFileSync(path.join(spool.results, `${s1.id}.json`), "utf8"); assert.ok(!r1.includes("MARKER")); assert.match(r1, /credential material detected/);
   const t2 = setup(); const cfg2 = { ...cfg, jobs: t2.spool.jobs, results: t2.spool.results };
   const s2 = await ask(t2.mb, "h6b"); await pollOnce({ client: client(t2.mb), spool: t2.spool, opts: CL });
   await runOnce(cfg2, async () => ({ status: 1, stdout: "", stderr: "rate limited" }));
