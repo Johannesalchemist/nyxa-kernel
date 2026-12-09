@@ -28,7 +28,9 @@ export function validateBody(buf) {
 }
 /** true if the token (or a long slice of it) appears raw, base64, base64url, hex or URL-encoded */
 export function leaksToken(buf, token) {
-  const s = buf.toString("latin1"), probes = new Set();
+  const raw = buf.toString("latin1"), probes = new Set();
+  // m-c7119c0d: percent-escapes are decoded (any char may be escaped), so URL-encoding of ANY subset of characters is caught
+  const s = raw + "\n" + raw.replace(/%([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
   for (const t of [token, token.slice(0, 32), token.slice(-32)]) if (t.length >= 20) {
     probes.add(t); probes.add(encodeURIComponent(t)); probes.add(Buffer.from(t).toString("hex"));
     for (let o = 0; o < 3; o++) { const e = Buffer.from(t.slice(o)).toString("base64").replace(/=+$/, ""); probes.add(e.slice(4, -4)); probes.add(e.slice(4, -4).replace(/\+/g, "-").replace(/\//g, "_")); }

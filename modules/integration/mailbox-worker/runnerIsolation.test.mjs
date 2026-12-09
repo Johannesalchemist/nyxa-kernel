@@ -92,6 +92,15 @@ test("H6 v3 NEG: a leak flagged by the CLI side, or found on stderr, withholds e
   const c = job("e", "3"); await runOnce(cfg, socketRun(path.join(root, "no.sock")));
   assert.match(fs.readFileSync(path.join(cfg.results, c + ".json"), "utf8"), /cli_unavailable/);
 });
+test("H6 v3 NEG (m-c7119c0d): an encoded marker split at ANY chunk boundary is still found (all base64/hex alignments, partial %XX)", () => {
+  const tok = "sk-ant-oat01-" + "Q".repeat(40);
+  for (const enc of [Buffer.from("zz" + tok).toString("base64"), Buffer.from("z" + tok).toString("hex"), [...tok].map((c) => "%" + c.charCodeAt(0).toString(16)).join("")]) {
+    const text = "x".repeat(3000) + enc + "y".repeat(50);
+    for (const cut of [3000 + 1, 3000 + 7, 3000 + Math.floor(enc.length / 2), 3000 + enc.length - 3]) {
+      const sc = streamScanner(10); sc.push(text.slice(0, cut)); sc.push(text.slice(cut)); assert.equal(sc.hit, true, `cut ${cut} ${enc.slice(0, 8)}`);
+    }
+  }
+});
 test("H6 v3 NEG (Codex MEDIUM): a marker AFTER the stderr/stdout keep limit is still detected (full-stream scan, also hex/URL/base64)", () => {
   for (const enc of [(x) => x, (x) => Buffer.from(x).toString("base64"), (x) => Buffer.from(x).toString("hex"), (x) => encodeURIComponent(x)]) {
     const sc = streamScanner(1024); for (let i = 0; i < 200; i++) sc.push("noise ".repeat(20)); sc.push("late " + enc(S));

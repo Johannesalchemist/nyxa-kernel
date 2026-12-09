@@ -83,7 +83,7 @@ export async function killUnit(backend, unit, env = {}, { attempts = 20, interva
   await ctl([...u, "stop", "--no-block", unit], env);
   for (let i = 0; i < attempts; i++) {
     const r = await ctl([...u, "is-active", unit], env, 2000);
-    if (r.code !== null && r.code !== 0 && /^(inactive|failed|unknown|)$/.test(r.out)) return { confirmed: true };
+    if (r.code !== null && r.code !== 0 && /^(inactive|failed)$/.test(r.out)) return { confirmed: true };   // m-c7119c0d: empty/error output is NOT confirmation
     await new Promise((res) => setTimeout(res, intervalMs));
   }
   return { confirmed: false, reason: "unit_still_active" };

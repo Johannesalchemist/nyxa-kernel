@@ -17,9 +17,11 @@ export function streamScanner(keep) {
 }
 export function leaksEncoded(t) {
   if (leaks(t, [])) return true;
-  for (const run of t.match(/[A-Za-z0-9+/_-]{24,}={0,2}/g) ?? []) if (leaks(Buffer.from(run.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("latin1"), [])) return true;
-  for (const run of t.match(/(?:[0-9a-f]{2}){20,}/gi) ?? []) if (leaks(Buffer.from(run, "hex").toString("latin1"), [])) return true;
-  try { const d = decodeURIComponent(t); if (d !== t && leaks(d, [])) return true; } catch { /* not URL-encoded */ }
+  // m-c7119c0d: a window may start mid-run, so every alignment is decoded (base64: 4 offsets, hex: 2); %XX is decoded per escape
+  for (const run of t.match(/[A-Za-z0-9+/_-]{24,}={0,2}/g) ?? []) for (let o = 0; o < 4; o++)
+    if (leaks(Buffer.from(run.slice(o).replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("latin1"), [])) return true;
+  for (const run of t.match(/[0-9a-f]{40,}/gi) ?? []) for (let o = 0; o < 2; o++) if (leaks(Buffer.from(run.slice(o), "hex").toString("latin1"), [])) return true;
+  const pd = t.replace(/%([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))); if (pd !== t && leaks(pd, [])) return true;
   return false;
 }
 /** One job: fresh work dir + HOME, loopback forwarder to the proxy, CLI with placeholder token. Injectable for tests. */
@@ -43,8 +45,8 @@ export async function runCli({ prompt, timeoutMs }, { cfg = CLI, spawnFn = spawn
 // service entry: stdin = one JSON line {prompt, timeoutMs}; stdout = one JSON line (socket-activated, Accept=yes)
 if (process.argv[1] && process.argv[1].endsWith("cliSandbox.mjs")) {
   let buf = ""; process.stdin.setEncoding("utf8");
-  process.stdin.on("data", (d) => { buf += d; if (buf.length > CLI.maxPromptBytes * 2) { process.stdout.write(JSON.stringify({ status: null, stderr: "request_too_large", leak: false }) + "\n"); process.exit(0); }
+  process.stdin.on("data", (d) => { buf += d; if (buf.length > CLI.maxPromptBytes * 2) { process.stdin.pause(); return process.stdout.end(JSON.stringify({ status: null, stderr: "request_too_large", leak: false }) + "\n", () => process.exit(0)); }
     const i = buf.indexOf("\n"); if (i < 0) return; process.stdin.pause();
     let req; try { req = JSON.parse(buf.slice(0, i)); } catch { req = {}; }
-    runCli(req).then((r) => { process.stdout.write(JSON.stringify(r) + "\n"); process.exit(0); }); });
+    runCli(req).then((r) => process.stdout.end(JSON.stringify(r) + "\n", () => process.exit(0))); });   // m-c7119c0d: exit only after the reply is flushed
 }

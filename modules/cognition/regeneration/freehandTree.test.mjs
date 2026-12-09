@@ -1,7 +1,7 @@
 // H8 v3 (Codex re-review m-a962bbb4): tree-wide limits and termination. Static tests always run; live tests run on a host with a
 // systemd backend (FREEHAND_TREE_BACKEND=systemd-user|systemd-system) and run hostile code WITHOUT the node permission layer, i.e.
 // they simulate a failed language sandbox and prove the OS layer alone holds. Lessons: docs/lessons (L-H8).
-import test from "node:test"; import assert from "node:assert/strict"; import { execFileSync } from "node:child_process";
+import test from "node:test"; import fs from "node:fs"; import assert from "node:assert/strict"; import { execFileSync } from "node:child_process";
 import { launchCommand, treeProps, systemProps, runJailed, killUnit, probeBackend, governedFreehandIsolated, ISOLATION_LIMITS } from "./freehandIsolated.mjs";
 const L = { ...ISOLATION_LIMITS };
 const props = (lc) => lc.args.filter((_, i, a) => a[i - 1] === "-p");
@@ -33,6 +33,8 @@ test("H8 static: killUnit is async, confirms via is-active and reports an unconf
   assert.deepEqual(ok, { confirmed: true }); assert.ok(calls[0].includes("--kill-who=all") && calls[1].includes("--no-block"));
   const bad = await killUnit("systemd-user", "u2", {}, { attempts: 3, intervalMs: 1, ctl: async () => ({ code: 0, out: "active" }) });
   assert.equal(bad.confirmed, false); assert.equal((await killUnit("prlimit", "u3")).confirmed, false);
+  // m-c7119c0d: a manager/authorization error (nonzero exit, empty or other output) is never confirmation
+  for (const out of ["", "unknown", "Failed to connect to bus"]) assert.equal((await killUnit("systemd-system", "u4", {}, { attempts: 2, intervalMs: 1, ctl: async () => ({ code: 1, out }) })).confirmed, false, out);
 });
 const BK = process.env.FREEHAND_TREE_BACKEND; const live = BK && probeBackend(BK).ok;
 const opt = { skip: live ? false : `no systemd backend here (set FREEHAND_TREE_BACKEND and run on Server B); probe=${BK ?? "unset"}` };
@@ -40,21 +42,25 @@ const T = { ...L, nproc: 100000, cpuSeconds: 20, hardMs: 4000 };   // loosen the
 const alive = (marker) => execFileSync("ps", ["-eo", "args"], { encoding: "utf8" }).split("\n").filter((l) => l.includes(marker) && !l.includes("ps -eo")).length;
 
 test("H8v3 LIVE NEG: setsid / double-fork descendants die with the unit (no language sandbox)", opt, async () => {
-  const m = "nyxaesc" + process.pid;
-  const code = `const cp=require("child_process");cp.spawn("/usr/bin/setsid",["/bin/sh","-c","exec -a ${m} sleep 300"],{detached:true,stdio:"ignore"}).unref();` +
-    `cp.spawn("/bin/sh",["-c","(exec -a ${m} sleep 300 &) "],{detached:true,stdio:"ignore"}).unref();setTimeout(()=>{process.stdout.write("spawned");for(;;){}},300)`;
-  const run = runJailed(BK, T, code, "", { nodePermission: false }); let seen = 0, settled = false; run.then(() => { settled = true; });
-  while (!settled) { seen = Math.max(seen, alive(m)); await new Promise((s) => setTimeout(s, 50)); }   // m-4a4e8a1f: prove they existed
+  // m-c7119c0d: no `exec -a` (dash), PIDs tracked by a unique sleep argument instead of substring counting
+  const m = `300.${process.pid}${Date.now() % 100000}`;
+  const code = `const cp=require("child_process");cp.spawn("/usr/bin/setsid",["/bin/sleep","${m}"],{detached:true,stdio:"ignore"}).unref();` +
+    `cp.spawn("/bin/sh",["-c","(/bin/sleep ${m} &)"],{detached:true,stdio:"ignore"}).unref();setTimeout(()=>{process.stdout.write("spawned");for(;;){}},300)`;
+  const pidsOf = () => { try { return execFileSync("pgrep", ["-x", "-f", `/bin/sleep ${m}`], { encoding: "utf8" }).split("\n").filter(Boolean).map(Number); } catch { return []; } };
+  const run = runJailed(BK, T, code, "", { nodePermission: false }); const seen = new Set(); let settled = false; run.then(() => { settled = true; });
+  while (!settled) { for (const p of pidsOf()) seen.add(p); await new Promise((s) => setTimeout(s, 50)); }
   const r = await run;
-  assert.ok(seen >= 2, `both escaped descendants must have been observed alive before the kill (seen=${seen})`);
+  assert.equal(seen.size, 2, `both escaped descendants must have been observed alive before the kill (pids=${[...seen]})`);
   assert.equal(r.error, "hard_deadline_preempted"); assert.match(r.out, /spawned/); assert.equal(r.kill?.confirmed, true, "kill confirmed by systemd");
-  await new Promise((s) => setTimeout(s, 500)); assert.equal(alive(m), 0, "no escaped descendant survives");
+  await new Promise((s) => setTimeout(s, 300));
+  for (const p of seen) assert.ok(!fs.existsSync(`/proc/${p}`) || !fs.readFileSync(`/proc/${p}/cmdline`, "utf8").includes(m), `descendant ${p} survived`);
 });
 test("H8v3 LIVE NEG: aggregate memory of several processes is bounded by memory.max (each one alone would fit)", opt, async () => {
   const kid = `const b=[];for(let i=0;i<6;i++){b.push(Buffer.alloc(32*1024*1024,1))}setInterval(()=>b.length,1000)`;   // 192 MB each
   const code = `const cp=require("child_process");for(let i=0;i<4;i++)cp.spawn(process.execPath,["-e",${JSON.stringify(kid)}],{stdio:"ignore"});` +
-    `setTimeout(()=>{process.stdout.write("held");process.exit(0)},2500)`;
+    `process.stdout.write("spawned;");setTimeout(()=>{process.stdout.write("held");process.exit(0)},2500)`;
   const r = await runJailed(BK, { ...T, addressSpaceMb: 4096, hardMs: 6000 }, code, "", { nodePermission: false });
+  assert.match(r.out, /^spawned;/, `children must really have been started: ${JSON.stringify(r)}`);
   assert.ok(!/held/.test(r.out) || r.code !== 0, `4 x 192 MB must not coexist under ${T.treeMemoryMb}M: ${JSON.stringify({ code: r.code, signal: r.signal, out: r.out })}`);
 });
 test("H8v3 LIVE NEG: pids.max caps the whole tree (fork bomb)", opt, async () => {

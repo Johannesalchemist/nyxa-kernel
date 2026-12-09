@@ -8,9 +8,9 @@
   "modules/cognition/regeneration/regeneration.test.mjs": "d598b3fb49211b50350284c2939698b7529eefd9b3715976c48a2bf0369d0429",
   "modules/cognition/loop/store.mjs": "90771429277b15c9e73dbc0bef5506981c15806c11e74bed4c295c13b11ca410",
   "modules/cognition/rrlp/rrlp.mjs": "e6b2d05950ef457dccaf69ad047762e1e8a9376b8fbf02a8ccd8d3eb0d4f4987",
-  "modules/cognition/regeneration/freehandIsolated.mjs": "a31e5822ff12ec33786e04f87eeb2c56282165cbf5ecce78d0a003fe5921faea",
+  "modules/cognition/regeneration/freehandIsolated.mjs": "b80dcb1c6f09d6c86092885a4cdeb88b6e644d64895fe25a99feec8291516b9d",
   "modules/cognition/regeneration/freehandIsolated.test.mjs": "219dbe6a2778cdd41e49d0a6acca2cefa111615d50a4f3cb76d07b2cd05f90df",
-  "modules/cognition/regeneration/freehandTree.test.mjs": "3dbfa91176364a12b10193361a02472c3b584bff34bcbea94929314228662233"
+  "modules/cognition/regeneration/freehandTree.test.mjs": "5989879f30e7f672698847c83cb3c1ec2bf6a64f60c1bf0d3ddbf365c24a41c0"
  },
  "command": "node --test --test-concurrency=1 modules/cognition/regeneration/regeneration.test.mjs modules/cognition/regeneration/freehandIsolated.test.mjs modules/cognition/regeneration/freehandTree.test.mjs",
  "node": "v22.23.5",

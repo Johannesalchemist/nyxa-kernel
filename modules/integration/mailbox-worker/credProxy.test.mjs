@@ -70,4 +70,7 @@ test("NEG m-4a4e8a1f: an upstream echoing the token base64-, hex- or URL-encoded
   for (const enc of [Buffer.from(TOKEN).toString("base64"), Buffer.from("x" + TOKEN).toString("base64url"), Buffer.from(TOKEN).toString("hex").toUpperCase(), encodeURIComponent(TOKEN)])
     await withProxy(async () => ({ status: 200, headers: {}, body: `data: ${enc}` }), async (call) => assert.equal((await call("POST", "/v1/messages")).status, 502, enc.slice(0, 12)));
   assert.equal(leaksToken(Buffer.from('{"content":"hello"}'), TOKEN), false);
+  // m-c7119c0d: every character percent-escaped (encodeURIComponent would leave them alone)
+  const allPct = [...TOKEN].map((c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")).join("");
+  assert.equal(leaksToken(Buffer.from(`x=${allPct}`), TOKEN), true);
 });

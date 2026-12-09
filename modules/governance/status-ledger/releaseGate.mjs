@@ -1,12 +1,9 @@
 #!/usr/bin/env node
-// Release gate CLI for deploy bundle builders: exit 0 only if <subject>@<commit> is INDEPENDENTLY_VERIFIED (or <need>) and every
-// claim re-verifies against fetched evidence. Evidence is passed as files the builder fetched through the governed read tools
-// (inbox message JSON, receipt JSON) — the gate never trusts the ledger alone. Usage:
-//   node releaseGate.mjs <ledger.jsonl> <subject> <commit> <evidence-dir> [need]
-// evidence-dir holds <message_id>.json and <receipt_id>.json as returned by nyxa.agent.inbox / nyxa.admin.receipt.status.
-import fs from "node:fs"; import path from "node:path";
-import { loadLedger, releaseGate } from "./evidenceVerifiers.mjs";
-const [ledger, subject, commit, dir, need = "INDEPENDENTLY_VERIFIED"] = process.argv.slice(2);
-const read = async (id) => JSON.parse(fs.readFileSync(path.join(dir, `${String(id).replace(/[^\w-]/g, "")}.json`), "utf8"));
-let r; try { r = await releaseGate(loadLedger(ledger), { subject, commit, need }, { fetchMessage: read, fetchReceipt: read }); } catch (e) { r = { ok: false, why: e.code ?? "ledger_invalid" }; }
+// Release gate for deploy bundles (run as root INSIDE the bundle's --apply, before any change). Exit 0 only if <subject>@<commit>
+// reached <need> in the persisted ledger AND every claim re-verifies against the systems of record at their FIXED paths
+// (mailbox, admin receipts). No evidence argument exists: a caller cannot supply evidence. Usage:
+//   node releaseGate.mjs <subject> <commit> [need]
+import { loadLedger, releaseGate, diskSources, SOURCES } from "./evidenceVerifiers.mjs";
+const [subject, commit, need = "INDEPENDENTLY_VERIFIED"] = process.argv.slice(2);
+let r; try { r = await releaseGate(loadLedger(SOURCES.ledger), { subject, commit, need }, diskSources()); } catch (e) { r = { ok: false, why: e.code ?? "ledger_invalid" }; }
 process.stdout.write(JSON.stringify({ gate: r.ok ? "PASS" : "BLOCK", subject, commit, need, ...r }) + "\n"); process.exit(r.ok ? 0 : 1);
