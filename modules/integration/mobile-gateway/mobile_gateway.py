@@ -25,8 +25,10 @@ BIND = ("127.0.0.1", int(os.environ.get("MG_PORT", "7103")))
 UPSTREAM = os.environ.get("MG_UPSTREAM", "http://127.0.0.1:3000/api/room/message")
 CRED_FILE = os.environ.get("MG_UPSTREAM_CREDENTIAL_FILE", "/etc/nyxa-mobile-gateway/upstream.credential")
 WINDOW, RATE, MAX_BODY, MAX_PENDING = 120, 20, 16 * 1024, 20
+MAX_AUDIT, ENROLL_PER_MIN, MAX_CONN = 20 * 1024 * 1024, 10, 32   # disk / enrollment-flood / thread exhaustion caps
 DEVICE = re.compile(r"^[a-f0-9]{64}$")
-lock = threading.Lock(); seen = {}; hits = {}
+lock = threading.Lock(); seen = {}; hits = {}; enroll_hits = []
+conns = threading.BoundedSemaphore(MAX_CONN)
 
 
 def device_id(pub_der: bytes) -> str:
@@ -50,7 +52,8 @@ def grant_for(dev, now=None):
     g = load_json(f"{GRANTS}/approved/{dev}.json")
     if not g: return None, "not_approved"
     if g.get("device_id") != dev: return None, "grant_mismatch"
-    if float(g.get("expires_at", 0)) < now: return None, "expired"
+    # Grants are durable: either explicitly permanent (until revoked) or time-limited. Revocation always wins (checked above).
+    if g.get("permanent") is not True and float(g.get("expires_at", 0)) < now: return None, "expired"
     if "chat" not in g.get("scopes", []): return None, "scope"
     return g, "ok"
 
@@ -89,7 +92,14 @@ def enroll(body: dict):
     rec = {"enrollment_id": "enr-" + secrets.token_hex(8), "device_id": dev, "public_key": pub_b64, "label": label,
            "code": secrets.token_hex(3).upper(), "requested_at": int(time.time()), "state": "PENDING"}
     os.makedirs(f"{STATE}/pending", exist_ok=True)
-    if not os.path.exists(f"{STATE}/pending/{dev}.json") and len(os.listdir(f"{STATE}/pending")) >= MAX_PENDING:
+    old = load_json(f"{STATE}/pending/{dev}.json")
+    if old:  # stable record: re-enrolling must not rotate the code the owner's approval bundle pins
+        return {k: old[k] for k in ("enrollment_id", "device_id", "code", "state")}
+    with lock:
+        now = time.time(); enroll_hits[:] = [t for t in enroll_hits if t > now - 60]
+        if len(enroll_hits) >= ENROLL_PER_MIN: raise ValueError("enrollment rate limit")
+        enroll_hits.append(now)
+    if len(os.listdir(f"{STATE}/pending")) >= MAX_PENDING:
         raise ValueError("too many pending enrollments")
     tmp = f"{STATE}/pending/.{dev}.tmp"
     with open(tmp, "w") as f: json.dump(rec, f)
@@ -115,11 +125,34 @@ def parse_room_reply(data):
 
 
 def audit(rec):
-    rec["at"] = int(time.time())
-    with open(f"{STATE}/audit.jsonl", "a") as f: f.write(json.dumps(rec) + "\n")
+    rec["at"] = int(time.time()); p = f"{STATE}/audit.jsonl"
+    with lock:
+        try:
+            if os.path.getsize(p) > MAX_AUDIT: os.replace(p, p + ".1")   # bounded: unauthenticated denials cannot fill the disk
+        except FileNotFoundError: pass
+        with open(p, "a") as f: f.write(json.dumps(rec) + "\n")
+
+
+def credential_days_left():
+    """Days until the upstream service identity expires (decoded, not verified; never returns the token). None if unreadable."""
+    try:
+        t = open(CRED_FILE).read().strip().split(".")[1]; t += "=" * (-len(t) % 4)
+        return int((json.loads(base64.urlsafe_b64decode(t))["exp"] - time.time()) // 86400)
+    except Exception: return None
 
 
 class H(http.server.BaseHTTPRequestHandler):
+    timeout = 10   # slow clients cannot hold a thread
+
+    def handle(self):
+        if not conns.acquire(blocking=False):
+            try: self.request.sendall(b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            except OSError: pass
+            return
+        try: super().handle()
+        except OSError: pass
+        finally: conns.release()
+
     def j(self, n, o):
         b = json.dumps(o).encode(); self.send_response(n); self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
@@ -130,7 +163,7 @@ class H(http.server.BaseHTTPRequestHandler):
         return self.rfile.read(n)
 
     def do_GET(self):
-        if self.path == "/v1/health": return self.j(200, {"ok": True, "service": "nyxa-mobile-gateway", "scope": "liveness_only"})
+        if self.path == "/v1/health": return self.j(200, {"ok": True, "service": "nyxa-mobile-gateway", "scope": "liveness_only", "credential_days_left": credential_days_left()})
         return self.j(404, {"error": "not found"})
 
     def do_POST(self):

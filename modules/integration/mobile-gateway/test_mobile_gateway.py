@@ -70,6 +70,68 @@ class GatewayTest(unittest.TestCase):
         k = ec.generate_private_key(ec.SECP384R1()).public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
         with self.assertRaises(ValueError): self.mg.enroll({"public_key": base64.b64encode(k).decode()})
 
+    def test_parallel_replay_exactly_one_wins(self):
+        import threading
+        self.approve(); h, b = self.signed(); res = []
+        def go():
+            try: self.mg.verify_request("POST", "/v1/chat", h, b); res.append("ok")
+            except PermissionError as e: res.append(str(e))
+        ts = [threading.Thread(target=go) for _ in range(16)]
+        [t.start() for t in ts]; [t.join() for t in ts]
+        self.assertEqual(1, res.count("ok")); self.assertEqual(15, res.count("replay"))
+
+    def test_parallel_rate_limit_holds(self):
+        import threading
+        self.approve(); res = []
+        def go():
+            h, b = self.signed()
+            try: self.mg.verify_request("POST", "/v1/chat", h, b); res.append("ok")
+            except PermissionError as e: res.append(str(e))
+        ts = [threading.Thread(target=go) for _ in range(40)]
+        [t.start() for t in ts]; [t.join() for t in ts]
+        self.assertEqual(self.mg.RATE, res.count("ok")); self.assertEqual(40 - self.mg.RATE, res.count("rate"))
+
+    def test_revocation_takes_effect_on_next_request(self):
+        self.approve(); self.mg.verify_request("POST", "/v1/chat", *self.signed())
+        os.makedirs(self.tmp + "/grants/revoked", exist_ok=True)
+        json.dump({"device_id": self.dev}, open(f"{self.tmp}/grants/revoked/{self.dev}.json", "w"))
+        self.deny("revoked", *self.signed())
+
+    def test_permanent_grant_has_no_expiry_but_is_revocable(self):
+        self.approve(permanent=True, expires_at=0)
+        self.mg.verify_request("POST", "/v1/chat", *self.signed())
+        self.assertEqual("ok", self.mg.grant_for(self.dev, time.time() + 10 * 365 * 86400)[1])
+        os.makedirs(self.tmp + "/grants/revoked", exist_ok=True)
+        json.dump({}, open(f"{self.tmp}/grants/revoked/{self.dev}.json", "w"))
+        self.assertEqual("revoked", self.mg.grant_for(self.dev)[1])
+
+    def test_no_escalation_foreign_grant_or_other_scope(self):
+        other = ec.generate_private_key(ec.SECP256R1())
+        oder = other.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+        self.approve(public_key=base64.b64encode(oder).decode())      # grant file carries another device's key
+        self.deny("grant_mismatch", *self.signed())
+        self.approve(scopes=["admin"]); self.deny("scope", *self.signed())
+        self.approve(); h, b = self.signed(); h["X-Device-Id"] = "../" * 21 + "a"; self.deny("malformed", h, b)
+
+    def test_enroll_code_is_stable_and_flood_is_capped(self):
+        a = self.mg.enroll({"public_key": base64.b64encode(self.der).decode()})
+        b = self.mg.enroll({"public_key": base64.b64encode(self.der).decode()})
+        self.assertEqual(a["code"], b["code"])                         # re-enroll cannot rotate the pinned code
+        n = 0
+        with self.assertRaises(ValueError):
+            for _ in range(self.mg.MAX_PENDING + self.mg.ENROLL_PER_MIN + 5):
+                k = ec.generate_private_key(ec.SECP256R1()); d = k.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+                self.mg.enroll({"public_key": base64.b64encode(d).decode()}); n += 1
+        self.assertLessEqual(n, self.mg.ENROLL_PER_MIN)
+
+    def test_audit_is_bounded_and_credential_days(self):
+        self.mg.MAX_AUDIT = 200; os.makedirs(self.tmp + "/state", exist_ok=True)
+        for i in range(50): self.mg.audit({"event": "deny", "i": i})
+        self.assertLess(os.path.getsize(self.tmp + "/state/audit.jsonl"), 600)
+        payload = base64.urlsafe_b64encode(json.dumps({"exp": int(time.time()) + 20 * 86400 + 60}).encode()).decode().rstrip("=")
+        open(self.tmp + "/cred", "w").write("x." + payload + ".y"); self.mg.CRED_FILE = self.tmp + "/cred"
+        self.assertEqual(20, self.mg.credential_days_left()); self.mg.CRED_FILE = self.tmp + "/none"
+        self.assertIsNone(self.mg.credential_days_left())
 
 if __name__ == "__main__":
     unittest.main()
