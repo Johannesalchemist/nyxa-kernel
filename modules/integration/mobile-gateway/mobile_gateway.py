@@ -25,7 +25,7 @@ BIND = ("127.0.0.1", int(os.environ.get("MG_PORT", "7103")))
 UPSTREAM = os.environ.get("MG_UPSTREAM", "http://127.0.0.1:3000/api/room/message")
 CRED_FILE = os.environ.get("MG_UPSTREAM_CREDENTIAL_FILE", "/etc/nyxa-mobile-gateway/upstream.credential")
 WINDOW, RATE, MAX_BODY, MAX_PENDING = 120, 20, 16 * 1024, 20
-MAX_AUDIT, ENROLL_PER_MIN, MAX_CONN = 20 * 1024 * 1024, 10, 32   # disk / enrollment-flood / thread exhaustion caps
+MAX_AUDIT, ENROLL_PER_MIN, MAX_CONN, PENDING_TTL = 20 * 1024 * 1024, 10, 32, 900   # pending enrollments expire after 15 min   # disk / enrollment-flood / thread exhaustion caps
 DEVICE = re.compile(r"^[a-f0-9]{64}$")
 lock = threading.Lock(); seen = {}; hits = {}; enroll_hits = []
 conns = threading.BoundedSemaphore(MAX_CONN)
@@ -91,10 +91,12 @@ def enroll(body: dict):
     dev = device_id(der); label = re.sub(r"[^A-Za-z0-9 ._-]", "", str(body.get("label", "android")))[:40]
     rec = {"enrollment_id": "enr-" + secrets.token_hex(8), "device_id": dev, "public_key": pub_b64, "label": label,
            "code": secrets.token_hex(3).upper(), "requested_at": int(time.time()), "state": "PENDING"}
+    rec["expires_at"] = rec["requested_at"] + PENDING_TTL
     os.makedirs(f"{STATE}/pending", exist_ok=True)
+    purge_pending()
     old = load_json(f"{STATE}/pending/{dev}.json")
     if old:  # stable record: re-enrolling must not rotate the code the owner's approval bundle pins
-        return {k: old[k] for k in ("enrollment_id", "device_id", "code", "state")}
+        return {k: old[k] for k in ("enrollment_id", "device_id", "code", "state", "expires_at")}
     with lock:
         now = time.time(); enroll_hits[:] = [t for t in enroll_hits if t > now - 60]
         if len(enroll_hits) >= ENROLL_PER_MIN: raise ValueError("enrollment rate limit")
@@ -104,7 +106,20 @@ def enroll(body: dict):
     tmp = f"{STATE}/pending/.{dev}.tmp"
     with open(tmp, "w") as f: json.dump(rec, f)
     os.replace(tmp, f"{STATE}/pending/{dev}.json")
-    return {k: rec[k] for k in ("enrollment_id", "device_id", "code", "state")}
+    return {k: rec[k] for k in ("enrollment_id", "device_id", "code", "state", "expires_at")}
+
+
+def purge_pending(now=None):
+    """Delete pending enrollments older than PENDING_TTL (never touches grants). Returns the number removed."""
+    now = now or time.time(); n = 0; d = f"{STATE}/pending"
+    try: names = os.listdir(d)
+    except FileNotFoundError: return 0
+    for f in names:
+        r = load_json(f"{d}/{f}") if f.endswith(".json") and not f.startswith(".") else None
+        if f.startswith(".") or r is None or float(r.get("requested_at", 0)) + PENDING_TTL < now:
+            try: os.unlink(f"{d}/{f}"); n += 1
+            except OSError: pass
+    return n
 
 
 def upstream_reply(message: str, dev: str):
@@ -172,6 +187,12 @@ class H(http.server.BaseHTTPRequestHandler):
             if self.path == "/v1/enroll":
                 r = enroll(json.loads(raw)); audit({"event": "enroll", "device": r["device_id"], "enrollment": r["enrollment_id"]})
                 return self.j(202, r)
+            if self.path == "/v1/status":   # signed, no upstream call: lets the app show PENDING / ACTIVE / REVOKED without spending a chat turn
+                try: dev, g = verify_request("POST", self.path, self.headers, raw)
+                except PermissionError as e:
+                    return self.j(401 if str(e) in ("signature", "stale", "malformed", "replay") else 403, {"error": str(e)})
+                return self.j(200, {"ok": True, "state": "ACTIVE", "grant_id": g.get("grant_id"), "permanent": g.get("permanent") is True,
+                                    "expires_at": None if g.get("permanent") is True else g.get("expires_at"), "server_time": int(time.time())})
             if self.path == "/v1/chat":
                 try: dev, g = verify_request("POST", self.path, self.headers, raw)
                 except PermissionError as e:
@@ -194,6 +215,16 @@ class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 
 
+def _purge_loop():
+    while True:
+        try:
+            n = purge_pending()
+            if n: audit({"event": "pending_expired", "count": n})
+        except Exception: pass
+        time.sleep(60)
+
+
 if __name__ == "__main__":
     os.makedirs(STATE, exist_ok=True)
+    threading.Thread(target=_purge_loop, daemon=True).start()
     http.server.ThreadingHTTPServer(BIND, H).serve_forever()

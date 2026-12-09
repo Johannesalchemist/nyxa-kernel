@@ -133,5 +133,48 @@ class GatewayTest(unittest.TestCase):
         self.assertEqual(20, self.mg.credential_days_left()); self.mg.CRED_FILE = self.tmp + "/none"
         self.assertIsNone(self.mg.credential_days_left())
 
+    def test_pending_expires_after_15_minutes_and_grants_survive(self):
+        r = self.mg.enroll({"public_key": base64.b64encode(self.der).decode()})
+        self.assertEqual(900, r["expires_at"] - json.load(open(f"{self.tmp}/state/pending/{self.dev}.json"))["requested_at"])
+        self.assertEqual(0, self.mg.purge_pending(time.time() + 600))          # 10 min: still there
+        self.approve()
+        self.assertEqual(1, self.mg.purge_pending(time.time() + 901))          # 15 min+: removed
+        self.assertFalse(os.path.exists(f"{self.tmp}/state/pending/{self.dev}.json"))
+        self.assertTrue(os.path.exists(f"{self.tmp}/grants/approved/{self.dev}.json"))   # approvals are never purged
+        r2 = self.mg.enroll({"public_key": base64.b64encode(self.der).decode()})        # re-enroll after expiry gets a fresh record
+        self.assertEqual("PENDING", r2["state"])
+
+    def test_http_end_to_end_enroll_status_chat_with_fake_upstream(self):
+        import http.server, threading, urllib.request, urllib.error
+        class Up(http.server.BaseHTTPRequestHandler):
+            def do_POST(s):
+                assert s.headers["Authorization"] == "Bearer test-cred"
+                b = json.dumps({"ok": True, "responses": [{"agent": "Sophia", "message": "Hallo Johannes"}]}).encode()
+                s.send_response(200); s.send_header("Content-Length", str(len(b))); s.end_headers(); s.wfile.write(b)
+            def log_message(s, *a): pass
+        up = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Up); threading.Thread(target=up.serve_forever, daemon=True).start()
+        open(self.tmp + "/cred", "w").write("test-cred")
+        self.mg.UPSTREAM = f"http://127.0.0.1:{up.server_address[1]}/"; self.mg.CRED_FILE = self.tmp + "/cred"
+        gw = http.server.ThreadingHTTPServer(("127.0.0.1", 0), self.mg.H); threading.Thread(target=gw.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{gw.server_address[1]}"
+        def call(path, body, headers=None):
+            rq = urllib.request.Request(base + path, data=body, headers={"Content-Type": "application/json", **(headers or {})}, method="POST")
+            try:
+                with urllib.request.urlopen(rq, timeout=5) as r: return r.status, json.loads(r.read())
+            except urllib.error.HTTPError as e: return e.code, json.loads(e.read())
+        def signed_call(path, body):
+            ts = str(int(time.time())); nonce = base64.urlsafe_b64encode(os.urandom(16)).decode().rstrip("=")
+            sig = self.key.sign(self.mg.canonical("POST", path, ts, nonce, body), ec.ECDSA(hashes.SHA256()))
+            return call(path, body, {"X-Device-Id": self.dev, "X-Timestamp": ts, "X-Nonce": nonce, "X-Signature": base64.b64encode(sig).decode()})
+        code, r = call("/v1/enroll", json.dumps({"public_key": base64.b64encode(self.der).decode(), "label": "Pixel"}).encode())
+        self.assertEqual((202, "PENDING"), (code, r["state"]))
+        self.assertEqual(403, signed_call("/v1/status", b"{}")[0])                      # pending is not approved
+        self.assertEqual(401, call("/v1/chat", b'{"message":"x"}')[0])                  # unsigned
+        self.approve(permanent=True, expires_at=0)
+        code, r = signed_call("/v1/status", b"{}"); self.assertEqual((200, "ACTIVE", True), (code, r["state"], r["permanent"]))
+        code, r = signed_call("/v1/chat", b'{"message":"Hallo"}')
+        self.assertEqual((200, "NYXA_SOPHIA_BRAIN", "Hallo Johannes"), (code, r["source"], r["message"]))
+        gw.shutdown(); up.shutdown()
+
 if __name__ == "__main__":
     unittest.main()

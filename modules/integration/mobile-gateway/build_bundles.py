@@ -3,6 +3,8 @@
 
   build_bundles.py install <gateway.py> <renew.sh> <out.sh>      install service, Apache route, upstream identity + daily renewal timer
   build_bundles.py approve <pending.json> <code> <days|permanent> <out.sh>   approve ONE enrolled device (pinned id + key + code)
+  build_bundles.py update <gateway.py> <out.sh>                   replace gateway code (restart + health check + restore)
+  build_bundles.py approve-code <id-prefix16> <code> <days|permanent> <out.sh>   approve the pending device shown on the phone
   build_bundles.py revoke  <device_id> <out.sh>                   revoke ONE device immediately
 
 Each bundle supports --apply, --verify and --rollback, pins every input by SHA-256 and never prints secrets.
@@ -154,6 +156,72 @@ esac
     open(out, "w").write(s); print(out, hashlib.sha256(s.encode()).hexdigest())
 
 
+def update(src, out):
+    sha = hashlib.sha256(open(src, "rb").read()).hexdigest()
+    s = HEAD + f"""# Update the NYXA mobile gateway code (restart, health-checked, automatic restore on failure). Source pinned: {sha}
+SRC=/home/jo/nyxa-mobile-gateway/mobile_gateway.py; SHA={sha}; APP=/opt/nyxa-mobile-gateway; BK=/var/lib/nyxa-admin/backup-mobile-gateway-update-{sha[:12]}
+case "${{1:-}}" in
+--apply)
+  [ -e "$BK" ] && {{ echo MU_ALREADY_APPLIED; exit 3; }}
+  [ -f "$SRC" ] && [ ! -L "$SRC" ] && [ "$(sha256sum "$SRC" | cut -d' ' -f1)" = "$SHA" ] || {{ echo MU_SOURCE_MISMATCH; exit 5; }}
+  mkdir -m 700 "$BK" && cp -a "$APP/mobile_gateway.py" "$BK/mobile_gateway.py" || exit 7
+  install -o root -g root -m 644 "$SRC" "$APP/mobile_gateway.py"
+  systemctl restart nyxa-mobile-gateway.service; sleep 2
+  systemctl is-active --quiet nyxa-mobile-gateway.service || {{ cp -a "$BK/mobile_gateway.py" "$APP/mobile_gateway.py"; systemctl restart nyxa-mobile-gateway.service; echo MU_RESTART_FAILED_RESTORED; exit 8; }}
+  echo MU_APPLIED;;
+--verify)
+  [ "$(sha256sum "$APP/mobile_gateway.py" | cut -d' ' -f1)" = "$SHA" ] || {{ echo MU_CODE_MISMATCH; exit 1; }}
+  systemctl is-active --quiet nyxa-mobile-gateway.service || {{ echo MU_NOT_ACTIVE; exit 1; }}
+  curl -fsS https://thechat.future24.eu/nyxa-mobile/v1/health | grep -q credential_days_left || {{ echo MU_HEALTH_FAIL; exit 1; }}
+  c=$(curl -s -o /dev/null -w '%{{http_code}}' -X POST -H 'Content-Type: application/json' -d '{{}}' https://thechat.future24.eu/nyxa-mobile/v1/status)
+  [ "$c" = 401 ] || {{ echo "MU_STATUS_UNAUTH_$c"; exit 1; }}
+  echo MU_VERIFIED;;
+--rollback)
+  [ -f "$BK/mobile_gateway.py" ] || {{ echo MU_NOTHING_TO_ROLL_BACK; exit 3; }}
+  cp -a "$BK/mobile_gateway.py" "$APP/mobile_gateway.py" && systemctl restart nyxa-mobile-gateway.service && echo MU_ROLLED_BACK;;
+*) echo "usage: --apply|--verify|--rollback"; exit 2;;
+esac
+"""
+    open(out, "w").write(s); print(out, hashlib.sha256(s.encode()).hexdigest())
+
+
+def approve_by_code(prefix, code, days, out):
+    """Approve the ONE pending enrollment whose device id starts with <prefix> (16 hex, shown on the phone) and whose code matches.
+    The bundle resolves the full device id from the (gateway-private) pending record at apply time; it refuses ambiguity and expiry."""
+    assert re.fullmatch(r"[a-f0-9]{16}", prefix) and re.fullmatch(r"[0-9A-F]{6}", code)
+    perm = days == "permanent"; days = 0 if perm else int(days); assert perm or 1 <= days <= 730
+    s = HEAD + f"""# Approve ONE enrolled device (id prefix {prefix}, code {code}) for the NYXA mobile gateway: scope chat, {"permanent until revoked" if perm else str(days) + " days"}
+PFX={prefix}; CODE={code}; DAYS={days}; PERM={1 if perm else 0}; P=/var/lib/nyxa-mobile-gateway/pending; G=/etc/nyxa-mobile-gateway/grants
+case "${{1:-}}" in
+--apply)
+  python3 - "$P" "$PFX" "$CODE" "$DAYS" "$PERM" "$G" <<'PY' || exit 5
+import json, os, re, sys, time, uuid
+p, pfx, code, days, perm, g = sys.argv[1:]
+hits = []
+for f in os.listdir(p):
+    if f.startswith(".") or not f.endswith(".json"): continue
+    r = json.load(open(os.path.join(p, f)))
+    if r["device_id"].startswith(pfx) and r["code"] == code: hits.append(r)
+assert len(hits) == 1, "pending enrollment not found or ambiguous: %d" % len(hits)
+r = hits[0]; dev = r["device_id"]; now = int(time.time())
+assert re.fullmatch(r"[a-f0-9]{{64}}", dev), "bad device id"
+assert float(r["requested_at"]) + 900 >= now, "enrollment expired (15 min): enroll again in the app"
+assert not os.path.exists(f"{{g}}/revoked/{{dev}}.json"), "device is revoked"
+assert not os.path.exists(f"{{g}}/approved/{{dev}}.json"), "already approved"
+grant = {{"grant_id": str(uuid.uuid4()), "device_id": dev, "public_key": r["public_key"], "label": r.get("label"), "scopes": ["chat"],
+         "approved_at": now, "permanent": perm == "1", "expires_at": 0 if perm == "1" else now + int(days) * 86400}}
+out = f"{{g}}/approved/{{dev}}.json"; open(out + ".tmp", "w").write(json.dumps(grant)); os.chmod(out + ".tmp", 0o644); os.replace(out + ".tmp", out)
+print("MA_APPLIED device=" + dev[:16])
+PY
+  ;;
+--verify) ls "$G"/approved/"$PFX"*.json >/dev/null 2>&1 && echo MA_VERIFIED || {{ echo MA_NOT_FOUND; exit 1; }};;
+--rollback) rm -f "$G"/approved/"$PFX"*.json && echo MA_ROLLED_BACK;;
+*) echo "usage: --apply|--verify|--rollback"; exit 2;;
+esac
+"""
+    open(out, "w").write(s); print(out, hashlib.sha256(s.encode()).hexdigest())
+
+
 if __name__ == "__main__":
     cmd, *a = sys.argv[1:]
-    {"install": install, "approve": approve, "revoke": revoke}[cmd](*a)
+    {"install": install, "approve": approve, "revoke": revoke, "update": update, "approve-code": approve_by_code}[cmd](*a)
