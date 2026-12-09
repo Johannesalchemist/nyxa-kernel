@@ -7,7 +7,7 @@ import fs from "node:fs"; import path from "node:path"; import { spawn } from "n
 import { leaks } from "./runner.mjs";
 export const CFG = { jobs: "/var/lib/nyxa-claude-spool/jobs", results: "/var/lib/nyxa-claude-spool/results", home: "/var/lib/nyxa-claude",
   bin: "/opt/nyxa-claude-runner/node_modules/@anthropic-ai/claude-code-linux-x64/claude", maxJobs: 3, keep: 12000, timeoutMs: 600_000, heartbeatMs: 30_000,
-  proxySocket: "/run/nyxa-claude-proxy/api.sock" };
+  proxySocket: "/run/nyxa-claude-proxy/api.sock", cliSocket: "/run/nyxa-claude-cli/run.sock" };
 // H6 v2: the CLI gets a placeholder, never a credential; the proxy (other UID) injects the real one. The runner unit has
 // PrivateNetwork, so the loopback forwarder below (runner and CLI share that private namespace) is the only way out.
 export const PLACEHOLDER_TOKEN = "nyxa-proxy-placeholder-not-a-credential-0000";
@@ -75,7 +75,20 @@ export function spawnRun(bin) {
     c.stdin.end(input);
   });
 }
-export async function runOnce(cfg = CFG, run = spawnRun(cfg.bin), forward = startForwarder) {
+/** Runner side of H6 v3: send the prompt to the CLI unit over its socket, get one JSON line back. No model, no network here. */
+export function socketRun(socketPath) {
+  return (prompt, timeoutMs) => new Promise((resolve) => {
+    const c = net.connect(socketPath); let buf = "", done = false;
+    const fin = (r) => { if (done) return; done = true; clearTimeout(t); c.destroy(); resolve(r); };
+    const t = setTimeout(() => fin({ status: null, signal: "SIGKILL(timeout)", stdout: "", stderr: "cli_timeout", leak: false }), timeoutMs + 30_000);
+    c.on("error", () => fin({ status: null, signal: null, stdout: "", stderr: "cli_unavailable", leak: false }));
+    c.on("data", (d) => { buf += d; if (buf.length > 8 * 1024 * 1024) return fin({ status: null, signal: null, stdout: "", stderr: "cli_reply_too_large", leak: true });
+      const i = buf.indexOf("\n"); if (i >= 0) { try { fin(JSON.parse(buf.slice(0, i))); } catch { fin({ status: null, signal: null, stdout: "", stderr: "cli_reply_invalid", leak: false }); } } });
+    c.on("close", () => fin({ status: null, signal: null, stdout: "", stderr: "cli_closed", leak: false }));
+    c.write(JSON.stringify({ prompt, timeoutMs }) + "\n");
+  });
+}
+export async function runOnce(cfg = CFG, run = socketRun(cfg.cliSocket)) {
   // the runner cannot read any credential any more (proxy UID owns it); an optional file is still honoured on dev hosts
   let secrets = []; try { secrets = secretsFromCredentials(fs.readFileSync(path.join(cfg.home, ".claude", ".credentials.json"), "utf8")); } catch { /* none: expected */ }
   const jobs = fs.readdirSync(cfg.jobs).filter((n) => /^m-[0-9a-f]{32}\.json$/.test(n))
@@ -87,14 +100,12 @@ export async function runOnce(cfg = CFG, run = spawnRun(cfg.bin), forward = star
     const id = job.message_id; if (!/^m-[0-9a-f]{32}$/.test(id ?? "")) continue;
     try { const prev = JSON.parse(fs.readFileSync(path.join(cfg.results, `${id}.json`), "utf8")); if (prev.nonce === job.nonce) continue; } catch { /* no result yet */ }
     if (job.broken) { write(cfg, id, { nonce: null, ok: false, error: "job_unreadable" }); done.push(id); continue; }
-    const work = jobWorkdir(cfg.tmp), home = jobWorkdir(cfg.tmp); beat(cfg, id, job.nonce); const hb = setInterval(() => beat(cfg, id, job.nonce), cfg.heartbeatMs);
-    let r, fw = null;
-    try { try { fw = await forward(cfg.proxySocket); } catch { fw = null; }   // no proxy -> no model call (fail closed); run errors still propagate
-      r = fw ? await run(claudeArgs(work), promptFor(job), claudeEnv(home, fw.port), cfg.timeoutMs, work) : { status: null, signal: null, stdout: "", stderr: "proxy_unavailable" }; }
-    finally { clearInterval(hb); if (fw) await fw.close(); fs.rmSync(work, { recursive: true, force: true }); fs.rmSync(home, { recursive: true, force: true }); }
+    beat(cfg, id, job.nonce); const hb = setInterval(() => beat(cfg, id, job.nonce), cfg.heartbeatMs);
+    let r; try { r = await run(promptFor(job), cfg.timeoutMs); } finally { clearInterval(hb); }
     const last = String(r.stdout ?? "");
     // Codex H6: stderr is scanned like stdout; on any credential hit only a fixed text leaves the runner
-    const errHit = leaksAny(r.stderr, secrets); const errTail = String(r.stderr ?? "").replace(/\s+/g, " ").slice(-300);
+    const errHit = r.leak === true || leaksAny(r.stderr, secrets);   // the CLI side scanned the FULL streams; re-scan what arrived
+    const errTail = String(r.stderr ?? "").replace(/\s+/g, " ").slice(-300);
     if (errHit || leaksAny(last, secrets)) write(cfg, id, { nonce: job.nonce, ok: false, error: "result withheld: credential material detected (fail closed)" });
     else if (r.status !== 0 || !last.trim()) write(cfg, id, { nonce: job.nonce, ok: false, error: `claude exit=${r.status} signal=${r.signal ?? "-"} ${errTail}` });
     else { const cps = Array.from(last); const kept = cps.length > cfg.keep ? cps.slice(0, cfg.keep).join("") + `\n[truncated by runner: kept ${cfg.keep} of ${cps.length} code points]` : last;

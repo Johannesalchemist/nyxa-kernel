@@ -64,7 +64,7 @@ test("runner: read-only tool surface (no Bash/Edit/Write/Web), nonce-bound resul
   const cfg = { jobs: spool.jobs, results: spool.results, home, bin: "x", maxJobs: 3, keep: 12000, timeoutMs: 1000, heartbeatMs: 5 };
   const s1 = await ask(mb, "c-1"); await pollOnce({ client: client(mb), spool, opts: CL });
   let seenHb = false;
-  await runOnce(cfg, async (args, input) => { await new Promise((r) => setTimeout(r, 20)); seenHb = fs.existsSync(path.join(spool.results, `${s1.id}.hb`)); assert.match(input, /---- TASK ----/); return { status: 0, stdout: "Befund: ok" }; });
+  await runOnce(cfg, async (input) => { await new Promise((r) => setTimeout(r, 20)); seenHb = fs.existsSync(path.join(spool.results, `${s1.id}.hb`)); assert.match(input, /---- TASK ----/); return { status: 0, stdout: "Befund: ok" }; });
   assert.ok(seenHb); const res = JSON.parse(fs.readFileSync(path.join(spool.results, `${s1.id}.json`), "utf8")); assert.equal(res.ok, true); assert.equal(res.nonce, job(spool, s1.id).nonce);
   await pollOnce({ client: client(mb), spool, opts: CL }); assert.equal((await loadMessage(mb, s1.id)).state, "COMPLETED");
   const s2 = await ask(mb, "c-2"); await pollOnce({ client: client(mb), spool, opts: CL });
