@@ -33,12 +33,14 @@ process.stdin.on("end", () => { let out;
   process.stdout.write(JSON.stringify(out));
 });`;
 export const ISOLATION_LIMITS = Object.freeze({ maxInputBytes: 64 * 1024, maxOutputBytes: 256 * 1024, addressSpaceMb: 768, heapMb: 32, cpuSeconds: 2, nproc: 1, nofile: 32, hardMs: 3000,
-  treeMemoryMb: 256, treeTasks: 16, cpuQuotaPercent: 50 });
+  treeMemoryMb: 256, treeTasks: 32, cpuQuotaPercent: 50 });
 export const BACKENDS = Object.freeze(["systemd-system", "systemd-user", "prlimit"]);
 const PRLIMIT = "/usr/bin/prlimit", SYSTEMD_RUN = "/usr/bin/systemd-run", SYSTEMCTL = "/usr/bin/systemctl";
 /** Inner layer: per-process rlimits + node permission model (exported so tests run hostile code through the SAME layers). */
-export function jailArgs(L, code, { nodePermission = true } = {}) {
-  return [`--as=${L.addressSpaceMb * 1024 * 1024}`, `--cpu=${L.cpuSeconds}:${L.cpuSeconds + 1}`, `--nproc=${L.nproc}`, "--fsize=0", "--core=0", `--nofile=${L.nofile}`, "--",
+// RLIMIT_NPROC counts threads of the REAL UID: meaningful only for a dedicated UID (systemd-system: = tree task budget, node needs
+// ~10 threads) or as root-free dev fallback; under a shared login UID (systemd-user) it is omitted and pids.max is the bound.
+export function jailArgs(L, code, { nodePermission = true, nproc = L.nproc } = {}) {
+  return [`--as=${L.addressSpaceMb * 1024 * 1024}`, `--cpu=${L.cpuSeconds}:${L.cpuSeconds + 1}`, ...(nproc == null ? [] : [`--nproc=${nproc}`]), "--fsize=0", "--core=0", `--nofile=${L.nofile}`, "--",
     process.execPath, ...(nodePermission ? ["--permission", "--disallow-code-generation-from-strings"] : []), `--max-old-space-size=${L.heapMb}`, "-e", code];
 }
 /** Outer layer, both systemd backends: the cgroup budget for the WHOLE process tree. */
@@ -57,7 +59,8 @@ export function systemProps() {
 }
 /** Full launch description for a backend; `unit` names the transient unit (= the cgroup that termination kills). */
 export function launchCommand(backend, L, code, unit, { nodePermission = true } = {}) {
-  const inner = [PRLIMIT, ...jailArgs(L, code, { nodePermission })];
+  const nproc = backend === "prlimit" ? L.nproc : backend === "systemd-system" ? L.treeTasks : null;
+  const inner = [PRLIMIT, ...jailArgs(L, code, { nodePermission, nproc })];
   if (backend === "prlimit") return { cmd: PRLIMIT, args: inner.slice(1), env: {}, detached: true };
   const user = backend === "systemd-user"; if (!user && backend !== "systemd-system") throw new Error("unknown_backend");
   const props = [...treeProps(L), ...(user ? [] : systemProps())].flatMap((p) => ["-p", p]);

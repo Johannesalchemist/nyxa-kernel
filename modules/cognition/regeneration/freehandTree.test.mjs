@@ -9,7 +9,7 @@ const props = (lc) => lc.args.filter((_, i, a) => a[i - 1] === "-p");
 test("H8v3 static: production launch = transient unit with tree budget, dedicated UID, no network, syscall filter; prlimit+node inside", () => {
   const lc = launchCommand("systemd-system", L, "0", "nyxa-freehand-x"); const p = props(lc);
   assert.equal(lc.cmd, "/usr/bin/systemd-run"); assert.ok(lc.args.includes("--unit=nyxa-freehand-x")); assert.ok(!lc.args.includes("--user"));
-  for (const d of ["MemoryMax=256M", "MemorySwapMax=0", "TasksMax=16", "CPUQuota=50%", "KillMode=control-group", "DynamicUser=yes", "PrivateNetwork=yes",
+  for (const d of ["MemoryMax=256M", "MemorySwapMax=0", "TasksMax=32", "CPUQuota=50%", "KillMode=control-group", "DynamicUser=yes", "PrivateNetwork=yes",
     "IPAddressDeny=any", "ProtectSystem=strict", "ProtectHome=yes", "NoNewPrivileges=yes", "CapabilityBoundingSet=", "SystemCallFilter=@system-service", "Environment="])
     assert.ok(p.includes(d), d);
   assert.ok(p.some((x) => x.startsWith("RuntimeMaxSec=")), "kernel-side backstop independent of the parent");
