@@ -73,11 +73,11 @@ test("NEG m-b8614b8e + 31d2d85 + f523161: production validation = receipt bindin
   const rc = (o = {}) => ({ schema: "nyxa-admin-receipt-v1", at: AT, completed_ms: AT * 1000, grant_id: G, bundle_sha256: B, result: { ok: true, steps: [{ mode: "--apply", rc: 0, stdout_sha256: "a" }, { mode: "--verify", rc: 0, stdout_sha256: H, stdout_tail: "NYXA-EFFECT v1 anything the bundle claims\n" }] }, ...o });
   const denial = { schema: "nyxa-admin-receipt-v1", grant_id: G, bundle_sha256: B, result: { ok: false, error: "already_executed" } };
   const d = mk(); const P = { H8: { principal: "codex", channel: "data-codex-worker" } };   // test prober: codex plays the H8 worker
-  const probe = async ({ result = `probe[H8]: PASS for commit ${C}`, body = `probe_subject: H8\ncommit: ${C}\nreceipt: ${G}\nbundle: ${B}`, complete = true } = {}) => review(d, result, { body, complete });
+  const probe = async ({ result = `probe[H8]: PASS for commit ${C}`, body = `probe_subject: H8\ncommit: ${C}\nreceipt: ${G}\nbundle: ${B}\ntest_vector: ${H}`, complete = true } = {}) => review(d, result, { body, complete });
   const mbox = diskSources0({ mailbox: d });
   const f = (rs, bundles = { [B]: bundle, [B2]: other }, files = DEPF) => ({ fetchMessage: mbox.fetchMessage, fetchReceipts: async (g) => (g === G ? rs : []), fetchBundle: async (x) => bundles[x] ?? null, fetchDeployed: async (p) => files[p] ?? null });
   const PM = await probe();
-  const ev = { grant_id: G, receipt_id: G, bundle_sha256: B, verify_stdout_sha256: H, effect_probe_message: PM }, vv = JSON.parse(VEC);
+  const ev = { grant_id: G, receipt_id: G, bundle_sha256: B, verify_stdout_sha256: H, effect_probe_message: PM }, vv = { ...JSON.parse(VEC), __sha256: H };
   const V8 = (e, src, v = vv, pr = P) => verifyReceipt(e, "H8", C, src, v, pr);
   assert.equal((await V8(ev, f([rc(), denial]))).ok, true, "a later denial of the same grant does not make the applied receipt ambiguous");
   assert.equal((await V8(ev, f([rc(), rc()]))).why, "receipt_ambiguous");
@@ -98,15 +98,17 @@ test("NEG m-b8614b8e + 31d2d85 + f523161: production validation = receipt bindin
   // live probe: observed in the mailbox, by the fixed prober, after the deployment, PASS for this subject+commit
   assert.equal((await V8(ev, f([rc()]), vv, {})).why, "effect_probe_not_defined_for_subject", "no prober defined -> never production-validated");
   assert.equal((await V8({ ...ev, effect_probe_message: await probe({ result: `probe[H8]: FAIL for commit ${C}` }) }, f([rc()]))).why, "effect_probe_not_passed");
-  assert.equal((await V8({ ...ev, effect_probe_message: await probe({ body: `probe_subject: H6\ncommit: ${C}\nreceipt: ${G}\nbundle: ${B}` }) }, f([rc()]))).why, "effect_probe_not_for_subject_and_commit");
+  assert.equal((await V8({ ...ev, effect_probe_message: await probe({ body: `probe_subject: H6\ncommit: ${C}\nreceipt: ${G}\nbundle: ${B}\ntest_vector: ${H}` }) }, f([rc()]))).why, "effect_probe_not_for_subject_and_commit");
   assert.equal((await V8({ ...ev, effect_probe_message: await probe({ complete: false }) }, f([rc()]))).why, "effect_probe_not_completed_by_prober");
   assert.equal((await V8(ev, f([rc({ completed_ms: 4102444800000 })]))).why, "effect_probe_before_deployment", "a probe older than the deployment proves nothing about it");
   assert.equal((await V8(ev, f([rc()]), vv, { H8: { principal: "codex", channel: "data-other" } })).why, "effect_probe_not_completed_by_prober", "prober channel is bound");
   assert.equal((await V8({ ...ev, effect_probe_message: "m-" + "0".repeat(32) }, f([rc()]))).why, "effect_probe_unreachable");
   // 6295076 HIGH 3: the probe is bound to THIS receipt+bundle and REQUESTED after the gate-measured completion time
   assert.equal((await V8({ ...ev, effect_probe_message: await probe({ body: `probe_subject: H8\ncommit: ${C}` }) }, f([rc()]))).why, "effect_probe_not_bound_to_receipt", "unbound probe");
-  assert.equal((await V8({ ...ev, effect_probe_message: await probe({ body: `probe_subject: H8\ncommit: ${C}\nreceipt: ${"0".repeat(8)}-96d1-42df-8090-17e63b2aaf03\nbundle: ${B}` }) }, f([rc()]))).why, "effect_probe_not_bound_to_receipt", "probe of another receipt");
+  assert.equal((await V8({ ...ev, effect_probe_message: await probe({ body: `probe_subject: H8\ncommit: ${C}\nreceipt: ${"0".repeat(8)}-96d1-42df-8090-17e63b2aaf03\nbundle: ${B}\ntest_vector: ${H}` }) }, f([rc()]))).why, "effect_probe_not_bound_to_receipt", "probe of another receipt");
   assert.equal((await V8(ev, f([rc({ completed_ms: undefined })]))).why, "receipt_completion_time_unknown");
+  assert.equal((await V8({ ...ev, effect_probe_message: await probe({ body: `probe_subject: H8\ncommit: ${C}\nreceipt: ${G}\nbundle: ${B}` }) }, f([rc()]))).why, "effect_probe_not_bound_to_vector", "probe without the tested vector");
+  assert.equal((await V8({ ...ev, effect_probe_message: await probe({ body: `probe_subject: H8\ncommit: ${C}\nreceipt: ${G}\nbundle: ${B}\ntest_vector: ${"d".repeat(64)}` }) }, f([rc()]))).why, "effect_probe_not_bound_to_vector", "probe of another vector");
   const sentMs = Date.parse("2026-12-09T12:00:00Z");
   assert.equal((await V8(ev, f([rc({ at: 1, completed_ms: sentMs })]))).why, "effect_probe_before_deployment", "requested before completion, even if receipt `at` is old");
   // disk measurement refuses traversal and relative paths

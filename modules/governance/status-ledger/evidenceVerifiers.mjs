@@ -12,6 +12,8 @@ import { loadMessage } from "../../integration/agent-mailbox/agentMailboxV1.mjs"
 export const REVIEWERS = Object.freeze({ codex: "data-codex-worker" });   // principal -> the only channel it may complete reviews on
 export const SOURCES = Object.freeze({ mailbox: "/var/lib/nyxa-agent-mailbox", receipts: "/var/lib/nyxa-admin/receipts", bundles: "/var/lib/nyxa-admin/bundles", ledger: "/var/lib/nyxa-status-ledger/ledger.jsonl", vectors: "/var/lib/nyxa-status-ledger/vectors", runs: "/var/lib/nyxa-status-ledger/runs" });
 // 31d2d85 (parser): subjects are a closed alphabet; anything else is refused instead of being stripped or used as a pattern
+export const RECORDER = "nyxa-runrec";
+const uidOf = (name) => { try { const l = fs.readFileSync("/etc/passwd", "utf8").split("\n").find((x) => x.split(":")[0] === name); return l ? Number(l.split(":")[2]) : -1; } catch { return -1; } };
 export const SUBJECT_RE = /^[A-Za-z0-9._-]{1,64}$/;
 const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const HEX64 = /^[0-9a-f]{64}$/, HEX40 = /^[0-9a-f]{40}$/;
@@ -41,6 +43,11 @@ export const deployManifest = (entries) => sha256(entries.map(([p, h]) => `${h} 
 /** Real-format fetchers over the systems of record. */
 export function diskSources({ mailbox = SOURCES.mailbox, receipts = SOURCES.receipts, bundles = SOURCES.bundles, vectors = SOURCES.vectors, runs = SOURCES.runs } = {}) {
   const rootFile = (p) => { try { const st = fs.lstatSync(p); return st.isFile() && st.uid === 0 ? fs.readFileSync(p) : null; } catch { return null; } };
+  // P0 item 4: run records are written once by the recorder principal (nyxa-runrec) into a store only it can write;
+  // the file must be read-only, owned by the store's owner, and that owner must be the recorder (resolved from /etc/passwd)
+  const recorderFile = (dir, n) => { try { const d = fs.lstatSync(dir), st = fs.lstatSync(path.join(dir, n));
+    if (!d.isDirectory() || (d.mode & 0o022) || d.uid !== uidOf(RECORDER)) return null;
+    return st.isFile() && st.uid === d.uid && !(st.mode & 0o222) ? fs.readFileSync(path.join(dir, n)) : null; } catch { return null; } };
   const rootMtime = (p) => { try { const st = fs.lstatSync(p); return st.isFile() && st.uid === 0 ? st.mtimeMs : null; } catch { return null; } };
   return {
     fetchMessage: (id) => loadMessage(mailbox, id),
@@ -58,7 +65,7 @@ export function diskSources({ mailbox = SOURCES.mailbox, receipts = SOURCES.rece
     fetchDeployed: async (p) => (/^(opt|etc|usr|var)\/[A-Za-z0-9._@\/-]{1,300}$/.test(p ?? "") && !p.split("/").includes("..") ? rootFile("/" + p) : null),
     fetchVector: async (sha) => (HEX64.test(sha ?? "") ? rootFile(path.join(vectors, `${sha}.json`)) : null),
     /** 6295076 HIGH 2: run records persisted by the root-run test runner, addressed by their own hash */
-    fetchRun: async (sha) => (HEX64.test(sha ?? "") ? rootFile(path.join(runs, `${sha}.json`)) : null),
+    fetchRun: async (sha) => (HEX64.test(sha ?? "") ? recorderFile(runs, `${sha}.json`) : null),
   };
 }
 export async function verifyReview(ev, subject, commit, { fetchMessage }, vector) {
@@ -115,7 +122,9 @@ async function verifyOneReceipt(ev, bundleSubject, commit, { fetchReceipts, fetc
 const lineOnce = (text, re) => { const m = [...String(text).matchAll(re)]; return m.length === 1 ? m[0] : null; };
 /** Live-effect probers: subject -> the worker principal and channel whose COMPLETED mailbox event is the observed behaviour.
  * A subject without a defined prober can never reach PRODUCTION_VALIDATED (fail closed). Not caller-supplied: fixed here. */
-export const PROBERS = Object.freeze({});
+// P0 item 5: the prober is its own principal on its own runtime channel (never the implementer "claude" nor the reviewer "codex");
+// its probes are deterministic code (modules/integration/mailbox-worker/effectProber.mjs CONTRACTS), no model.
+export const PROBERS = Object.freeze({ H6: Object.freeze({ principal: "prober", channel: "data-prober" }) });
 /** f523161 HIGH (ADR-0006): nothing a bundle prints is a measurement. PRODUCTION_VALIDATED needs
  *  (1) the applied+verified receipt of THIS bundle (binding only),
  *  (2) the GATE's own measurement of every deployed file listed in the independently tested vector (bytes on disk == tested bytes),
@@ -135,6 +144,8 @@ export async function verifyReceipt(ev, subject, commit, fetchers, vector, probe
   // 6295076 HIGH 3: the probe names THIS receipt and THIS bundle, and is REQUESTED (not only completed) after deployment completed
   const rl = [...body.matchAll(/^receipt:(.*)$/gm)].map((x) => x[1]), bl = [...body.matchAll(/^bundle:(.*)$/gm)].map((x) => x[1]);
   if (rl.length !== 1 || bl.length !== 1 || rl[0] !== ` ${ev.grant_id}` || bl[0] !== ` ${ev.bundle_sha256}`) return no("effect_probe_not_bound_to_receipt");
+  const tv = [...body.matchAll(/^test_vector:(.*)$/gm)].map((x) => x[1]);
+  if (tv.length !== 1 || !HEX64.test(vector?.__sha256 ?? "") || tv[0] !== ` ${vector.__sha256}`) return no("effect_probe_not_bound_to_vector");
   const sent = Date.parse((m.events ?? [])[0]?.at);
   if (!(sent > a.completed_ms)) return no("effect_probe_before_deployment");
   const ps = [...body.matchAll(/^probe_subject:(.*)$/gm)].map((x) => x[1]), cs = [...body.matchAll(/^commit:(.*)$/gm)].map((x) => x[1]);
@@ -183,7 +194,7 @@ export async function verifyIndependent(iv, it, subject, commit, fetchers) {
   const v = await verifyVector(t.vector, subject, commit, fetchers); if (!v.ok) return v;
   if (v.vector.expected.pass !== t.pass || it.evidence.tests_passed !== t.pass || it.evidence.tests_failed !== 0) return no("test_counts_differ");
   const q = await verifyRun(t, subject, commit, r.reviewer, iv.evidence.review_message, fetchers); if (!q.ok) return q;
-  return { ok: true, vector: v.vector };
+  return { ok: true, vector: { ...v.vector, __sha256: t.vector } };   // the vector's identity travels with it (probe binding)
 }
 /** 6295076 HIGH 2: the run record named in the verdict exists at its system of record (root-owned, written by the test runner,
  * addressed by its own hash) and is bound to vector, subject, commit, the reviewer, this review request and the reported result. */

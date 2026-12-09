@@ -424,7 +424,7 @@
     "L-LIVE-PROOF"
    ],
    "blast_radius": "production validation of every subject",
-   "residual_risk": "PROBERS is empty: no subject can reach PRODUCTION_VALIDATED until a worker prober (principal+channel) is defined for it in code and reviewed."
+   "residual_risk": "Since the P0 item-5 commit PROBERS defines H6 -> principal prober / channel data-prober (deterministic effectProber.mjs CONTRACTS, no model; probe request must also name test_vector). Not live until the prober principal is registered in the runtime channel map and its units are installed by an admin bundle; H8 and ADR-0006 have no prober and cannot reach PRODUCTION_VALIDATED. Run records: written by the Codex runner (vectorRun.mjs, outside the codex sandbox) and ingested write-once by the recorder principal nyxa-runrec; not live until installed."
   },
   {
    "id": "L-RC-CONTRACT-DRIFT",

@@ -1,0 +1,28 @@
+// ADR-0006 run-record recorder (P0 item 4). Own principal (nyxa-runrec), triggered by a path unit on the runner's spool.
+// Moves run records written by the Codex runner into the store the release gate reads, content-addressed and write-once:
+// file name == sha256 of the bytes, schema checked, never overwritten (O_EXCL), store not writable by the runner, the
+// reviewing model, the mailbox worker or the implementer. Invalid records are quarantined, never ingested.
+// Provenance: Claude Code, 2026-12-09.
+import fs from "node:fs"; import path from "node:path"; import { createHash } from "node:crypto";
+export const SPOOL = "/var/lib/nyxa-codex-spool/results/runs", STORE = "/var/lib/nyxa-status-ledger/runs";
+const HEX64 = /^[0-9a-f]{64}$/, KEYS = ["schema", "subject", "commit", "vector", "runner", "review_message", "started_at", "finished_at", "exit_code"];
+export function validRecord(name, bytes) {
+  if (!/^[0-9a-f]{64}\.json$/.test(name) || createHash("sha256").update(bytes).digest("hex") !== name.slice(0, 64)) return "name_not_content_address";
+  let r; try { r = JSON.parse(bytes.toString("utf8")); } catch { return "not_json"; }
+  if (r?.schema !== "nyxa-test-run-v1" || !KEYS.every((k) => k in r) || !HEX64.test(r.vector) || !/^[0-9a-f]{40}$/.test(r.commit) || !/^m-[0-9a-f]{32}$/.test(r.review_message)) return "schema_invalid";
+  return null;
+}
+export function ingest({ spool = SPOOL, store = STORE } = {}) {
+  const res = { ingested: [], rejected: [] }; let names = []; try { names = fs.readdirSync(spool); } catch { return res; }
+  for (const n of names) {
+    const p = path.join(spool, n); let st; try { st = fs.lstatSync(p); } catch { continue; } if (!st.isFile() || st.size > 256 * 1024) { res.rejected.push([n, "not_regular_or_too_large"]); continue; }
+    const b = fs.readFileSync(p), why = validRecord(n, b);
+    if (why) { res.rejected.push([n, why]); continue; }
+    const tmp = path.join(store, `.${n}.tmp-${process.pid}`);
+    try { fs.writeFileSync(tmp, b, { mode: 0o444, flag: "wx" }); fs.linkSync(tmp, path.join(store, n)); res.ingested.push(n); }
+    catch (e) { if (e.code === "EEXIST") res.ingested.push(n); else { res.rejected.push([n, e.code ?? "write_failed"]); continue; } }
+    finally { fs.rmSync(tmp, { force: true }); }
+  }
+  return res;
+}
+if (process.argv[1] && process.argv[1].endsWith("runRecorder.mjs")) console.log(JSON.stringify(ingest()));
