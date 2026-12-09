@@ -68,12 +68,25 @@ export function launchCommand(backend, L, code, unit, { nodePermission = true } 
   // the service manager injects its own environment (PATH, INVOCATION_ID, manager vars): env -i guarantees an empty one inside
   return { cmd: SYSTEMD_RUN, args: [...(user ? ["--user"] : []), "--wait", "--pipe", "--collect", "--quiet", `--unit=${unit}`, ...props, "--", "/usr/bin/env", "-i", ...inner], env, detached: true };
 }
-/** Terminate the whole cgroup (every descendant, also setsid/double-forked ones). */
-export function killUnit(backend, unit, env = {}) {
-  if (backend === "prlimit") return;
+/** Terminate the whole cgroup (every descendant, also setsid/double-forked ones) WITHOUT blocking the event loop, and confirm it:
+ * resolves {confirmed:true} only once systemd reports the unit gone (inactive/failed/unknown). m-4a4e8a1f MEDIUM (H8). */
+const sysctl = (args, env, timeout = 5000) => new Promise((resolve) => {
+  const c = spawn(SYSTEMCTL, args, { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "ignore"] }); let o = "";
+  const t = setTimeout(() => { try { c.kill("SIGKILL"); } catch { /* gone */ } resolve({ code: null, out: o }); }, timeout);
+  c.stdout.on("data", (d) => { o += d; }); c.on("error", () => { clearTimeout(t); resolve({ code: null, out: o }); });
+  c.on("close", (code) => { clearTimeout(t); resolve({ code, out: o.trim() }); });
+});
+export async function killUnit(backend, unit, env = {}, { attempts = 20, intervalMs = 100, ctl = sysctl } = {}) {
+  if (backend === "prlimit") return { confirmed: false, reason: "no_cgroup" };
   const u = backend === "systemd-user" ? ["--user"] : [];
-  spawnSync(SYSTEMCTL, [...u, "kill", "--signal=SIGKILL", "--kill-who=all", unit], { env: { ...process.env, ...env }, stdio: "ignore", timeout: 5000 });
-  spawnSync(SYSTEMCTL, [...u, "stop", unit], { env: { ...process.env, ...env }, stdio: "ignore", timeout: 5000 });
+  await ctl([...u, "kill", "--signal=SIGKILL", "--kill-who=all", unit], env);
+  await ctl([...u, "stop", "--no-block", unit], env);
+  for (let i = 0; i < attempts; i++) {
+    const r = await ctl([...u, "is-active", unit], env, 2000);
+    if (r.code !== null && r.code !== 0 && /^(inactive|failed|unknown|)$/.test(r.out)) return { confirmed: true };
+    await new Promise((res) => setTimeout(res, intervalMs));
+  }
+  return { confirmed: false, reason: "unit_still_active" };
 }
 /** Is a tree-limiting backend usable here? (probe = a trivial transient unit; used by callers and the deploy --verify). */
 export function probeBackend(backend) {
@@ -104,9 +117,13 @@ export function runJailed(backend, L, code, input = "", { nodePermission = true 
   return new Promise((resolve) => {
     let done = false, out = "", err = "";
     const c = spawn(cmd, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"], detached });
-    const finish = (r) => { if (done) return; done = true; clearTimeout(t);
-      killUnit(backend, unit, env); try { process.kill(-c.pid, "SIGKILL"); } catch { /* already gone */ }
-      rmSync(cwd, { recursive: true, force: true }); resolve({ unit, out, err, ...r }); };
+    const finish = async (r) => { if (done) return; done = true; clearTimeout(t);
+      try { process.kill(-c.pid, "SIGKILL"); } catch { /* already gone */ }
+      const k = await killUnit(backend, unit, env);
+      rmSync(cwd, { recursive: true, force: true });
+      // fail closed: a tree backend whose kill is not confirmed reports it, whatever the child printed
+      if (backend !== "prlimit" && !k.confirmed) return resolve({ unit, out, err, ...r, error: r.error ?? "kill_unconfirmed", kill: k });
+      resolve({ unit, out, err, ...r, kill: k }); };
     const t = setTimeout(() => finish({ error: "hard_deadline_preempted" }), L.hardMs);
     c.stdout.on("data", (d) => { out += d; if (out.length > L.maxOutputBytes) finish({ error: "output_over_budget" }); });
     c.stderr.on("data", (d) => { if (err.length < 4096) err += d; });

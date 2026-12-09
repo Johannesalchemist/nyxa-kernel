@@ -229,10 +229,113 @@
    ],
    "tests": [
     "modules/integration/agent-mailbox/mailboxContract.test.mjs::no drift",
-    "modules/integration/agent-mailbox/mailboxContract.test.mjs::POS"
+    "modules/integration/agent-mailbox/mailboxContract.test.mjs::POS",
+    "modules/integration/agent-mailbox/mailboxContract.test.mjs::no drift (m-4a4e8a1f LOW)"
    ],
    "depends_on": [],
    "blast_radius": "all mailbox writers (ari, claude, codex)"
+  },
+  {
+   "id": "L-H6-UID",
+   "finding": "Codex m-4a4e8a1f HIGH H6: CLI shared the runner UID (could write result/heartbeat, read the nonce)",
+   "severity": "HIGH",
+   "rule": "The model process never shares a UID with anything that holds spool, results, nonces or credentials: it runs in its own socket-activated unit (nyxa-claude-cli@.service, User=nyxa-claude-cli) and talks to the runner only over one JSON line per connection.",
+   "files": [
+    "modules/integration/mailbox-worker/cliSandbox.mjs",
+    "modules/integration/mailbox-worker/runner-claude.mjs",
+    "modules/integration/mailbox-worker/systemd/nyxa-claude-cli.socket",
+    "modules/integration/mailbox-worker/systemd/nyxa-claude-cli@.service",
+    "modules/integration/mailbox-worker/systemd/nyxa-claude-runner.service"
+   ],
+   "tests": [
+    "modules/integration/mailbox-worker/runnerIsolation.test.mjs::H6 v3 layer 1",
+    "modules/integration/mailbox-worker/runnerIsolation.test.mjs::H6 layer 1 (static): runner unit"
+   ],
+   "depends_on": [
+    "L-H6"
+   ],
+   "blast_radius": "Claude mailbox worker (paused); live probe of socket ACL and blocked spool access pending on Server B"
+  },
+  {
+   "id": "L-STREAM",
+   "finding": "Codex m-4a4e8a1f MEDIUM H6: stderr overflow hid a late marker",
+   "severity": "MEDIUM",
+   "rule": "Leak scanning covers the whole stream with an overlap window, independent of how much is kept; truncation never shortens what is scanned.",
+   "files": [
+    "modules/integration/mailbox-worker/cliSandbox.mjs"
+   ],
+   "tests": [
+    "modules/integration/mailbox-worker/runnerIsolation.test.mjs::H6 v3 NEG (Codex MEDIUM): a marker AFTER"
+   ],
+   "depends_on": [
+    "L-H6-UID"
+   ],
+   "blast_radius": "all output channels of the Claude worker"
+  },
+  {
+   "id": "L-PROXY-BODY",
+   "finding": "Codex m-4a4e8a1f MEDIUM H6: proxy forwarded arbitrary bodies/beta flags; response check only raw token",
+   "severity": "MEDIUM",
+   "rule": "A credential proxy validates what it signs: top-level body keys allow-listed, model claude-*, no server tools/MCP/containers, beta flags allow-listed (unknown dropped); responses refused if the token appears raw, base64(url), hex or URL-encoded.",
+   "files": [
+    "modules/integration/mailbox-worker/credProxy.mjs"
+   ],
+   "tests": [
+    "modules/integration/mailbox-worker/credProxy.test.mjs::NEG m-4a4e8a1f"
+   ],
+   "depends_on": [
+    "L-H6"
+   ],
+   "blast_radius": "every API call of the Claude worker; CLI compatibility to be proven live"
+  },
+  {
+   "id": "L-KILL-CONFIRM",
+   "finding": "Codex m-4a4e8a1f MEDIUM H8: synchronous killUnit blocked up to 10 s and never confirmed the kill",
+   "severity": "MEDIUM",
+   "rule": "Tree termination is asynchronous and confirmed by systemd (is-active not active); an unconfirmed kill is a failure (kill_unconfirmed), never a success.",
+   "files": [
+    "modules/cognition/regeneration/freehandIsolated.mjs"
+   ],
+   "tests": [
+    "modules/cognition/regeneration/freehandTree.test.mjs::H8 static: killUnit"
+   ],
+   "depends_on": [
+    "L-H8"
+   ],
+   "blast_radius": "every freehand run"
+  },
+  {
+   "id": "L-LIVE-PROOF",
+   "finding": "Codex m-4a4e8a1f MEDIUM H8 tests: empty output passed the PID test, early start failure passed the CPU test, escape test never saw a descendant",
+   "severity": "MEDIUM",
+   "rule": "A negative live test must first prove its precondition happened (marker printed, numeric reading, descendant observed alive) before asserting the limit.",
+   "files": [
+    "modules/cognition/regeneration/freehandTree.test.mjs"
+   ],
+   "tests": [
+    "modules/cognition/regeneration/freehandTree.test.mjs::H8v3 LIVE"
+   ],
+   "depends_on": [
+    "L-H8"
+   ],
+   "blast_radius": "test evidence of H8"
+  },
+  {
+   "id": "L-EVIDENCE",
+   "finding": "Codex m-4a4e8a1f HIGH ADR-0006: ledger accepted claimed evidence and was not wired into any release",
+   "severity": "HIGH",
+   "rule": "Ledger entries are claims. A release gate re-fetches each piece of evidence from its source (reviewer message, admin receipt) and blocks on any mismatch or unreachable source; the ledger is persisted append-only and re-verified on every load.",
+   "files": [
+    "modules/governance/status-ledger/evidenceVerifiers.mjs",
+    "modules/governance/status-ledger/releaseGate.mjs"
+   ],
+   "tests": [
+    "modules/governance/status-ledger/evidenceVerifiers.test.mjs::NEG: claimed evidence is not enough"
+   ],
+   "depends_on": [
+    "L-STATUS"
+   ],
+   "blast_radius": "every deploy bundle (gate to be called by the shadow deploy builder)"
   }
  ]
 }

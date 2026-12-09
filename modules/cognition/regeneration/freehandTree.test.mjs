@@ -2,7 +2,7 @@
 // systemd backend (FREEHAND_TREE_BACKEND=systemd-user|systemd-system) and run hostile code WITHOUT the node permission layer, i.e.
 // they simulate a failed language sandbox and prove the OS layer alone holds. Lessons: docs/lessons (L-H8).
 import test from "node:test"; import assert from "node:assert/strict"; import { execFileSync } from "node:child_process";
-import { launchCommand, treeProps, systemProps, runJailed, probeBackend, governedFreehandIsolated, ISOLATION_LIMITS } from "./freehandIsolated.mjs";
+import { launchCommand, treeProps, systemProps, runJailed, killUnit, probeBackend, governedFreehandIsolated, ISOLATION_LIMITS } from "./freehandIsolated.mjs";
 const L = { ...ISOLATION_LIMITS };
 const props = (lc) => lc.args.filter((_, i, a) => a[i - 1] === "-p");
 
@@ -27,6 +27,13 @@ test("H8v3 NEG fail-closed: default is the production backend; prlimit only with
   assert.equal((await governedFreehandIsolated({ ...a, backend: "vm" })).error, "unknown_backend");
 });
 
+test("H8 static: killUnit is async, confirms via is-active and reports an unconfirmed kill", async () => {
+  const calls = []; let n = 0;
+  const ok = await killUnit("systemd-system", "u1", {}, { intervalMs: 1, ctl: async (a) => { calls.push(a.join(" ")); if (a.includes("is-active")) return ++n < 3 ? { code: 0, out: "deactivating" } : { code: 3, out: "inactive" }; return { code: 0, out: "" }; } });
+  assert.deepEqual(ok, { confirmed: true }); assert.ok(calls[0].includes("--kill-who=all") && calls[1].includes("--no-block"));
+  const bad = await killUnit("systemd-user", "u2", {}, { attempts: 3, intervalMs: 1, ctl: async () => ({ code: 0, out: "active" }) });
+  assert.equal(bad.confirmed, false); assert.equal((await killUnit("prlimit", "u3")).confirmed, false);
+});
 const BK = process.env.FREEHAND_TREE_BACKEND; const live = BK && probeBackend(BK).ok;
 const opt = { skip: live ? false : `no systemd backend here (set FREEHAND_TREE_BACKEND and run on Server B); probe=${BK ?? "unset"}` };
 const T = { ...L, nproc: 100000, cpuSeconds: 20, hardMs: 4000 };   // loosen the INNER layer so the cgroup alone is tested
@@ -36,8 +43,11 @@ test("H8v3 LIVE NEG: setsid / double-fork descendants die with the unit (no lang
   const m = "nyxaesc" + process.pid;
   const code = `const cp=require("child_process");cp.spawn("/usr/bin/setsid",["/bin/sh","-c","exec -a ${m} sleep 300"],{detached:true,stdio:"ignore"}).unref();` +
     `cp.spawn("/bin/sh",["-c","(exec -a ${m} sleep 300 &) "],{detached:true,stdio:"ignore"}).unref();setTimeout(()=>{process.stdout.write("spawned");for(;;){}},300)`;
-  const r = await runJailed(BK, T, code, "", { nodePermission: false });
-  assert.equal(r.error, "hard_deadline_preempted"); assert.match(r.out, /spawned/);
+  const run = runJailed(BK, T, code, "", { nodePermission: false }); let seen = 0, settled = false; run.then(() => { settled = true; });
+  while (!settled) { seen = Math.max(seen, alive(m)); await new Promise((s) => setTimeout(s, 50)); }   // m-4a4e8a1f: prove they existed
+  const r = await run;
+  assert.ok(seen >= 2, `both escaped descendants must have been observed alive before the kill (seen=${seen})`);
+  assert.equal(r.error, "hard_deadline_preempted"); assert.match(r.out, /spawned/); assert.equal(r.kill?.confirmed, true, "kill confirmed by systemd");
   await new Promise((s) => setTimeout(s, 500)); assert.equal(alive(m), 0, "no escaped descendant survives");
 });
 test("H8v3 LIVE NEG: aggregate memory of several processes is bounded by memory.max (each one alone would fit)", opt, async () => {
@@ -52,10 +62,12 @@ test("H8v3 LIVE NEG: pids.max caps the whole tree (fork bomb)", opt, async () =>
     `setTimeout(()=>{const c=require("fs").readFileSync("/proc/self/cgroup","utf8").trim().split(":").pop();` +
     `process.stdout.write(require("fs").readFileSync("/sys/fs/cgroup"+c+"/pids.current","utf8").trim());process.exit(0)},800)`;
   const r = await runJailed(BK, T, code, "", { nodePermission: false });
+  assert.match(r.out, /^\d+$/, `pids.current must be read: ${JSON.stringify(r)}`); assert.ok(Number(r.out) >= 2,"the tree really forked");
   assert.ok(Number(r.out) <= T.treeTasks, `pids.current=${r.out} must be <= ${T.treeTasks}`);
 });
 test("H8v3 LIVE: kernel CPU limit fires before the watchdog; normal run still succeeds afterwards", opt, async () => {
-  const t0 = Date.now(); const r = await runJailed(BK, { ...L, cpuSeconds: 1, hardMs: 10000 }, "for(;;){}");
+  const t0 = Date.now(); const r = await runJailed(BK, { ...L, cpuSeconds: 1, hardMs: 10000 }, "process.stdout.write('started');for(;;){}");
+  assert.equal(r.out, "started", "the child really started (not an early start failure)"); assert.ok(r.signal === "SIGXCPU" || r.signal === "SIGKILL" || (r.code ?? 0) > 128, JSON.stringify(r));
   assert.notEqual(r.error, "hard_deadline_preempted", "kernel limit, not the parent watchdog"); assert.ok(Date.now() - t0 < 5000);
   const ok = await governedFreehandIsolated({ problem: "p", memoryIds: [], proposeSrc: "(c,r)=>({candidate:r()})", evaluateSrc: "(c)=>c", budget: { maxSteps: 2 }, backend: BK });
   assert.equal(ok.ok, true, JSON.stringify(ok));

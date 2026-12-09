@@ -20,3 +20,16 @@ test("no drift: served contract matches contracts.json (actions, required keys, 
   assert.deepEqual(WRITE_CONTRACT.transition.payload_required, t.payload.required); assert.deepEqual(WRITE_CONTRACT.transition.states, t.states);
   assert.equal(WRITE_CONTRACT.common.target, s.target); assert.equal(WRITE_CONTRACT.common.scope, s.scope);
 });
+test("no drift (m-4a4e8a1f LOW): served keys, roles and transition rights equal what the server code enforces", () => {
+  const src = fs.readFileSync(new URL("./agentMailboxV1.mjs", import.meta.url), "utf8");
+  const sendKeys = JSON.parse(/const keys = (\[[^\]]+\]); const extra/.exec(src)[1]);
+  assert.deepEqual([...WRITE_CONTRACT.send.payload_required, ...WRITE_CONTRACT.send.payload_optional].sort(), [...sendKeys].sort());
+  assert.deepEqual(C.actions.nyxa_agent_message_send.payload.optional.slice().sort(), WRITE_CONTRACT.send.payload_optional.slice().sort());
+  const trKeys = JSON.parse(/Object\.keys\(payload\)\.some\(\(k\) => !(\[[^\]]+\])\.includes/.exec(src)[1]);
+  assert.deepEqual([...WRITE_CONTRACT.transition.payload_required, ...WRITE_CONTRACT.transition.payload_optional].sort(), [...trKeys].sort());
+  assert.deepEqual(C.actions.nyxa_agent_message_transition.payload.optional, WRITE_CONTRACT.transition.payload_optional);
+  const by = Function(`return ${/const BY = (\{[^}]+\});/.exec(src)[1]}`)();
+  for (const [role, states] of Object.entries(WRITE_CONTRACT.transition.who)) for (const st of states.filter((x) => !x.includes("->"))) assert.equal(by[st], role, st);
+  assert.equal(Object.keys(by).length, Object.values(WRITE_CONTRACT.transition.who).flat().filter((x) => !x.includes("->")).length);
+  for (const r of ["claude", "codex", "ari"]) { assert.ok(WRITE_CONTRACT.send.to.includes(r), r); assert.ok(C.actions.nyxa_agent_message_send.payload.to.includes(r), r); }
+});
