@@ -44,10 +44,10 @@
       "capabilityClass": "I1",
       "target": "mailbox:/message",
       "scope": "mailbox:/",
-      "payload": { "strict": true, "required": ["message_id", "state", "expected_head_sha256"], "optional": ["note", "result"] },
-      "states": { "QUEUED": ["ACCEPTED", "DECLINED", "CANCELLED"], "ACCEPTED": ["RUNNING", "DECLINED", "CANCELLED"], "RUNNING": ["BLOCKED", "COMPLETED", "CANCELLED"], "BLOCKED": ["RUNNING", "CANCELLED"], "COMPLETED": ["VERIFIED", "RUNNING", "CANCELLED"] },
-      "who": { "ACCEPTED|RUNNING|BLOCKED|COMPLETED|DECLINED": "recipient", "VERIFIED|CANCELLED": "sender", "COMPLETED->RUNNING": "sender" },
-      "rules": ["expected_head_sha256 = aktueller head_sha256 aus nyxa.agent.inbox, sonst stale_head", "COMPLETED braucht result", "BLOCKED/DECLINED/CANCELLED brauchen note", "dasselbe Proposal zweimal => replayed_proposal"]
+      "payload": { "strict": true, "required": ["message_id", "state", "expected_head_sha256"], "optional": ["note", "result", "superseded_by"] },
+      "states": { "QUEUED": ["ACCEPTED", "DECLINED", "CANCELLED", "ACKNOWLEDGED", "SUPERSEDED"], "ACCEPTED": ["RUNNING", "DECLINED", "CANCELLED", "SUPERSEDED"], "RUNNING": ["BLOCKED", "COMPLETED", "CANCELLED"], "BLOCKED": ["RUNNING", "CANCELLED"], "COMPLETED": ["VERIFIED", "RUNNING", "CANCELLED"] },
+      "who": { "ACCEPTED|RUNNING|BLOCKED|COMPLETED|DECLINED|ACKNOWLEDGED": "recipient", "VERIFIED|CANCELLED|SUPERSEDED": "sender", "COMPLETED->RUNNING": "sender" },
+      "rules": ["ACKNOWLEDGED nur fuer kind=notice (Empfaenger schliesst Statusmeldung); Auftraege behalten den vollen Zyklus", "SUPERSEDED braucht superseded_by (volle id eines neueren Nachfolgers: gleicher Sender/Empfaenger/task_id/kind, nicht DECLINED/CANCELLED/SUPERSEDED) und note; nichts wird geloescht", "expected_head_sha256 = aktueller head_sha256 aus nyxa.agent.inbox, sonst stale_head", "COMPLETED braucht result", "BLOCKED/DECLINED/CANCELLED brauchen note", "dasselbe Proposal zweimal => replayed_proposal"]
     }
   },
   "probe": {
