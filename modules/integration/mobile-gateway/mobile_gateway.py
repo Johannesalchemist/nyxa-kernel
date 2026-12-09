@@ -24,7 +24,7 @@ GRANTS = os.environ.get("MG_GRANTS", "/etc/nyxa-mobile-gateway/grants")  # root-
 BIND = ("127.0.0.1", int(os.environ.get("MG_PORT", "7103")))
 UPSTREAM = os.environ.get("MG_UPSTREAM", "http://127.0.0.1:3000/api/room/message")
 CRED_FILE = os.environ.get("MG_UPSTREAM_CREDENTIAL_FILE", "/etc/nyxa-mobile-gateway/upstream.credential")
-WINDOW, RATE, MAX_BODY = 120, 20, 16 * 1024
+WINDOW, RATE, MAX_BODY, MAX_PENDING = 120, 20, 16 * 1024, 20
 DEVICE = re.compile(r"^[a-f0-9]{64}$")
 lock = threading.Lock(); seen = {}; hits = {}
 
@@ -89,6 +89,8 @@ def enroll(body: dict):
     rec = {"enrollment_id": "enr-" + secrets.token_hex(8), "device_id": dev, "public_key": pub_b64, "label": label,
            "code": secrets.token_hex(3).upper(), "requested_at": int(time.time()), "state": "PENDING"}
     os.makedirs(f"{STATE}/pending", exist_ok=True)
+    if not os.path.exists(f"{STATE}/pending/{dev}.json") and len(os.listdir(f"{STATE}/pending")) >= MAX_PENDING:
+        raise ValueError("too many pending enrollments")
     tmp = f"{STATE}/pending/.{dev}.tmp"
     with open(tmp, "w") as f: json.dump(rec, f)
     os.replace(tmp, f"{STATE}/pending/{dev}.json")
