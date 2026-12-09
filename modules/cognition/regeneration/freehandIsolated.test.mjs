@@ -1,5 +1,8 @@
 import test from "node:test"; import assert from "node:assert/strict";
-import { governedFreehandIsolated as iso } from "./freehandIsolated.mjs";
+import { governedFreehandIsolated } from "./freehandIsolated.mjs";
+// backend under test: FREEHAND_BACKEND=systemd-user|systemd-system on hosts with systemd; the dev container has none -> prlimit (opt-in)
+const BK = process.env.FREEHAND_BACKEND || "prlimit";
+const iso = (a) => governedFreehandIsolated({ backend: BK, allowInsecureDev: BK === "prlimit", ...a });
 const base = { problem: "p", memoryIds: ["a", "b"], evaluateSrc: "(c) => c", budget: { maxSteps: 3 } };
 const fast = { hardMs: 1500 };
 test("CRG-R3 isolated: normal run returns evidence only", async () => {

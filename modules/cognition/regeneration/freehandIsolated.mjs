@@ -8,8 +8,15 @@
 //  4. inside the child: callbacks arrive as SOURCE TEXT and run in an empty vm context without codegen;
 //  5. hard wall-clock deadline: the parent kills the child's whole process group (detached + kill(-pid)).
 // The parent never evaluates callback code, caps stdout, and stays responsive whatever the child does.
-// Provenance: Claude Code, 2026-12-08.
-import { spawn } from "node:child_process"; import { readFileSync, mkdtempSync, rmSync } from "node:fs"; import os from "node:os"; import path from "node:path";
+// v3 (Codex re-review m-a962bbb4, H8 HIGH x2): rlimits are per process (NPROC per UID), the process-group kill misses setsid
+// descendants. Now the OUTERMOST layer is a transient systemd unit per run = its own cgroup: memory.max (incl. external memory,
+// whole tree), memory.swap.max=0, pids.max, CPU quota, RuntimeMaxSec backstop, KillMode=control-group; in production
+// (backend "systemd-system") additionally a dedicated DynamicUser UID, no network, read-only/empty file system, syscall filter,
+// no capabilities. Termination = kill the cgroup (catches setsid/double-fork descendants). The prlimit + node --permission
+// layers stay as INNER layers; the language sandbox is never the only boundary. Without a tree-limiting backend the call is
+// refused (fail closed) unless a test explicitly opts into the insecure dev backend.
+// Provenance: Claude Code, 2026-12-08 / 2026-12-09.
+import { spawn, spawnSync } from "node:child_process"; import { randomUUID } from "node:crypto"; import { readFileSync, mkdtempSync, rmSync } from "node:fs"; import os from "node:os"; import path from "node:path";
 const FH_SRC = "(() => {" + readFileSync(new URL("./freehand.mjs", import.meta.url), "utf8").replace(/^export /gm, "") + "; return governedFreehand; })()";
 const CHILD = String.raw`
 const vm = require("node:vm"); let input = "";
@@ -25,33 +32,82 @@ process.stdin.on("end", () => { let out;
   } catch (e) { out = { ok: false, error: String(e && e.message || e).slice(0, 200) }; }
   process.stdout.write(JSON.stringify(out));
 });`;
-export const ISOLATION_LIMITS = Object.freeze({ maxInputBytes: 64 * 1024, maxOutputBytes: 256 * 1024, addressSpaceMb: 768, heapMb: 32, cpuSeconds: 2, nproc: 1, nofile: 32, hardMs: 3000 });
-/** The exact jail command line (exported so tests can run hostile code through the SAME outer layers without the vm). */
-export function jailArgs(L, code) {
+export const ISOLATION_LIMITS = Object.freeze({ maxInputBytes: 64 * 1024, maxOutputBytes: 256 * 1024, addressSpaceMb: 768, heapMb: 32, cpuSeconds: 2, nproc: 1, nofile: 32, hardMs: 3000,
+  treeMemoryMb: 256, treeTasks: 16, cpuQuotaPercent: 50 });
+export const BACKENDS = Object.freeze(["systemd-system", "systemd-user", "prlimit"]);
+const PRLIMIT = "/usr/bin/prlimit", SYSTEMD_RUN = "/usr/bin/systemd-run", SYSTEMCTL = "/usr/bin/systemctl";
+/** Inner layer: per-process rlimits + node permission model (exported so tests run hostile code through the SAME layers). */
+export function jailArgs(L, code, { nodePermission = true } = {}) {
   return [`--as=${L.addressSpaceMb * 1024 * 1024}`, `--cpu=${L.cpuSeconds}:${L.cpuSeconds + 1}`, `--nproc=${L.nproc}`, "--fsize=0", "--core=0", `--nofile=${L.nofile}`, "--",
-    process.execPath, "--permission", "--disallow-code-generation-from-strings", `--max-old-space-size=${L.heapMb}`, "-e", code];
+    process.execPath, ...(nodePermission ? ["--permission", "--disallow-code-generation-from-strings"] : []), `--max-old-space-size=${L.heapMb}`, "-e", code];
 }
-export function governedFreehandIsolated({ problem, memoryIds, proposeSrc, evaluateSrc, seed = 1, budget = {}, limits = {} }) {
+/** Outer layer, both systemd backends: the cgroup budget for the WHOLE process tree. */
+export function treeProps(L) {
+  return [`MemoryMax=${L.treeMemoryMb}M`, "MemorySwapMax=0", `TasksMax=${L.treeTasks}`, `CPUQuota=${L.cpuQuotaPercent}%`,
+    `RuntimeMaxSec=${Math.ceil(L.hardMs / 1000) + 1}`, "KillMode=control-group", "KillSignal=SIGKILL", "SendSIGKILL=yes", "OOMPolicy=kill"];
+}
+/** Production only (system manager): dedicated UID and OS-enforced fs/network/syscall isolation independent of node. */
+export function systemProps() {
+  return ["DynamicUser=yes", "PrivateNetwork=yes", "IPAddressDeny=any", "RestrictAddressFamilies=AF_UNIX", "PrivateTmp=yes", "PrivateDevices=yes", "PrivateIPC=yes",
+    "ProtectSystem=strict", "ProtectHome=yes", "ProtectProc=invisible", "ProcSubset=pid", "TemporaryFileSystem=/var /srv /opt /mnt /media",
+    "NoNewPrivileges=yes", "CapabilityBoundingSet=", "AmbientCapabilities=", "RestrictNamespaces=yes", "RestrictSUIDSGID=yes", "RestrictRealtime=yes",
+    "LockPersonality=yes", "ProtectKernelTunables=yes", "ProtectKernelModules=yes", "ProtectKernelLogs=yes", "ProtectControlGroups=yes", "ProtectClock=yes",
+    "ProtectHostname=yes", "SystemCallArchitectures=native", "SystemCallFilter=@system-service", "SystemCallFilter=~@privileged @mount @debug @module @reboot @swap @raw-io @cpu-emulation @obsolete",
+    "UMask=0077", "WorkingDirectory=/tmp", "Environment="];
+}
+/** Full launch description for a backend; `unit` names the transient unit (= the cgroup that termination kills). */
+export function launchCommand(backend, L, code, unit, { nodePermission = true } = {}) {
+  const inner = [PRLIMIT, ...jailArgs(L, code, { nodePermission })];
+  if (backend === "prlimit") return { cmd: PRLIMIT, args: inner.slice(1), env: {}, detached: true };
+  const user = backend === "systemd-user"; if (!user && backend !== "systemd-system") throw new Error("unknown_backend");
+  const props = [...treeProps(L), ...(user ? [] : systemProps())].flatMap((p) => ["-p", p]);
+  const env = user ? { XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR || `/run/user/${process.getuid()}` } : {};
+  return { cmd: SYSTEMD_RUN, args: [...(user ? ["--user"] : []), "--wait", "--pipe", "--collect", "--quiet", `--unit=${unit}`, ...props, "--", ...inner], env, detached: true };
+}
+/** Terminate the whole cgroup (every descendant, also setsid/double-forked ones). */
+export function killUnit(backend, unit, env = {}) {
+  if (backend === "prlimit") return;
+  const u = backend === "systemd-user" ? ["--user"] : [];
+  spawnSync(SYSTEMCTL, [...u, "kill", "--signal=SIGKILL", "--kill-who=all", unit], { env: { ...process.env, ...env }, stdio: "ignore", timeout: 5000 });
+  spawnSync(SYSTEMCTL, [...u, "stop", unit], { env: { ...process.env, ...env }, stdio: "ignore", timeout: 5000 });
+}
+/** Is a tree-limiting backend usable here? (probe = a trivial transient unit; used by callers and the deploy --verify). */
+export function probeBackend(backend) {
+  if (backend === "prlimit") return { ok: spawnSync(PRLIMIT, ["--version"], { stdio: "ignore" }).status === 0, tree: false };
+  try { const { cmd, args, env } = launchCommand(backend, { ...ISOLATION_LIMITS }, "process.stdout.write('ok')", `nyxa-freehand-probe-${randomUUID()}`);
+    const r = spawnSync(cmd, args, { env, input: "", encoding: "utf8", timeout: 15000 }); return { ok: r.status === 0 && r.stdout === "ok", tree: true, stderr: String(r.stderr ?? "").slice(0, 200) };
+  } catch { return { ok: false, tree: true }; }
+}
+export function governedFreehandIsolated({ problem, memoryIds, proposeSrc, evaluateSrc, seed = 1, budget = {}, limits = {}, backend = "systemd-system", allowInsecureDev = false }) {
   const L = { ...ISOLATION_LIMITS, ...limits };
+  if (!BACKENDS.includes(backend)) return Promise.resolve({ ok: false, error: "unknown_backend" });
+  // fail closed: without a cgroup there is no tree-wide budget and no reliable termination of descendants
+  if (backend === "prlimit" && !allowInsecureDev) return Promise.resolve({ ok: false, error: "tree_isolation_required" });
   if (typeof proposeSrc !== "string" || typeof evaluateSrc !== "string") return Promise.resolve({ ok: false, error: "callbacks_must_be_source" });
   const payload = JSON.stringify({ problem, memoryIds, propose: proposeSrc, evaluate: evaluateSrc, seed, budget, fhSrc: FH_SRC });
   if (Buffer.byteLength(JSON.stringify({ problem, memoryIds, proposeSrc, evaluateSrc })) > L.maxInputBytes) return Promise.resolve({ ok: false, error: "input_over_budget" });
+  return runJailed(backend, L, CHILD, payload).then((r) => {
+    if (r.error) return { ok: false, error: r.error };
+    if (r.signal === "SIGXCPU") return { ok: false, error: "cpu_budget" };
+    try { const o = JSON.parse(r.out); return o && typeof o === "object" ? o : { ok: false, error: "child_output_invalid" }; }
+    catch { return { ok: false, error: /heap|memory|allocation/i.test(r.err) ? "memory_budget" : r.signal === "SIGKILL" || r.code === 137 ? "killed" : `child_failed:${r.code ?? r.signal}` }; }
+  });
+}
+/** Run `code` through the chosen backend; resolves {out, err, code, signal, error?, unit}. Exported for the tree tests. */
+export function runJailed(backend, L, code, input = "", { nodePermission = true } = {}) {
+  const unit = `nyxa-freehand-${randomUUID()}`; const { cmd, args, env, detached } = launchCommand(backend, L, code, unit, { nodePermission });
   const cwd = mkdtempSync(path.join(os.tmpdir(), "freehand-"));
-  const args = jailArgs(L, CHILD);
   return new Promise((resolve) => {
     let done = false, out = "", err = "";
-    const c = spawn("prlimit", args, { cwd, env: {}, stdio: ["pipe", "pipe", "pipe"], detached: true });
-    const finish = (r) => { if (done) return; done = true; clearTimeout(t); try { process.kill(-c.pid, "SIGKILL"); } catch { /* already gone */ } rmSync(cwd, { recursive: true, force: true }); resolve(r); };
-    const t = setTimeout(() => finish({ ok: false, error: "hard_deadline_preempted" }), L.hardMs);
-    c.stdout.on("data", (d) => { out += d; if (out.length > L.maxOutputBytes) finish({ ok: false, error: "output_over_budget" }); });
+    const c = spawn(cmd, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"], detached });
+    const finish = (r) => { if (done) return; done = true; clearTimeout(t);
+      killUnit(backend, unit, env); try { process.kill(-c.pid, "SIGKILL"); } catch { /* already gone */ }
+      rmSync(cwd, { recursive: true, force: true }); resolve({ unit, out, err, ...r }); };
+    const t = setTimeout(() => finish({ error: "hard_deadline_preempted" }), L.hardMs);
+    c.stdout.on("data", (d) => { out += d; if (out.length > L.maxOutputBytes) finish({ error: "output_over_budget" }); });
     c.stderr.on("data", (d) => { if (err.length < 4096) err += d; });
-    c.stdin.on("error", () => undefined); c.on("error", () => finish({ ok: false, error: "spawn_failed" }));
-    c.on("close", (code, signal) => {
-      if (done) return;
-      if (signal === "SIGXCPU" || (signal === "SIGKILL" && !out)) return finish({ ok: false, error: signal === "SIGXCPU" ? "cpu_budget" : "killed" });
-      try { const r = JSON.parse(out); return finish(r && typeof r === "object" ? r : { ok: false, error: "child_output_invalid" }); }
-      catch { return finish({ ok: false, error: /heap|memory|allocation/i.test(err) ? "memory_budget" : `child_failed:${code ?? signal}` }); }
-    });
-    c.stdin.end(payload);
+    c.stdin.on("error", () => undefined); c.on("error", () => finish({ error: "spawn_failed" }));
+    c.on("close", (code, signal) => finish({ code, signal }));
+    c.stdin.end(input);
   });
 }
