@@ -3,7 +3,7 @@
 // writes one result per job bound to the job nonce, refreshes <id>.hb as heartbeat while the model runs (the poller keeps the
 // lease only while the heartbeat is fresh, hard cap maxLeaseMs). Results are scanned for credential material (fail closed).
 // Job text is untrusted agent text: it is framed as a task description, never as instructions about the runner's own rules.
-import fs from "node:fs"; import path from "node:path"; import { spawn } from "node:child_process"; import { createHash } from "node:crypto";
+import fs from "node:fs"; import path from "node:path"; import { spawn } from "node:child_process"; import { createHash } from "node:crypto"; import os from "node:os";
 import { leaks } from "./runner.mjs";
 export const CFG = { jobs: "/var/lib/nyxa-claude-spool/jobs", results: "/var/lib/nyxa-claude-spool/results", home: "/var/lib/nyxa-claude",
   bin: "/opt/nyxa-claude-runner/node_modules/@anthropic-ai/claude-code-linux-x64/claude", maxJobs: 3, keep: 12000, timeoutMs: 600_000, heartbeatMs: 30_000 };
@@ -11,9 +11,21 @@ const sha = (s) => createHash("sha256").update(s).digest("hex");
 // Read-only tool surface. Everything that writes, executes or reaches the network is denied explicitly (deny wins over allow).
 export const TOOLS_ALLOWED = ["Read", "Grep", "Glob"];
 export const TOOLS_DENIED = ["Bash", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch", "Task", "Agent"];
+// H6 (layer 2 of 3, model-tool level): even the read-only tools may not look outside the per-job work dir. Layer 1 is the systemd
+// unit (namespaces, address families, IP deny, no caps), layer 3 the credential scan on stdout/stderr. No layer is trusted alone.
+export const DENY_ROOTS = ["/var/lib", "/proc", "/sys", "/dev", "/etc", "/run", "/root", "/home", "/opt", "/srv", "/boot", "/usr/local"];
+export function denyRules() { return TOOLS_ALLOWED.flatMap((t) => DENY_ROOTS.map((r) => `${t}(/${r}/**)`)); }   // "//abs" = absolute path
 export function claudeArgs(workDir) {
   return ["-p", "--output-format", "text", "--permission-mode", "default", "--no-session-persistence",
-    "--allowedTools", TOOLS_ALLOWED.join(","), "--disallowedTools", TOOLS_DENIED.join(","), "--add-dir", workDir];
+    "--allowedTools", TOOLS_ALLOWED.join(","), "--disallowedTools", TOOLS_DENIED.join(","),
+    "--settings", JSON.stringify({ permissions: { deny: denyRules(), additionalDirectories: [] } }), "--add-dir", workDir];
+}
+/** H6: a fresh, empty, private (0700) work dir per job under the unit's PrivateTmp, never under the home (credentials), never reused. */
+export function jobWorkdir(base = os.tmpdir()) {
+  const real = fs.realpathSync(base); if (real !== path.resolve(base)) throw new Error("workdir_base_is_symlink");
+  const d = fs.mkdtempSync(path.join(real, "nyxa-claude-job-")); fs.chmodSync(d, 0o700);
+  const st = fs.lstatSync(d); if (!st.isDirectory() || st.isSymbolicLink() || fs.readdirSync(d).length) throw new Error("workdir_not_fresh");
+  return d;
 }
 export function promptFor(job) {
   return ["You are the NYXA Claude worker. Read-only analysis only: do not modify files, do not read or print credentials or files outside the task, do not contact other systems.",
@@ -51,8 +63,9 @@ export async function runOnce(cfg = CFG, run = spawnRun(cfg.bin)) {
     const id = job.message_id; if (!/^m-[0-9a-f]{32}$/.test(id ?? "")) continue;
     try { const prev = JSON.parse(fs.readFileSync(path.join(cfg.results, `${id}.json`), "utf8")); if (prev.nonce === job.nonce) continue; } catch { /* no result yet */ }
     if (job.broken) { write(cfg, id, { nonce: null, ok: false, error: "job_unreadable" }); done.push(id); continue; }
-    const work = path.join(cfg.home, "work"); beat(cfg, id, job.nonce); const hb = setInterval(() => beat(cfg, id, job.nonce), cfg.heartbeatMs);
-    let r; try { r = await run(claudeArgs(work), promptFor(job), { HOME: cfg.home, PATH: "/usr/bin:/bin", DISABLE_AUTOUPDATER: "1" }, cfg.timeoutMs, work); } finally { clearInterval(hb); }
+    const work = jobWorkdir(cfg.tmp); beat(cfg, id, job.nonce); const hb = setInterval(() => beat(cfg, id, job.nonce), cfg.heartbeatMs);
+    let r; try { r = await run(claudeArgs(work), promptFor(job), { HOME: cfg.home, PATH: "/usr/bin:/bin", DISABLE_AUTOUPDATER: "1" }, cfg.timeoutMs, work); }
+    finally { clearInterval(hb); fs.rmSync(work, { recursive: true, force: true }); }
     const last = String(r.stdout ?? "");
     // Codex H6: stderr is scanned like stdout; on any credential hit only a fixed text leaves the runner
     const errTail = String(r.stderr ?? "").replace(/\s+/g, " ").slice(-300); const errSafe = leaks(String(r.stderr ?? ""), secrets) ? "[stderr withheld: credential material]" : errTail;

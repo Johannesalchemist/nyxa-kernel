@@ -23,6 +23,8 @@ Diese Regeln gelten für GPT, Kimi und alle weiteren menschlichen oder künstlic
 - Bestehende Commandlets, Validatoren und Workflows werden vor Inline-Workarounds verwendet.
 - Produktive Daten und epistemische Bewertung bleiben getrennt.
 - Kein Freeze und keine Pilotautorisierung ohne dokumentierte Entscheidung.
+- Statussemantik nach `decisions/ADR-0006_STATUS_SEMANTICS.md`: Review abgeschlossen, getestet, unabhaengig verifiziert und produktiv validiert sind getrennte Zustaende.
+- Vor Aenderungen an Worker, Runner, Mailbox, Shared Records oder Isolation: Lessons-Register `docs/lessons/mailbox-worker-review-lessons.json` lesen; jede Lektion behaelt ihren Regressionstest.
 
 ## Herkunftspflicht
 
