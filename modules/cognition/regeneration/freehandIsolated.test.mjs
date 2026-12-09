@@ -31,15 +31,10 @@ test("CRG-R3 isolated: closures refused, oversized input refused, heap bounded, 
 });
 
 // H8 v2 (Codex + Ari 2026-12-08): the outer layers are tested WITHOUT the vm sandbox, with hostile code run through the same jail.
-import { jailArgs, ISOLATION_LIMITS } from "./freehandIsolated.mjs";
+import { runJailed, ISOLATION_LIMITS } from "./freehandIsolated.mjs";
 import { spawn, execFileSync } from "node:child_process"; import fsx from "node:fs"; import osx from "node:os"; import pathx from "node:path";
-const jail = (code, extra = {}) => new Promise((resolve) => {
-  const cwd = fsx.mkdtempSync(pathx.join(osx.tmpdir(), "jailtest-")); let out = "", err = "";
-  const c = spawn("prlimit", jailArgs({ ...ISOLATION_LIMITS, ...extra }, code), { cwd, env: {}, stdio: ["pipe", "pipe", "pipe"], detached: true });
-  const t = setTimeout(() => { try { process.kill(-c.pid, "SIGKILL"); } catch {} }, 5000);
-  c.stdout.on("data", (d) => { out += d; }); c.stderr.on("data", (d) => { err += d; }); c.stdin.end();
-  c.on("close", (code, signal) => { clearTimeout(t); fsx.rmSync(cwd, { recursive: true, force: true }); resolve({ code, signal, out, err }); });
-});
+// hostile code runs through the SAME launcher as production (backend BK), with the node permission layer ON
+const jail = (code, extra = {}) => runJailed(BK, { ...ISOLATION_LIMITS, hardMs: 5000, ...extra }, code);
 const secret = pathx.join(osx.tmpdir(), "freehand-secret-" + process.pid); fsx.writeFileSync(secret, "TOPSECRET");
 test.after(() => fsx.rmSync(secret, { force: true }));
 test("H8 jail NEG: no file read (absolute, traversal, symlink), no write, no temp files", async () => {
@@ -72,7 +67,8 @@ test("H8 jail NEG: external memory, heap and CPU exhaustion are contained; paren
   assert.match(ext.out + (ext.signal ?? "") + ext.code, /CONTAINED|SIG|134|1/);   // RLIMIT_AS: allocation refused or process aborted, never the host
   const heap = await jail(`const a=[];for(;;)a.push({x:new Array(1e5).fill(1)})`); assert.notEqual(heap.code, 0);
   const t0 = Date.now(); const cpu = await jail(`for(;;){}`, { cpuSeconds: 1 });
-  assert.ok(["SIGXCPU", "SIGKILL"].includes(cpu.signal), `cpu limit enforced by kernel, got ${cpu.signal}`); assert.ok(Date.now() - t0 < 5000);
+  // the kernel limit ends it (signal is SIGXCPU/SIGKILL for the direct child, an exit status through systemd-run), never the watchdog
+  assert.notEqual(cpu.error, "hard_deadline_preempted"); assert.ok(cpu.signal || cpu.code !== 0, JSON.stringify(cpu)); assert.ok(Date.now() - t0 < 5000);
   const ok = await iso({ ...base, proposeSrc: "(ctx, rng) => ({ candidate: rng() })" }); assert.equal(ok.ok, true, "next run succeeds");
 });
 test("H8 crash + runaway: crash reported, deadline kills the whole group, no stray processes, temp dir removed", async () => {
