@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates owner-passkey admin bundles for the NYXA mobile gateway (Server B). Nothing here applies anything.
 
-  build_bundles.py install <gateway.py> <renew.sh> <out.sh>      install service, Caddy route, upstream identity + daily renewal timer
+  build_bundles.py install <gateway.py> <renew.sh> <out.sh>      install service, Apache route, upstream identity + daily renewal timer
   build_bundles.py approve <pending.json> <code> <days|permanent> <out.sh>   approve ONE enrolled device (pinned id + key + code)
   build_bundles.py revoke  <device_id> <out.sh>                   revoke ONE device immediately
 
@@ -11,7 +11,7 @@ to a root-owned file readable only by the gateway user and is never echoed, logg
 import hashlib, json, re, sys
 
 HEAD = "#!/bin/bash\nset -u\n"
-CADDY = "/etc/caddy/Caddyfile"
+VHOST = "/etc/apache2/sites-enabled/thechat-le-ssl.conf"   # production front is Apache (Caddy is disabled on Server B)
 
 
 def install(src, renew, out):
@@ -21,14 +21,15 @@ def install(src, renew, out):
 SRC=/home/jo/nyxa-mobile-gateway/mobile_gateway.py; SHA={sha}
 RSRC=/home/jo/nyxa-mobile-gateway/renew_credential.sh; RSHA={rsha}
 APP=/opt/nyxa-mobile-gateway; ST=/var/lib/nyxa-mobile-gateway; ET=/etc/nyxa-mobile-gateway
-UNIT=/etc/systemd/system/nyxa-mobile-gateway.service; BK=/var/lib/nyxa-admin/backup-mobile-gateway-{sha[:12]}
+UNIT=/etc/systemd/system/nyxa-mobile-gateway.service; BK=/var/lib/nyxa-admin/backup-mobile-gateway-{sha[:12]}-r2
 case "${{1:-}}" in
 --apply)
   [ -e "$BK" ] && {{ echo MG_ALREADY_APPLIED; exit 3; }}
   [ -f "$SRC" ] && [ ! -L "$SRC" ] && [ "$(sha256sum "$SRC" | cut -d' ' -f1)" = "$SHA" ] || {{ echo MG_SOURCE_MISMATCH; exit 5; }}
   [ -f "$RSRC" ] && [ ! -L "$RSRC" ] && [ "$(sha256sum "$RSRC" | cut -d' ' -f1)" = "$RSHA" ] || {{ echo MG_RENEW_SOURCE_MISMATCH; exit 5; }}
   python3 -c 'import cryptography' || {{ echo MG_NO_CRYPTOGRAPHY; exit 4; }}
-  mkdir -m 700 "$BK" && cp -a {CADDY} "$BK/Caddyfile" || exit 7
+  CONF=$(readlink -f {VHOST}) && [ -f "$CONF" ] || {{ echo MG_NO_VHOST; exit 7; }}
+  mkdir -m 700 "$BK" && cp -a "$CONF" "$BK/vhost.conf" && echo "$CONF" > "$BK/vhost.path" || exit 7
   id nyxa-mgw >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin nyxa-mgw || exit 8
   install -d -o root -g root -m 755 "$APP" "$ET" "$ET/grants" "$ET/grants/approved" "$ET/grants/revoked"
   install -d -o nyxa-mgw -g nyxa-mgw -m 700 "$ST"
@@ -78,16 +79,16 @@ CapabilityBoundingSet=
 [Install]
 WantedBy=multi-user.target
 U
-  grep -q 'handle_path /nyxa-mobile/\\*' {CADDY} || python3 - <<'P' || {{ cp -a "$BK/Caddyfile" {CADDY}; echo MG_CADDY_EDIT_FAILED; exit 8; }}
-import re
-p="{CADDY}"; s=open(p).read()
-m=re.search(r"^thechat\\.future24\\.eu \\{{\\n", s, re.M)
-assert m, "thechat site block not found"
-s=s[:m.end()]+"        handle_path /nyxa-mobile/* {{\\n                reverse_proxy 127.0.0.1:7103\\n        }}\\n"+s[m.end():]
-open(p,"w").write(s)
+  systemctl daemon-reload && systemctl enable --now nyxa-mobile-gateway.service nyxa-mgw-renew.timer || exit 8
+  grep -q 'ProxyPass /nyxa-mobile/' "$CONF" || python3 - "$CONF" <<'P' || {{ cp -a "$BK/vhost.conf" "$CONF"; echo MG_VHOST_EDIT_FAILED; exit 8; }}
+import sys
+p = sys.argv[1]; s = open(p).read(); mark = "    # The Room (catch-all)\\n"
+assert s.count(mark) == 1, "catch-all marker not unique"
+s = s.replace(mark, "    # NYXA mobile gateway (device-signed requests, own auth; before the catch-all)\\n    ProxyPass /nyxa-mobile/ http://127.0.0.1:7103/\\n    ProxyPassReverse /nyxa-mobile/ http://127.0.0.1:7103/\\n" + mark)
+open(p, "w").write(s)
 P
-  caddy validate --config {CADDY} >/dev/null 2>&1 || {{ cp -a "$BK/Caddyfile" {CADDY}; echo MG_CADDY_INVALID; exit 8; }}
-  systemctl daemon-reload && systemctl enable --now nyxa-mobile-gateway.service nyxa-mgw-renew.timer && systemctl reload caddy || exit 8
+  apache2ctl configtest >/dev/null 2>&1 || {{ cp -a "$BK/vhost.conf" "$CONF"; echo MG_APACHE_CONFIGTEST_FAILED; exit 8; }}
+  systemctl reload apache2 || {{ cp -a "$BK/vhost.conf" "$CONF"; systemctl reload apache2; echo MG_APACHE_RELOAD_FAILED; exit 8; }}
   echo MG_APPLIED;;
 --verify)
   systemctl is-active --quiet nyxa-mobile-gateway.service || {{ echo MG_NOT_ACTIVE; exit 1; }}
@@ -102,7 +103,7 @@ P
 --rollback)
   [ -d "$BK" ] || {{ echo MG_NOTHING_TO_ROLL_BACK; exit 3; }}
   systemctl disable --now nyxa-mobile-gateway.service nyxa-mgw-renew.timer 2>/dev/null; rm -f "$UNIT" /etc/systemd/system/nyxa-mgw-renew.service /etc/systemd/system/nyxa-mgw-renew.timer "$ET/upstream.credential"; systemctl daemon-reload
-  cp -a "$BK/Caddyfile" {CADDY} && systemctl reload caddy
+  cp -a "$BK/vhost.conf" "$(cat "$BK/vhost.path")" && systemctl reload apache2
   echo MG_ROLLED_BACK;;
 *) echo "usage: --apply|--verify|--rollback"; exit 2;;
 esac
