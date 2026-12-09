@@ -8,14 +8,14 @@
   "modules/cognition/regeneration/regeneration.test.mjs": "d598b3fb49211b50350284c2939698b7529eefd9b3715976c48a2bf0369d0429",
   "modules/cognition/loop/store.mjs": "90771429277b15c9e73dbc0bef5506981c15806c11e74bed4c295c13b11ca410",
   "modules/cognition/rrlp/rrlp.mjs": "e6b2d05950ef457dccaf69ad047762e1e8a9376b8fbf02a8ccd8d3eb0d4f4987",
-  "modules/cognition/regeneration/freehandIsolated.mjs": "3f065f20cd885877231a50f139567f0a6e8f6861616eae15854bd2ff29889e1d",
-  "modules/cognition/regeneration/freehandIsolated.test.mjs": "e0e2723aed24356a5431a3476f36d2c4c4c6eb7f98681cb84c59c6e8db221297"
+  "modules/cognition/regeneration/freehandIsolated.mjs": "7e466df2b7a19fdc6c7b088f96895b186267b0ca7aac27e931699dca4fcd93fa",
+  "modules/cognition/regeneration/freehandIsolated.test.mjs": "8d87c66cd63e41f777834046b3bf50edb96db19bfa494938203785ca3b9708fd"
  },
  "command": "node --test modules/cognition/regeneration/regeneration.test.mjs modules/cognition/regeneration/freehandIsolated.test.mjs",
  "node": "v22.23.5",
  "expected": {
   "exit": 0,
-  "pass": 14,
+  "pass": 19,
   "fail": 0
  }
 }
