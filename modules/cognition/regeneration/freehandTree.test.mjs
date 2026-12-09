@@ -13,7 +13,7 @@ test("H8v3 static: production launch = transient unit with tree budget, dedicate
     "IPAddressDeny=any", "ProtectSystem=strict", "ProtectHome=yes", "NoNewPrivileges=yes", "CapabilityBoundingSet=", "SystemCallFilter=@system-service", "Environment="])
     assert.ok(p.includes(d), d);
   assert.ok(p.some((x) => x.startsWith("RuntimeMaxSec=")), "kernel-side backstop independent of the parent");
-  const inner = lc.args.slice(lc.args.indexOf("--") + 1); assert.equal(inner[0], "/usr/bin/prlimit"); assert.ok(inner.includes("--permission"));
+  const inner = lc.args.slice(lc.args.indexOf("--") + 1); assert.deepEqual(inner.slice(0, 3), ["/usr/bin/env", "-i", "/usr/bin/prlimit"]); assert.ok(inner.includes("--permission"));
 });
 test("H8v3 static: user backend has the tree budget but NOT the dedicated UID (dev/verify only); prlimit has neither", () => {
   const u = props(launchCommand("systemd-user", L, "0", "u")); for (const d of treeProps(L)) assert.ok(u.includes(d), d); assert.ok(!u.includes("DynamicUser=yes"));

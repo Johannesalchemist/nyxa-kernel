@@ -65,7 +65,8 @@ export function launchCommand(backend, L, code, unit, { nodePermission = true } 
   const user = backend === "systemd-user"; if (!user && backend !== "systemd-system") throw new Error("unknown_backend");
   const props = [...treeProps(L), ...(user ? [] : systemProps())].flatMap((p) => ["-p", p]);
   const env = user ? { XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR || `/run/user/${process.getuid()}` } : {};
-  return { cmd: SYSTEMD_RUN, args: [...(user ? ["--user"] : []), "--wait", "--pipe", "--collect", "--quiet", `--unit=${unit}`, ...props, "--", ...inner], env, detached: true };
+  // the service manager injects its own environment (PATH, INVOCATION_ID, manager vars): env -i guarantees an empty one inside
+  return { cmd: SYSTEMD_RUN, args: [...(user ? ["--user"] : []), "--wait", "--pipe", "--collect", "--quiet", `--unit=${unit}`, ...props, "--", "/usr/bin/env", "-i", ...inner], env, detached: true };
 }
 /** Terminate the whole cgroup (every descendant, also setsid/double-forked ones). */
 export function killUnit(backend, unit, env = {}) {
