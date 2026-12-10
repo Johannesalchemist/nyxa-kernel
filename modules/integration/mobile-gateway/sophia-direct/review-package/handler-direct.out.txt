@@ -2,159 +2,165 @@ TAP version 13
 # Subtest: exactly one model call, no orchestrator, no writes
 ok 1 - exactly one model call, no orchestrator, no writes
   ---
-  duration_ms: 3.02169
+  duration_ms: 3.504949
   type: 'test'
   ...
 # Subtest: client-claimed device id in body is ignored; non-service identity rejected
 ok 2 - client-claimed device id in body is ignored; non-service identity rejected
   ---
-  duration_ms: 0.342712
+  duration_ms: 0.277073
   type: 'test'
   ...
 # Subtest: unauthenticated rejected
 ok 3 - unauthenticated rejected
   ---
-  duration_ms: 0.134037
+  duration_ms: 0.127769
   type: 'test'
   ...
 # Subtest: device/session isolation: history of A never reaches B
 ok 4 - device/session isolation: history of A never reaches B
   ---
-  duration_ms: 0.840136
+  duration_ms: 0.79793
   type: 'test'
   ...
 # Subtest: memory fails closed when binding unresolved; read-only when resolved
 ok 5 - memory fails closed when binding unresolved; read-only when resolved
   ---
-  duration_ms: 1.343938
+  duration_ms: 1.497687
   type: 'test'
   ...
 # Subtest: RAM TTL expiry and restart lose history
 ok 6 - RAM TTL expiry and restart lose history
   ---
-  duration_ms: 0.616017
+  duration_ms: 0.833629
   type: 'test'
   ...
 # Subtest: restart isolated: same options, history still valid, new instance forgets it
 ok 7 - restart isolated: same options, history still valid, new instance forgets it
   ---
-  duration_ms: 1.338755
+  duration_ms: 0.570615
   type: 'test'
   ...
 # Subtest: turn and session caps bound memory
 ok 8 - turn and session caps bound memory
   ---
-  duration_ms: 0.581159
+  duration_ms: 0.729074
   type: 'test'
   ...
 # Subtest: timeout gives 504 within bound; model error gives 502 without leak
 ok 9 - timeout gives 504 within bound; model error gives 502 without leak
   ---
-  duration_ms: 54.176925
+  duration_ms: 50.90788
   type: 'test'
   ...
 # Subtest: bridge outage yields HOLD note, no fabricated evidence
 ok 10 - bridge outage yields HOLD note, no fabricated evidence
   ---
-  duration_ms: 0.654219
+  duration_ms: 0.687039
   type: 'test'
   ...
 # Subtest: input validation: empty, non-string, too long
 ok 11 - input validation: empty, non-string, too long
   ---
-  duration_ms: 0.388127
+  duration_ms: 0.212624
   type: 'test'
   ...
 # Subtest: same session is serialized: parallel requests keep both turns, never concurrent model calls
 ok 12 - same session is serialized: parallel requests keep both turns, never concurrent model calls
   ---
-  duration_ms: 61.080499
+  duration_ms: 61.385536
   type: 'test'
   ...
 # Subtest: different sessions run in parallel
 ok 13 - different sessions run in parallel
   ---
-  duration_ms: 31.348131
+  duration_ms: 31.35806
   type: 'test'
   ...
 # Subtest: queue bound per session gives 429 and does not call the model
 ok 14 - queue bound per session gives 429 and does not call the model
   ---
-  duration_ms: 83.970312
+  duration_ms: 81.853087
   type: 'test'
   ...
 # Subtest: deadline counts queue wait: both time out, late result changes nothing, chain is freed
 ok 15 - deadline counts queue wait: both time out, late result changes nothing, chain is freed
   ---
-  duration_ms: 363.034564
+  duration_ms: 362.11914
   type: 'test'
   ...
 # Subtest: hanging bridge or memory resolution cannot exceed the deadline
 ok 16 - hanging bridge or memory resolution cannot exceed the deadline
   ---
-  duration_ms: 81.603087
+  duration_ms: 80.694062
   type: 'test'
   ...
 # Subtest: AbortSignal reaches the provider on timeout
 ok 17 - AbortSignal reaches the provider on timeout
   ---
-  duration_ms: 31.670084
+  duration_ms: 30.6829
   type: 'test'
   ...
 # Subtest: late model result after 504 changes neither history nor response
 ok 18 - late model result after 504 changes neither history nor response
   ---
-  duration_ms: 50.972736
+  duration_ms: 52.257418
   type: 'test'
   ...
 # Subtest: header/body device conflict is rejected before any work; matching body id is accepted
 ok 19 - header/body device conflict is rejected before any work; matching body id is accepted
   ---
-  duration_ms: 0.645893
+  duration_ms: 0.398314
   type: 'test'
   ...
 # Subtest: auth binding: a non-service identity cannot reach memory or the model even with a valid device header
 ok 20 - auth binding: a non-service identity cannot reach memory or the model even with a valid device header
   ---
-  duration_ms: 0.160273
+  duration_ms: 0.136472
   type: 'test'
   ...
 # Subtest: after a 504 the session stays locked until the provider settles: no concurrent second model call
 ok 21 - after a 504 the session stays locked until the provider settles: no concurrent second model call
   ---
-  duration_ms: 51.222365
+  duration_ms: 51.655436
   type: 'test'
   ...
 # Subtest: a lingering session does not block other sessions or devices
 ok 22 - a lingering session does not block other sessions or devices
   ---
-  duration_ms: 30.884709
+  duration_ms: 30.790712
   type: 'test'
   ...
 # Subtest: a provider call that never settles releases the session after settleCapMs
 ok 23 - a provider call that never settles releases the session after settleCapMs
   ---
-  duration_ms: 122.042377
+  duration_ms: 120.110473
   type: 'test'
   ...
 # Subtest: late settle of the first provider call after a cap does not clear the second lingering call
 ok 24 - late settle of the first provider call after a cap does not clear the second lingering call
   ---
-  duration_ms: 141.757248
+  duration_ms: 142.484851
+  type: 'test'
+  ...
+# Subtest: a model call that overruns the deadline synchronously and resolves first does not commit the turn
+ok 25 - a model call that overruns the deadline synchronously and resolves first does not commit the turn
+  ---
+  duration_ms: 0.324822
   type: 'test'
   ...
 # Subtest: synchronous context work that overruns the deadline never starts a model call
-ok 25 - synchronous context work that overruns the deadline never starts a model call
+ok 26 - synchronous context work that overruns the deadline never starts a model call
   ---
-  duration_ms: 0.313746
+  duration_ms: 0.143613
   type: 'test'
   ...
-1..25
-# tests 25
+1..26
+# tests 26
 # suites 0
-# pass 25
+# pass 26
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 1121.062937
+# duration_ms 1115.056549

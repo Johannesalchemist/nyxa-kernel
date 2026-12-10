@@ -27,6 +27,6 @@ test_verify_proves_new_process_even_when_restart_is_within_the_same_second (test
 test_verify_without_apply_refused (test_bundle.T.test_verify_without_apply_refused) ... ok
 
 ----------------------------------------------------------------------
-Ran 27 tests in 19.411s
+Ran 27 tests in 18.545s
 
 OK
