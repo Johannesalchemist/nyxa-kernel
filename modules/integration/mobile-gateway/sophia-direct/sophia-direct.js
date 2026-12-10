@@ -14,6 +14,8 @@ function createSophiaDirect(deps, opts = {}) {
   }, opts);
   const sessions = new Map(); // RAM only: key -> {turns:[{role,content}], touched}
   const now = deps.now || Date.now;
+  // Budget/latency use a monotonic clock (a wall-clock step back must not bypass the deadline); injected now() stays the clock for tests.
+  const mono = deps.now || (() => Number(process.hrtime.bigint() / 1000000n));
 
   function sweep() {
     const t = now();
@@ -39,7 +41,7 @@ function createSophiaDirect(deps, opts = {}) {
   }
 
   async function handler(req, res) {
-    const started = now();
+    const started = mono();
     const user = String(req.user && req.user.name || '').trim();
     if (!user) return res.status(403).json({ ok: false, error: 'authenticated_identity_required' });
     // Device binding is only accepted from the authenticated gateway service identity,
@@ -100,14 +102,15 @@ function createSophiaDirect(deps, opts = {}) {
       const msgs = sess.turns.concat([{ role: 'user', content: message.trim() }]);
 
       // Synchronous work above cannot be interrupted by the timer: do not START a model call once the deadline has passed.
-      if (ac.signal.aborted || now() - started >= o.timeoutMs) throw new Error('timeout');
+      if (ac.signal.aborted || mono() - started >= o.timeoutMs) throw new Error('timeout');
       model = Promise.resolve(deps.callModel(system, msgs, ac.signal));
       model.then(() => { modelSettled = true; }, () => { modelSettled = true; });
       const text = await guard(model);
-      if (typeof text !== 'string' || !text.trim()) return res.status(502).json({ ok: false, error: 'sophia_empty' });
       if (ac.signal.aborted) return; // late result: no state change, response already handled
-      // A model call that overran the deadline synchronously can resolve before the timer fires: re-check elapsed time before committing.
-      if (now() - started >= o.timeoutMs) throw new Error('timeout');
+      // A model call that overran the deadline synchronously can resolve before the timer fires: check elapsed time BEFORE classifying the result
+      // (late empty/failed results are timeouts too) and before committing.
+      if (mono() - started >= o.timeoutMs) throw new Error('timeout');
+      if (typeof text !== 'string' || !text.trim()) return res.status(502).json({ ok: false, error: 'sophia_empty' });
 
       // Commit (synchronous): only reached before the deadline, inside the session lock.
       sess.turns = msgs.concat([{ role: 'assistant', content: text }]).slice(-o.maxTurns);
@@ -116,14 +119,14 @@ function createSophiaDirect(deps, opts = {}) {
       sweep(); // enforce maxSessions after insert, evicting the oldest first
       const ts = new Date(now()).toISOString();
       return res.json({
-        ok: true, route: 'direct', source: 'NYXA_SOPHIA_BRAIN', latency_ms: now() - started,
+        ok: true, route: 'direct', source: 'NYXA_SOPHIA_BRAIN', latency_ms: mono() - started,
         responses: [{ role: 'assistant', agent: deps.persona.name, agentKey: 'sophia', agentId: deps.persona.id, message: text, timestamp: ts }],
         channels: { control: [{ channel: 'control', stage: 'conversation_response', actor: 'sophia',
           governance: { decision: 'OBSERVE', authority: 'conversation_only', effectAuthorized: false },
           evidence: { responseProduced: true, toolEffectVerified: false } }] },
       });
     } catch (e) {
-      const to = e && e.message === 'timeout';
+      const to = (e && e.message === 'timeout') || mono() - started >= o.timeoutMs;
       return res.status(to ? 504 : 502).json({ ok: false, error: to ? 'sophia_timeout' : 'sophia_unavailable' });
     } finally {
       clearTimeout(timer);

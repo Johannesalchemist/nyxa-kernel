@@ -251,3 +251,23 @@ test('synchronous context work that overruns the deadline never starts a model c
   let ctl; const { call, calls, tick } = mk({ loadAgentContext: () => { tick(500); return ''; } }, { timeoutMs: 50 });
   const r = await call({ message: 'x' }); assert.equal(r.code, 504); assert.equal(calls.model.length, 0);
 });
+
+// Codex v7 findings: (1) wall-clock step back must not bypass the budget (monotonic clock); (2) late empty/throwing results are timeouts, not 502.
+const busy = (ms) => { const e = performance.now() + ms; while (performance.now() < e); };
+test('a wall-clock step back during a blocking model call does not bypass the deadline (monotonic budget)', async () => {
+  const real = Date.now; let off = 0; Date.now = () => real() + off;
+  try {
+    const { h, call } = mk({ now: undefined, callModel: async () => { busy(75); off = -1000; return 'gueltig'; } }, { timeoutMs: 50 });
+    const r = await call({ message: 'x' }); assert.equal(r.code, 504); assert.equal(r.body.error, 'sophia_timeout'); assert.equal(h._sessions.size, 0);
+  } finally { Date.now = real; }
+});
+for (const [name, cm] of [['empty result', async () => { busy(75); return ''; }], ['throwing call', () => { busy(75); throw new Error('boom'); }]]) {
+  test(`a late ${name} after the deadline is a timeout (504), not a 502 classification`, async () => {
+    const { h, call } = mk({ now: undefined, callModel: cm }, { timeoutMs: 50 });
+    const r = await call({ message: 'x' }); assert.equal(r.code, 504); assert.equal(r.body.error, 'sophia_timeout'); assert.equal(h._sessions.size, 0);
+  });
+}
+test('a fast empty result and a fast failure keep their 502 classes (no timeout masking)', async () => {
+  let a = mk({ now: undefined, callModel: async () => '' }, { timeoutMs: 5000 }); let r = await a.call({ message: 'x' }); assert.equal(r.code, 502); assert.equal(r.body.error, 'sophia_empty');
+  a = mk({ now: undefined, callModel: async () => { throw new Error('boom'); } }, { timeoutMs: 5000 }); r = await a.call({ message: 'x' }); assert.equal(r.code, 502); assert.equal(r.body.error, 'sophia_unavailable');
+});
