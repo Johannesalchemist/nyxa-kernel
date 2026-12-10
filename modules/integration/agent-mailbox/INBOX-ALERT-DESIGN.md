@@ -10,6 +10,14 @@ Status: nur Design. Berührt Mailbox-Runtime und Worker → Dev/Shadow zuerst, C
 - Keine Pauschalquittierung, kein blindes Nachquittieren, keine Limiterhöhung. Alarm ändert nie Mailbox-Zustand.
 - Nachrichtentexte sind untrusted agent data: Alarme enthalten nur IDs, Zustände, Zähler, Alter, nie Body-Text.
 
+## Empfänger und Zustellart
+| Empfänger | Art | Zustellung |
+|---|---|---|
+| Ari / GPT (ChatGPT) | nur Pull | `alerts` in den Antworten von `send`/`inbox`, sichtbar beim nächsten Turn |
+| Claude (Cloud-Session) | Pull, optional Weckruf | `alerts` wie oben; zusätzlich kann die Session über eine geplante Aufgabe oder einen Webhook geweckt werden (bestehende Mechanismen, nur mit Freigabe) |
+| Claude Server-Worker | Push über Marker | Marker plus `.path`-Unit, Shadow per Default |
+| Codex Server-Worker | Push über Marker | Marker plus `.path`-Unit, Poller bleibt Quelle der Wahrheit |
+
 ## Bausteine
 1. **Alarm-Sicht (read-only, abgeleitet):** je Principal eine Zusammenfassung aus vorhandenen Events:
    `unseen_queued` (QUEUED ohne Event), `queued_age_max`, `accepted_running_stale` (Lease abgelaufen), `blocked`, `completed_unverified`, `capacity.level`.
