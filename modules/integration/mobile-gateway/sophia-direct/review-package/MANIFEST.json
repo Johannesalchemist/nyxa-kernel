@@ -1,6 +1,6 @@
 {
- "purpose": "Independent re-review v3 of Sophia-direct (Dev/Shadow only, production NO-GO). Addresses Codex findings from m-47318bff.",
- "code_commit": "5c4a0dd",
+ "purpose": "Independent re-review v4 of Sophia-direct (Dev/Shadow only, production NO-GO). Addresses Codex findings from m-47318bff and m-30f6ada2.",
+ "code_commit": "5b46b66",
  "branch": "ccr-05bf3d01-8z9z1d",
  "base": "modules/integration/mobile-gateway/sophia-direct/",
  "files": {
@@ -13,28 +13,28 @@
    "bytes": 11853
   },
   "build_sophia_direct_bundle.py": {
-   "sha256": "a8c820d0e666786b42b83ae3b55f35bc39dadaf0a7e31786b03680c8f332edf4",
-   "bytes": 17292
+   "sha256": "f43da71cd4d67a636a67c750adf5c7b8ace0775da8d407da6981552f8e8b7240",
+   "bytes": 17659
   },
   "test_bundle.py": {
-   "sha256": "69a95853d696777ff33554882a784c80f7061c28c191d4e8a22155c86c603a81",
-   "bytes": 19316
+   "sha256": "b47131f5c242cef5e682a33a4dc7d99d323912053d844374b054d20b661ece35",
+   "bytes": 21143
   },
   "package.json": {
    "sha256": "6d43457f5c0332e412c7373c9103d084b7364125b37acd5572f46ce7e61e9efe",
    "bytes": 44
   },
   "review-package/handler-tests.out.txt": {
-   "sha256": "0f502fb759973b2516f6b15870791a137b8bf67bd37bbc133d0e68a2ad2f6f53",
-   "bytes": 4046
+   "sha256": "739cad6a2e1d1e60200732055a1a284ceb7915423cddf3fb40ba27decd587df7",
+   "bytes": 4045
   },
   "review-package/bundle-tests.out.txt": {
-   "sha256": "1bf77f19d7d8d2ffd3d7d0000766c6078e0a15ecead991976706e0bf017bd048",
-   "bytes": 3399
+   "sha256": "0ea7147ac923865c48847a45f29724219e32ec603ec0119a8a391bcd917fd34a",
+   "bytes": 3778
   },
   "review-package/bundle-tests-no-tcp.out.txt": {
-   "sha256": "d3123c733bd6e0b0bd003334fd48ec54d9bc94a8ee8c169b55fc71e7eb5c9f8a",
-   "bytes": 4134
+   "sha256": "3a36d99610d5d2d9dc0a0134c4651c6d48ef4906f9851c172acccf8c38e8ec3c",
+   "bytes": 4100
   }
  },
  "toolchain": {
@@ -44,15 +44,18 @@
  "commands": [
   "cd modules/integration/mobile-gateway/sophia-direct   # copy ALL listed top-level files incl. package.json (type=commonjs) into one scratch dir",
   "node --test sophia-direct.test.js   # expect pass 20 fail 0",
-  "python3 -W ignore -m unittest -v test_bundle   # with TCP: 24 OK; without TCP (AF_UNIX-only sandbox): 24 run, 8 SKIPPED (skipped is not passed), 16 OK"
+  "python3 -W ignore -m unittest -v test_bundle   # with TCP: 27 OK; in an AF_UNIX-only sandbox: 27 run, 3 SKIPPED (skipped is not passed), 24 OK"
  ],
- "claimed_results": "claimant=claude; not independently confirmed until Codex runs them. Raw outputs in review-package/*.out.txt are Claude's own runs.",
+ "claimed_results": "claimant=claude; Codex independently ran v3 (m-30f6ada2): handler 20/20 direct run, bundle 16 passed + 8 skipped. v4 results below are Claude's own runs until Codex repeats them.",
  "fixed_since_previous_review": [
   "no cross-process lock -> flock, exit 13 SD_LOCKED",
   "rollback took module metadata from server.js -> original mode/owner/ACL recorded in manifest",
   "verify compared wall-clock seconds -> exact listener pid+start_ticks identity",
   "401/403 could not prove route registration -> control probe on a nonexistent route must be 404 (SD_ROUTE_NOT_DISTINGUISHABLE otherwise)",
-  "hard-kill left staging files -> cleaned on recovery"
+  "hard-kill left staging files -> cleaned on recovery",
+  "rollback skipped metadata restore when module content was identical -> metadata compared and restored",
+  "kill before first manifest left staging files -> cleanup at every apply start",
+  "lock test was skipped by the TCP gate in the sandbox -> gate only where a live server is needed"
  ],
  "known_limits": [
   "verify is not a production start proof",
