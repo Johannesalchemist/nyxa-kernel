@@ -105,9 +105,9 @@ def audio(spec, items, total, staged, out):
     pad = ("aevalsrc='(0.5*sin(2*PI*110*t)+0.3*sin(2*PI*164.81*t)+0.2*sin(2*PI*220.5*t))*(0.65+0.35*sin(2*PI*0.18*t))"
            "|(0.5*sin(2*PI*110.4*t)+0.3*sin(2*PI*165.1*t)+0.2*sin(2*PI*219.7*t))*(0.65+0.35*sin(2*PI*0.21*t))'"
            f":s=48000:d={total:.3f}")
-    flt = (f"[0:a]aresample=48000,aformat=channel_layouts=stereo,adelay={d}|{d},asplit=2[v1][v2];"
-           f"[1:a]volume='{g0}+({g1}-{g0})*clip((t-{sw0:.3f})/{m['swell_s']},0,1)':eval=frame,afade=t=in:d=1.5,afade=t=out:st={total-m['fade_out_s']:.3f}:d={m['fade_out_s']}[m];"
-           f"[v2]apad=whole_dur={total:.3f}[key];[m][key]sidechaincompress=threshold=0.03:ratio=6:attack=30:release=500[md];"
+    flt = (f"[0:a]aresample=48000,aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,adelay={d}|{d},asplit=2[v1][v2];"
+           f"[1:a]volume='{g0}+({g1}-{g0})*clip((t-{sw0:.3f})/{m['swell_s']},0,1)':eval=frame,afade=t=in:d=1.5,afade=t=out:st={total-m['fade_out_s']:.3f}:d={m['fade_out_s']},aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo[m];"
+           f"[v2]apad=whole_dur={total:.3f},aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo[key];[m][key]sidechaincompress=threshold=0.03:ratio=6:attack=30:release=500[md];"
            f"[v1][md]amix=inputs=2:normalize=0:duration=longest,apad=whole_dur={total:.3f},atrim=0:{total:.3f}[mix]")
     raw, mas = f"{out}/mix_raw.wav", f"{out}/mix_master.wav"
     run(["ffmpeg", "-v", "error", "-y", "-ss", f"{v['in']:.3f}", "-t", f"{v['out']-v['in']:.3f}", "-i", staged[v["src"]]["file"],
