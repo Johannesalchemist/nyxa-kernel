@@ -1,0 +1,132 @@
+# node v22.23.5; cmd: node --test sophia-direct.test.js
+TAP version 13
+# Subtest: exactly one model call, no orchestrator, no writes
+ok 1 - exactly one model call, no orchestrator, no writes
+  ---
+  duration_ms: 3.252892
+  type: 'test'
+  ...
+# Subtest: client-claimed device id in body is ignored; non-service identity rejected
+ok 2 - client-claimed device id in body is ignored; non-service identity rejected
+  ---
+  duration_ms: 0.331035
+  type: 'test'
+  ...
+# Subtest: unauthenticated rejected
+ok 3 - unauthenticated rejected
+  ---
+  duration_ms: 0.126887
+  type: 'test'
+  ...
+# Subtest: device/session isolation: history of A never reaches B
+ok 4 - device/session isolation: history of A never reaches B
+  ---
+  duration_ms: 0.723447
+  type: 'test'
+  ...
+# Subtest: memory fails closed when binding unresolved; read-only when resolved
+ok 5 - memory fails closed when binding unresolved; read-only when resolved
+  ---
+  duration_ms: 1.627174
+  type: 'test'
+  ...
+# Subtest: RAM TTL expiry and restart lose history
+ok 6 - RAM TTL expiry and restart lose history
+  ---
+  duration_ms: 0.709072
+  type: 'test'
+  ...
+# Subtest: restart isolated: same options, history still valid, new instance forgets it
+ok 7 - restart isolated: same options, history still valid, new instance forgets it
+  ---
+  duration_ms: 2.738848
+  type: 'test'
+  ...
+# Subtest: turn and session caps bound memory
+ok 8 - turn and session caps bound memory
+  ---
+  duration_ms: 0.657331
+  type: 'test'
+  ...
+# Subtest: timeout gives 504 within bound; model error gives 502 without leak
+ok 9 - timeout gives 504 within bound; model error gives 502 without leak
+  ---
+  duration_ms: 50.602318
+  type: 'test'
+  ...
+# Subtest: bridge outage yields HOLD note, no fabricated evidence
+ok 10 - bridge outage yields HOLD note, no fabricated evidence
+  ---
+  duration_ms: 0.700553
+  type: 'test'
+  ...
+# Subtest: input validation: empty, non-string, too long
+ok 11 - input validation: empty, non-string, too long
+  ---
+  duration_ms: 0.200793
+  type: 'test'
+  ...
+# Subtest: same session is serialized: parallel requests keep both turns, never concurrent model calls
+ok 12 - same session is serialized: parallel requests keep both turns, never concurrent model calls
+  ---
+  duration_ms: 61.753747
+  type: 'test'
+  ...
+# Subtest: different sessions run in parallel
+ok 13 - different sessions run in parallel
+  ---
+  duration_ms: 30.587682
+  type: 'test'
+  ...
+# Subtest: queue bound per session gives 429 and does not call the model
+ok 14 - queue bound per session gives 429 and does not call the model
+  ---
+  duration_ms: 81.830202
+  type: 'test'
+  ...
+# Subtest: deadline counts queue wait: both time out, late result changes nothing, chain is freed
+ok 15 - deadline counts queue wait: both time out, late result changes nothing, chain is freed
+  ---
+  duration_ms: 363.074572
+  type: 'test'
+  ...
+# Subtest: hanging bridge or memory resolution cannot exceed the deadline
+ok 16 - hanging bridge or memory resolution cannot exceed the deadline
+  ---
+  duration_ms: 83.886927
+  type: 'test'
+  ...
+# Subtest: AbortSignal reaches the provider on timeout
+ok 17 - AbortSignal reaches the provider on timeout
+  ---
+  duration_ms: 31.354169
+  type: 'test'
+  ...
+# Subtest: late model result after 504 changes neither history nor response
+ok 18 - late model result after 504 changes neither history nor response
+  ---
+  duration_ms: 52.254672
+  type: 'test'
+  ...
+# Subtest: header/body device conflict is rejected before any work; matching body id is accepted
+ok 19 - header/body device conflict is rejected before any work; matching body id is accepted
+  ---
+  duration_ms: 0.70367
+  type: 'test'
+  ...
+# Subtest: auth binding: a non-service identity cannot reach memory or the model even with a valid device header
+ok 20 - auth binding: a non-service identity cannot reach memory or the model even with a valid device header
+  ---
+  duration_ms: 0.178697
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 842.314254
+exit=0

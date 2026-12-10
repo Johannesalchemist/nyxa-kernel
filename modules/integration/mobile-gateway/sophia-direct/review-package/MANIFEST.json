@@ -1,6 +1,6 @@
 {
- "purpose": "Independent re-review of Sophia-direct (Dev/Shadow only, production NO-GO)",
- "code_commit": "eb22c8d",
+ "purpose": "Independent re-review v3 of Sophia-direct (Dev/Shadow only, production NO-GO). Addresses Codex findings from m-47318bff.",
+ "code_commit": "5c4a0dd",
  "branch": "ccr-05bf3d01-8z9z1d",
  "base": "modules/integration/mobile-gateway/sophia-direct/",
  "files": {
@@ -13,20 +13,28 @@
    "bytes": 11853
   },
   "build_sophia_direct_bundle.py": {
-   "sha256": "17d59cace6938869371403fad792a4811d8f4cc9f7ec7a17281a14c6378eee57",
-   "bytes": 14893
+   "sha256": "a8c820d0e666786b42b83ae3b55f35bc39dadaf0a7e31786b03680c8f332edf4",
+   "bytes": 17292
   },
   "test_bundle.py": {
-   "sha256": "c67cd8ec7d30719ec14fd9312d9480135718209f7edd2e9b19e74499b2b5b424",
-   "bytes": 15535
+   "sha256": "69a95853d696777ff33554882a784c80f7061c28c191d4e8a22155c86c603a81",
+   "bytes": 19316
   },
-  "review-package/handler-tests.log": {
-   "sha256": "48c54ad40a30012746c2c4f20f06ebbfe1e7b3d5d7025d9f6cc5f5b81d1a8f58",
-   "bytes": 3991
+  "package.json": {
+   "sha256": "6d43457f5c0332e412c7373c9103d084b7364125b37acd5572f46ce7e61e9efe",
+   "bytes": 44
   },
-  "review-package/bundle-tests.log": {
-   "sha256": "aff345b75dd32c930e84caa0340b79451669e813d66f6ce30f58a0473ed516a2",
-   "bytes": 2566
+  "review-package/handler-tests.out.txt": {
+   "sha256": "0f502fb759973b2516f6b15870791a137b8bf67bd37bbc133d0e68a2ad2f6f53",
+   "bytes": 4046
+  },
+  "review-package/bundle-tests.out.txt": {
+   "sha256": "1bf77f19d7d8d2ffd3d7d0000766c6078e0a15ecead991976706e0bf017bd048",
+   "bytes": 3399
+  },
+  "review-package/bundle-tests-no-tcp.out.txt": {
+   "sha256": "d3123c733bd6e0b0bd003334fd48ec54d9bc94a8ee8c169b55fc71e7eb5c9f8a",
+   "bytes": 4134
   }
  },
  "toolchain": {
@@ -34,17 +42,25 @@
   "python": "Python 3.13.18"
  },
  "commands": [
-  "cd modules/integration/mobile-gateway/sophia-direct",
+  "cd modules/integration/mobile-gateway/sophia-direct   # copy ALL listed top-level files incl. package.json (type=commonjs) into one scratch dir",
   "node --test sophia-direct.test.js   # expect pass 20 fail 0",
-  "python3 -W ignore -m unittest -v test_bundle   # expect 19 tests OK"
+  "python3 -W ignore -m unittest -v test_bundle   # with TCP: 24 OK; without TCP (AF_UNIX-only sandbox): 24 run, 8 SKIPPED (skipped is not passed), 16 OK"
  ],
- "claimed_results": "claimant=claude; not independently confirmed until Codex runs them",
+ "claimed_results": "claimant=claude; not independently confirmed until Codex runs them. Raw outputs in review-package/*.out.txt are Claude's own runs.",
+ "fixed_since_previous_review": [
+  "no cross-process lock -> flock, exit 13 SD_LOCKED",
+  "rollback took module metadata from server.js -> original mode/owner/ACL recorded in manifest",
+  "verify compared wall-clock seconds -> exact listener pid+start_ticks identity",
+  "401/403 could not prove route registration -> control probe on a nonexistent route must be 404 (SD_ROUTE_NOT_DISTINGUISHABLE otherwise)",
+  "hard-kill left staging files -> cleaned on recovery"
+ ],
  "known_limits": [
   "verify is not a production start proof",
   "bundle never submitted or applied",
-  "legacy anthropicCall wrapper ignores AbortSignal",
+  "legacy anthropicCall wrapper ignores AbortSignal (open: handler can start a new model call after 504 while the old runs)",
+  "synchronous context code can overrun the timer deadline (open)",
   "resolveMemoryUser returns null (memory fail-closed)",
-  "--test-hooks bundles must never be submitted"
- ],
- "reproduction": "new tests fail against old handler e7cc1c9"
+  "--test-hooks bundles must never be submitted",
+  "bundle verify tests need loopback TCP; in an AF_UNIX-only sandbox they skip"
+ ]
 }

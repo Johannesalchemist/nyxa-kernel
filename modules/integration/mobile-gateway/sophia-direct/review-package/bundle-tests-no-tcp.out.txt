@@ -1,0 +1,31 @@
+# Python 3.13.18; TCP-Sockets verweigert (simuliert wie Codex-Sandbox); skipped = NICHT bestanden
+test_apply_restart_verify_and_real_routes_then_rollback (test_bundle.T.test_apply_restart_verify_and_real_routes_then_rollback) ... skipped 'sandbox denies TCP sockets: needs a live loopback server (NOT counted as passed)'
+test_base_mismatch_changes_nothing (test_bundle.T.test_base_mismatch_changes_nothing) ... ok
+test_crash_between_module_and_server_is_recovered_on_next_apply (test_bundle.T.test_crash_between_module_and_server_is_recovered_on_next_apply) ... ok
+test_display_within_limit_and_production_build_has_no_hooks (test_bundle.T.test_display_within_limit_and_production_build_has_no_hooks) ... ok
+test_hard_kill_after_module_replace_is_recovered_by_next_apply (test_bundle.T.test_hard_kill_after_module_replace_is_recovered_by_next_apply) ... ok
+test_missing_anchor_changes_nothing_and_retry_works (test_bundle.T.test_missing_anchor_changes_nothing_and_retry_works) ... ok
+test_patch_inserted_once_before_anchor_and_module_installed (test_bundle.T.test_patch_inserted_once_before_anchor_and_module_installed) ... ok
+test_preexisting_module_is_backed_up_and_restored (test_bundle.T.test_preexisting_module_is_backed_up_and_restored) ... ok
+test_rollback_delete_failure_is_never_reported_as_success (test_bundle.T.test_rollback_delete_failure_is_never_reported_as_success) ... ok
+test_rollback_refuses_when_server_changed_after_apply (test_bundle.T.test_rollback_refuses_when_server_changed_after_apply) ... ok
+test_rollback_restores_original_module_metadata_not_server_js_metadata (test_bundle.T.test_rollback_restores_original_module_metadata_not_server_js_metadata) ... ok
+test_rollback_trigger_failure_is_never_reported_as_success_then_completes (test_bundle.T.test_rollback_trigger_failure_is_never_reported_as_success_then_completes) ... ok
+test_rollback_without_manifest_refused (test_bundle.T.test_rollback_without_manifest_refused) ... ok
+test_second_apply_refused_state_unchanged_and_backup_still_original (test_bundle.T.test_second_apply_refused_state_unchanged_and_backup_still_original) ... ok
+test_second_operation_is_refused_while_lock_is_held (test_bundle.T.test_second_operation_is_refused_while_lock_is_held) ... skipped 'sandbox denies TCP sockets: needs a live loopback server (NOT counted as passed)'
+test_source_tampered_after_build_has_no_side_effects (test_bundle.T.test_source_tampered_after_build_has_no_side_effects) ... ok
+test_syntax_error_module_changes_nothing_and_retry_works (test_bundle.T.test_syntax_error_module_changes_nothing_and_retry_works) ... ok
+test_trigger_failure_on_apply_restores_everything_and_retry_works (test_bundle.T.test_trigger_failure_on_apply_restores_everything_and_retry_works) ... ok
+test_verify_detects_hash_drift (test_bundle.T.test_verify_detects_hash_drift) ... skipped 'sandbox denies TCP sockets: needs a live loopback server (NOT counted as passed)'
+test_verify_fails_when_401_cannot_prove_route_registration (test_bundle.T.test_verify_fails_when_401_cannot_prove_route_registration) ... skipped 'sandbox denies TCP sockets: needs a live loopback server (NOT counted as passed)'
+test_verify_fails_when_patched_app_cannot_start (test_bundle.T.test_verify_fails_when_patched_app_cannot_start) ... skipped 'sandbox denies TCP sockets: needs a live loopback server (NOT counted as passed)'
+test_verify_fails_when_route_missing_in_running_app (test_bundle.T.test_verify_fails_when_route_missing_in_running_app) ... skipped 'sandbox denies TCP sockets: needs a live loopback server (NOT counted as passed)'
+test_verify_proves_new_process_even_when_restart_is_within_the_same_second (test_bundle.T.test_verify_proves_new_process_even_when_restart_is_within_the_same_second) ... skipped 'sandbox denies TCP sockets: needs a live loopback server (NOT counted as passed)'
+test_verify_without_apply_refused (test_bundle.T.test_verify_without_apply_refused) ... skipped 'sandbox denies TCP sockets: needs a live loopback server (NOT counted as passed)'
+
+----------------------------------------------------------------------
+Ran 24 tests in 6.898s
+
+OK (skipped=8)
+exit=0
