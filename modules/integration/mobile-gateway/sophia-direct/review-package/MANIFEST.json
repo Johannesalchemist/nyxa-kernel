@@ -1,16 +1,16 @@
 {
- "purpose": "Independent re-review v4 of Sophia-direct (Dev/Shadow only, production NO-GO). Addresses Codex findings from m-47318bff and m-30f6ada2.",
- "code_commit": "5b46b66",
+ "purpose": "Independent re-review v5 of Sophia-direct (Dev/Shadow only, production NO-GO). Handler mitigation for the AbortSignal/deadline findings.",
+ "code_commit": "ccf32e7",
  "branch": "ccr-05bf3d01-8z9z1d",
  "base": "modules/integration/mobile-gateway/sophia-direct/",
  "files": {
   "sophia-direct.js": {
-   "sha256": "8ed9381f7a06e35bf045500f75123d113205b09d3160a3100d5d7dbd6abfd483",
-   "bytes": 6944
+   "sha256": "abc06f698c85a1f4196c8b97018cc1f330773443b60565f085f666f161ac5600",
+   "bytes": 8180
   },
   "sophia-direct.test.js": {
-   "sha256": "a0b488087d80aec76233eed0b89398c21eb65a793a03c11291bb3a77059b5ac0",
-   "bytes": 11853
+   "sha256": "b2d2a654b97c0760b5485617291d497f4d070e8e2f70d0b1f5c42c4cdf6458ab",
+   "bytes": 14193
   },
   "build_sophia_direct_bundle.py": {
    "sha256": "f43da71cd4d67a636a67c750adf5c7b8ace0775da8d407da6981552f8e8b7240",
@@ -25,16 +25,20 @@
    "bytes": 44
   },
   "review-package/handler-tests.out.txt": {
-   "sha256": "739cad6a2e1d1e60200732055a1a284ceb7915423cddf3fb40ba27decd587df7",
-   "bytes": 4045
+   "sha256": "e9f0afefe7f34ec4af5ae742e45a182468d1937aae2064b58e026f3f3fe54df6",
+   "bytes": 4946
   },
   "review-package/bundle-tests.out.txt": {
-   "sha256": "0ea7147ac923865c48847a45f29724219e32ec603ec0119a8a391bcd917fd34a",
+   "sha256": "e7e791a55c5c1f75c84e9caec059b77bc8f3f96df078d6612b08d74fd62d4ec5",
    "bytes": 3778
   },
   "review-package/bundle-tests-no-tcp.out.txt": {
-   "sha256": "3a36d99610d5d2d9dc0a0134c4651c6d48ef4906f9851c172acccf8c38e8ec3c",
+   "sha256": "438fe206a6e9e57061805dbc49a0f1844662637cf1979b43e35f8ffe51ba77d7",
    "bytes": 4100
+  },
+  "review-package/handler-direct.out.txt": {
+   "sha256": "7a90b14b1787d0fb4183432ffc51993c72f688bb6341cc8442cafeef81ef492f",
+   "bytes": 4949
   }
  },
  "toolchain": {
@@ -43,10 +47,10 @@
  },
  "commands": [
   "cd modules/integration/mobile-gateway/sophia-direct   # copy ALL listed top-level files incl. package.json (type=commonjs) into one scratch dir",
-  "node --test sophia-direct.test.js   # expect pass 20 fail 0",
+  "node --test sophia-direct.test.js   # runner counts the file as 1 test; run 'node sophia-direct.test.js' directly for per-test results: expect 24 pass 0 fail",
   "python3 -W ignore -m unittest -v test_bundle   # with TCP: 27 OK; in an AF_UNIX-only sandbox: 27 run, 3 SKIPPED (skipped is not passed), 24 OK"
  ],
- "claimed_results": "claimant=claude; Codex independently ran v3 (m-30f6ada2): handler 20/20 direct run, bundle 16 passed + 8 skipped. v4 results below are Claude's own runs until Codex repeats them.",
+ "claimed_results": "claimant=claude; handler 24/24 and bundle 27/27 are Claude's own runs until Codex repeats them (Codex v3 run: handler 20/20 direct, bundle 16 pass + 8 skipped).",
  "fixed_since_previous_review": [
   "no cross-process lock -> flock, exit 13 SD_LOCKED",
   "rollback took module metadata from server.js -> original mode/owner/ACL recorded in manifest",
@@ -55,15 +59,17 @@
   "hard-kill left staging files -> cleaned on recovery",
   "rollback skipped metadata restore when module content was identical -> metadata compared and restored",
   "kill before first manifest left staging files -> cleanup at every apply start",
-  "lock test was skipped by the TCP gate in the sandbox -> gate only where a live server is needed"
+  "lock test was skipped by the TCP gate in the sandbox -> gate only where a live server is needed",
+  "handler: after a 504 the session stays locked until the provider call settles (bounded by settleCapMs=120000), further requests of that session get 429 session_busy -> no concurrent second model call even though the legacy wrapper ignores AbortSignal",
+  "handler: no model call is started once the deadline has passed, even if synchronous context code overran it"
  ],
  "known_limits": [
   "verify is not a production start proof",
   "bundle never submitted or applied",
-  "legacy anthropicCall wrapper ignores AbortSignal (open: handler can start a new model call after 504 while the old runs)",
-  "synchronous context code can overrun the timer deadline (open)",
   "resolveMemoryUser returns null (memory fail-closed)",
   "--test-hooks bundles must never be submitted",
-  "bundle verify tests need loopback TCP; in an AF_UNIX-only sandbox they skip"
+  "bundle verify tests need loopback TCP; in an AF_UNIX-only sandbox they skip",
+  "the provider call itself is still not cancellable (legacy anthropicCall ignores AbortSignal): it runs to completion; the handler only prevents a SECOND concurrent call for the same session and discards the late result",
+  "synchronous code cannot be interrupted by the timer; the handler only guarantees no model call starts after the deadline"
  ]
 }
