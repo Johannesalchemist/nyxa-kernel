@@ -103,7 +103,11 @@ def plan_restore(man):
     elif cs == man["server_target_sha"]: acts.append("server")
     else: conf.append("server.js has unexpected content " + str(cs))
     if man["module_orig_sha"] is not None:
-        if cm == man["module_orig_sha"]: pass
+        if cm == man["module_orig_sha"]:
+            mm = man.get("module_meta")
+            if mm and cm is not None and regular(M):          # identical content, but did apply change owner/mode/ACL? then restore it
+                cur = meta_of(M)
+                if (cur["mode"], cur["uid"], cur["gid"], cur["acl"]) != (mm["mode"], mm["uid"], mm["gid"], mm["acl"]): acts.append("module")
         elif cm == man["module_target_sha"]: acts.append("module")
         else: conf.append("sophia-direct.js has unexpected content " + str(cm))
     else:
@@ -133,6 +137,10 @@ def apply():
         with open(CFG["src"], "rb") as f: srcb = f.read()
     if srcb is None or sha_b(srcb) != CFG["sha"]: out(5, "SD_SOURCE_MISMATCH")
     if not shutil.which("node"): out(7, "SD_NO_NODE")
+    for f_ in os.listdir(API):                          # staging files of a run killed before it wrote a manifest (we hold the lock)
+        if f_.startswith(".sd-") and f_.endswith(".tmp.js"):
+            try: os.unlink(API + "/" + f_)
+            except FileNotFoundError: pass
     prior = load_man()
     if prior:
         if prior["state"] == "applied": out(6, "SD_ALREADY_APPLIED")
@@ -142,10 +150,6 @@ def apply():
         try: do_restore(prior, acts)
         except Exception as e: out(10, "SD_RECOVERY_FAILED " + type(e).__name__)
         os.replace(MAN, BK + "/manifest.%d.old.json" % int(time.time() * 1000))
-        for f_ in os.listdir(API):                      # staging files a hard-killed earlier run left behind (we hold the lock)
-            if f_.startswith(".sd-") and f_.endswith(".tmp.js"):
-                try: os.unlink(API + "/" + f_)
-                except FileNotFoundError: pass
     if not regular(S) or sha(S) != CFG["orig_sha"]: out(5, "SD_BASE_MISMATCH")
     text = open(S, encoding="utf-8").read()
     if text.count(CFG["anchor"]) != 1: out(9, "SD_PATCH_FAILED anchor count != 1")
@@ -175,6 +179,7 @@ def apply():
                 try: os.unlink(t_)
                 except FileNotFoundError: pass
         out(8, "SD_STAGE_FAILED " + type(e).__name__)
+    fault("before_manifest")
     man = {"version": 3, "state": "prepared", "module_meta": mod_meta, "pre_listener": listener_ident(CFG["port"]), "apply_ts": int(time.time()), "server_orig_sha": CFG["orig_sha"],
            "server_target_sha": sha_b(new_server), "module_orig_sha": mod_orig, "module_target_sha": CFG["sha"]}
     try:

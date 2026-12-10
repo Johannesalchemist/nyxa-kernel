@@ -79,7 +79,6 @@ class T(unittest.TestCase):
     def need_tcp(s):
         if not TCP: s.skipTest("sandbox denies TCP sockets: needs a live loopback server (NOT counted as passed)")
     def run_(s, b, m, **env):
-        if m == "--verify": s.need_tcp()
         return subprocess.run(["bash", b, m], capture_output=True, text=True, env=dict(os.environ, **env))
     def start_app(s, **env):
         s.need_tcp()
@@ -142,6 +141,26 @@ class T(unittest.TestCase):
         r = s.run_(b, "--rollback"); s.assertEqual(r.returncode, 0, r.stdout)
         s.assertEqual(stat_mode(s.api + "/sophia-direct.js"), 0o640)                     # original metadata back (was server.js's 0o600 before the fix)
         s.assertEqual(stat_mode(s.api + "/server.js"), 0o600)
+    def test_kill_before_first_manifest_leaves_no_staging_files_after_next_apply(s):
+        b = s.build(hooks=True); r = s.run_(b, "--apply", SD_FAULT="hard_before_manifest")
+        s.assertEqual(r.returncode, 137); s.assertFalse(os.path.exists(s.bk + "/manifest.json"))
+        s.assertTrue([f for f in os.listdir(s.api) if f.startswith(".sd-")])             # the kill really left staging files behind
+        r = s.run_(b, "--apply"); s.assertEqual(r.returncode, 0, r.stdout)
+        s.assertEqual([f for f in os.listdir(s.api) if f.startswith(".sd-")], [])
+    def test_rollback_restores_metadata_even_when_module_content_is_identical(s):
+        shutil.copy(s.mod, s.api + "/sophia-direct.js"); os.chmod(s.api + "/sophia-direct.js", 0o640)   # same bytes as the bundle's module
+        os.chmod(s.api + "/server.js", 0o600); s.orig = sha(s.api + "/server.js")
+        b = s.build(); s.assertEqual(s.run_(b, "--apply").returncode, 0)
+        s.assertEqual(stat_mode(s.api + "/sophia-direct.js"), 0o600)                     # apply re-staged it with server.js metadata
+        r = s.run_(b, "--rollback"); s.assertEqual(r.returncode, 0, r.stdout)
+        s.assertEqual(stat_mode(s.api + "/sophia-direct.js"), 0o640)
+    @unittest.skipUnless(os.geteuid() == 0, "needs root to chown")
+    def test_rollback_restores_original_owner(s):
+        open(s.api + "/sophia-direct.js", "w").write("// vorhandene Fremdversion\n"); os.chown(s.api + "/sophia-direct.js", 4242, 4343)
+        b = s.build(); s.assertEqual(s.run_(b, "--apply").returncode, 0)
+        s.assertEqual(os.stat(s.api + "/sophia-direct.js").st_uid, os.stat(s.api + "/server.js").st_uid)   # patched copy follows server.js
+        r = s.run_(b, "--rollback"); s.assertEqual(r.returncode, 0, r.stdout)
+        st = os.stat(s.api + "/sophia-direct.js"); s.assertEqual((st.st_uid, st.st_gid), (4242, 4343))
     def test_verify_proves_new_process_even_when_restart_is_within_the_same_second(s):
         s.start_app(); b = s.build(); s.assertEqual(s.run_(b, "--apply").returncode, 0)  # no sleep: old and new generation share a clock second
         s.restart_app(); v = s.run_(b, "--verify"); s.assertEqual(v.returncode, 0, v.stdout); s.assertIn("SD_VERIFIED", v.stdout)
