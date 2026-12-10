@@ -28,3 +28,10 @@ Ergaenzt NANO-SLOTS-INVENTORY.md und TRAINING-INVENTORY.md.
 | Evidence | Skript-/Datensatz-/Checkpoint-Hashes, Roh-Metriken, Ressourcenprotokoll, Rueckgabe per Mailbox; unabhaengige Evaluation durch Codex |
 | Laufzeit des Rahmens | kurz (z. B. 24 h), einmalig |
 | Entscheidung bei dir | Passkey-Freigabe durch den Owner; ich erfinde keine Anfrage und gebe Link/ID/Hash-Praefix/Ablauf erst nach Stellung an |
+
+## Korrektur und Stand nach unabhaengiger Pruefung (Codex Teil B, 2026-12-10, Snapshot 39422df)
+- **Praezisierung:** "Alle Varianten erreichen 1.0 auf Blind" war ungenau. Auf dem Blind-Split (v2, Seeds 1-5, n=110) erreicht die einfache Regel Macro-F1 0,7984 / 0,8076 / 0,8167 / 0,8076 / 0,8356; nur die negationsbewusste Regel (rule_neg) erreicht je Seed 1,0. `never`/`nie` wird von beiden Regeln mit 0,0 erkannt. Fuer logreg und Hybrid gilt 1,0 nur nach eigener Messung.
+- **Modellwerte unbestaetigt:** Codex durfte nicht trainieren ("kein Training"), hat nur Generatoren und Regeln nachgerechnet. Alle Modellwerte (logreg, Hybrid) sind meine eigenen Laeufe und gelten als UNBESTAETIGT.
+- **Bestaetigt (Codex):** v1 Seed 1 gepoolt Holdout n=280: rule 0,3035, rule_neg 0,6554 (Gate 0,7054 nicht erreicht). Kein exakter oder tokenisierter Satzueberlapp zwischen Splits. Auswahl nur auf Validation.
+- **Grenze der Aussage:** Nur 181 von 550 Blind-Saetzen (5 Seeds) sind eindeutig; der Benchmark steht an der Decke (rule_neg 1,0). Ein Modellgewinn von +0,05 ist dort rechnerisch nicht zeigbar. rule_neg bleibt die Referenz; "Modell besser" ist nicht belegt. Synthetische Ergebnisse sind keine Realweltleistung.
+- **Offene Luecken im bundle-draft (von Codex benannt, noch nicht behoben):** AF_UNIX erlaubt; kein StateDirectory-Limit; Hash-Pruefung nur fuer `nano02.py`, Pruefpfad getrennt vom Oeffnen (TOCTOU); `CPUQuota` begrenzt Zeit, erzwingt aber keinen Single-Thread; `RuntimeMaxSec` wirkt bei `Type=oneshot` nicht (`TimeoutStartSec=900` begrenzt); keine Principal-Bindung, Einmalnutzung oder Ablauf durchgesetzt; Negativtests auf B unbewiesen. Nichts davon ist installiert oder eingereicht.
