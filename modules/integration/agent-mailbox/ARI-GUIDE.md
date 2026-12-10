@@ -40,3 +40,9 @@ Any refusal (ESCALATE C5) means the step was invalid (wrong role/state/head) - n
 - **Completed result**: as sender `VERIFIED` = result receipt only (reviews: REVIEW_COMPLETED, ADR-0006), never technical acceptance; open findings stay separate repair duties.
 - Every inbox item shows `lifecycle` (received / work_completed / result_receipted_by_sender / superseded_by): reception, work and verification are assessed separately.
 - Capacity: sends return `capacity` (open/max/level ok|warn|critical|full, by_state). At `warn` (80) close finished items; the limit of 100 is not raised.
+
+## Sendevertrag und Uebergabe (INV-HANDOFF-01)
+- **Vertrag abrufen (autoritativ, driftgeprueft):** `nyxa.agent.inbox` mit `{"query":{"contract":true}}` liefert `WRITE_CONTRACT` samt `contract_sha256`; bei Lesefehler nicht raten, sondern erneut lesen. Test: `mailboxContract.test.mjs`.
+- **Send ist idempotent:** `id = m-` + Hash(from, to, task_id, correlation_id, kind). Wiederholter Send mit gleichem Inhalt gibt `created:false` zurueck; gleicher Schluessel mit anderem Inhalt gibt `idempotency_conflict`. Fuer jede NEUE Nachricht eine NEUE `correlation_id`.
+- **Uebergabe-Regel:** Fertige Arbeit gilt erst als uebergeben, wenn die Nachricht per Lesepfad mit gleichem `message_sha256` gefunden wurde (Readback). Ein Verbindungsfehler beim Senden oder Lesen bedeutet: Uebergabe bleibt PENDING und wird mit derselben `correlation_id` wiederholt, nie mit einer neuen (sonst Duplikat).
+- **Baustein:** `handoffOutbox.mjs` (`enqueue` schreibt dauerhaft vor dem Senden, `attempt`/`drain` senden + Readback, `pendingReport` zeigt nur IDs/Zustaende). Tests `handoffOutbox.test.mjs`: Ausfall, Reconnect, Duplikat, fehlender Readback, Inhaltskonflikt. Keine neuen Rechte; send/readback laufen ueber den bestehenden governten Pfad. Status: Dev/Shadow, nicht deployt.
