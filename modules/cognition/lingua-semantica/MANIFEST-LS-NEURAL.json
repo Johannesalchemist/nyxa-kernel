@@ -1,0 +1,54 @@
+{
+ "schema": "nyxa-ls-neural-manifest-v1",
+ "parser_freeze": "e32911f",
+ "code_commit_base": "624c88f",
+ "tagger": {
+  "schema": "nyxa-ls-tagger-v0.1",
+  "features": [
+   "b",
+   "w:<tok>",
+   "p3:",
+   "s3:",
+   "p2:",
+   "s2:",
+   "pv:<prev>",
+   "nx:<next>"
+  ],
+  "roles": [
+   "NEG_f",
+   "NEG_w",
+   "NEG_n",
+   "Q_all",
+   "Q_none",
+   "SAID",
+   "POS",
+   "NEG",
+   "NEU",
+   "BUT",
+   "AND",
+   "O"
+  ],
+  "epochs": 6,
+  "train_rows": 800
+ },
+ "reproduce": [
+  "python3 ls_neural.py > evidence_ls_neural_20261210_goldv2.json",
+  "python3 ls_armB.py > evidence_ls_armB_20261210.json",
+  "python3 ls_nano02_transfer.py > evidence_ls_nano02_transfer_20261210.json"
+ ],
+ "inference": "python3 -c 'import json,ls_neural as N,ls_parser as P; M=json.load(open(\"ls_tagger_seed1.weights.json\")); t=\"the lecture was not good\".split(); d,_=N.assemble(t,N.tag(M,t)); print(P.sentiment_view(d))'",
+ "sha256": {
+  "ls_contract.py": "1ed2dbdb96a759080e9f8337b00c706814256983218a529285a817ac4ecb42ae",
+  "ls_parser.py": "11e6d20aa42c71acd007aadd3dfd34e113e150f0a953e00cf009bc33bf8feb7c",
+  "ls_neural.py": "79ae5b36bc4a076f841f1e64918351d977616559dd746445d9a7256cb004a443",
+  "ls_armB.py": "cd75a9051727f6356bbdc4c3d19293008d5bde8bfa24bcbb9eeeff2ec10d9932",
+  "ls_nano02_transfer.py": "8b9a8fb095a3430b9293e756803df6c034337582d141574f4a1087db8ba5118c",
+  "ls_tagger_seed1.weights.json": "189dd92d730274827a74496aaf37a22b81ac4f5df0bf5f785b50b2fa342a238c",
+  "evidence_ls_neural_20261210_goldv1_asrun.json": "2b3d529934ebca40486fe98b9054fc203217b72e6d2da239081ee6be9a6db72a",
+  "evidence_ls_neural_20261210_goldv2.json": "1022a9a8610bfdd8b0c865824f0bd04e9e7f5834762f227384ed2ab9ff3a2802",
+  "evidence_ls_armB_20261210.json": "19c3b3b6af06f3e6ded48d0c8f3f384049bb39abadc186b92416df978252c61c",
+  "evidence_ls_nano02_transfer_20261210.json": "a6b147697bf1ff2763b654d48ddd40d0ccddbfee8753cb18f7e50b78b110d3fb",
+  XX
+ },
+ "note": "synthetic data, one author for teacher/gold/parser; not independently reviewed; gold v2 corrected post hoc"
+}

@@ -22,3 +22,9 @@ B = flacher Averaged-Perceptron auf Uni+Bigram-Bag, Ziel = 3-Klassen-Sentiment-V
 | Trainingsfamilien, ungesehene Wörter | 0.43–0.46 | 0.29–0.56 | 0.00 | 0.17–0.30 |
 | Validierung | 0.64–0.67 | 1.0 | 0.36–0.44 | 1.0 |
 Lesart: Bei ungesehenen Familien hilft die Struktur messbar (Acc +0.14, Kontrast ~2x). Bei ungesehenen Wörtern ist die Acc nicht besser und streut stark über Seeds; B erkennt dort nie ein Kontrastpaar, C in 16–30 %. Alles synthetisch, selber Autor für Teacher, Gold und Parser; keine Aussage über echte Sprache. Nano02/Intent-Transfer weiterhin offen.
+
+## Nachtrag: Transfer auf Nano02 v2 — `ls_nano02_transfer.py`, `evidence_ls_nano02_transfer_20261210.json`
+Aufgabe: Nano02-v2-Sentiment (3 Klassen), Blind-Holdout mit neuen Templates (n je 300) und `blind_never` (n=90, nur Label neg), Seeds 1–3. Arme: Nano02 logreg, Nano02 rule_neg, LS A (eingefrorener Parser), LS C (Tagger+Assembler, nur auf dem LS-Teacher trainiert, nie auf Nano02-Daten).
+- blind: logreg 1.0, rule_neg 1.0, LS A 1.0, LS C 0.845–0.891 (Coverage 1.0).
+- blind_never: logreg 0.0, rule_neg 0.0 (bestätigt Codex' 0/12), LS A 1.0, LS C 1.0. Macro-F1 0.333 ist ein Artefakt (nur eine Klasse im Set).
+Lesart: LS A/C beherrschen "never" ohne Nano02-Training, weil `never` als Negationsoperator im LS-Lexikon steht. Das Wort stammt aus meinem Lexikon, und Nano02-Stresssatz und LS-Parser hat derselbe Autor geschrieben: KEIN unabhängiger Beleg. Auf `blind` bringt LS keinen Vorteil gegenüber rule_neg. Kein Produktions-GO; Codex-Blindprüfung steht aus (wartet auf das gesammelte Snapshot-Refresh).
