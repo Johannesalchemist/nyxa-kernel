@@ -1,4 +1,4 @@
-import hashlib, json, os, shutil, socket, subprocess, sys, tempfile, time, unittest, urllib.error, urllib.request
+import fcntl, hashlib, json, os, shutil, socket, subprocess, sys, tempfile, time, unittest, urllib.error, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 REAL_MODULE = HERE + "/sophia-direct.js"
 
@@ -29,7 +29,7 @@ http.createServer((req, res) => {
     res.status = c => { res.statusCode = c; return res; };
     res.json = o => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(o)); };
     const r = routes.find(x => x[0] === req.method && x[1] === req.url);
-    if (!r) { res.statusCode = 404; return res.end('{}'); }
+    if (!r) { res.statusCode = Number(process.env.UNKNOWN_STATUS || 404); return res.end('{}'); }
     let i = 0; const next = () => { const h = r[2][i++]; if (h) return h(req, res, next); };
     next();
   });
@@ -41,8 +41,14 @@ def sha(p):
     try:
         with open(p, "rb") as f: return hashlib.sha256(f.read()).hexdigest()
     except FileNotFoundError: return None
+def tcp_ok():
+    try: socket.socket().close(); return True
+    except OSError: return False        # e.g. a sandbox that only allows AF_UNIX
+TCP = tcp_ok()
 def free_port():
+    if not TCP: return 65001            # only used to build the bundle URL; tests that need a live server skip
     s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
+def stat_mode(p): return os.stat(p).st_mode & 0o777
 def http_post(port, path, body=None, headers=None):
     req = urllib.request.Request("http://127.0.0.1:%d%s" % (port, path), data=json.dumps(body or {}).encode(), method="POST",
                                  headers=dict({"Content-Type": "application/json"}, **(headers or {})))
@@ -70,9 +76,13 @@ class T(unittest.TestCase):
         subprocess.run(cmd, check=True, capture_output=True)
         s.bk = s.d + "/backup-sophia-direct-" + sha(s.mod)[:12]
         return out
+    def need_tcp(s):
+        if not TCP: s.skipTest("sandbox denies TCP sockets: needs a live loopback server (NOT counted as passed)")
     def run_(s, b, m, **env):
+        if m == "--verify": s.need_tcp()
         return subprocess.run(["bash", b, m], capture_output=True, text=True, env=dict(os.environ, **env))
     def start_app(s, **env):
+        s.need_tcp()
         p = subprocess.Popen(["node", s.api + "/server.js"], env=dict(os.environ, PORT=str(s.port), **env),
                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         s.procs.append(p)
@@ -105,6 +115,40 @@ class T(unittest.TestCase):
         s.assertEqual(sha(s.api + "/server.js"), s.orig); s.assertFalse(os.path.exists(s.api + "/sophia-direct.js"))
         s.restart_app()
         st, _ = http_post(s.port, "/api/room/sophia", {"message": "x"}, {"Authorization": "Bearer tok-gw"}); s.assertEqual(st, 404)  # route gone again
+
+    # ---- v3 hardening (Codex re-review findings) ----
+    def test_second_operation_is_refused_while_lock_is_held(s):
+        b = s.build(); fd = os.open(s.d + "/.sd-lock-" + os.path.basename(s.bk), os.O_RDWR | os.O_CREAT, 0o600); fcntl.flock(fd, fcntl.LOCK_EX)
+        try:
+            for m in ("--apply", "--verify", "--rollback"):
+                r = s.run_(b, m); s.assertEqual(r.returncode, 13, (m, r.stdout)); s.assertIn("SD_LOCKED", r.stdout)
+            s.unchanged(); s.assertFalse(os.path.exists(s.bk + "/manifest.json"))     # nothing touched while locked
+        finally: os.close(fd)
+        s.assertEqual(s.run_(b, "--apply").returncode, 0)                                # lock released: normal operation resumes
+    def test_hard_kill_after_module_replace_is_recovered_by_next_apply(s):
+        b = s.build(hooks=True); r = s.run_(b, "--apply", SD_FAULT="hard_after_module")
+        s.assertEqual(r.returncode, 137)                                                 # process died: no in-process recovery ran
+        s.assertEqual(json.load(open(s.bk + "/manifest.json"))["state"], "prepared")
+        s.assertEqual(sha(s.api + "/server.js"), s.orig); s.assertEqual(sha(s.api + "/sophia-direct.js"), sha(s.mod))   # half-applied on disk
+        r = s.run_(b, "--apply"); s.assertEqual(r.returncode, 0, r.stdout)                # next run restores, then applies cleanly
+        s.assertEqual(json.load(open(s.bk + "/manifest.json"))["state"], "applied")
+        s.assertEqual([f for f in os.listdir(s.api) if f.startswith(".sd-")], [])
+    def test_rollback_restores_original_module_metadata_not_server_js_metadata(s):
+        open(s.api + "/sophia-direct.js", "w").write("// vorhandene Fremdversion\n"); os.chmod(s.api + "/sophia-direct.js", 0o640)
+        os.chmod(s.api + "/server.js", 0o600); s.orig = sha(s.api + "/server.js")
+        b = s.build(); s.assertEqual(s.run_(b, "--apply").returncode, 0)
+        m = json.load(open(s.bk + "/manifest.json")); s.assertEqual(m["module_meta"]["mode"], 0o640)
+        s.assertEqual(stat_mode(s.api + "/sophia-direct.js"), 0o600)                     # patched copy follows server.js
+        r = s.run_(b, "--rollback"); s.assertEqual(r.returncode, 0, r.stdout)
+        s.assertEqual(stat_mode(s.api + "/sophia-direct.js"), 0o640)                     # original metadata back (was server.js's 0o600 before the fix)
+        s.assertEqual(stat_mode(s.api + "/server.js"), 0o600)
+    def test_verify_proves_new_process_even_when_restart_is_within_the_same_second(s):
+        s.start_app(); b = s.build(); s.assertEqual(s.run_(b, "--apply").returncode, 0)  # no sleep: old and new generation share a clock second
+        s.restart_app(); v = s.run_(b, "--verify"); s.assertEqual(v.returncode, 0, v.stdout); s.assertIn("SD_VERIFIED", v.stdout)
+    def test_verify_fails_when_401_cannot_prove_route_registration(s):
+        s.start_app(); b = s.build(); s.assertEqual(s.run_(b, "--apply").returncode, 0)
+        s.restart_app(UNKNOWN_STATUS="401")                                              # app answers 401 for ANY unknown path
+        v = s.run_(b, "--verify"); s.assertEqual(v.returncode, 1, v.stdout); s.assertIn("SD_ROUTE_NOT_DISTINGUISHABLE", v.stdout)
 
     def test_patch_inserted_once_before_anchor_and_module_installed(s):
         b = s.build(); s.run_(b, "--apply"); t = open(s.api + "/server.js").read()

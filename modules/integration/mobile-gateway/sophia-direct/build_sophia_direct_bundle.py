@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the governed admin bundle for the Sophia-direct route (DRAFT v2, not submitted).
+"""Generate the governed admin bundle for the Sophia-direct route (DRAFT v3, not submitted).
 Convention: bundle supports --apply, --verify, --rollback; inputs pinned by SHA-256; no secrets printed.
 Usage: build_sophia_direct_bundle.py --module sophia-direct.js --orig-sha <sha256 of live server.js> --out bundle.sh
 Defaults are the production paths; tests override them. The route is registered DORMANT:
@@ -28,7 +28,7 @@ try {
 ANCHOR = "// GET /api/room/history\napp.get('/api/room/history'"
 
 PAYLOAD = r'''
-import sys, os, json, hashlib, shutil, subprocess, re, time, stat, tempfile, urllib.request, urllib.error
+import sys, os, json, hashlib, shutil, subprocess, re, time, stat, tempfile, urllib.request, urllib.error, fcntl, random
 CFG = json.loads(@CFG@)
 API = CFG["api"]; S = API + "/server.js"; M = API + "/sophia-direct.js"; BK = CFG["bk"]; MAN = BK + "/manifest.json"
 
@@ -40,7 +40,17 @@ def sha(p):
         with open(p, "rb") as f: return sha_b(f.read())
     except FileNotFoundError: return None
 def fault(name):
-    if CFG["hooks"] and os.environ.get("SD_FAULT") == name: raise RuntimeError("fault:" + name)
+    f = os.environ.get("SD_FAULT") if CFG["hooks"] else None
+    if f == name: raise RuntimeError("fault:" + name)
+    if f == "hard_" + name: os._exit(137)          # simulates kill -9 / power loss at this point
+_LOCK = None
+def take_lock():
+    """One sophia-direct operation at a time (apply/verify/rollback): non-blocking exclusive flock next to the backup dir."""
+    global _LOCK
+    os.makedirs(os.path.dirname(BK), exist_ok=True)
+    _LOCK = os.open(os.path.dirname(BK) + "/.sd-lock-" + os.path.basename(BK), os.O_RDWR | os.O_CREAT, 0o600)
+    try: fcntl.flock(_LOCK, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError: out(13, "SD_LOCKED another sophia-direct operation is running (nothing changed)")
 def regular(p): return os.path.isfile(p) and not os.path.islink(p)
 def fsync_dir(d):
     fd = os.open(d, os.O_RDONLY)
@@ -50,17 +60,19 @@ def acl_of(p):
     if not shutil.which("getfacl"): return None
     r = subprocess.run(["getfacl", "-p", "--", p], capture_output=True, text=True)
     return r.stdout if r.returncode == 0 else None
-def stage(dest, data, like):
-    """Write data to a temp file next to dest with owner/mode/ACL of `like`; caller commits with os.replace."""
+def meta_of(p):
+    st = os.stat(p); return {"mode": stat.S_IMODE(st.st_mode), "uid": st.st_uid, "gid": st.st_gid, "acl": acl_of(p)}
+def stage(dest, data, like, meta=None):
+    """Write data to a temp file next to dest with owner/mode/ACL of `like` (or of the recorded `meta`); caller commits with os.replace."""
     fd, tmp = tempfile.mkstemp(prefix=".sd-", suffix=".tmp.js", dir=os.path.dirname(dest))
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(data); f.flush(); os.fsync(f.fileno())
-        st = os.stat(like); os.chmod(tmp, stat.S_IMODE(st.st_mode))
-        try: os.chown(tmp, st.st_uid, st.st_gid)
+        m = meta if meta else meta_of(like); os.chmod(tmp, m["mode"])
+        try: os.chown(tmp, m["uid"], m["gid"])
         except PermissionError:
             if os.geteuid() == 0: raise
-        acl = acl_of(like)
+        acl = m["acl"]
         if acl and shutil.which("setfacl"):
             r = subprocess.run(["setfacl", "--set-file=-", tmp], input=acl, text=True, capture_output=True)
             if r.returncode != 0: raise RuntimeError("acl_copy_failed")
@@ -108,7 +120,7 @@ def do_restore(man, acts):
     if "module" in acts:
         data = open(BK + "/sophia-direct.js.orig", "rb").read()
         if sha_b(data) != man["module_orig_sha"]: raise RuntimeError("backup_module_hash_mismatch")
-        tmp = stage(M, data, S); os.replace(tmp, M)
+        tmp = stage(M, data, S, man.get("module_meta")); os.replace(tmp, M)   # owner/mode/ACL of the ORIGINAL module, not of server.js
     if "module_remove" in acts:
         fault("rollback_delete"); os.unlink(M)
     fsync_dir(API)
@@ -130,12 +142,17 @@ def apply():
         try: do_restore(prior, acts)
         except Exception as e: out(10, "SD_RECOVERY_FAILED " + type(e).__name__)
         os.replace(MAN, BK + "/manifest.%d.old.json" % int(time.time() * 1000))
+        for f_ in os.listdir(API):                      # staging files a hard-killed earlier run left behind (we hold the lock)
+            if f_.startswith(".sd-") and f_.endswith(".tmp.js"):
+                try: os.unlink(API + "/" + f_)
+                except FileNotFoundError: pass
     if not regular(S) or sha(S) != CFG["orig_sha"]: out(5, "SD_BASE_MISMATCH")
     text = open(S, encoding="utf-8").read()
     if text.count(CFG["anchor"]) != 1: out(9, "SD_PATCH_FAILED anchor count != 1")
     new_server = text.replace(CFG["anchor"], CFG["snippet"] + "\n" + CFG["anchor"], 1).encode("utf-8")
     if os.path.lexists(M) and not regular(M): out(9, "SD_MODULE_PATH_INVALID")
     mod_orig = sha(M)
+    mod_meta = meta_of(M) if mod_orig is not None else None
     os.makedirs(BK, mode=0o700, exist_ok=True); os.chmod(BK, 0o700)
     shutil.copy2(S, BK + "/server.js.orig")
     if sha(BK + "/server.js.orig") != CFG["orig_sha"]: out(8, "SD_BACKUP_FAILED")
@@ -158,7 +175,7 @@ def apply():
                 try: os.unlink(t_)
                 except FileNotFoundError: pass
         out(8, "SD_STAGE_FAILED " + type(e).__name__)
-    man = {"version": 2, "state": "prepared", "apply_ts": int(time.time()), "server_orig_sha": CFG["orig_sha"],
+    man = {"version": 3, "state": "prepared", "module_meta": mod_meta, "pre_listener": listener_ident(CFG["port"]), "apply_ts": int(time.time()), "server_orig_sha": CFG["orig_sha"],
            "server_target_sha": sha_b(new_server), "module_orig_sha": mod_orig, "module_target_sha": CFG["sha"]}
     try:
         write_json_atomic(MAN, man)
@@ -218,6 +235,14 @@ def listener_pid(port):
                 if tgt.startswith("socket:[") and tgt[8:-1] in inodes: return pid
         except OSError: continue
     return None
+def listener_ident(port):
+    """(pid, start_ticks since boot) of the listener: exact process generation, independent of wall-clock granularity."""
+    pid = listener_pid(port)
+    if pid is None: return None
+    try:
+        raw = open("/proc/%s/stat" % pid).read()
+        return {"pid": int(pid), "start_ticks": int(raw[raw.rindex(")") + 2:].split()[19])}
+    except Exception: return None
 def listener_start(port):
     pid = listener_pid(port)
     if pid is None: return None
@@ -240,20 +265,28 @@ def verify():
     if sha(S) != man["server_target_sha"]: out(1, "SD_SERVER_HASH_MISMATCH")
     if sha(M) != man["module_target_sha"]: out(1, "SD_MODULE_MISMATCH")
     if not node_check(S) or not node_check(M): out(1, "SD_SYNTAX_FAILED")
-    start = None
+    pre = man.get("pre_listener"); cur = None; start = None
+    def proven():
+        nonlocal cur, start
+        cur = listener_ident(CFG["port"]); start = listener_start(CFG["port"])
+        if cur is None: return False
+        if pre is not None: return cur != pre                 # a different process generation than the one running at apply time
+        return start is not None and start >= man["apply_ts"]   # no listener at apply time: fall back to the (1 s granular) clock check
     for _ in range(CFG["wait_iters"]):
-        start = listener_start(CFG["port"])
-        if start is not None and start >= man["apply_ts"]: break
+        if proven(): break
         time.sleep(2)
-    if start is None or start < man["apply_ts"]:
-        out(1, "SD_RESTART_NOT_PROVEN listener_start=%s apply_ts=%s" % (start, man["apply_ts"]))
+    if not proven():
+        out(1, "SD_RESTART_NOT_PROVEN listener=%s before_apply=%s" % (cur, pre))
     c1 = probe(CFG["url"]); c2 = probe(CFG["url"].rsplit("/", 1)[0] + "/message")
+    ctl = probe(CFG["url"] + "-nx-%08x" % random.getrandbits(32))      # control: a route that cannot exist
     if c1 not in (401, 403): out(1, "SD_ROUTE_PROBE_FAILED http=%s" % c1)
     if c2 not in (401, 403): out(1, "SD_LEGACY_PROBE_FAILED http=%s" % c2)
-    out(0, "SD_VERIFIED hashes+syntax ok, listener generation proven (start=%s >= apply=%s), reachability sophia=%s legacy=%s. "
-           "Authenticated route probe, empty-allowlist 403 at the handler and synthetic positive probe are a SEPARATE authorized step." % (start, man["apply_ts"], c1, c2))
+    if ctl != 404: out(1, "SD_ROUTE_NOT_DISTINGUISHABLE sophia=%s control(nonexistent)=%s: 401/403 cannot prove the handler is registered" % (c1, ctl))
+    out(0, "SD_VERIFIED hashes+syntax ok, new process generation proven (pid=%s, before apply=%s), route registered (sophia=%s legacy=%s control=404). "
+           "Authenticated route probe, empty-allowlist 403 at the handler and synthetic positive probe are a SEPARATE authorized step." % (cur["pid"], pre["pid"] if pre else None, c1, c2))
 
 cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+if cmd in ("--apply", "--verify", "--rollback"): take_lock()
 {"--apply": apply, "--verify": verify, "--rollback": rollback}.get(cmd, lambda: out(2, "usage: --apply|--verify|--rollback"))()
 '''
 
@@ -265,7 +298,7 @@ def build(a):
            "wait_iters": a.wait_iters, "anchor": ANCHOR, "snippet": SNIPPET}
     body = PAYLOAD.replace("@CFG@", repr(json.dumps(cfg)))
     assert "\nPY\n" not in body
-    s = "#!/bin/bash\n# NYXA admin bundle: sophia-direct-v1 (DRAFT v2). --apply | --verify | --rollback\nset -u\nexec python3 - \"$@\" <<'PY'\n" + body + "PY\n"
+    s = "#!/bin/bash\n# NYXA admin bundle: sophia-direct-v1 (DRAFT v3). --apply | --verify | --rollback\nset -u\nexec python3 - \"$@\" <<'PY'\n" + body + "PY\n"
     open(a.out, "w").write(s)
     disp = "sophia-direct-v1: neue Route /api/room/sophia (dormant bis Service-Nutzer gesetzt), server.js-Patch mit Manifest/Recovery, Room-Neustart. Rollback vorhanden."
     assert len(disp) <= 300
