@@ -10,13 +10,16 @@ NOUN = {"en": ["report", "meal", "tool", "lecture"], "de": ["Bericht", "Essen", 
 NEW_FAM = {"en": ["Frankly, the {n} was {a}.", "Everyone felt the {n} was {a}."], "de": ["Ehrlich, der {n} war {a}.", "Alle fanden, der {n} war {a}."]}
 NEW_NEGATOR = {"en": ["hardly", "barely"], "de": ["kaum", "keineswegs"]}
 ES_FR = {"es": ["El {n} fue {a}.", "bueno malo".split(), "bueno", "malo"], "fr": ["Le {n} etait {a}.", None, "bon", "mauvais"]}
+OLD = {"en": {"pos": "great excellent wonderful fantastic lovely impressive superb splendid brilliant", "neg": "terrible awful horrible disappointing poor useless dreadful abysmal", "neu": "red large new wooden round heavy blue small old"},
+       "de": {"pos": "großartig ausgezeichnet wunderbar fantastisch toll beeindruckend erstklassig hervorragend", "neg": "schrecklich furchtbar enttäuschend schlecht nutzlos mies katastrophal miserabel", "neu": "rot groß neu hölzern rund schwer blau klein alt"}}
+OLD = {l: {p: set(w.split()) for p, w in d.items()} for l, d in OLD.items()}   # fixed v0.1 word lists: the v0.2 parser lexicon grew, the sealed set must not drift
 def lab_neg(lex, depth):        # same construction convention as nano02/ls_parser.sentiment_view, computed independently here from (lexical polarity, depth)
     return lex if lex == "neu" or depth % 2 == 0 else ("neg" if lex == "pos" else "neu")
 def sealed(seed=20261210):
     rng = random.Random(seed); rows = []
     def add(cat, lang, text, lex, depth, expect_abstain=False): rows.append({"cat": cat, "lang": lang, "text": text, "label": lab_neg(lex, depth), "lex": lex, "depth": depth, "abstain_expected": expect_abstain})
     for lang in ("en", "de"):
-        P_, N_, U_ = P.LEX[lang]["pos"], P.LEX[lang]["neg"], P.LEX[lang]["neu"]
+        P_, N_, U_ = OLD[lang]["pos"], OLD[lang]["neg"], OLD[lang]["neu"]
         for _ in range(60):
             nn, a, lex = rng.choice(NOUN[lang]), None, rng.choice(["pos", "neg", "neu"]); a = rng.choice(sorted({"pos": P_, "neg": N_, "neu": U_}[lex]))
             fam = rng.choice(NEW_FAM[lang]); neg = rng.choice(NEW_NEGATOR[lang])
@@ -58,7 +61,10 @@ def main():
     ls = lambda t: (lambda d_r: P.sentiment_view(d_r[0]) if d_r[0] and not C.validate(d_r[0]) else None)(P.parse(t))
     res["arms"] += [evalarm("A_lexical_rule", lambda t: n.rule_predict(t, False), S), evalarm("A2_rule_neg", lambda t: n.rule_predict(t, True), S), evalarm("C_ls_parser", ls, S)]
     gold = {r["text"]: r for r in S}
-    def oracle(t): r = gold[t]; d = {"schema": C.SCHEMA, "entities": [{"id": "e1"}], "props": [{"subject": "e1", "predicate": "x", "polarity_lexical": r["lex"], "negation": r["depth"], "negation_scope": "predicate" if r["depth"] else None, "provenance": {"source": "oracle"}}]}; return P.sentiment_view(d)
+    def oracle(t):
+        r = gold[t]; node = {"op": "prop", "id": "p1", "subject": "e1", "predicate": "x", "pol": r["lex"]}
+        for _ in range(r["depth"]): node = {"op": "not", "scope": "predicate", "degree": "full", "time": "unspecified", "arg": node}
+        return P.sentiment_view({"schema": C.SCHEMA, "entities": [{"id": "e1"}], "uncertainty": 0.0, "provenance": {"source": "oracle"}, "root": node})
     res["oracle_D_upper_bound_not_comparable"] = evalarm("D_oracle", oracle, S)
     for seed in (1, 2, 3):
         d = v2.gen(seed); tr = augment(d["train"], seed); t0 = time.time(); W = v2.train(tr, seed, False, 6, 0.2, 1e-5); tt = time.time() - t0

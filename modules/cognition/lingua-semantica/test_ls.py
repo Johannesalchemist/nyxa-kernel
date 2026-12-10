@@ -1,31 +1,66 @@
 import re, unittest, copy, os
 import ls_contract as C, ls_parser as P
 HERE = os.path.dirname(os.path.abspath(__file__))
+def chain(n): return [(x[0], x[1], x[2]) for x in P.strength_view({"root": n})]
 class T(unittest.TestCase):
-    def doc(self, s): d, r = P.parse(s); self.assertIsNone(r, s); return d
+    def doc(self, s): d, r = P.parse(s); self.assertIsNone(r, s); self.assertEqual(C.validate(d), [], s); return d
+    def view(self, s): return P.sentiment_view(self.doc(s))
     def test_relations_equal_relational_core(self):
         src = open(os.path.join(HERE, "../strategy-library/psl.mjs")).read()
-        core = re.search(r"export const RELATIONS = Object.freeze\((\[[^\]]+\])\)", src).group(1)
-        self.assertEqual(list(C.RELATIONS), eval(core))
-    def test_valid_parse_roundtrip(self):
-        for s in ["The service was not great.", "Der Film war nicht schlecht.", "It was never not great."]: self.assertEqual(C.validate(self.doc(s)), [])
-    def test_negation_is_operator_not_flipped_sentiment(self):
-        d = self.doc("The service was not great."); p = d["props"][0]
-        self.assertEqual((p["polarity_lexical"], p["negation"], p["negation_scope"]), ("pos", 1, "predicate"))   # lexical polarity untouched
-        d["sentiment"] = "neg"; self.assertIn("sentiment_is_a_view_not_a_field", C.validate(d))
-    def test_negation_without_scope_invalid(self):
-        d = self.doc("The service was not great."); del d["props"][0]["negation_scope"]; self.assertIn("props[0].negation_scope_required", C.validate(d))
-    def test_neutral_word_not_flipped_by_negation(self):
-        self.assertEqual(P.sentiment_view(self.doc("The tool was not red.")), "neu")
-    def test_double_negation_and_litotes(self):
-        self.assertEqual(P.sentiment_view(self.doc("It was never not great.")), "pos"); self.assertEqual(P.sentiment_view(self.doc("Der Film war nicht schlecht.")), "neu")
-        self.assertEqual(P.sentiment_view(self.doc("The coffee was unimpressive.")), "neg")
-    def test_abstains_on_unknown_language_and_unknown_predicate(self):
-        self.assertEqual(P.parse("El servicio fue excelente.")[1], "language_unknown"); self.assertEqual(P.parse("The service was fine today.")[1], "no_known_predicate")
-    def test_relation_type_and_evidence_enforced(self):
-        d = self.doc("The service was great."); d["relations"] = [{"type": "friend_of", "evidence": ["x"]}, {"type": "requires"}]
-        v = C.validate(d); self.assertIn("relations[0].type", v); self.assertIn("relations[1].evidence_missing", v)
-    def test_uncertainty_and_provenance_required(self):
-        d = self.doc("The service was great."); d["props"][0]["uncertainty"] = 1.5; del d["props"][0]["provenance"]["source"]; v = C.validate(d)
-        self.assertIn("props[0].uncertainty", v); self.assertIn("props[0].provenance_source", v)
+        self.assertEqual(list(C.RELATIONS), eval(re.search(r"export const RELATIONS = Object.freeze\((\[[^\]]+\])\)", src).group(1)))
+    # --- Ari contrast cases (m-505aac40) ---
+    def test_never_said_it_was_great_is_denied_speech_act_not_negative_sentiment(self):
+        d = self.doc("I never said it was great"); r = d["root"]
+        self.assertEqual((r["op"], r["scope"], r["arg"]["op"]), ("not", "speech_act", "said")); self.assertIsNone(P.sentiment_view(d))   # nothing asserted
+    def test_not_everyone_liked_it_is_quantifier_scope(self):
+        d = self.doc("Not everyone liked it"); r = d["root"]
+        self.assertEqual((r["op"], r["scope"], r["arg"]["op"], r["arg"]["q"]), ("not", "quantifier", "quant", "all")); self.assertEqual(P.sentiment_view(d), "neu")
+        self.assertEqual(r["arg"]["arg"]["op"], "prop", "the negator must not ALSO negate the predicate (scope separation)")
+    def test_not_only_great_but_cheap_keeps_both_propositions(self):
+        d = self.doc("not only great but cheap"); r = d["root"]
+        self.assertEqual(r["op"], "also"); self.assertEqual([a["predicate"] for a in r["args"]], ["great", "cheap"]); self.assertEqual(P.sentiment_view(d), "pos")
+        self.assertGreaterEqual(d["uncertainty"], 0.15)   # 'cheap' is ambiguous
+    def test_great_but_not_reliable_two_propositions_local_negation(self):
+        d = self.doc("The tool was great but not reliable"); a, b = d["root"]["args"]
+        self.assertEqual(d["root"]["op"], "but"); self.assertEqual(a["op"], "prop"); self.assertEqual((b["op"], b["scope"], b["arg"]["predicate"]), ("not", "predicate", "reliable"))   # negation does NOT touch 'great'
+        self.assertEqual(P.sentiment_view(d), "neu")
+    def test_hardly_good_differs_from_never_good_in_the_ast(self):
+        h, n = self.doc("The tool was hardly good"), self.doc("The tool was never good")
+        self.assertEqual(chain(h["root"]), [("predicate", "weak", "unspecified")]); self.assertEqual(chain(n["root"]), [("predicate", "full", "always")]); self.assertNotEqual(h["root"], n["root"])
+    # --- older behaviour ---
+    def test_subject_and_predicate_are_preserved(self):
+        d = self.doc("The service was not great."); r = d["root"]["arg"]
+        self.assertEqual((r["predicate"], r["pol"]), ("great", "pos")); self.assertEqual([e["text"] for e in d["entities"]], ["service"])
+    def test_double_negation_litotes_neutral(self):
+        self.assertEqual(self.view("It was never not great."), "pos"); self.assertEqual(self.view("Der Film war nicht schlecht."), "neu")
+        self.assertEqual(self.view("The coffee was unimpressive."), "neg"); self.assertEqual(self.view("The tool was not red."), "neu")
+    def test_negation_scope_is_local_not_global_count(self):   # v0.1 bug: global negator count
+        self.assertEqual(self.view("The tool was never not great but small."), "pos")   # 'never not great' (pos) but 'small' neutral
+    def test_abstention_and_calibrated_direction(self):
+        for s in ("El servicio fue excelente.", "The weather today is cloudy and quite cold outside.", "blorp zzz qux"): self.assertIsNotNone(P.parse(s)[1], s)
+        low = self.doc("The service was great.")["uncertainty"]; high = self.doc("Not everyone liked it")["uncertainty"]; self.assertLess(low, high)   # unknown subject => more uncertain
+        self.assertGreater(self.doc("The service was great.")["uncertainty"], 0)   # never claim certainty 0
+    # --- validator robustness / boundedness (m-505aac40) ---
+    def test_validator_never_raises_on_garbage(self):
+        d = self.doc("The service was great.")
+        for bad in (None, 5, [], "x", {"schema": C.SCHEMA}, {**d, "entities": [None]}, {**d, "entities": [{"id": ["x"]}]}, {**d, "root": None}, {**d, "root": {"op": "not", "scope": "predicate", "arg": None}},
+                    {**d, "relations": [None]}, {**d, "relations": [{"type": ["a"], "from": {}, "to": []}]}, {**d, "root": {"op": "and", "args": [None, None]}}):
+            self.assertIsInstance(C.validate(bad), list); self.assertTrue(C.validate(bad), bad)
+    def test_bool_and_unhashable_rejected(self):
+        d = self.doc("The service was great."); d["uncertainty"] = True; self.assertIn("uncertainty", C.validate(d))
+        d = self.doc("The service was great."); d["root"]["subject"] = ["e1"]; self.assertIn("root.subject_unknown_entity", C.validate(d))
+        d = self.doc("The service was great."); d["root"]["pol"] = True; self.assertIn("root.pol", C.validate(d))
+    def test_bounds_depth_and_nodes(self):
+        d = self.doc("The service was great."); n = d["root"]
+        for _ in range(20): n = {"op": "not", "scope": "predicate", "arg": n}
+        d["root"] = n; self.assertTrue(any("too_deep" in x or "too_many" in x for x in C.validate(d)))
+        d = self.doc("The service was great."); d["root"] = {"op": "and", "args": [d["root"]] * 8}; 
+        e = {"op": "and", "args": [d["root"]] * 8}; self.assertIn("too_many_nodes", C.validate({**d, "root": e}))
+    def test_relation_endpoints_must_exist_and_evidence_required(self):
+        d = self.doc("The service was great."); d["relations"] = [{"type": "requires", "from": "e1", "to": "p1", "evidence": ["x"]}]; self.assertEqual(C.validate(d), [])
+        d["relations"] = [{"type": "requires", "from": "e1", "to": "nope", "evidence": ["x"]}, {"type": "friend_of", "from": "e1", "to": "p1", "evidence": ["x"]}, {"type": "requires", "from": "e1", "to": "p1"}]
+        v = C.validate(d); self.assertIn("relations[0].to_unknown_endpoint", v); self.assertIn("relations[1].type", v); self.assertIn("relations[2].evidence_missing", v)
+    def test_negation_scope_required_and_no_sentiment_field(self):
+        d = self.doc("The service was not great."); del d["root"]["scope"]; self.assertIn("root.scope_required", C.validate(d))
+        d = self.doc("The service was great."); d["sentiment"] = "pos"; self.assertIn("sentiment_is_a_view_not_a_field", C.validate(d))
 if __name__ == "__main__": unittest.main()

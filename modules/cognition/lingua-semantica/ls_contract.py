@@ -1,40 +1,79 @@
-"""Lingua Semantica (LS) Operatorvertrag v0.1 (Dev/Sandbox, nicht deployt). Modellunabhaengig, JSON-serialisierbar, reine Stdlib.
-Kompatibel mit dem relationalen Kern: LS-Relationen nutzen exakt die Typen von modules/cognition/strategy-library/psl.mjs (RELATIONS).
-Kernregel: Negation ist ein OPERATOR MIT SCOPE ueber einer Proposition, KEINE Sentimentumkehr. Sentiment ist eine abgeleitete Sicht (siehe ls_parser.sentiment_view)."""
+"""Lingua Semantica (LS) Operatorvertrag v0.2 (Dev/Sandbox, nicht deployt). Typisierter rekursiver AST mit expliziten Referenzen und Scope.
+v0.2 ersetzt v0.1 (Review Ari/Codex-Linie: globale Negationszaehlung, verlorene Entitaet/Praedikat, Unsicherheit 0, crashender Validator, bool als Tiefe, fehlende Relationsendpunkte).
+Knoten: prop{id,subject,predicate,pol} | not{scope,degree,time,lexical?,arg} | quant{q,arg} | said{speaker,arg} | and/but/also{args[2..8]}.
+Lexikalische Polaritaet (pol) bleibt Eigenschaft des Praedikats; Negation/Quantifikation/Sprechakt sind Operatoren darueber. Sentiment ist eine abgeleitete Sicht (ls_parser.sentiment_view), kein Feld.
+Relationen: Typen == psl.mjs RELATIONS (Beziehungen zwischen Strategien, KEINE vollstaendige Sprachsemantik); Endpunkte muessen Entitaets- oder Knoten-IDs des Dokuments sein."""
 import hashlib, json
 
-SCHEMA = "nyxa-ls-op-v0.1"
+SCHEMA = "nyxa-ls-op-v0.2"
 RELATIONS = ("complements", "conflicts_with", "specializes", "generalizes", "requires", "supersedes", "alternative_to")   # == psl.mjs RELATIONS
-NEG_SCOPES = ("predicate", "clause", "quantifier")
+NEG_SCOPES = ("predicate", "clause", "quantifier", "speech_act")
 QUANTIFIERS = ("none", "some", "all", "most")
-TIMES = ("past", "present", "future", "habitual", "unspecified")
 POLARITY = ("pos", "neg", "neu")
-OPS = ("entity", "predicate", "relation", "negation", "quantification", "time", "context", "uncertainty", "provenance")
+DEGREES = ("full", "weak")
+TIMES = ("always", "unspecified")
+CONJ = ("and", "but", "also")
+LIMITS = {"nodes": 64, "depth": 8, "entities": 16, "relations": 32, "str": 200}
 
 def sha(o): return hashlib.sha256(json.dumps(o, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+_isid = lambda x: isinstance(x, str) and 0 < len(x) <= 40
+_isnum = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
 
 def validate(doc):
-    """Returns a list of violations (empty == valid). Never raises."""
+    """Returns violations (empty == valid). Bounded, total: never raises, never recurses beyond LIMITS."""
+    try: return _validate(doc)
+    except Exception as e: return [f"validator_internal:{type(e).__name__}"]
+
+def _validate(doc):
     v = []
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA: return ["schema"]
-    if not isinstance(doc.get("props"), list) or not doc["props"]: v.append("props_missing")
-    ents = {e.get("id") for e in doc.get("entities", [])} if isinstance(doc.get("entities"), list) else set()
-    for i, p in enumerate(doc.get("props", []) if isinstance(doc.get("props"), list) else []):
-        t = f"props[{i}]"
-        for k in ("predicate", "polarity_lexical"): 
-            if k not in p: v.append(f"{t}.{k}_missing")
-        if p.get("subject") not in ents: v.append(f"{t}.subject_unknown_entity")
-        if p.get("polarity_lexical") not in POLARITY: v.append(f"{t}.polarity_lexical")
-        n = p.get("negation", 0)
-        if not isinstance(n, int) or n < 0 or n > 3: v.append(f"{t}.negation_depth")
-        if n and p.get("negation_scope") not in NEG_SCOPES: v.append(f"{t}.negation_scope_required")
-        if p.get("quantifier", "none") not in QUANTIFIERS: v.append(f"{t}.quantifier")
-        if p.get("time", "unspecified") not in TIMES: v.append(f"{t}.time")
-        u = p.get("uncertainty", 0.0)
-        if not isinstance(u, (int, float)) or isinstance(u, bool) or not 0 <= u <= 1: v.append(f"{t}.uncertainty")
-        if not isinstance(p.get("provenance"), dict) or not p["provenance"].get("source"): v.append(f"{t}.provenance_source")
-    for i, r in enumerate(doc.get("relations", []) if isinstance(doc.get("relations"), list) else []):
+    if "sentiment" in doc: v.append("sentiment_is_a_view_not_a_field")
+    ents = doc.get("entities"); ids = set()
+    if not isinstance(ents, list) or not ents or len(ents) > LIMITS["entities"]: v.append("entities_invalid"); ents = []
+    for i, e in enumerate(ents):
+        if not isinstance(e, dict) or not _isid(e.get("id")) or e["id"] in ids: v.append(f"entities[{i}].id"); continue
+        if not isinstance(e.get("text", ""), str) or len(e.get("text", "")) > LIMITS["str"]: v.append(f"entities[{i}].text")
+        ids.add(e["id"])
+    u = doc.get("uncertainty")
+    if not _isnum(u) or not 0 <= u <= 1: v.append("uncertainty")
+    p = doc.get("provenance")
+    if not isinstance(p, dict) or not _isid(p.get("source")): v.append("provenance_source")
+    nodes = {}; count = [0]
+    def walk(n, d, path):
+        count[0] += 1
+        if count[0] > LIMITS["nodes"]: v.append("too_many_nodes"); return
+        if d > LIMITS["depth"]: v.append(f"{path}.too_deep"); return
+        if not isinstance(n, dict): v.append(f"{path}.not_an_object"); return
+        op = n.get("op")
+        if op == "prop":
+            if not _isid(n.get("id")) or n["id"] in nodes or n["id"] in ids: v.append(f"{path}.id")
+            else: nodes[n["id"]] = n
+            if not _isid(n.get("subject")) or n["subject"] not in ids: v.append(f"{path}.subject_unknown_entity")
+            if not isinstance(n.get("predicate"), str) or not n["predicate"] or len(n["predicate"]) > LIMITS["str"]: v.append(f"{path}.predicate")
+            if n.get("pol") not in POLARITY: v.append(f"{path}.pol")
+        elif op == "not":
+            if n.get("scope") not in NEG_SCOPES: v.append(f"{path}.scope_required")
+            if n.get("degree", "full") not in DEGREES: v.append(f"{path}.degree")
+            if n.get("time", "unspecified") not in TIMES: v.append(f"{path}.time")
+            walk(n.get("arg"), d + 1, path + ".arg")
+        elif op == "quant":
+            if n.get("q") not in QUANTIFIERS: v.append(f"{path}.q")
+            walk(n.get("arg"), d + 1, path + ".arg")
+        elif op == "said":
+            if not _isid(n.get("speaker")) or n["speaker"] not in ids: v.append(f"{path}.speaker_unknown_entity")
+            walk(n.get("arg"), d + 1, path + ".arg")
+        elif op in CONJ:
+            a = n.get("args")
+            if not isinstance(a, list) or not 2 <= len(a) <= 8: v.append(f"{path}.args"); return
+            for j, c in enumerate(a): walk(c, d + 1, f"{path}.args[{j}]")
+        else: v.append(f"{path}.op_unknown")
+    walk(doc.get("root"), 0, "root")
+    rels = doc.get("relations", [])
+    if not isinstance(rels, list) or len(rels) > LIMITS["relations"]: v.append("relations_invalid"); rels = []
+    for i, r in enumerate(rels):
+        if not isinstance(r, dict): v.append(f"relations[{i}].not_an_object"); continue
         if r.get("type") not in RELATIONS: v.append(f"relations[{i}].type")
         if not r.get("evidence"): v.append(f"relations[{i}].evidence_missing")
-    if "sentiment" in doc: v.append("sentiment_is_a_view_not_a_field")   # negation must never be stored as flipped sentiment
+        for k in ("from", "to"):
+            if not _isid(r.get(k)) or (r[k] not in ids and r[k] not in nodes): v.append(f"relations[{i}].{k}_unknown_endpoint")
     return v
