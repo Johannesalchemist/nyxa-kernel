@@ -1,44 +1,44 @@
 {
- "purpose": "Independent re-review v5 of Sophia-direct (Dev/Shadow only, production NO-GO). Handler mitigation for the AbortSignal/deadline findings.",
- "code_commit": "ccf32e7",
+ "purpose": "Independent re-review v6 of Sophia-direct (Dev/Shadow only, production NO-GO). Handler mitigation for the AbortSignal/deadline findings. v6 fixes the two Codex v5 findings (m-b3075dc7).",
+ "code_commit": "7c50240",
  "branch": "ccr-05bf3d01-8z9z1d",
  "base": "modules/integration/mobile-gateway/sophia-direct/",
  "files": {
   "sophia-direct.js": {
-   "sha256": "abc06f698c85a1f4196c8b97018cc1f330773443b60565f085f666f161ac5600",
-   "bytes": 8180
+   "sha256": "cdf07d7a0f1940ed39495b51d9610db0c1444cc68d698925874d77165d02686b",
+   "bytes": 8383
   },
   "sophia-direct.test.js": {
-   "sha256": "b2d2a654b97c0760b5485617291d497f4d070e8e2f70d0b1f5c42c4cdf6458ab",
-   "bytes": 14193
+   "sha256": "30ea6495c0fc281b7498e8dc5ef888d95df226a44f01e41c009d5261f3962860",
+   "bytes": 15337
   },
   "build_sophia_direct_bundle.py": {
    "sha256": "f43da71cd4d67a636a67c750adf5c7b8ace0775da8d407da6981552f8e8b7240",
    "bytes": 17659
   },
   "test_bundle.py": {
-   "sha256": "b47131f5c242cef5e682a33a4dc7d99d323912053d844374b054d20b661ece35",
-   "bytes": 21143
+   "sha256": "9179ef8847d3136b24070fe75b6a8ba01503093546141d40cfe5bfc70a07d30d",
+   "bytes": 21164
   },
   "package.json": {
    "sha256": "6d43457f5c0332e412c7373c9103d084b7364125b37acd5572f46ce7e61e9efe",
    "bytes": 44
   },
   "review-package/handler-tests.out.txt": {
-   "sha256": "e9f0afefe7f34ec4af5ae742e45a182468d1937aae2064b58e026f3f3fe54df6",
-   "bytes": 4946
+   "sha256": "f14f85dfb82009ebe5c6135d4a7a3cad1f05e65148cc92c2e1d89d0ae8d1debb",
+   "bytes": 5143
   },
   "review-package/bundle-tests.out.txt": {
-   "sha256": "e7e791a55c5c1f75c84e9caec059b77bc8f3f96df078d6612b08d74fd62d4ec5",
-   "bytes": 3778
+   "sha256": "d24ceb9723fa5d1335c72de3b3b61510fbcf42efc2b4f6b04201e5de87c88470",
+   "bytes": 3745
   },
   "review-package/bundle-tests-no-tcp.out.txt": {
-   "sha256": "438fe206a6e9e57061805dbc49a0f1844662637cf1979b43e35f8ffe51ba77d7",
-   "bytes": 4100
+   "sha256": "1b626c0f957cd9322f0544c46bad0589b1159cb2de71cea813041009fe30cd21",
+   "bytes": 4109
   },
   "review-package/handler-direct.out.txt": {
-   "sha256": "7a90b14b1787d0fb4183432ffc51993c72f688bb6341cc8442cafeef81ef492f",
-   "bytes": 4949
+   "sha256": "90e36792eb732ef37003b6b8e60736b7af988780597e39fd820f0513dd3bb761",
+   "bytes": 5144
   }
  },
  "toolchain": {
@@ -47,10 +47,10 @@
  },
  "commands": [
   "cd modules/integration/mobile-gateway/sophia-direct   # copy ALL listed top-level files incl. package.json (type=commonjs) into one scratch dir",
-  "node --test sophia-direct.test.js   # runner counts the file as 1 test; run 'node sophia-direct.test.js' directly for per-test results: expect 24 pass 0 fail",
-  "python3 -W ignore -m unittest -v test_bundle   # with TCP: 27 OK; in an AF_UNIX-only sandbox: 27 run, 3 SKIPPED (skipped is not passed), 24 OK"
+  "node --test sophia-direct.test.js   # runner counts the file as 1 test; run 'node sophia-direct.test.js' directly for per-test results: expect 25 pass 0 fail",
+  "python3 -W ignore -m unittest -v test_bundle   # with TCP: 27 OK; in an AF_UNIX-only sandbox as non-root: 27 run, 4 TCP-skips + 1 root-only skip (skipped is not passed), 22 OK, 0 failures"
  ],
- "claimed_results": "claimant=claude; handler 24/24 and bundle 27/27 are Claude's own runs until Codex repeats them (Codex v3 run: handler 20/20 direct, bundle 16 pass + 8 skipped).",
+ "claimed_results": "claimant=claude; handler 25/25 and bundle 27/27 (with TCP, root) are Claude's own runs until Codex repeats them. Codex v5 run: handler 24/24, bundle 27 run = 22 pass + 4 skipped + 1 failure (unguarded TCP test), plus the reproduced settleCap defect; both addressed here.",
  "fixed_since_previous_review": [
   "no cross-process lock -> flock, exit 13 SD_LOCKED",
   "rollback took module metadata from server.js -> original mode/owner/ACL recorded in manifest",
@@ -61,7 +61,9 @@
   "kill before first manifest left staging files -> cleanup at every apply start",
   "lock test was skipped by the TCP gate in the sandbox -> gate only where a live server is needed",
   "handler: after a 504 the session stays locked until the provider call settles (bounded by settleCapMs=120000), further requests of that session get 429 session_busy -> no concurrent second model call even though the legacy wrapper ignores AbortSignal",
-  "handler: no model call is started once the deadline has passed, even if synchronous context code overran it"
+  "handler: no model call is started once the deadline has passed, even if synchronous context code overran it",
+  "handler: after a settleCap a second provider call may start on the same lock entry; the late settle of the first call reset the shared lingering flag while the second was still running -> lingering is now a counter and each release runs once (regression test reproduces Codex's scenario with a queued waiter; mutants without the counter or without the once-guard fail it)",
+  "test_bundle: test_verify_fails_when_route_missing_in_running_app lacked the TCP guard and failed instead of skipping in a no-TCP sandbox -> need_tcp()"
  ],
  "known_limits": [
   "verify is not a production start proof",
