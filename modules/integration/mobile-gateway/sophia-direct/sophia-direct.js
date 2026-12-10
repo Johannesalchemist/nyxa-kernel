@@ -106,6 +106,8 @@ function createSophiaDirect(deps, opts = {}) {
       const text = await guard(model);
       if (typeof text !== 'string' || !text.trim()) return res.status(502).json({ ok: false, error: 'sophia_empty' });
       if (ac.signal.aborted) return; // late result: no state change, response already handled
+      // A model call that overran the deadline synchronously can resolve before the timer fires: re-check elapsed time before committing.
+      if (now() - started >= o.timeoutMs) throw new Error('timeout');
 
       // Commit (synchronous): only reached before the deadline, inside the session lock.
       sess.turns = msgs.concat([{ role: 'assistant', content: text }]).slice(-o.maxTurns);

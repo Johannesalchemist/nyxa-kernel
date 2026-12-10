@@ -240,6 +240,13 @@ test('late settle of the first provider call after a cap does not clear the seco
   assert.equal((await call({ message: 'd' })).code, 200);
 });
 
+test('a model call that overruns the deadline synchronously and resolves first does not commit the turn', async () => {
+  let tk; const { h, call, tick } = mk({ callModel: async () => { tk(500); return 'zu spaet'; } }, { timeoutMs: 50 });
+  tk = tick;
+  const r = await call({ message: 'x' }); assert.equal(r.code, 504); assert.equal(r.body.error, 'sophia_timeout');
+  assert.equal(h._sessions.size, 0, 'no session state after a late result');
+});
+
 test('synchronous context work that overruns the deadline never starts a model call', async () => {
   let ctl; const { call, calls, tick } = mk({ loadAgentContext: () => { tick(500); return ''; } }, { timeoutMs: 50 });
   const r = await call({ message: 'x' }); assert.equal(r.code, 504); assert.equal(calls.model.length, 0);
