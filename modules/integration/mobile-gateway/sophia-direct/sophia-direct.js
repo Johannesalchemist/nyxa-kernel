@@ -128,9 +128,10 @@ function createSophiaDirect(deps, opts = {}) {
       if (model && !modelSettled) {
         // The provider call outlived the deadline and cannot be cancelled by the legacy wrapper: keep the session locked until it
         // settles (bounded by settleCapMs), so the next request of this session cannot run a second model call concurrently.
-        const l = locks.get(key); if (l) l.lingering = true;
-        let cap;
-        const release = () => { clearTimeout(cap); if (l) l.lingering = false; lock.done(); };
+        // Counter, not a flag: after a cap a second call may start on the same entry; a late release of the first must not clear the second's mark.
+        const l = locks.get(key); if (l) l.lingering = (l.lingering || 0) + 1;
+        let cap, rel = false;
+        const release = () => { if (rel) return; rel = true; clearTimeout(cap); if (l) l.lingering--; lock.done(); };
         cap = setTimeout(release, o.settleCapMs); if (cap.unref) cap.unref();
         model.then(release, release);
       } else lock.done();

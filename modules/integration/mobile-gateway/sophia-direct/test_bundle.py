@@ -244,6 +244,7 @@ class T(unittest.TestCase):
 
     # ---- verify honesty ----
     def test_verify_fails_when_route_missing_in_running_app(s):
+        s.need_tcp()
         b = s.build(); s.run_(b, "--apply"); time.sleep(1.1)
         shutil.copy(s.api + "/server.js", s.d + "/patched.js")
         text = open(s.api + "/server.js").read(); i = text.index("// SOPHIA_DIRECT_V1_BEGIN"); j = text.index("// SOPHIA_DIRECT_V1_END")

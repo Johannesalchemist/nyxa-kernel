@@ -225,6 +225,21 @@ test('a provider call that never settles releases the session after settleCapMs'
   assert.equal((await call({ message: 'z' })).code, 200); assert.equal(n, 2);
 });
 
+test('late settle of the first provider call after a cap does not clear the second lingering call', async () => {
+  const gates = []; let n = 0;
+  const { call } = mk({ callModel: () => { n++; return n > 2 ? Promise.resolve('ok') : new Promise(r => gates.push(() => r('ok'))); } }, { timeoutMs: 60, settleCapMs: 30 });
+  const pa = call({ message: 'a' });                                 // provider 1 hangs, 504 at ~60ms, cap releases at ~90ms
+  await sleep(40);
+  const pb = call({ message: 'b' });                                 // queued behind a in the same lock entry, starts after the cap
+  assert.equal((await pa).code, 504);
+  assert.equal((await pb).code, 504); assert.equal(n, 2, 'b started its own provider call after the cap and is now lingering');
+  gates[0](); await sleep(20);                                       // provider 1 settles late: must not clear the mark of provider 2
+  const r3 = await call({ message: 'c' });
+  assert.equal(r3.code, 429, 'provider 2 is still running: the session must stay busy'); assert.equal(n, 2);
+  gates[1](); await sleep(20);
+  assert.equal((await call({ message: 'd' })).code, 200);
+});
+
 test('synchronous context work that overruns the deadline never starts a model call', async () => {
   let ctl; const { call, calls, tick } = mk({ loadAgentContext: () => { tick(500); return ''; } }, { timeoutMs: 50 });
   const r = await call({ message: 'x' }); assert.equal(r.code, 504); assert.equal(calls.model.length, 0);
