@@ -63,4 +63,16 @@ class T(unittest.TestCase):
     def test_negation_scope_required_and_no_sentiment_field(self):
         d = self.doc("The service was not great."); del d["root"]["scope"]; self.assertIn("root.scope_required", C.validate(d))
         d = self.doc("The service was great."); d["sentiment"] = "pos"; self.assertIn("sentiment_is_a_view_not_a_field", C.validate(d))
+    # --- Kimi/Ari review m-67ef8817: no silent drops, scope/operand consistency, modality is out of scope (abstain, do not mislabel) ---
+    def test_not_understood_clause_is_reported_not_dropped(self):
+        d = self.doc("The tool was great but the weather is cloudy"); self.assertEqual(d["unparsed"], ["the weather is cloudy"]); self.assertTrue(d["incomplete"]); self.assertGreaterEqual(d["uncertainty"], 0.3)
+        self.assertIsNone(P.sentiment_view(d)); self.assertEqual(P.sentiment_view(d, allow_incomplete=True), "pos")
+    def test_validator_scope_operand_consistency_and_incomplete_needs_uncertainty(self):
+        d = self.doc("The service was not great."); d["root"]["scope"] = "speech_act"; self.assertIn("root.scope_operand_mismatch", C.validate(d))
+        d = self.doc("The service was not great."); d["root"]["scope"] = "quantifier"; self.assertIn("root.scope_operand_mismatch", C.validate(d))
+        d = self.doc("I never said it was great"); d["root"]["scope"] = "predicate"; self.assertIn("root.scope_operand_mismatch", C.validate(d))
+        d = self.doc("The service was great."); d["unparsed"] = ["x"]; d["uncertainty"] = 0.05; self.assertIn("unparsed_requires_uncertainty", C.validate(d))
+        d = self.doc("The service was great."); d["unparsed"] = [5]; self.assertIn("unparsed_invalid", C.validate(d))
+    def test_modality_negation_not_supported_abstains(self):
+        self.assertIsNotNone(P.parse("Du musst nicht kommen.")[1])   # negation OVER modality (German): not modelled; must abstain, never be read as a predicate negation
 if __name__ == "__main__": unittest.main()

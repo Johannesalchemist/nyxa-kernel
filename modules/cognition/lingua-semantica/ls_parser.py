@@ -27,7 +27,7 @@ def _lang(toks):
     return b[0] if sc[b[0]] >= 2 and sc[b[0]] > sc[b[1]] else None
 
 class _Ctx:
-    def __init__(s, lang): s.lang, s.ents, s.n, s.unk, s.tot, s.amb = lang, [], 0, 0, 0, 0
+    def __init__(s, lang): s.lang, s.ents, s.n, s.unk, s.tot, s.amb, s.unparsed = lang, [], 0, 0, 0, 0, []
     def ent(s, text):
         for e in s.ents:
             if e["text"] == text: return e["id"]
@@ -82,6 +82,8 @@ def parse(text, source="ls_parser/0.2"):
         j = next((i for i in range(also, len(toks)) if toks[i] in ("but", "sondern")), None)
         if j is None: return None, "structure_unknown"
         a, b = _clause(toks[:also - 1] + toks[also + 1:j], cx), _clause(toks[:also - 1] + [x for x in toks[j + 1:] if x != "also" and x != "auch"], cx)
+        for sg, nd in ((toks[:also - 1] + toks[also + 1:j], a), (toks[j + 1:], b)):
+            if nd is None and sg: cx.unparsed.append(" ".join(sg)[:200])
         parts = [x for x in (a, b) if x]; root = {"op": "also", "args": parts} if len(parts) == 2 else (parts[0] if parts else None)
         if root is not None and len(parts) == 2 and a["op"] == "prop" and b["op"] == "prop": pass
     else:
@@ -92,14 +94,17 @@ def parse(text, source="ls_parser/0.2"):
         nodes = []
         for si, seg in enumerate(segs):                            # later segments inherit the subject context of the first (elliptical clauses)
             nodes.append(_clause(seg if si == 0 or any(x in DET or x in PRON for x in seg) else toks[:next((i for i, x in enumerate(toks) if _pol(lang, x) or x in ANTONYM[lang]), 0)] + seg, cx))
+        for sg, nd in zip(segs, nodes):
+            if nd is None and sg: cx.unparsed.append(" ".join(sg)[:200])       # never silently dropped: reported in the document
         nodes = [x for x in nodes if x]
         root = nodes[0] if len(nodes) == 1 else ({"op": ops[0], "args": nodes[:2]} if len(nodes) == 2 else None)
         if len(nodes) > 2: return None, "too_many_clauses"
     if root is None: return None, "no_known_predicate"
     ratio = cx.unk_tok / max(1, cx.tot)
-    u = round(min(1.0, 0.05 + 0.3 * (cx.unk > 0) + 0.15 * (cx.amb > 0) + 0.5 * ratio), 3)
+    u = round(min(1.0, 0.05 + 0.3 * (cx.unk > 0) + 0.15 * (cx.amb > 0) + 0.5 * ratio + 0.3 * (len(cx.unparsed) > 0)), 3)
     if u > 0.6: return None, "uncertainty_too_high"
     doc = {"schema": C.SCHEMA, "lang": lang, "entities": cx.ents, "root": root, "uncertainty": u, "provenance": {"source": source, "text_sha256": C.sha(text)}}
+    if cx.unparsed: doc["unparsed"] = cx.unparsed; doc["incomplete"] = True
     bad = C.validate(doc)
     if bad: return None, "invalid_ast:" + bad[0]
     return doc, None
@@ -126,7 +131,10 @@ def _view(n):
         nz = [y for y in xs if y != "neu"]
         if not nz: return "neu"
         return nz[0] if len(set(nz)) == 1 else "neu"
-def sentiment_view(doc): return _view(doc["root"])
+def sentiment_view(doc, allow_incomplete=False):
+    """Incomplete ASTs (unparsed clauses) yield NO label unless the caller explicitly accepts a partial view."""
+    if doc.get("incomplete") and not allow_incomplete: return None
+    return _view(doc["root"])
 def strength_view(doc):
     """Graded companion view: 'hardly good' (weak negation) differs from 'never good' (full, time=always) although both map to 'neg' in the 3-class view."""
     n = doc["root"]; out = []

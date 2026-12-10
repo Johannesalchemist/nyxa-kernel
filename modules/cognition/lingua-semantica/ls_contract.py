@@ -1,6 +1,6 @@
 """Lingua Semantica (LS) Operatorvertrag v0.2 (Dev/Sandbox, nicht deployt). Typisierter rekursiver AST mit expliziten Referenzen und Scope.
 v0.2 ersetzt v0.1 (Review Ari/Codex-Linie: globale Negationszaehlung, verlorene Entitaet/Praedikat, Unsicherheit 0, crashender Validator, bool als Tiefe, fehlende Relationsendpunkte).
-Knoten: prop{id,subject,predicate,pol} | not{scope,degree,time,lexical?,arg} | quant{q,arg} | said{speaker,arg} | and/but/also{args[2..8]}.
+Dokument-Felder u. a.: unparsed[] (nicht verstandene Teilsaetze, explizit, nie still verworfen), uncertainty. Knoten: prop{id,subject,predicate,pol} | not{scope,degree,time,lexical?,arg} | quant{q,arg} | said{speaker,arg} | and/but/also{args[2..8]}.
 Lexikalische Polaritaet (pol) bleibt Eigenschaft des Praedikats; Negation/Quantifikation/Sprechakt sind Operatoren darueber. Sentiment ist eine abgeleitete Sicht (ls_parser.sentiment_view), kein Feld.
 Relationen: Typen == psl.mjs RELATIONS (Beziehungen zwischen Strategien, KEINE vollstaendige Sprachsemantik); Endpunkte muessen Entitaets- oder Knoten-IDs des Dokuments sein."""
 import hashlib, json
@@ -36,6 +36,9 @@ def _validate(doc):
         ids.add(e["id"])
     u = doc.get("uncertainty")
     if not _isnum(u) or not 0 <= u <= 1: v.append("uncertainty")
+    un = doc.get("unparsed", [])
+    if not isinstance(un, list) or len(un) > 8 or not all(isinstance(x, str) and 0 < len(x) <= LIMITS["str"] for x in un): v.append("unparsed_invalid"); un = []
+    if un and _isnum(u) and u < 0.3: v.append("unparsed_requires_uncertainty")              # an incomplete AST must not claim confidence
     p = doc.get("provenance")
     if not isinstance(p, dict) or not _isid(p.get("source")): v.append("provenance_source")
     nodes = {}; count = [0]
@@ -55,7 +58,11 @@ def _validate(doc):
             if n.get("scope") not in NEG_SCOPES: v.append(f"{path}.scope_required")
             if n.get("degree", "full") not in DEGREES: v.append(f"{path}.degree")
             if n.get("time", "unspecified") not in TIMES: v.append(f"{path}.time")
-            walk(n.get("arg"), d + 1, path + ".arg")
+            a = n.get("arg"); ao = a.get("op") if isinstance(a, dict) else None
+            if n.get("scope") == "speech_act" and ao != "said": v.append(f"{path}.scope_operand_mismatch")      # a denied speech act must wrap a speech act
+            if n.get("scope") == "quantifier" and ao != "quant": v.append(f"{path}.scope_operand_mismatch")      # quantifier-scope negation must wrap a quantifier
+            if n.get("scope") in ("predicate", "clause") and ao in ("said", "quant") and n.get("scope") == "predicate": v.append(f"{path}.scope_operand_mismatch")
+            walk(a, d + 1, path + ".arg")
         elif op == "quant":
             if n.get("q") not in QUANTIFIERS: v.append(f"{path}.q")
             walk(n.get("arg"), d + 1, path + ".arg")
