@@ -7,7 +7,7 @@
 
 ## Vertrag `nyxa-ls-op-v0.1` (`ls_contract.py`)
 Operatoren: entity, predicate, relation, negation (Tiefe 0-3 + Scope Pflicht), quantification, time, context, uncertainty (0..1), provenance (source Pflicht). Relationstypen == `psl.mjs` RELATIONS (Test liest die .mjs). **Invariante:** Negation ist ein Operator ueber der Proposition mit `polarity_lexical` unveraendert; ein Feld `sentiment` im Dokument ist verboten (`sentiment_is_a_view_not_a_field`) — Sentiment ist die ersetzbare Sicht `ls_parser.sentiment_view`.
-Tests `test_ls.py`: 9 gruen; Mutationen (Neutral-Flip, Sentiment-Feld-Verbot) machen sie rot.
+Tests `test_ls.py`: 9 gruen; Mutationen (Sentiment-Feld-Verbot entfernt; "ungerade Negation => immer neg" statt Konvention) machen sie rot. Ein erster Neutral-Flip-Mutant war aequivalent (kein Test faellt) und zaehlt nicht.
 
 ## Pilot `ls_pilot.py` (CPU, Stdlib, 17 MB, wenige Sekunden)
 Arme: A lexikalische Baseline, A2 negationsbewusste Regel, B Logreg + Datenaugmentation (Seeds 1-3), C LS-Parser (echt, regelbasiert, mit Abstention), D Oracle (nur obere Schranke). Versiegelter Satz n=393 (sha256 858ce1485546...; Kategorien: new_negator 114, new_template_plain 105, double_negation 87, neg_on_neutral 65, litotes_prefix 14, unknown_language 8). Rohdaten: `evidence_ls_pilot_20261210.json`.
