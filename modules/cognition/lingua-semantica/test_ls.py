@@ -74,5 +74,11 @@ class T(unittest.TestCase):
         d = self.doc("The service was great."); d["unparsed"] = ["x"]; d["uncertainty"] = 0.05; self.assertIn("unparsed_requires_uncertainty", C.validate(d))
         d = self.doc("The service was great."); d["unparsed"] = [5]; self.assertIn("unparsed_invalid", C.validate(d))
     def test_modality_negation_not_supported_abstains(self):
-        self.assertIsNotNone(P.parse("Du musst nicht kommen.")[1])   # negation OVER modality (German): not modelled; must abstain, never be read as a predicate negation
+        for s in ("Du musst nicht kommen.", "Das muss nicht gut sein.", "It must not be good.", "The tool should not be bad."): self.assertEqual(P.parse(s)[1], "modality_out_of_scope", s)
+    def test_tampered_incomplete_flag_cannot_yield_a_label(self):
+        d = self.doc("The tool was great but the weather is cloudy")
+        for tamper in ({"incomplete": False}, {"incomplete": None}): 
+            e = {**d, **tamper}; self.assertTrue(C.validate(e), tamper); self.assertIsNone(P.sentiment_view(e))
+        e = dict(d); del e["incomplete"]; self.assertIn("unparsed_requires_incomplete_true", C.validate(e)); self.assertIsNone(P.sentiment_view(e))
+        e = dict(self.doc("The service was great.")); e["incomplete"] = True; self.assertIn("incomplete_requires_unparsed", C.validate(e))   # negation OVER modality (German): not modelled; must abstain, never be read as a predicate negation
 if __name__ == "__main__": unittest.main()

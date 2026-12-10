@@ -13,6 +13,7 @@ NEGATORS = {"en": {"not": ("full", "unspecified"), "no": ("full", "unspecified")
             "de": {"nicht": ("full", "unspecified"), "kein": ("full", "unspecified"), "nie": ("full", "always"), "kaum": ("weak", "unspecified"), "keineswegs": ("full", "unspecified")}}
 ANTONYM = {"en": {"unimpressive": "impressive", "unlovely": "lovely"}, "de": {"unbeeindruckend": "beeindruckend"}}
 QWORDS = {"everyone": "all", "everybody": "all", "alle": "all", "jeder": "all", "nobody": "none", "niemand": "none", "most": "most", "some": "some"}
+MODALS = {"must", "should", "can", "could", "may", "might", "need", "needn", "muss", "musst", "müssen", "soll", "sollte", "kann", "darf", "könnte", "dürfen", "sollen"}   # modality: OUT OF SCOPE, abstain
 SAID = {"said", "claimed", "sagte", "sagten", "behauptete"}
 DET = {"the", "der", "die", "das", "den", "dem"}; PRON = {"it", "es", "i", "ich", "we", "wir"}
 STOP = {"en": W("the was is were overall everyone said that turned out frankly felt agreed it i only also but and of to a an at all"), "de": W("der die das war ist waren insgesamt alle sagten dass ehrlich nur auch aber und es ich den dem")}
@@ -70,7 +71,9 @@ def _clause(toks, cx):
 
 def parse(text, source="ls_parser/0.2"):
     """Returns (doc|None, abstain_reason|None)."""
-    toks = _tok(text); lang = _lang(toks)
+    toks = _tok(text)
+    if any(t in MODALS for t in toks): return None, "modality_out_of_scope"      # negation over/under modality is not modelled: never read as predicate negation
+    lang = _lang(toks)
     if lang is None: return None, "language_unknown"
     cx = _Ctx(lang)
     known = set().union(*LEX[lang].values()) | set(NEGATORS[lang]) | STOP[lang] | set(ANTONYM[lang]) | set(QWORDS) | SAID | DET | PRON | NOUNS
@@ -133,7 +136,7 @@ def _view(n):
         return nz[0] if len(set(nz)) == 1 else "neu"
 def sentiment_view(doc, allow_incomplete=False):
     """Incomplete ASTs (unparsed clauses) yield NO label unless the caller explicitly accepts a partial view."""
-    if doc.get("incomplete") and not allow_incomplete: return None
+    if (doc.get("incomplete") or doc.get("unparsed")) and not allow_incomplete: return None     # fail closed on EITHER signal (a tampered flag must not yield a label)
     return _view(doc["root"])
 def strength_view(doc):
     """Graded companion view: 'hardly good' (weak negation) differs from 'never good' (full, time=always) although both map to 'neg' in the 3-class view."""

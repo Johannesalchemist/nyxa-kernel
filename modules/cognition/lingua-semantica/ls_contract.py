@@ -38,6 +38,9 @@ def _validate(doc):
     if not _isnum(u) or not 0 <= u <= 1: v.append("uncertainty")
     un = doc.get("unparsed", [])
     if not isinstance(un, list) or len(un) > 8 or not all(isinstance(x, str) and 0 < len(x) <= LIMITS["str"] for x in un): v.append("unparsed_invalid"); un = []
+    if un and doc.get("incomplete") is not True: v.append("unparsed_requires_incomplete_true")          # consistency both ways: no manipulated "complete" document with unparsed spans
+    if doc.get("incomplete") is True and not un: v.append("incomplete_requires_unparsed")
+    if "incomplete" in doc and not isinstance(doc["incomplete"], bool): v.append("incomplete_invalid")
     if un and _isnum(u) and u < 0.3: v.append("unparsed_requires_uncertainty")              # an incomplete AST must not claim confidence
     p = doc.get("provenance")
     if not isinstance(p, dict) or not _isid(p.get("source")): v.append("provenance_source")
