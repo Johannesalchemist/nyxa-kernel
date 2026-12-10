@@ -48,7 +48,7 @@
   "evidence_ls_neural_20261210_goldv2.json": "1022a9a8610bfdd8b0c865824f0bd04e9e7f5834762f227384ed2ab9ff3a2802",
   "evidence_ls_armB_20261210.json": "19c3b3b6af06f3e6ded48d0c8f3f384049bb39abadc186b92416df978252c61c",
   "evidence_ls_nano02_transfer_20261210.json": "a6b147697bf1ff2763b654d48ddd40d0ccddbfee8753cb18f7e50b78b110d3fb",
-  XX
+  "LS-NEURAL-RUN-20261210.md": "8a86131e02f86bf6cdded408f57940ffaa62a8f63a7f7c6b548b7136eae5b1d3"
  },
  "note": "synthetic data, one author for teacher/gold/parser; not independently reviewed; gold v2 corrected post hoc"
 }
