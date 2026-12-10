@@ -1,0 +1,50 @@
+{
+ "purpose": "Independent re-review of Sophia-direct (Dev/Shadow only, production NO-GO)",
+ "code_commit": "eb22c8d",
+ "branch": "ccr-05bf3d01-8z9z1d",
+ "base": "modules/integration/mobile-gateway/sophia-direct/",
+ "files": {
+  "sophia-direct.js": {
+   "sha256": "8ed9381f7a06e35bf045500f75123d113205b09d3160a3100d5d7dbd6abfd483",
+   "bytes": 6944
+  },
+  "sophia-direct.test.js": {
+   "sha256": "a0b488087d80aec76233eed0b89398c21eb65a793a03c11291bb3a77059b5ac0",
+   "bytes": 11853
+  },
+  "build_sophia_direct_bundle.py": {
+   "sha256": "17d59cace6938869371403fad792a4811d8f4cc9f7ec7a17281a14c6378eee57",
+   "bytes": 14893
+  },
+  "test_bundle.py": {
+   "sha256": "c67cd8ec7d30719ec14fd9312d9480135718209f7edd2e9b19e74499b2b5b424",
+   "bytes": 15535
+  },
+  "review-package/handler-tests.log": {
+   "sha256": "48c54ad40a30012746c2c4f20f06ebbfe1e7b3d5d7025d9f6cc5f5b81d1a8f58",
+   "bytes": 3991
+  },
+  "review-package/bundle-tests.log": {
+   "sha256": "aff345b75dd32c930e84caa0340b79451669e813d66f6ce30f58a0473ed516a2",
+   "bytes": 2566
+  }
+ },
+ "toolchain": {
+  "node": "v22.23.5",
+  "python": "Python 3.13.18"
+ },
+ "commands": [
+  "cd modules/integration/mobile-gateway/sophia-direct",
+  "node --test sophia-direct.test.js   # expect pass 20 fail 0",
+  "python3 -W ignore -m unittest -v test_bundle   # expect 19 tests OK"
+ ],
+ "claimed_results": "claimant=claude; not independently confirmed until Codex runs them",
+ "known_limits": [
+  "verify is not a production start proof",
+  "bundle never submitted or applied",
+  "legacy anthropicCall wrapper ignores AbortSignal",
+  "resolveMemoryUser returns null (memory fail-closed)",
+  "--test-hooks bundles must never be submitted"
+ ],
+ "reproduction": "new tests fail against old handler e7cc1c9"
+}
