@@ -151,7 +151,7 @@ test('queue bound per session gives 429 and does not call the model', async () =
 
 test('deadline counts queue wait: both time out, late result changes nothing, chain is freed', async () => {
   const aborted = []; let n = 0;
-  const { call, calls } = mk({ callModel: async (sys, msgs, signal) => { n++; const me = n; calls.model.push({ me, msgs }); await sleep(me === 1 ? 120 : me === 2 ? 200 : 1); aborted.push([me, signal.aborted]); return 'ok' + me; } }, { timeoutMs: 60, maxQueuePerSession: 5 });
+  const { call, calls } = mk({ callModel: async (sys, msgs, signal) => { n++; const me = n; calls.model.push({ me, msgs }); const txt = msgs[msgs.length - 1].content; await sleep(txt === 'langsam' ? 120 : txt === 'wartet' ? 200 : 1); aborted.push([me, signal.aborted]); return 'ok' + me; } }, { timeoutMs: 60, maxQueuePerSession: 5 });   // sleeps by message, not by call number: a late waiter must not start a call at all
   const [a, b] = await Promise.all([call({ message: 'langsam' }), call({ message: 'wartet' })]);
   assert.equal(a.code, 504); assert.equal(b.code, 504);
   await sleep(300);
@@ -197,4 +197,35 @@ test('auth binding: a non-service identity cannot reach memory or the model even
   const { call, calls } = mk({ resolveMemoryUser: async () => 'u' });
   const r = await call({ message: 'x' }, { user: 'evil' });
   assert.equal(r.code, 403); assert.equal(calls.mem, 0); assert.equal(calls.model.length, 0);
+});
+
+test('after a 504 the session stays locked until the provider settles: no concurrent second model call', async () => {
+  let release; const gate = new Promise(r => { release = r; }); let started = 0, active = 0, maxActive = 0;
+  const { call } = mk({ callModel: async () => { started++; active++; maxActive = Math.max(maxActive, active); try { if (started === 1) await gate; return 'ok' + started; } finally { active--; } } }, { timeoutMs: 30 });
+  const r1 = await call({ message: 'haengt' }); assert.equal(r1.code, 504);
+  const r2 = await call({ message: 'zweiter versuch' }); assert.equal(r2.code, 429); assert.equal(r2.body.error, 'session_busy');
+  assert.equal(started, 1, 'no second provider call while the first is still running');
+  release(); await sleep(20);
+  const r3 = await call({ message: 'danach' }); assert.equal(r3.code, 200);
+  assert.equal(maxActive, 1);
+});
+
+test('a lingering session does not block other sessions or devices', async () => {
+  let n = 0; const { call } = mk({ callModel: () => { n++; return n === 1 ? new Promise(() => {}) : Promise.resolve('ok'); } }, { timeoutMs: 30, settleCapMs: 5000 });
+  assert.equal((await call({ message: 'x' }, { session: 's1' })).code, 504);
+  assert.equal((await call({ message: 'y' }, { session: 's2' })).code, 200);
+  assert.equal((await call({ message: 'z' }, { device: DEV_B, session: 's1' })).code, 200);
+});
+
+test('a provider call that never settles releases the session after settleCapMs', async () => {
+  let n = 0; const { call } = mk({ callModel: () => { n++; return n === 1 ? new Promise(() => {}) : Promise.resolve('ok'); } }, { timeoutMs: 20, settleCapMs: 60 });
+  assert.equal((await call({ message: 'x' })).code, 504);
+  assert.equal((await call({ message: 'y' })).code, 429);
+  await sleep(100);
+  assert.equal((await call({ message: 'z' })).code, 200); assert.equal(n, 2);
+});
+
+test('synchronous context work that overruns the deadline never starts a model call', async () => {
+  let ctl; const { call, calls, tick } = mk({ loadAgentContext: () => { tick(500); return ''; } }, { timeoutMs: 50 });
+  const r = await call({ message: 'x' }); assert.equal(r.code, 504); assert.equal(calls.model.length, 0);
 });

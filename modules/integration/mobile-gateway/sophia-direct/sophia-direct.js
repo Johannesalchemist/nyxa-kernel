@@ -10,6 +10,7 @@ function createSophiaDirect(deps, opts = {}) {
   const o = Object.assign({
     maxMessageChars: 4000, maxTurns: 12, ttlMs: 30 * 60 * 1000,
     maxSessions: 200, timeoutMs: 22000, maxQueuePerSession: 3, serviceUsers: [],
+    settleCapMs: 120000, // upper bound for holding a session after a timeout while the provider call is still running
   }, opts);
   const sessions = new Map(); // RAM only: key -> {turns:[{role,content}], touched}
   const now = deps.now || Date.now;
@@ -58,7 +59,8 @@ function createSophiaDirect(deps, opts = {}) {
 
     const key = user + '|' + device + '|' + sessRaw;
     const pending = locks.get(key);
-    if (pending && pending.n >= o.maxQueuePerSession) return res.status(429).json({ ok: false, error: 'session_busy' });
+    // A previous call of this session timed out but the provider has not settled: never start a second concurrent model call.
+    if (pending && (pending.n >= o.maxQueuePerSession || pending.lingering)) return res.status(429).json({ ok: false, error: 'session_busy' });
 
     // One deadline from handler entry covering queue wait, memory, bridge and model call.
     const ac = new AbortController();
@@ -67,6 +69,7 @@ function createSophiaDirect(deps, opts = {}) {
     deadline.catch(() => {});
     const guard = (p) => Promise.race([p, deadline]);
     const lock = acquire(key);
+    let model = null, modelSettled = false;
     try {
       try { await guard(lock.acquired); } catch (e) { lock.acquired.then(d => d()); throw e; }
       if (ac.signal.aborted) throw new Error('timeout'); // deadline passed while queued: do no work
@@ -96,7 +99,11 @@ function createSophiaDirect(deps, opts = {}) {
       const system = deps.persona.system + (deps.loadAgentContext ? deps.loadAgentContext('sophia') : '') + memCtx + evidence;
       const msgs = sess.turns.concat([{ role: 'user', content: message.trim() }]);
 
-      const text = await guard(Promise.resolve(deps.callModel(system, msgs, ac.signal)));
+      // Synchronous work above cannot be interrupted by the timer: do not START a model call once the deadline has passed.
+      if (ac.signal.aborted || now() - started >= o.timeoutMs) throw new Error('timeout');
+      model = Promise.resolve(deps.callModel(system, msgs, ac.signal));
+      model.then(() => { modelSettled = true; }, () => { modelSettled = true; });
+      const text = await guard(model);
       if (typeof text !== 'string' || !text.trim()) return res.status(502).json({ ok: false, error: 'sophia_empty' });
       if (ac.signal.aborted) return; // late result: no state change, response already handled
 
@@ -116,7 +123,18 @@ function createSophiaDirect(deps, opts = {}) {
     } catch (e) {
       const to = e && e.message === 'timeout';
       return res.status(to ? 504 : 502).json({ ok: false, error: to ? 'sophia_timeout' : 'sophia_unavailable' });
-    } finally { clearTimeout(timer); lock.done(); }
+    } finally {
+      clearTimeout(timer);
+      if (model && !modelSettled) {
+        // The provider call outlived the deadline and cannot be cancelled by the legacy wrapper: keep the session locked until it
+        // settles (bounded by settleCapMs), so the next request of this session cannot run a second model call concurrently.
+        const l = locks.get(key); if (l) l.lingering = true;
+        let cap;
+        const release = () => { clearTimeout(cap); if (l) l.lingering = false; lock.done(); };
+        cap = setTimeout(release, o.settleCapMs); if (cap.unref) cap.unref();
+        model.then(release, release);
+      } else lock.done();
+    }
   }
   handler._sessions = sessions; // test visibility only
   return handler;
