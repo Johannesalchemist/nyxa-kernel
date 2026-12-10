@@ -13,7 +13,7 @@ function mk(over = {}, opts = {}) {
     now: () => t,
     callModel: async (sys, msgs) => { calls.model.push({ sys, msgs }); return 'antwort-' + calls.model.length; },
     readBridge: async () => ({ ok: true }),
-    getMemories: () => { calls.mem++; return ['m1']; },
+    getMemories: (u) => { calls.mem++; (calls.memArgs = calls.memArgs || []).push(u); return ['m1']; },
     resolveMemoryUser: async () => null,
     loadAgentContext: () => '',
     // anything below must never be invoked by the direct path:
@@ -66,7 +66,7 @@ test('memory fails closed when binding unresolved; read-only when resolved', asy
   const a = mk(); await a.call({ message: 'x' });
   assert.equal(a.calls.mem, 0); assert.ok(!a.calls.model[0].sys.includes('Memory'));
   const b = mk({ resolveMemoryUser: async () => 'synthetic-user' }); await b.call({ message: 'x' });
-  assert.equal(b.calls.mem, 1); assert.ok(b.calls.model[0].sys.includes('m1')); assert.equal(b.calls.write, 0);
+  assert.equal(b.calls.mem, 1); assert.deepEqual(b.calls.memArgs, ['synthetic-user']); assert.ok(b.calls.model[0].sys.includes('m1')); assert.equal(b.calls.write, 0);
   const c = mk({ resolveMemoryUser: async () => { throw new Error('boom'); } });
   const r = await c.call({ message: 'x' }); assert.equal(r.code, 200); assert.equal(c.calls.mem, 0);
 });
@@ -79,6 +79,15 @@ test('RAM TTL expiry and restart lose history', async () => {
   assert.ok(!JSON.stringify(calls.model[1].msgs).includes('ALT'));
   const fresh = mk(); await fresh.call({ message: 'neu' }); // new handler = restart
   assert.equal(fresh.calls.model[0].msgs.length, 1);
+});
+
+test('restart isolated: same options, history still valid, new instance forgets it', async () => {
+  const a = mk({}, { ttlMs: 60000 });
+  await a.call({ message: 'BLEIBT-NICHT' }); await a.call({ message: 'zweite' });
+  assert.ok(JSON.stringify(a.calls.model[1].msgs).includes('BLEIBT-NICHT')); // history valid in old instance
+  const b = mk({}, { ttlMs: 60000 }); // identical options = simulated restart
+  await b.call({ message: 'nach neustart' });
+  assert.ok(!JSON.stringify(b.calls.model[0].msgs).includes('BLEIBT-NICHT'));
 });
 
 test('turn and session caps bound memory', async () => {
@@ -102,6 +111,8 @@ test('bridge outage yields HOLD note, no fabricated evidence', async () => {
   const { call, calls } = mk({ readBridge: async () => { throw new Error('down'); } });
   await call({ message: 'x' });
   assert.ok(calls.model[0].sys.includes('HOLD/UNKNOWN'));
+  assert.ok(!calls.model[0].sys.includes('EVIDENCE GATEWAY'), 'no evidence block when bridge is down');
+  assert.ok(!calls.model[0].sys.includes('"ceo"'));
 });
 
 test('input validation: empty, non-string, too long', async () => {
@@ -110,4 +121,80 @@ test('input validation: empty, non-string, too long', async () => {
   assert.equal((await call({ message: 5 })).code, 400);
   assert.equal((await call({ message: 'x'.repeat(4001) })).code, 413);
   assert.equal(calls.model.length, 0);
+});
+
+// ---- Codex review findings (reproduced first, see commit message) ----
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+test('same session is serialized: parallel requests keep both turns, never concurrent model calls', async () => {
+  let active = 0, maxActive = 0; const seen = [];
+  const { call } = mk({ callModel: async (sys, msgs) => { active++; maxActive = Math.max(maxActive, active); seen.push(msgs.map(m => m.content)); await sleep(20); active--; return 'ant-' + seen.length; } }, { timeoutMs: 2000 });
+  const [r1, r2] = await Promise.all([call({ message: 'eins' }), call({ message: 'zwei' })]);
+  assert.equal(r1.code, 200); assert.equal(r2.code, 200); assert.equal(maxActive, 1);
+  const second = seen[1].join('|'); assert.ok(second.includes('eins') && second.includes('ant-1') && second.includes('zwei'), 'second call sees first turn');
+  const r3 = await call({ message: 'drei' }); assert.equal(r3.code, 200);
+  const third = seen[2].join('|'); assert.ok(third.includes('eins') && third.includes('zwei') && third.includes('ant-2'), 'no lost update');
+});
+
+test('different sessions run in parallel', async () => {
+  let active = 0, maxActive = 0;
+  const { call } = mk({ callModel: async () => { active++; maxActive = Math.max(maxActive, active); await sleep(30); active--; return 'ok'; } }, { timeoutMs: 2000 });
+  await Promise.all([call({ message: 'a' }, { device: DEV_A }), call({ message: 'b' }, { device: DEV_B }), call({ message: 'c' }, { device: DEV_A, session: 's2' })]);
+  assert.equal(maxActive, 3);
+});
+
+test('queue bound per session gives 429 and does not call the model', async () => {
+  let n = 0; const { call } = mk({ callModel: async () => { n++; await sleep(40); return 'ok'; } }, { timeoutMs: 2000, maxQueuePerSession: 2 });
+  const rs = await Promise.all([1, 2, 3, 4].map(i => call({ message: 'm' + i })));
+  assert.deepEqual(rs.map(r => r.code).sort(), [200, 200, 429, 429]); assert.equal(n, 2);
+});
+
+test('deadline counts queue wait: both time out, late result changes nothing, chain is freed', async () => {
+  const aborted = []; let n = 0;
+  const { call, calls } = mk({ callModel: async (sys, msgs, signal) => { n++; const me = n; calls.model.push({ me, msgs }); await sleep(me === 1 ? 120 : me === 2 ? 200 : 1); aborted.push([me, signal.aborted]); return 'ok' + me; } }, { timeoutMs: 60, maxQueuePerSession: 5 });
+  const [a, b] = await Promise.all([call({ message: 'langsam' }), call({ message: 'wartet' })]);
+  assert.equal(a.code, 504); assert.equal(b.code, 504);
+  await sleep(300);
+  assert.ok(aborted.every(([, ab]) => ab === true), 'every provider call that outlived its deadline was aborted');
+  const c = await call({ message: 'danach' }); assert.equal(c.code, 200);
+  const last = calls.model[calls.model.length - 1]; // history of the new request holds no late turn
+  assert.ok(!JSON.stringify(last.msgs).includes('langsam') && !JSON.stringify(last.msgs).includes('wartet') && !JSON.stringify(last.msgs).includes('ok1'));
+});
+
+test('hanging bridge or memory resolution cannot exceed the deadline', async () => {
+  for (const over of [{ readBridge: () => new Promise(() => {}) }, { resolveMemoryUser: () => new Promise(() => {}) }]) {
+    const { call, calls } = mk(over, { timeoutMs: 40 });
+    const t0 = Date.now(); const r = await call({ message: 'x' });
+    assert.equal(r.code, 504); assert.ok(Date.now() - t0 < 400); assert.equal(calls.model.length, 0);
+  }
+});
+
+test('AbortSignal reaches the provider on timeout', async () => {
+  let sig; const { call } = mk({ callModel: (s, m, signal) => { sig = signal; return new Promise(() => {}); } }, { timeoutMs: 30 });
+  const r = await call({ message: 'x' }); assert.equal(r.code, 504); assert.equal(sig.aborted, true);
+});
+
+test('late model result after 504 changes neither history nor response', async () => {
+  let release; let n = 0; const gate = new Promise(r => { release = r; });
+  const { call, calls } = mk({ callModel: async (sys, msgs) => { n++; if (n === 1) { await gate; return 'SPAET'; } calls.model.push({ sys, msgs }); return 'neu'; } }, { timeoutMs: 30 });
+  const r1 = await call({ message: 'verspaetet' }); assert.equal(r1.code, 504);
+  release(); await sleep(20);
+  assert.equal(r1.body.ok, false); assert.equal(r1.body.responses, undefined);
+  const r2 = await call({ message: 'naechste' }); assert.equal(r2.code, 200);
+  const hist = JSON.stringify(calls.model[0].msgs); assert.ok(!hist.includes('SPAET') && !hist.includes('verspaetet'));
+});
+
+test('header/body device conflict is rejected before any work; matching body id is accepted', async () => {
+  const { call, calls } = mk();
+  for (const f of ['device_id', 'deviceId', 'device']) {
+    const r = await call({ message: 'x', [f]: DEV_B }, { device: DEV_A }); assert.equal(r.code, 400); assert.equal(r.body.error, 'device_binding_conflict');
+  }
+  assert.equal(calls.model.length, 0);
+  assert.equal((await call({ message: 'x', device_id: DEV_A }, { device: DEV_A })).code, 200);
+});
+
+test('auth binding: a non-service identity cannot reach memory or the model even with a valid device header', async () => {
+  const { call, calls } = mk({ resolveMemoryUser: async () => 'u' });
+  const r = await call({ message: 'x' }, { user: 'evil' });
+  assert.equal(r.code, 403); assert.equal(calls.mem, 0); assert.equal(calls.model.length, 0);
 });
