@@ -12,3 +12,13 @@ Skript `ls_neural.py` (gelernter Averaged-Perceptron-Rollentagger + symbolischer
 
 ## Reproduktion
 `python3 ls_neural.py > evidence_ls_neural_20261210_goldv2.json` (Seeds 1–3). Gewichte Seed 1: `ls_tagger_seed1.weights.json`.
+
+## Nachtrag: Arm B (gleich budgetiert, ohne LS) und Kontrastpaare — `ls_armB.py`, `evidence_ls_armB_20261210.json`
+B = flacher Averaged-Perceptron auf Uni+Bigram-Bag, Ziel = 3-Klassen-Sentiment-View des Gold-AST; gleiche 800 Zeilen, 6 Epochen, Seeds 1–3, ~20 MB RSS. C = Tagger+Assembler (None zählt als falsch). Kontrastpaar = Satz vs. Satz ohne Negator, nur Paare mit unterschiedlichem Gold-View; "both_ok" = beide korrekt.
+| Set (Seeds 1–3) | B Acc | C Acc | B both_ok | C both_ok |
+|---|---|---|---|---|
+| ungesehene Familien | 0.67–0.69 | 0.82–0.82 | 0.30–0.38 | 0.64–0.65 |
+| ungesehene Familien+Wörter | 0.37–0.44 | 0.31–0.46 | 0.00 | 0.16–0.22 |
+| Trainingsfamilien, ungesehene Wörter | 0.43–0.46 | 0.29–0.56 | 0.00 | 0.17–0.30 |
+| Validierung | 0.64–0.67 | 1.0 | 0.36–0.44 | 1.0 |
+Lesart: Bei ungesehenen Familien hilft die Struktur messbar (Acc +0.14, Kontrast ~2x). Bei ungesehenen Wörtern ist die Acc nicht besser und streut stark über Seeds; B erkennt dort nie ein Kontrastpaar, C in 16–30 %. Alles synthetisch, selber Autor für Teacher, Gold und Parser; keine Aussage über echte Sprache. Nano02/Intent-Transfer weiterhin offen.
