@@ -1,0 +1,6 @@
+[hb] spa07_s6 stage=N2688 t=20s rss=16.7MB
+[hb] spa07_s6 stage=N2688 t=40s rss=16.9MB
+seed 6 N 2688 done
+[hb] spa07_s6 stage=N576 t=60s rss=17.1MB
+seed 6 N 576 done
+seed 6 N 1152 done
