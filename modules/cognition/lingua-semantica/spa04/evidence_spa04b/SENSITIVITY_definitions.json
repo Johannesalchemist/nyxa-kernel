@@ -1,0 +1,18 @@
+{
+ "false": {
+  "W2_refined": 0.19,
+  "W2_literal(any table claim or NO_RELATION)": 0.613,
+  "W3_literal(claim or NO_RELATION)": 1.0,
+  "W4_refined(table claim)": 0.048,
+  "W4_literal(+NO_RELATION)": 0.75,
+  "W6_literal(+NO_RELATION)": 0.018
+ },
+ "true": {
+  "W2_refined": 0.185,
+  "W2_literal(any table claim or NO_RELATION)": 0.524,
+  "W3_literal(claim or NO_RELATION)": 0.94,
+  "W4_refined(table claim)": 0.095,
+  "W4_literal(+NO_RELATION)": 0.708,
+  "W6_literal(+NO_RELATION)": 0.018
+ }
+}
