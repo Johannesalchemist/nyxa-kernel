@@ -1,0 +1,31 @@
+{
+ "schema": "nyxa-data-passport-v0.2",
+ "code_license": "n/a",
+ "annotation_rights": "yes",
+ "underlying_text_rights": "yes",
+ "access_lawful": "yes",
+ "training_use": "yes",
+ "evaluation_use": "yes",
+ "redistribution": "yes",
+ "commercial_training": "unresolved",
+ "commercial_exploitation": "unresolved",
+ "model_weight_rights": "unresolved",
+ "terms_acceptance_required": "no",
+ "terms_accepted": "no",
+ "legal_basis": "license",
+ "jurisdiction": "",
+ "statutory_exception": "",
+ "rights_reservation": "n/a",
+ "evidence_quality": "secondary",
+ "legal_basis_scope": [],
+ "attribution": "Wikipedia contributors, CC BY-SA 4.0 (also GFDL); per-article history for attribution",
+ "verifier": "claude (public policy pages read 2026-12-11; no corpus downloaded; independent Codex check pending)",
+ "retrieved_or_checked": "2026-12-11",
+ "dataset": "Wikipedia article text (de/en)",
+ "source_url": "https://en.wikipedia.org/wiki/Wikipedia:Copyrights",
+ "data_license": "CC-BY-SA-4.0",
+ "evidence": [
+  "https://en.wikipedia.org/wiki/Wikipedia:Copyrights"
+ ],
+ "note": "Text only; images/other media carry separate licences and are excluded. Share-alike applies to redistributed data/adaptations; whether it reaches model weights is NOT settled -> model_publication, commercial_* stay unresolved. Quoted attribution obligations apply."
+}

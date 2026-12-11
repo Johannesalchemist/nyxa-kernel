@@ -5,7 +5,6 @@
  "underlying_text_rights": "unresolved",
  "training_use": "unresolved",
  "redistribution": "unresolved",
- "commercial_use": "unresolved",
  "model_weight_rights": "unresolved",
  "terms_acceptance_required": "unresolved",
  "terms_accepted": "no",
@@ -26,5 +25,8 @@
  "rights_reservation": "unresolved",
  "evidence_quality": "secondary",
  "access_lawful": "unresolved",
- "evaluation_use": "unresolved"
+ "evaluation_use": "unresolved",
+ "commercial_training": "unresolved",
+ "commercial_exploitation": "unresolved",
+ "legal_basis_scope": []
 }

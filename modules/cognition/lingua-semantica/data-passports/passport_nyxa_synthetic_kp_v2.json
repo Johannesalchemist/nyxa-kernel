@@ -16,7 +16,6 @@
  "training_use": "yes",
  "evaluation_use": "yes",
  "redistribution": "unresolved",
- "commercial_use": "unresolved",
  "model_weight_rights": "yes",
  "terms_acceptance_required": "no",
  "terms_accepted": "n/a",
@@ -25,5 +24,8 @@
   "https://github.com/Johannesalchemist/nyxa-kernel/blob/ccr-05bf3d01-8z9z1d/modules/cognition/lingua-semantica/nano04/kp_gen.py"
  ],
  "verifier": "claude (own generator, no third-party text; word lists are the author's own common vocabulary). Redistribution/commercial wording is an owner decision.",
- "note": "Interim gold by construction; independently annotated holdout pending."
+ "note": "Interim gold by construction; independently annotated holdout pending.",
+ "commercial_training": "unresolved",
+ "commercial_exploitation": "unresolved",
+ "legal_basis_scope": []
 }
