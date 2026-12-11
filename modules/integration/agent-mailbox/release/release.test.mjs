@@ -3,7 +3,10 @@ import test from "node:test"; import assert from "node:assert/strict"; import fs
 import { execFileSync } from "node:child_process"; import { pathToFileURL, fileURLToPath } from "node:url";
 import { buildRelease, SRC, DEST, assertNoExternalDeps } from "./buildRelease.mjs";
 import { evaluatePreflight, allow, diagnoseRefusal } from "./mailboxPreflight.mjs";
-import * as NEW from "../agentMailboxV1.mjs";
+import * as NEW0 from "../agentMailboxV1.mjs";
+// production gates the v2-only states behind a root-owned marker; NEW = target generation with the marker simulated unless a test says otherwise
+const on = (f) => (a, b, c, o = {}) => f(a, b, c, { v2Enabled: true, ...o }), onR = (f) => (a, b, c, d, o = {}) => f(a, b, c, d, { v2Enabled: true, ...o });
+const NEW = { ...NEW0, transition: on(NEW0.transition), planTransition: on(NEW0.planTransition), radius: onR(NEW0.radius) };
 import { enqueue, attempt } from "../handoffOutbox.mjs";
 
 const REPO = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: path.dirname(fileURLToPath(import.meta.url)) }).toString().trim();
@@ -125,14 +128,17 @@ test("PREFLIGHT: live generation (8621327) -> DRIFT (not blocking), base allowed
   assert.equal(allow(v, "base").ok, true); assert.equal(allow(v, "superseded").reason, "feature_not_deployed:superseded"); assert.equal(allow(v, "ack").ok, false);
 });
 test("PREFLIGHT: matching release -> OK; unknown artifact hash or served-contract mismatch -> blocking", async () => {
-  const man = await manifestFor(), served = await NEW.inbox("/x", { contract: true }, { channel: "c", principalMap: { c: "claude" } });
+  const man = await manifestFor(), cx = { channel: "c", principalMap: { c: "claude" } }, served = await NEW0.inbox("/x", { contract: true }, cx, { v2Enabled: true });
+  const gatedResp = await NEW0.inbox("/x", { contract: true }, cx, { v2Enabled: false });
+  const g = evaluatePreflight({ manifest: man, contractResponse: gatedResp, registry: regOf(man.files[0].sha256) });
+  assert.equal(g.status, "DRIFT"); assert.equal(g.base_ok, true); assert.deepEqual(g.findings.map((f) => f.code), ["v2_states_not_enabled", "v2_states_not_enabled"]); assert.equal(allow(g, "superseded").ok, false);
   const ok = evaluatePreflight({ manifest: man, contractResponse: served, registry: regOf(man.files[0].sha256) });
   assert.equal(ok.status, "OK"); assert.equal(allow(ok, "superseded").ok, true);
   const unk = evaluatePreflight({ manifest: man, contractResponse: served, registry: regOf("f".repeat(64)) }); assert.equal(unk.status, "DRIFT_BLOCKING"); assert.equal(allow(unk).ok, false);
   const mis = evaluatePreflight({ manifest: man, contractResponse: { ...served, contract_sha256: "e".repeat(64) }, registry: regOf(man.files[0].sha256) }); assert.equal(mis.status, "DRIFT_BLOCKING");
 });
 test("DIAGNOSE: the refusal classes that look identical at the gate are told apart", async () => {
-  const { contract } = await NEW.inbox("/x", { contract: true }, { channel: "c", principalMap: { c: "claude" } });
+  const { contract } = await NEW0.inbox("/x", { contract: true }, { channel: "c", principalMap: { c: "claude" } });
   const msg = { head_sha256: "a".repeat(64), role: "sender", state: "QUEUED" };
   const d = (payload, m = msg, c = contract) => diagnoseRefusal({ payload, message: m, contract: c }).class;
   assert.equal(d({ state: "SUPERSEDED", expected_head_sha256: msg.head_sha256 }, msg, { transition: { states: { QUEUED: ["ACCEPTED"] }, who: { sender: [] } } }), "state_unknown_to_runtime");
@@ -140,6 +146,7 @@ test("DIAGNOSE: the refusal classes that look identical at the gate are told apa
   assert.equal(d({ state: "ACCEPTED", expected_head_sha256: msg.head_sha256 }), "not_permitted_for_role");
   assert.equal(d({ state: "CANCELLED", expected_head_sha256: msg.head_sha256 }), "other_or_effect_radius_unknown");
   assert.equal(diagnoseRefusal({ payload: { state: "X" }, message: msg, contract: undefined }).class, "contract_unavailable");
+  assert.equal(diagnoseRefusal({ payload: { state: "SUPERSEDED", expected_head_sha256: msg.head_sha256 }, message: msg, contract, runtime: { v2_states_enabled: false } }).class, "v2_states_not_enabled");
 });
 test("OUTBOX: a blocking drift verdict keeps the handoff PENDING before any send; no verdict/ok -> unchanged behaviour", async () => {
   const dir = tmp("mbo-"), calls = []; const e = await enqueue(dir, "claude", { to: "ari", task_id: "t", correlation_id: "c", kind: "notice", body: "x" });
@@ -148,4 +155,25 @@ test("OUTBOX: a blocking drift verdict keeps the handoff PENDING before any send
   assert.equal(r1.status, "PENDING"); assert.match(r1.last_error, /^preflight_blocked/); assert.deepEqual(calls, []);
   const r2 = await attempt(dir, e.id, { ...io, preflight: async () => ({ base_ok: true, findings: [{ code: "runtime_older_generation" }] }) });
   assert.equal(r2.status, "DELIVERED"); assert.deepEqual(calls, ["send"]);
+});
+
+test("GATE: v2-only states stay OFF until a root-owned marker exists (default = production before the enable step); the refusal is diagnosable", async () => {
+  const dir = tmp("mbg-"), a = await send(NEW0, dir, claude(), { correlation_id: "a" }), b = await send(NEW0, dir, claude(), { correlation_id: "b" });
+  const n = await send(NEW0, dir, claude(), { kind: "notice", correlation_id: "n" });
+  const sup = { message_id: a.id, state: "SUPERSEDED", note: "newer", superseded_by: b.id, expected_head_sha256: await head(NEW0, dir, a.id) };
+  const ack = { message_id: n.id, state: "ACKNOWLEDGED", expected_head_sha256: await head(NEW0, dir, n.id) };
+  await assert.rejects(NEW0.planTransition(dir, sup, claude()), (e) => e.code === "v2_states_not_enabled");
+  await assert.rejects(NEW0.transition(dir, ack, ari()), (e) => e.code === "v2_states_not_enabled");
+  assert.equal(await NEW0.radius(dir, "nyxa_agent_message_transition", sup, claude()), undefined, "gate: radius unknown -> C5 ESCALATE (same surface as today, now diagnosable)");
+  assert.equal((await NEW0.inbox(dir, { contract: true }, claude())).runtime.v2_states_enabled, false);
+  // v1 states are unaffected by the gate
+  await NEW0.transition(dir, { message_id: a.id, state: "CANCELLED", note: "n", expected_head_sha256: sup.expected_head_sha256 }, claude());
+  // marker semantics: regular file, not a symlink, owner uid (0 in production; the test uses its own uid), not group/world-writable
+  const uid = process.getuid(), mk = path.join(dir, NEW0.V2_MARKER), o = { markerUid: uid };
+  fs.writeFileSync(mk, "enabled\n", { mode: 0o644 }); assert.equal(await NEW0.v2StatesEnabled(dir, o), true);
+  assert.equal(await NEW0.v2StatesEnabled(dir, {}), uid === 0, "production check requires uid 0");
+  fs.chmodSync(mk, 0o666); assert.equal(await NEW0.v2StatesEnabled(dir, o), false, "writable by others -> off");
+  fs.rmSync(mk); fs.symlinkSync("/etc/hostname", mk); assert.equal(await NEW0.v2StatesEnabled(dir, o), false, "symlink -> off");
+  fs.rmSync(mk); fs.writeFileSync(mk, "x", { mode: 0o644 }); await NEW0.transition(dir, ack, ari(), o);
+  assert.equal((await NEW0.loadMessage(dir, n.id)).state, "ACKNOWLEDGED"); assert.equal((await NEW0.inbox(dir, { contract: true }, claude(), o)).runtime.v2_states_enabled, true);
 });

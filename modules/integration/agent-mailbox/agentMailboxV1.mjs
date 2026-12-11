@@ -27,6 +27,15 @@ const sha = (s) => createHash("sha256").update(s).digest("hex");
 const canonical = (v) => Array.isArray(v) ? `[${v.map(canonical).join(",")}]`
   : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonical(v[k])).join(",")}}` : JSON.stringify(v ?? null);
 const fail = (code, detail) => Object.assign(new Error(code), { code, detail });
+// Expand/contract migration gate: the v2-only states (ACKNOWLEDGED, SUPERSEDED) cannot be read by the previous generation, so writing them is a one-way door
+// for rollback. They stay OFF until an operator creates a root-owned marker in the store (own admin bundle, own passkey). Agents cannot create a root-owned
+// file; removing the marker only switches the states off again (fail closed). Not covered by the write contract hash: it is runtime state, reported separately.
+export const V2_MARKER = ".v2-states-enabled", V2_ONLY = new Set(["ACKNOWLEDGED", "SUPERSEDED"]);
+export async function v2StatesEnabled(dir, opts = {}) {
+  if (typeof opts.v2Enabled === "boolean") return opts.v2Enabled;   // test seam only; the server never passes opts
+  const fs = opts.fs ?? fsp;
+  try { const st = await fs.lstat(path.join(dir, V2_MARKER)); return st.isFile() && !st.isSymbolicLink() && st.uid === (opts.markerUid ?? 0) && (st.mode & 0o022) === 0; } catch { return false; }
+}
 
 /** Server-side principal of the serving process (never from the proposal). map: {"<data dir basename>": "<principal>"} */
 export function principalOf(channel, map) { const p = map && typeof map === "object" ? map[channel] : undefined; return typeof p === "string" && ID.test(p) ? p : null; }
@@ -127,6 +136,7 @@ export async function planTransition(dir, payload, ctx, opts = {}) {
   if (!payload || typeof payload !== "object" || Object.keys(payload).some((k) => !["message_id", "state", "note", "result", "expected_head_sha256", "superseded_by"].includes(k))) throw fail("payload_invalid");
   if (typeof payload.expected_head_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(payload.expected_head_sha256)) throw fail("expected_head_required");   // RT M2
   if (!STATES.includes(payload.state) || payload.state === "QUEUED") throw fail("state_invalid");
+  if (V2_ONLY.has(payload.state) && !(await v2StatesEnabled(dir, opts))) throw fail("v2_states_not_enabled", { state: payload.state });
   if (payload.note !== undefined && (typeof payload.note !== "string" || payload.note.length > 2000)) throw fail("note_invalid");
   if (payload.result !== undefined && (typeof payload.result !== "string" || Buffer.byteLength(JSON.stringify(payload.result)) > MAX_BODY)) throw fail("result_invalid");
   const cur = await loadMessage(dir, payload.message_id, { fs });
@@ -225,7 +235,7 @@ export async function inbox(dir, query, ctx, opts = {}) {
       || (q.kind !== undefined && !["request", "notice"].includes(q.kind)) || (q.state !== undefined && !STATES.includes(q.state) && q.state !== "BROKEN")
       || (q.role !== undefined && !["sender", "recipient"].includes(q.role)) || (q.after !== undefined && !/^m-[0-9a-f]{32}$/.test(q.after))
       || ["from", "to", "owner", "task_id"].some((k) => q[k] !== undefined && (typeof q[k] !== "string" || !ID.test(q[k])))) return { error: { code: "query_invalid", allowed_keys: allowed, hint: "input is {query:{...}}; {query:{contract:true}} returns the write contract" } };
-  if (q.contract === true) return { me, contract: WRITE_CONTRACT, contract_sha256: CONTRACT_SHA };
+  if (q.contract === true) return { me, contract: WRITE_CONTRACT, contract_sha256: CONTRACT_SHA, runtime: { v2_states_enabled: await v2StatesEnabled(dir, opts) } };
   try {
     await realDir(fs, dir); const limit = Math.min(Math.max(Number.isInteger(q.limit) ? q.limit : 20, 1), 50);
     const ids = q.message_id ? [q.message_id] : (await fs.readdir(dir)).filter((n) => /^m-[0-9a-f]{32}$/.test(n) && (!q.after || n > q.after)).sort();   // after = cursor (exclusive): complete pagination
@@ -258,7 +268,7 @@ export async function radius(dir, action, payload, ctx, opts = {}) {
       const id = messageId(me, payload.to, payload.task_id, payload.correlation_id, payload.kind);
       try { await loadMessage(dir, id, { fs }); return 0; } catch { return 1; }
     }
-    if (action === "nyxa_agent_message_transition") { await planTransition(dir, payload, ctx, { fs }); return 1; }   // all checks, no write (RT M1)
+    if (action === "nyxa_agent_message_transition") { await planTransition(dir, payload, ctx, { fs, v2Enabled: opts.v2Enabled, markerUid: opts.markerUid }); return 1; }   // all checks, no write (RT M1)
   } catch { return undefined; }
   return undefined;
 }

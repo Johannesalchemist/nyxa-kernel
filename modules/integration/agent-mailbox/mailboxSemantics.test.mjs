@@ -1,7 +1,8 @@
 // Mailbox semantics v2 (additive): ACKNOWLEDGED (notices), SUPERSEDED (verified successor), kind/from/to/owner filters, cursor pagination,
 // capacity + early warning (limit NOT raised), derived lifecycle. Adversarial: wrong party, wrong kind, forged successor, replay, drift.
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
-import { sendMessage, transition, inbox, loadMessage, capacityOf } from "./agentMailboxV1.mjs";
+import { sendMessage, transition as transition0, inbox, loadMessage, capacityOf } from "./agentMailboxV1.mjs";
+const transition = (d, p, c, o = {}) => transition0(d, p, c, { v2Enabled: true, ...o });   // v2 states are gated in production (marker); this suite tests their semantics
 const map = { "data-tunnel-v2": "ari", "data-claude-epoch-20261106": "claude", "data-codex": "codex" };
 const base = { principalMap: map, decision: { outcome: "ALLOW" }, now: "2026-12-09T12:00:00Z" };
 const as = (ch, who) => () => ({ ...base, channel: ch, proposal: { actor: who, n: Math.random() } });

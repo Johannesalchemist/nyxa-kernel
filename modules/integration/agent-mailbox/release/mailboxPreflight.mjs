@@ -18,8 +18,9 @@ export function evaluatePreflight({ manifest, contractResponse, registry }) {
   if (err) add("contract_not_served", err.code === "query_invalid" ? "warn" : "block", { code: err.code, note: "runtime predates the self-describing contract (90bdf31) or the read failed" });
   else if (contractResponse?.contract_sha256 !== manifest.contract_sha256) add("contract_sha_mismatch", "block", { served: contractResponse?.contract_sha256, expected: manifest.contract_sha256 });
   const servedStates = new Set(err ? (gen?.states ?? []) : Object.keys(contractResponse?.contract?.transition?.states ?? {}).concat(Object.values(contractResponse?.contract?.transition?.states ?? {}).flat()));
-  const features = Object.fromEntries(FEATURES.map(([k, st]) => [k, servedStates.has(st)]));
-  for (const [k, st] of FEATURES) if (manifest.states.includes(st) && !features[k]) add("state_unknown_to_runtime", "feature", { state: st, note: "transitions to this state will be refused by the runtime" });
+  const gated = !err && contractResponse?.runtime?.v2_states_enabled === false;   // deployed but switched off by the migration gate
+  const features = Object.fromEntries(FEATURES.map(([k, st]) => [k, servedStates.has(st) && !gated]));
+  for (const [k, st] of FEATURES) if (manifest.states.includes(st) && !features[k]) add(gated ? "v2_states_not_enabled" : "state_unknown_to_runtime", "feature", { state: st, note: gated ? "deployed but off until the operator enable step (rollback boundary)" : "transitions to this state will be refused by the runtime" });
   const blocking = findings.some((f) => f.severity === "block");
   return { status: findings.length ? (blocking ? "DRIFT_BLOCKING" : "DRIFT") : "OK", base_ok: !blocking, features, findings, registry_epoch: registry?.epoch ?? null, live_commit: gen?.commit ?? null, target_commit: manifest.source_commit };
 }
@@ -38,10 +39,11 @@ export function allow(verdict, feature = "base") {
 }
 
 /** Separates the refusal classes that all surface as the same C5 ESCALATE. Needs only the served contract and a fresh read of the message. */
-export function diagnoseRefusal({ payload, message, contract, me }) {
+export function diagnoseRefusal({ payload, message, contract, runtime }) {
   const T = contract?.transition; if (!T) return { class: "contract_unavailable", hint: "run the preflight; the runtime may predate the served contract" };
   const known = new Set(Object.keys(T.states).concat(Object.values(T.states).flat()));
   if (!known.has(payload.state)) return { class: "state_unknown_to_runtime", hint: `state ${payload.state} is not in the served contract` };
+  if (["ACKNOWLEDGED", "SUPERSEDED"].includes(payload.state) && runtime?.v2_states_enabled === false) return { class: "v2_states_not_enabled", hint: "deployed but switched off (rollback boundary); needs the separate operator enable step" };
   if (!message) return { class: "message_not_visible", hint: "message not readable by this principal" };
   if (!payload.expected_head_sha256) return { class: "head_missing" };
   if (payload.expected_head_sha256 !== message.head_sha256) return { class: "head_stale_or_truncated", hint: "pass the full 64-hex head from the latest read" };
