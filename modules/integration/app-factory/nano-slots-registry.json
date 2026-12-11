@@ -1,19 +1,206 @@
 {
- "schema": "nyxa-nano-slots-registry-v0",
- "as_of": "2026-12-11",
- "rules": ["Status ist Evidenzstand, keine Freigabe.", "production ist fuer alle Slots NO-GO.", "Alle Messwerte sind synthetisch oder mit genannter oeffentlicher Quelle; keine Nutzerdaten.", "Training ausserhalb lokaler CPU nur nach Owner-Go (Runpod bleibt aus)."],
- "slots": [
-  {"id": "nano.01", "role": "intent", "kind": "rules_first_model_optional", "state": "BASELINE_MEASURED", "evidence": ["cognition/lingua-semantica/massive/MASSIVE-INTENT-RUN-20261211.md"], "artifact": null, "baseline": "Schluesselwort-Tabelle (nicht gebaut)", "next": "Regel-Baseline bauen, gleiche Testmenge, Artefakt aus Perceptron-Gewichten persistieren", "blockers": ["Rohdaten nicht im Git (Manifest vorhanden)", "keine Regelbaseline gemessen"]},
-  {"id": "nano.02", "role": "sentiment", "kind": "model", "state": "QUALIFIED_NATURAL_LIMITED", "evidence": ["integration/app-factory/NANO02-V3-QUALIFICATION-20261211.md", "integration/app-factory/nano02/evidence_v3_local_20261211.json"], "artifact": "nano-artifacts/nano02-sentiment-hybrid-dev1", "baseline": "rule_neg", "next": "Konstruktionen lernbar machen (Curriculum) und Lexikonabdeckung ueber vortrainierten Prior; unabhaengiger Holdout durch Codex", "blockers": ["kein Modellvorteil ueber rule_neg belegt", "ungesehene Woerter Zufallsniveau", "Generator/Spezifikation vom selben Autor"]},
-  {"id": "nano.03", "role": "summary", "kind": "model_with_extractive_fallback", "state": "SPECIFIED", "evidence": ["integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md"], "artifact": null, "baseline": "extraktives Satzranking", "next": "Extraktiv-Baseline + ROUGE-L-Harness auf lizenzgeklaertem Text bauen", "blockers": ["abstraktiv nicht lokal CPU-pilotierbar", "lizenzgeklaerter Korpus im Passport fehlt"]},
-  {"id": "nano.04", "role": "keywords", "kind": "deterministic", "state": "SYNTHETIC_RUNS_ANNOTATION_PENDING", "evidence": ["cognition/lingua-semantica/nano04/NANO04-KP-RUN-20261211.md", "cognition/lingua-semantica/nano04/NANO04-ARM-E-20261211.md"], "artifact": null, "baseline": "tf-Regel / TF-IDF", "next": "Unabhaengige Annotation durch Codex, reale lizenzgeklaerte Texte, formulierungsneutrale IDF", "blockers": ["Gold vorlaeufig per Konstruktion", "Codex-Reproduktion offen"]},
-  {"id": "nano.05", "role": "language", "kind": "deterministic_model_ok", "state": "DEV_ARTEFACT_BUILT", "evidence": ["cognition/lingua-semantica/nano05/NANO05-RUN-20261210.md"], "artifact": "nano-artifacts/nano05-language-nb-dev1", "baseline": "Stopwort-Regel", "next": "Realtexte (Wikipedia-Passport) statt Synthetikvokabular; Holdout durch Codex versiegeln", "blockers": ["Vokabular synthetisch (36 Woerter/Sprache)", "ungesehene Woerter 0,68-0,75"]},
-  {"id": "nano.06", "role": "safety", "kind": "rules_floor_model_may_only_tighten", "state": "SPECIFIED", "evidence": ["integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md"], "artifact": null, "baseline": "Regelwerk (verbindliche Untergrenze)", "next": "Regelwerk + Testkatalog bauen, FP-Rate festlegen", "blockers": ["Policy-Katalog durch Owner", "keine realen schaedlichen Inhalte erzeugen/speichern"]},
-  {"id": "nano.07", "role": "routing", "kind": "deterministic", "state": "SPECIFIED", "evidence": ["integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md"], "artifact": null, "baseline": "Regeltabelle", "next": "Regeltabelle aus App-Modulliste ableiten, Konsistenztest", "blockers": ["Modulliste der App (Build001) als Quelle"]},
-  {"id": "nano.08", "role": "entities", "kind": "rules_first_model_optional", "state": "SPECIFIED", "evidence": ["integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md", "cognition/lingua-semantica/ls_neural.py"], "artifact": null, "baseline": "Regex+Listen", "next": "Span-F1-Harness, Regel-Baseline, dann BIO-Tagger (Averaged Perceptron)", "blockers": ["Datenpassport fuer NER-Daten (z. B. GermEval, vorhanden: passport_germeval2017 ist Sentiment, nicht NER)"]},
-  {"id": "nano.09", "role": "relations", "kind": "open", "state": "SPECIFIED_DEPENDS_ON_MEMORY", "evidence": ["integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md", "cognition/rrlp/rrlp.mjs"], "artifact": null, "baseline": "Muster/Graph", "next": "Erst nach nano.08 und relationalem Gedaechtnis (RFI-05); Kantentypen aus rrlp.RELATION_TYPES wiederverwenden", "blockers": ["Abhaengigkeit von nano.08", "Gedaechtnis-Governance"]},
-  {"id": "nano.10", "role": "memory-recall", "kind": "not_a_nano_model", "state": "REDEFINED_AS_GOVERNED_RETRIEVAL", "evidence": ["cognition/continuity/README.md"], "artifact": null, "baseline": "governter Abruf (nyxa_memory_recall_candidates)", "next": "Kein Training; Schnittstellenvertrag zu continuity definieren", "blockers": []},
-  {"id": "nano.11", "role": "planning", "kind": "larger_than_nano", "state": "OUT_OF_NANO_SCOPE", "evidence": ["integration/app-factory/NANO-SLOTS-INVENTORY.md"], "artifact": null, "baseline": null, "next": "Eigener Entscheid (Thinking 2.0 / PSL)", "blockers": ["Modellgroesse"]},
-  {"id": "nano.12", "role": "reflection", "kind": "larger_than_nano", "state": "OUT_OF_NANO_SCOPE", "evidence": ["integration/app-factory/NANO-SLOTS-INVENTORY.md"], "artifact": null, "baseline": null, "next": "Eigener Entscheid (Thinking 2.0 Evaluator)", "blockers": ["Modellgroesse"]}
- ]
+  "schema": "nyxa-nano-slots-registry-v0",
+  "as_of": "2026-12-11",
+  "rules": [
+    "Status ist Evidenzstand, keine Freigabe.",
+    "production ist fuer alle Slots NO-GO.",
+    "Alle Messwerte sind synthetisch oder mit genannter oeffentlicher Quelle; keine Nutzerdaten.",
+    "Training ausserhalb lokaler CPU nur nach Owner-Go (Runpod bleibt aus)."
+  ],
+  "slots": [
+    {
+      "id": "nano.01",
+      "role": "intent",
+      "kind": "rules_first_model_optional",
+      "state": "BASELINE_MEASURED",
+      "evidence": [
+        "cognition/lingua-semantica/massive/MASSIVE-INTENT-RUN-20261211.md"
+      ],
+      "artifact": null,
+      "baseline": "Schluesselwort-Tabelle (nicht gebaut)",
+      "next": "Regel-Baseline bauen, gleiche Testmenge, Artefakt aus Perceptron-Gewichten persistieren",
+      "blockers": [
+        "Rohdaten nicht im Git (Manifest vorhanden)",
+        "keine Regelbaseline gemessen"
+      ]
+    },
+    {
+      "id": "nano.02",
+      "role": "sentiment",
+      "kind": "model",
+      "state": "QUALIFIED_NATURAL_LIMITED",
+      "evidence": [
+        "integration/app-factory/NANO02-V3-QUALIFICATION-20261211.md",
+        "integration/app-factory/nano02/evidence_v3_local_20261211.json",
+        "integration/app-factory/NANO02-V4-RESULT-20261211.md",
+        "integration/app-factory/nano02/evidence_v4_local_20261211.json",
+        "integration/app-factory/nano02/PREREG-NANO02-V4.md"
+      ],
+      "artifact": "nano-artifacts/nano02-sentiment-hybrid-dev1",
+      "baseline": "rule_neg",
+      "next": "Konstruktionen lernbar machen (Curriculum) und Lexikonabdeckung ueber vortrainierten Prior; unabhaengiger Holdout durch Codex",
+      "blockers": [
+        "kein Modellvorteil ueber rule_neg belegt",
+        "ungesehene Woerter Zufallsniveau",
+        "Generator/Spezifikation vom selben Autor"
+      ],
+      "v4": "NOT_QUALIFIED: relationaler Arm R generalisiert Struktur (F1/F2 ~1.0), Kontext-Mechanismus F3 0.0; G1 Seed3 und G2-KB verfehlt"
+    },
+    {
+      "id": "nano.03",
+      "role": "summary",
+      "kind": "model_with_extractive_fallback",
+      "state": "SPECIFIED",
+      "evidence": [
+        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md"
+      ],
+      "artifact": null,
+      "baseline": "extraktives Satzranking",
+      "next": "Extraktiv-Baseline + ROUGE-L-Harness auf lizenzgeklaertem Text bauen",
+      "blockers": [
+        "abstraktiv nicht lokal CPU-pilotierbar",
+        "lizenzgeklaerter Korpus im Passport fehlt"
+      ]
+    },
+    {
+      "id": "nano.04",
+      "role": "keywords",
+      "kind": "deterministic",
+      "state": "SYNTHETIC_RUNS_ANNOTATION_PENDING",
+      "evidence": [
+        "cognition/lingua-semantica/nano04/NANO04-KP-RUN-20261211.md",
+        "cognition/lingua-semantica/nano04/NANO04-ARM-E-20261211.md"
+      ],
+      "artifact": null,
+      "baseline": "tf-Regel / TF-IDF",
+      "next": "Unabhaengige Annotation durch Codex, reale lizenzgeklaerte Texte, formulierungsneutrale IDF",
+      "blockers": [
+        "Gold vorlaeufig per Konstruktion",
+        "Codex-Reproduktion offen"
+      ]
+    },
+    {
+      "id": "nano.05",
+      "role": "language",
+      "kind": "deterministic_model_ok",
+      "state": "DEV_ARTEFACT_BUILT",
+      "evidence": [
+        "cognition/lingua-semantica/nano05/NANO05-RUN-20261210.md"
+      ],
+      "artifact": "nano-artifacts/nano05-language-nb-dev1",
+      "baseline": "Stopwort-Regel",
+      "next": "Realtexte (Wikipedia-Passport) statt Synthetikvokabular; Holdout durch Codex versiegeln",
+      "blockers": [
+        "Vokabular synthetisch (36 Woerter/Sprache)",
+        "ungesehene Woerter 0,68-0,75"
+      ]
+    },
+    {
+      "id": "nano.06",
+      "role": "safety",
+      "kind": "rules_floor_model_may_only_tighten",
+      "state": "SPECIFIED",
+      "evidence": [
+        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md"
+      ],
+      "artifact": null,
+      "baseline": "Regelwerk (verbindliche Untergrenze)",
+      "next": "Regelwerk + Testkatalog bauen, FP-Rate festlegen",
+      "blockers": [
+        "Policy-Katalog durch Owner",
+        "keine realen schaedlichen Inhalte erzeugen/speichern"
+      ]
+    },
+    {
+      "id": "nano.07",
+      "role": "routing",
+      "kind": "deterministic",
+      "state": "SPECIFIED",
+      "evidence": [
+        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md"
+      ],
+      "artifact": null,
+      "baseline": "Regeltabelle",
+      "next": "Regeltabelle aus App-Modulliste ableiten, Konsistenztest",
+      "blockers": [
+        "Modulliste der App (Build001) als Quelle"
+      ]
+    },
+    {
+      "id": "nano.08",
+      "role": "entities",
+      "kind": "rules_first_model_optional",
+      "state": "SPECIFIED",
+      "evidence": [
+        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
+        "cognition/lingua-semantica/ls_neural.py"
+      ],
+      "artifact": null,
+      "baseline": "Regex+Listen",
+      "next": "Span-F1-Harness, Regel-Baseline, dann BIO-Tagger (Averaged Perceptron)",
+      "blockers": [
+        "Datenpassport fuer NER-Daten (z. B. GermEval, vorhanden: passport_germeval2017 ist Sentiment, nicht NER)"
+      ]
+    },
+    {
+      "id": "nano.09",
+      "role": "relations",
+      "kind": "open",
+      "state": "SPECIFIED_DEPENDS_ON_MEMORY",
+      "evidence": [
+        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
+        "cognition/rrlp/rrlp.mjs"
+      ],
+      "artifact": null,
+      "baseline": "Muster/Graph",
+      "next": "Erst nach nano.08 und relationalem Gedaechtnis (RFI-05); Kantentypen aus rrlp.RELATION_TYPES wiederverwenden",
+      "blockers": [
+        "Abhaengigkeit von nano.08",
+        "Gedaechtnis-Governance"
+      ]
+    },
+    {
+      "id": "nano.10",
+      "role": "memory-recall",
+      "kind": "not_a_nano_model",
+      "state": "REDEFINED_AS_GOVERNED_RETRIEVAL",
+      "evidence": [
+        "cognition/continuity/README.md"
+      ],
+      "artifact": null,
+      "baseline": "governter Abruf (nyxa_memory_recall_candidates)",
+      "next": "Kein Training; Schnittstellenvertrag zu continuity definieren",
+      "blockers": []
+    },
+    {
+      "id": "nano.11",
+      "role": "planning",
+      "kind": "larger_than_nano",
+      "state": "OUT_OF_NANO_SCOPE",
+      "evidence": [
+        "integration/app-factory/NANO-SLOTS-INVENTORY.md"
+      ],
+      "artifact": null,
+      "baseline": null,
+      "next": "Eigener Entscheid (Thinking 2.0 / PSL)",
+      "blockers": [
+        "Modellgroesse"
+      ]
+    },
+    {
+      "id": "nano.12",
+      "role": "reflection",
+      "kind": "larger_than_nano",
+      "state": "OUT_OF_NANO_SCOPE",
+      "evidence": [
+        "integration/app-factory/NANO-SLOTS-INVENTORY.md"
+      ],
+      "artifact": null,
+      "baseline": null,
+      "next": "Eigener Entscheid (Thinking 2.0 Evaluator)",
+      "blockers": [
+        "Modellgroesse"
+      ]
+    }
+  ]
 }
