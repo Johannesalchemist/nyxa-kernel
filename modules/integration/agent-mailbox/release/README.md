@@ -54,3 +54,17 @@ Serverseitiger Ausbau (nach Deployment, braucht Änderung am Trio): `runtime_rel
 - Basis-`dist` des Trios (Dev-Baum) ist für `jo` nicht lesbar; ein Neubau braucht eine freigegebene Leseform oder einen governten Hash-/Manifest-Export der Dev-Basis.
 - Worker-Bundle (`workerCore`, `runner` + `vectorRun.mjs`), Server-Patch für `runtime_release` und Audit-Diagnose.
 - Abnahme erst nach Deployment durch verifizierten Effekt: `{contract:true}` liefert den Vertrag; ACKNOWLEDGED auf Probe-Notice und SUPERSEDED auf Probe-Paar mit Readback.
+
+## 7. Nachschärfung (GO: AGENTS.md, Codex-Paket, Snapshot-Bundle, Rollback)
+
+**Release-Commit des Moduls jetzt `d56ceaaa378e36b30b43bc2fd7dfaa4419f3e079`** (sha256 `46a56c6c…5531`, ersetzt `1ba037b`/`504538e2…`). Manifest und Bundle-SHA werden pro Build neu berechnet; die älteren Bundles in `/tmp` sind überholt.
+
+- **v2-Gate (Expand/Contract):** ACKNOWLEDGED/SUPERSEDED sind nach dem Deployment AUS, bis eine root-eigene Marker-Datei `.v2-states-enabled` im Store existiert. Der Preflight meldet `v2_states_not_enabled`; Features sind dann nicht erlaubt. Technisch erzwungen, nicht per Anweisung.
+- **Drei Bundles, sequenziell, je eigene Freigabe:** `deploy` (Modul + vollständiger, wiederherstellungsgeprüfter Store-Snapshot; keine neuen Zustände), `enable` (Marker setzen), `recovery` (getrennt autorisiert; löscht nichts).
+- **Rollback-Grenze:** Automatischer Rollback nur solange Marker fehlt und keine v2-Ereignisse existieren. Sonst Exit 9, kein Override-Flag, Verweis auf `recovery`. Erste Produktivabnahme: `--verify-first-acceptance` verlangt 0 v2-Ereignisse.
+- **Drift-Persistenz:** Blockierter Preflight lässt Handoffs `PENDING` (`preflight_blocked:<code>`); `drain` sendet nach Freigabe genau einmal (Test).
+- **Review-Bindung:** `mailbox-worker/reviewBinding.mjs`. Der Runner vergleicht Auftrag (`commit:`, `snapshot_files_sha256:`) vor dem Modellstart mit `.nyxa-snapshot.json`; Abweichung/Unbekannt → Runner schreibt `BLOCKED_STALE_SNAPSHOT`, Codex wird nicht gestartet. Bei Treffer hängt der Runner `snapshot_check: MATCH …` an; `verifyReview` verlangt diese Zeile bei inhaltsgebundenen Aufträgen. Alte Aufträge ohne `snapshot_files_sha256` bleiben unverändert.
+- **Snapshot-Bundle (Runbook):** bestehenden Generator `authority/admin-executor/build_codex_snapshot_bundle.py <git-dir> <commit> <out.sh>` verwenden, auf Server A als `jo`, am finalen Review-Commit; Tar-Hash entsteht dort. Deployment HOLD bis Passkey. Erst danach Review-Auftrag mit `bindingLines(commit, files_sha256)` senden.
+- **Grenzen:** `server.js`/`registry.js`/`toolPolicy.js` nicht reproduzierbar baubar (Basis nicht lesbar); Gate, Mandate, Audit-Kette, Rate-Limit lokal nicht testbar. Alle Tests sind Entwicklungsnachweis, kein Produktivnachweis.
+
+Builds für `d56ceaa` (zweimal gebaut, byte-identisch): Manifest `d0a2d358…`, deploy `709cefb5…`, enable `d615372c…`, recovery `2756ab32…` (sha256 der Bundle-Skripte; die Bundles werden bei Bedarf neu erzeugt, nicht eingecheckt). Nicht installiert, nicht eingereicht.

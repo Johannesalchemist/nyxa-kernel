@@ -18,3 +18,11 @@ Prüffragen:
 Ausdrücklich nicht Gegenstand: SUPERSEDED live, Worker-Bundle, Server-Patch. Review-Ergebnis ist eine fachliche Bewertung, kein Deployment-GO.
 
 Voraussetzung: Codex-Snapshot muss den Review-Commit enthalten (derzeit af81a640…, veraltet). Ein neuer Snapshot braucht eine Owner-Entscheidung (Admin-Bundle mit Passkey).
+
+## Ergänzung (Schwerpunkt und Bindung)
+
+**Besonders kritisch prüfen: Rollback-Grenze.** Nach ACKNOWLEDGED/SUPERSEDED liest die alte Generation die Nachricht nicht mehr (`loadMessage` wirft, Inbox zeigt BROKEN). Zu prüfen: (1) v2-Gate in `agentMailboxV1.mjs` (`v2StatesEnabled`, Marker root-eigen, kein Symlink, nicht gruppen-/weltschreibbar), Fail-closed beim Entfernen; (2) `deploy`-Bundle: Store-Snapshot (Tar, Hash, Extract-und-Vergleich, Plattenplatz), keine neuen Zustände bei Erstabnahme; (3) `--rollback` ohne Override (Exit 9); (4) `recovery` nur getrennt autorisiert, löscht nichts, schreibt `recovery-record`; (5) ob irgendein Pfad v2-Ereignisse ohne Marker erzeugen kann.
+
+**Review-Bindung.** Der Auftrag muss enthalten: `review_subject:`, `commit: <40hex>`, `snapshot_files_sha256: <64hex>`, `test_vector:`. Stimmt der Snapshot in Codex' Arbeitsverzeichnis (`.nyxa-snapshot.json`) nicht, antwortet Codex selbst `BLOCKED_STALE_SNAPSHOT requested_commit=… found_commit=…`. Der Runner prüft das zusätzlich vor dem Start. Ein Review auf veraltetem Snapshot zählt nie. Review-Commit muss `d56ceaa…` oder jünger sein (Final-Commit nennt der Auftrag).
+
+**Nicht übergeben.** Der Auftrag wird erst gesendet, wenn der Snapshot am Review-Commit installiert ist (Passkey-Bundle, HOLD).

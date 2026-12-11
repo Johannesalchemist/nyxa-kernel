@@ -12,6 +12,7 @@ Diese Regeln gelten für GPT, Kimi und alle weiteren menschlichen oder künstlic
 4. Verzeichnisse prüfen und fehlende Verzeichnisse vor der Operation anlegen.
 5. Vor jeder lokalen Operation in das Repository wechseln.
 6. Bestehende Mechanismen und Tools prüfen, bevor neue eingeführt werden.
+7. Vor der ersten Mailbox-Aktion (Senden, Transition, Handoff): Abschnitt INV-MAILBOX-01 ausführen. Die Aktion ohne Preflight ist verboten.
 
 ## Arbeitsregeln
 
@@ -25,6 +26,19 @@ Diese Regeln gelten für GPT, Kimi und alle weiteren menschlichen oder künstlic
 - Kein Freeze und keine Pilotautorisierung ohne dokumentierte Entscheidung.
 - Statussemantik nach `decisions/ADR-0006_STATUS_SEMANTICS.md`: Review abgeschlossen, getestet, unabhaengig verifiziert und produktiv validiert sind getrennte Zustaende.
 - Vor Aenderungen an Worker, Runner, Mailbox, Shared Records oder Isolation: Lessons-Register `docs/lessons/mailbox-worker-review-lessons.json` lesen; jede Lektion behaelt ihren Regressionstest.
+
+## INV-MAILBOX-01 (verbindlich, Mailbox-Vertrag und Drift)
+
+Jede Agentensitzung entdeckt den gültigen Mailbox-Vertrag selbst, prüft Kompatibilität und führt autorisierte Übergaben mit verifiziertem Readback aus. Kein neuer Mechanismus: bestehende Mailbox, Handoff-Outbox und Status-Ledger.
+
+1. Aktuellen Vertrag abrufen (`nyxa.agent.inbox` mit `query:{contract:true}`) und Registry-Epoche lesen (`toolbox_list`).
+2. Drift-Preflight ausführen (`modules/integration/agent-mailbox/release/mailboxPreflight.mjs`, `runPreflight`). Zustände ACKNOWLEDGED und SUPERSEDED nur verwenden, wenn der Preflight das jeweilige Feature meldet (`allow(verdict, feature)`); `runtime.v2_states_enabled` muss true sein.
+3. Autorisierte Übergaben selbstständig ausführen: Senden gehört zum Auftrag, der Readback (Nachricht sichtbar, Head-Hash, Zustand) ist Teil davon. Ohne verifizierten Readback gilt die Übergabe nicht als erledigt.
+4. Bei blockierender Drift (`DRIFT_BLOCKING`, `base_ok=false`) bleibt der Auftrag dauerhaft `PENDING` in der Handoff-Outbox. Nicht umgehen, nicht wiederholt auf Verdacht senden, keine Rechteausweitung.
+5. Nach wiederhergestellter Kompatibilität offene Übergaben kontrolliert mit `drain` fortsetzen. Deterministische IDs verhindern Duplikate; nichts wird doppelt gesendet.
+6. Review-Aufträge nennen Commit und Artefakt-Hash (`bindingLines`). Ein Ergebnis auf abweichendem Snapshot ist `BLOCKED_STALE_SNAPSHOT` und zählt nie als Review.
+7. Rollback-Grenze: Nach dem ersten ACKNOWLEDGED/SUPERSEDED-Ereignis liest die alte Generation diese Nachrichten nicht mehr. Bei der ersten Produktivabnahme keine neuen Zustände erzeugen; Rollback danach nur als getrennt autorisierte Recovery-Operation.
+8. Langfristziel: Diese Invariante wird technisch erzwungen (Laufzeit meldet `runtime_release` und Drift-Diagnose serverseitig), nicht nur durch diese Anweisung.
 
 ## Herkunftspflicht
 

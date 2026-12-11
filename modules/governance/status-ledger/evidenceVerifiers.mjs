@@ -9,6 +9,7 @@
 import fs from "node:fs"; import path from "node:path"; import { createHash } from "node:crypto";
 import { verifyChain, stateOf, transition, STATES } from "./statusLedger.mjs";
 import { loadMessage } from "../../integration/agent-mailbox/agentMailboxV1.mjs";
+import { resultConfirmsBinding } from "../../integration/mailbox-worker/reviewBinding.mjs";
 export const REVIEWERS = Object.freeze({ codex: "data-codex-worker" });   // principal -> the only channel it may complete reviews on
 export const SOURCES = Object.freeze({ mailbox: "/var/lib/nyxa-agent-mailbox", receipts: "/var/lib/nyxa-admin/receipts", bundles: "/var/lib/nyxa-admin/bundles", ledger: "/var/lib/nyxa-status-ledger/ledger.jsonl", vectors: "/var/lib/nyxa-status-ledger/vectors", runs: "/var/lib/nyxa-status-ledger/runs" });
 // 31d2d85 (parser): subjects are a closed alphabet; anything else is refused instead of being stripped or used as a pattern
@@ -85,6 +86,7 @@ export async function verifyReview(ev, subject, commit, { fetchMessage }, vector
   if (!done || done.by !== reviewer || done.channel !== REVIEWERS[reviewer]) return no("review_not_completed_by_reviewer");
   const text = String(done.result ?? "");
   if (/BLOCKED_STALE_SNAPSHOT/.test(text)) return no("review_on_stale_snapshot");
+  const bound = resultConfirmsBinding(body, text); if (!bound.ok) return no(bound.why);   // content-bound orders need the runner's confirmation line (INV-MAILBOX-01)
   const high = openHighOf(text, subject, commit); if (high === null) return no("review_without_subject_verdict");
   if (high !== 0) return no(`review_open_high:${high}`);
   if (ev.open_high !== high) return no("ledger_claim_differs_from_review");

@@ -7,7 +7,7 @@ import * as NEW0 from "../agentMailboxV1.mjs";
 // production gates the v2-only states behind a root-owned marker; NEW = target generation with the marker simulated unless a test says otherwise
 const on = (f) => (a, b, c, o = {}) => f(a, b, c, { v2Enabled: true, ...o }), onR = (f) => (a, b, c, d, o = {}) => f(a, b, c, d, { v2Enabled: true, ...o });
 const NEW = { ...NEW0, transition: on(NEW0.transition), planTransition: on(NEW0.planTransition), radius: onR(NEW0.radius) };
-import { enqueue, attempt } from "../handoffOutbox.mjs";
+import { enqueue, attempt, drain } from "../handoffOutbox.mjs";
 
 const REPO = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: path.dirname(fileURLToPath(import.meta.url)) }).toString().trim();
 const git = (...a) => execFileSync("git", ["-C", REPO, ...a]).toString().trim();
@@ -176,4 +176,19 @@ test("GATE: v2-only states stay OFF until a root-owned marker exists (default = 
   fs.rmSync(mk); fs.symlinkSync("/etc/hostname", mk); assert.equal(await NEW0.v2StatesEnabled(dir, o), false, "symlink -> off");
   fs.rmSync(mk); fs.writeFileSync(mk, "x", { mode: 0o644 }); await NEW0.transition(dir, ack, ari(), o);
   assert.equal((await NEW0.loadMessage(dir, n.id)).state, "ACKNOWLEDGED"); assert.equal((await NEW0.inbox(dir, { contract: true }, claude(), o)).runtime.v2_states_enabled, true);
+});
+
+test("OUTBOX: blocking drift keeps handoffs PENDING; after compatibility is restored drain() continues them exactly once (no duplicates, ids stable)", async () => {
+  const dir = tmp("mbq-"), sent = [], store = new Map();
+  const es = [];
+  for (const c of ["a", "b", "c"]) es.push(await enqueue(dir, "claude", { to: "ari", task_id: "t", correlation_id: c, kind: "notice", body: "x" + c }));
+  assert.equal((await enqueue(dir, "claude", { to: "ari", task_id: "t", correlation_id: "a", kind: "notice", body: "xa" })).id, es[0].id, "re-enqueue = same id (no duplicate entry)");
+  let blocking = true;
+  const io = { preflight: async () => ({ base_ok: !blocking, findings: [{ code: "contract_sha_mismatch", severity: "block" }] }),
+    send: async (p) => { const id = NEW0.messageId("claude", p.to, p.task_id, p.correlation_id, p.kind); sent.push(id); store.set(id, "sha-" + id); return { id, message_sha256: store.get(id) }; },
+    readback: async (id) => store.has(id) ? { message_sha256: store.get(id) } : null };
+  const d1 = await drain(dir, io); assert.deepEqual([d1.pending, d1.delivered], [3, 0]); assert.deepEqual(sent, [], "nothing sent while blocked");
+  assert.ok(d1.items.every((i) => i.status === "PENDING"));
+  blocking = false; const d2 = await drain(dir, io); assert.deepEqual([d2.pending, d2.delivered], [0, 3]); assert.equal(sent.length, 3); assert.equal(new Set(sent).size, 3);
+  const d3 = await drain(dir, io); assert.equal(d3.delivered, 3); assert.equal(sent.length, 3, "DELIVERED entries are never re-sent");
 });

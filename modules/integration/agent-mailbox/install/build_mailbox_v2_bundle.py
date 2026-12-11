@@ -32,6 +32,7 @@ lib = (ROOT / "integration/order-chain/install/lib_runtime_consumers.sh").read_t
 P = (lambda p: f"{test_root}{p}") if test_root else (lambda p: p)
 RT, STORE, BK = P("/opt/nyxa-governed-memory-mcp-runtime"), P("/var/lib/nyxa-agent-mailbox"), P("/var/lib/nyxa-admin/backup-mailbox-v2")
 precheck = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "MBV2_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items())
+trio_pre = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "MBV2_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items() if k != 'toolbox/agentMailboxV1.js')
 trio_ok = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || exit 1' for k, v in LIVE.items() if k != 'toolbox/agentMailboxV1.js')
 restart = ('restart_all() { echo "RESTART (test variant: skipped)"; }' if test_root else f"""SELF=$(sed -n 's#^0::.*/\\([^/]*\\.service\\)$#\\1#p' /proc/self/cgroup)
 units() {{ {{ printf '%s\\n' {KNOWN}; runtime_consumers; }} | sort -u | grep -vx -- "${{SELF:-none}}" | while read -r u; do systemctl cat "$u" >/dev/null 2>&1 && echo "$u"; done; }}
@@ -56,7 +57,7 @@ snapshot_store() {{
   sha256sum $BK/store.tar | cut -d' ' -f1 > $BK/store.tar.sha256
   mkdir $W/restore && tar -xf $BK/store.tar -C $W/restore --no-same-owner || die "restore-extract"
   (cd $W/restore/"$(basename $STORE)" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) > $BK/store.manifest
-  (cd "$STORE" && sha256sum -c --quiet $BK/store.manifest) || die "snapshot does not match the live store"
+  if [ -s $BK/store.manifest ]; then (cd "$STORE" && sha256sum -c --quiet $BK/store.manifest) || die "snapshot does not match the live store"; fi
   echo "SNAPSHOT_OK files=$(wc -l < $BK/store.manifest) tar_sha256=$(cat $BK/store.tar.sha256) label=$n"
 }}
 """
@@ -99,7 +100,7 @@ elif kind == "enable":
     body = f"""case "${{1:-}}" in
 --apply)
   [ "$(sha256sum $T | cut -d' ' -f1)" = "$NEW" ] || {{ echo MBV2_ABORT module is not the release; exit 4; }}
-{precheck.replace('"MBV2_INPUT_DRIFT', '"MBV2_INPUT_DRIFT')}
+{trio_pre}
   [ -d "$BK" ] && snap_ok || {{ echo MBV2_ABORT no valid deploy snapshot; exit 4; }}
   [ "$(marker)" = absent ] && [ "$(v2_events)" = 0 ] || {{ echo MBV2_ALREADY_ENABLED_OR_DIRTY; exit 3; }}
   mkdir -p $BK && mv -f $BK/store.tar $BK/store.before-enable.tar 2>/dev/null; mv -f $BK/store.tar.sha256 $BK/store.before-enable.tar.sha256; mv -f $BK/store.manifest $BK/store.before-enable.manifest
@@ -117,9 +118,9 @@ esac
 else:
     body = f"""case "${{1:-}}" in
 --apply)   # RECOVERY: restore the old module although v2 state events exist. Authorisation = the passkey on THIS bundle sha. Deletes nothing.
+  [ -e $BK/recovery-record ] && {{ echo MBV2_RECOVERY_ALREADY_RUN; exit 3; }}
   [ -d "$BK" ] && snap_ok || {{ echo MBV2_ABORT no valid snapshot; exit 4; }}
   [ "$(sha256sum $T | cut -d' ' -f1)" = "$NEW" ] || {{ echo MBV2_ABORT module is not the release; exit 4; }}
-  [ -e $BK/recovery-record ] && {{ echo MBV2_RECOVERY_ALREADY_RUN; exit 3; }}
   {{ echo "v2_state_event_files=$(v2_events)"; grep -rlE '"state":"(ACKNOWLEDGED|SUPERSEDED)"' "$STORE" --include='e-*.json' | LC_ALL=C sort | xargs -r sha256sum; }} > $BK/recovery-record || die record
   rm -f "$MARK"; [ "$(marker)" = absent ] || die "marker not removed"
   restore || {{ echo MBV2_RECOVERY_RESTORE_FAILED; exit 8; }}
