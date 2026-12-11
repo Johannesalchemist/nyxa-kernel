@@ -1,0 +1,120 @@
+{
+ "nano03_summary": {
+  "seed1": {
+   "in_dist": {
+    "digit_only": 0.5,
+    "length_only": 0.373,
+    "position_only": 0.25
+   },
+   "pos_holdout": {
+    "digit_only": 0.182,
+    "length_only": 0.158,
+    "position_only": 0.308
+   }
+  },
+  "seed2": {
+   "in_dist": {
+    "digit_only": 0.498,
+    "length_only": 0.39,
+    "position_only": 0.288
+   },
+   "pos_holdout": {
+    "digit_only": 0.163,
+    "length_only": 0.135,
+    "position_only": 0.0
+   }
+  },
+  "seed3": {
+   "in_dist": {
+    "digit_only": 0.497,
+    "length_only": 0.388,
+    "position_only": 0.248
+   },
+   "pos_holdout": {
+    "digit_only": 0.162,
+    "length_only": 0.138,
+    "position_only": 0.33
+   }
+  }
+ },
+ "nano09_relation": {
+  "seed1": {
+   "H1_new_frames": {
+    "majority": 0.0,
+    "type_pair_only": 0.69
+   },
+   "H2_passive": {
+    "majority": 0.0,
+    "type_pair_only": 0.0
+   },
+   "H3_negation": {
+    "majority": 1.0,
+    "type_pair_only": 0.41
+   },
+   "H4_unseen_trigger_floor": {
+    "majority": 0.0,
+    "type_pair_only": 0.685
+   },
+   "H5_distractor": {
+    "majority": 0.65,
+    "type_pair_only": 0.35
+   },
+   "in_dist": {
+    "majority": 0.365,
+    "type_pair_only": 0.74
+   }
+  },
+  "seed2": {
+   "H1_new_frames": {
+    "majority": 0.0,
+    "type_pair_only": 0.375
+   },
+   "H2_passive": {
+    "majority": 0.0,
+    "type_pair_only": 0.0
+   },
+   "H3_negation": {
+    "majority": 1.0,
+    "type_pair_only": 0.695
+   },
+   "H4_unseen_trigger_floor": {
+    "majority": 0.0,
+    "type_pair_only": 0.325
+   },
+   "H5_distractor": {
+    "majority": 0.59,
+    "type_pair_only": 0.265
+   },
+   "in_dist": {
+    "majority": 0.365,
+    "type_pair_only": 0.755
+   }
+  },
+  "seed3": {
+   "H1_new_frames": {
+    "majority": 0.0,
+    "type_pair_only": 0.64
+   },
+   "H2_passive": {
+    "majority": 0.0,
+    "type_pair_only": 0.0
+   },
+   "H3_negation": {
+    "majority": 1.0,
+    "type_pair_only": 0.405
+   },
+   "H4_unseen_trigger_floor": {
+    "majority": 0.0,
+    "type_pair_only": 0.725
+   },
+   "H5_distractor": {
+    "majority": 0.655,
+    "type_pair_only": 0.345
+   },
+   "in_dist": {
+    "majority": 0.36,
+    "type_pair_only": 0.725
+   }
+  }
+ }
+}
