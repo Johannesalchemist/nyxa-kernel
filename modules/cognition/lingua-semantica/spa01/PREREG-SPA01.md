@@ -34,3 +34,14 @@ Wie SIL-02 (`harness.py`: Heartbeat, atomare Einheiten, Resume, Timeout, Ressour
 
 ## Nächste Schritte (vorbereitet, noch nicht ausgeführt)
 1. Generator `spa_gen.py` (Strukturlabels + Familien), 2. Baselines B1–B3, 3. Identifizierbarkeits-Vorprüfung, 4. B4/B5 nach Freigabe der Vorprüfung, 5. Codex-Paket.
+
+## Amendment A1 (vor jedem Training; Messung ergänzt, Erfolgskriterien unverändert)
+Vier Transferarten werden **getrennt** gemessen und nie gemittelt berichtet:
+1. **Lexikalisch**: unbekannte Verben und Nomen, bekannte Konstruktionen (Menge `lex`).
+2. **Syntaktisch**: unbekannte Konstruktionen (EN Cleft, DE OVS, Negationsform „never/nie“ = Menge `syn`; unkontaminiert: EN get-Passiv, invertierte Negation, „by no means“, DE von-vorangestelltes Passiv, „keineswegs“, „Nie jagt …“ = Menge `syn_probe`), bekanntes Lexikon.
+3. **Kompositional**: bekannte Elemente, nie gemeinsam gesehene Kombination (Passiv × Negation = Menge `comp`; Training enthält Aktiv, Passiv, Negation-Aktiv, aber nie Negation-Passiv).
+4. **Semantisch**: Erkennung derselben Struktur über Sprache (DE↔EN) und Konstruktion hinweg; Paar-Äquivalenz-F1 plus Genauigkeit für Rollentausch und Negation als Gegenfälle, je auf lex, syn, comp, probe.
+`probe` (Kriterium laut Prä-Registrierung) = neue Verben + neue Nomen + neue Konstruktionen/Negationsformen gleichzeitig. Primärkriterium unverändert: B5 ≥ +0,10 Strukturgenauigkeit über stärkster Baseline auf probe **und** comp (Mittel der beiden Mengen), KI-Untergrenze > 0. Zusätzlich je Transferart ein eigenes Verdikt (Vorsprung ja/nein mit KI); ein guter Durchschnitt darf ein negatives Einzelverdikt nicht verdecken.
+Hilfsmittel für **alle** Arme gleich: ein morphologisches Wörterbuch (`LEX`: Wortform → Nomenkonzept bzw. Verbkonzept, DE+EN), damit Strukturen sprachübergreifend vergleichbar sind. Gelernt wird nur die Rollen-/Negationszuordnung. Grenze: Lexikalischer Transfer ist damit nur Transfer der Rollenzuordnung auf unbekannte Wortformen, nicht Erwerb von Wortbedeutungen.
+Arme: B1 Bag-of-concepts-Kosinus, B2 Reihenfolge-Tagger (Entitätsrang, Funktionswörter), B3 Regel-Parser (Autorenwissen für train+hold-Konstruktionen, nicht probe), B4 Tagger auf Wortmerkmalen (argmax je Token), B4c = B4 + symbolischer Zusammensetzer (genau ein Agens, ein Patiens), B5 = Tagger auf **Abstraktion** (Inhaltswörter → Klassensymbole) + Zusammensetzer. B4c trennt den Effekt des Zusammensetzers vom Effekt der Abstraktion.
+Identifizierbarkeits-Vorprüfung (vor B4/B5-Training): B1 erkennt Rollentausch/Negation ≤ 0,10 (Kontrolle gültig); B2 Strukturgenauigkeit auf Trainingsverteilung ≤ 0,75; sonst Aufgabe neu fassen. Zufallsbaum des Seeds: deterministische Hashes (crc32), keine Python-`hash()`.
