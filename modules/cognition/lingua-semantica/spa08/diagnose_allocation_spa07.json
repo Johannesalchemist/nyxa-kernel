@@ -1,0 +1,41 @@
+{
+ "all_manipulable_episodes": {
+  "n": 650,
+  "eqv_true": 50,
+  "d_computable(>=3 je Wert)": 193,
+  "balanced(min>=100)": 127,
+  "min_group_sum": 36460
+ },
+ "W1_iv_manipulable": {
+  "n": 106,
+  "eqv_true": 16,
+  "d_computable(>=3 je Wert)": 30,
+  "balanced(min>=100)": 22,
+  "min_group_sum": 6718
+ },
+ "W1_iv_both_manip": {
+  "n": 53,
+  "eqv_true": 0,
+  "d_computable(>=3 je Wert)": 0,
+  "balanced(min>=100)": 0,
+  "min_group_sum": 0
+ },
+ "W1_iv_single_axis": {
+  "n": 53,
+  "eqv_true": 16,
+  "d_computable(>=3 je Wert)": 30,
+  "balanced(min>=100)": 22,
+  "min_group_sum": 6718
+ },
+ "W1_iv_none": {
+  "n": 6,
+  "eqv_true": 6
+ },
+ "median_min_group_both_manip": 0,
+ "share_world_types_W1_iv": {
+  "(True, True)": 53,
+  "(True, False)": 32,
+  "(False, True)": 21,
+  "(False, False)": 6
+ }
+}
