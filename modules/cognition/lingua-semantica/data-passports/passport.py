@@ -6,7 +6,7 @@ This module records evidenced facts; it grants nothing and is not legal advice. 
 import json, sys
 SCHEMA = "nyxa-data-passport-v0.2"
 ACTIONS = ("acquire", "local_training", "evaluation", "redistribute", "model_publication", "commercial")
-CLEAR = {"CC-BY-4.0", "CC-BY-3.0", "CC-BY", "CC0-1.0", "PUBLIC-DOMAIN", "MIT", "APACHE-2.0"}
+CLEAR = {"NYXA-SYNTHETIC-OWNER", "CC-BY-4.0", "CC-BY-3.0", "CC-BY", "CC0-1.0", "PUBLIC-DOMAIN", "MIT", "APACHE-2.0"}
 BASES = {"license", "public_domain", "statutory_exception"}
 def _common(p):
     r = []; ev = p.get("evidence")

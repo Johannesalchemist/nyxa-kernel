@@ -1,0 +1,29 @@
+{
+ "schema": "nyxa-data-passport-v0.2",
+ "dataset": "NYXA synthetic DE/EN keyphrase set kp_gen v2",
+ "source_url": "https://github.com/Johannesalchemist/nyxa-kernel/tree/ccr-05bf3d01-8z9z1d/modules/cognition/lingua-semantica/nano04",
+ "retrieved_or_checked": "2026-12-11",
+ "code_license": "n/a",
+ "data_license": "NYXA-SYNTHETIC-OWNER",
+ "legal_basis": "license",
+ "jurisdiction": "",
+ "statutory_exception": "",
+ "rights_reservation": "n/a",
+ "evidence_quality": "primary",
+ "annotation_rights": "yes",
+ "underlying_text_rights": "yes",
+ "access_lawful": "yes",
+ "training_use": "yes",
+ "evaluation_use": "yes",
+ "redistribution": "unresolved",
+ "commercial_use": "unresolved",
+ "model_weight_rights": "yes",
+ "terms_acceptance_required": "no",
+ "terms_accepted": "n/a",
+ "attribution": "",
+ "evidence": [
+  "https://github.com/Johannesalchemist/nyxa-kernel/blob/ccr-05bf3d01-8z9z1d/modules/cognition/lingua-semantica/nano04/kp_gen.py"
+ ],
+ "verifier": "claude (own generator, no third-party text; word lists are the author's own common vocabulary). Redistribution/commercial wording is an owner decision.",
+ "note": "Interim gold by construction; independently annotated holdout pending."
+}

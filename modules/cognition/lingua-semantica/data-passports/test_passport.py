@@ -24,6 +24,7 @@ class T(unittest.TestCase):
     def test_registry(self):
         for f in glob.glob("passport_*.json"):
             k = f[9:-5]; r = P.decide(json.load(open(f)))
-            if k == "massive_1_1": self.assertTrue(all(v[0] == "ALLOW" for v in r.values()), k)
+            if k in ("massive_1_1",): self.assertTrue(all(v[0] == "ALLOW" for v in r.values()), k)
+            elif k == "nyxa_synthetic_kp_v2": self.assertEqual({a: v[0] for a, v in r.items()}, {"acquire": "ALLOW", "local_training": "ALLOW", "evaluation": "ALLOW", "redistribute": "HOLD", "model_publication": "ALLOW", "commercial": "HOLD"})
             else: self.assertTrue(all(v[0] == "HOLD" for v in r.values()), k)
 unittest.main()
