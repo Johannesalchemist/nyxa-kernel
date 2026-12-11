@@ -1,0 +1,24 @@
+{
+ "alt_2/3_passiv": {
+  "n_int": 896,
+  "n_je_gruppe_beide_manipulierbar": 200,
+  "n_je_gruppe_eine_Achse": 448,
+  "power_both": 0.639,
+  "power_single": 0.911,
+  "power_both_beide_Achsen_gemeinsam": 0.408,
+  "Obergrenze_NR_W1_iv_(Welttypen .49/.42/.09)": 0.583
+ },
+ "neu_1/2_passiv": {
+  "n_int": 1344,
+  "n_je_gruppe_beide_manipulierbar": 312,
+  "n_je_gruppe_eine_Achse": 672,
+  "power_both": 0.803,
+  "power_single": 0.978,
+  "power_both_beide_Achsen_gemeinsam": 0.645,
+  "Obergrenze_NR_W1_iv_(Welttypen .49/.42/.09)": 0.727
+ },
+ "n_je_gruppe_fuer_Power": {
+  "0.8": 309.1,
+  "0.9": 428.2
+ }
+}
