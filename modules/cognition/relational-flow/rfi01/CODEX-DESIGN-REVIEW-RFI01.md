@@ -8,3 +8,5 @@ Zu prüfen (unabhängig, ohne Implementierungsstand; es existiert keiner): `PRER
 5. **Einzeltests/Fehlerscreen (§6):** Genügen sie, um unzuverlässige Komponenten nicht zu verdecken?
 6. **Offene Entwurfsentscheidungen:** Arm H und A40/G sind meine Zusätze (nicht beschlossen); Nachrichtendimension, zwei feste Runden, τ = 0,9.
 Ergebnis der Prüfung bitte als Review-Dokument mit Befund je Punkt (BESTÄTIGT / ÄNDERUNG / OFFEN). Keine Implementierung vor Abschluss der Prüfung und GO von Johannes.
+
+Ergänzung (A1): alle neun Arme bestätigt (A–H, A40). Bitte zusätzlich prüfen: (7) ob die A40-Rechenbudget-Regel (Schritte aus gemessenen Kosten, Trainings-FLOPs + CPU-Zeit ≈ Arm C ±5 %) eine faire Kontrolle ist; (8) ob die Formulierung „Information ≠ Verarbeitung" im Kriterienwerk ausreichend durch H/F/A40/G/E kontrolliert wird; (9) ob die Abgrenzung zu RFI-03 (Experiential Relational Learning) sauber ist.

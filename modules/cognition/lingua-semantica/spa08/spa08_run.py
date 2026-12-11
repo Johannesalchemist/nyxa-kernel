@@ -39,9 +39,9 @@ def schedule(L, rng):
         if J:
             for _ in range(24): b = J[:]; rng.shuffle(b); yield from b
         while True: b = rest[:] if rest else J[:]; rng.shuffle(b); yield from b
-def traj8(cls, seed, i, N, policy, frac, block=12):
+def traj8(cls, seed, i, N, policy, frac, block=12, at=None):
     r = rs("w8", seed, cls, i); disc.NOISE = .10 if cls == "W5" else .04; W, dup = S5.make_world(cls, r)
-    if cls == "W7": W = S6.Switch6(B4.IMPL, W.pP, W.pQ, True, True, at=max(9, N // 4))
+    if cls == "W7": W = S6.Switch6(B4.IMPL, W.pP, W.pQ, True, True, at=(at if at is not None else max(9, N // 4)))
     rng = rs("t8", seed, cls, i); L = W.legal(); npas = round(N * (1 - frac)); obs, org, pidx = [], [], []; eigs = None
     bank = Bank(); fbank = Bank(); seen = set(); sch = schedule(L, rs("s8", seed, cls, i)) if (policy == "bal" and L) else None
     for t in range(N):
