@@ -16,7 +16,14 @@ const KEYS = ["to", "task_id", "correlation_id", "kind", "body", "reply_to"];
 async function writeAtomic(fs, file, obj) {
   const tmp = `${file}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.tmp`;
   const fh = await fs.open(tmp, "w", 0o600); try { await fh.writeFile(JSON.stringify(obj)); await fh.sync(); } finally { await fh.close(); }
-  await fs.rename(tmp, file);
+  await fs.rename(tmp, file); await syncDir(fs, path.dirname(file));   // Codex review (MEDIUM): the rename itself must survive a crash
+}
+async function syncDir(fs, d) { const h = await fs.open(d, "r"); try { await h.sync(); } finally { await h.close(); } }
+/** Create-only (link, never rename): of two concurrent enqueues of the same id exactly one creates the entry; the other sees EEXIST and compares. */
+async function createOnly(fs, file, obj) {
+  const tmp = `${file}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.new`;
+  const fh = await fs.open(tmp, "wx", 0o600); try { await fh.writeFile(JSON.stringify(obj)); await fh.sync(); } finally { await fh.close(); }
+  try { await fs.link(tmp, file); await syncDir(fs, path.dirname(file)); return true; } catch (e) { if (e.code === "EEXIST") return false; throw e; } finally { await fs.unlink(tmp).catch(() => undefined); }
 }
 const entryFile = (dir, id) => path.join(dir, `${id}.json`);
 
@@ -28,7 +35,10 @@ export async function enqueue(dir, from, payload, opts = {}) {
   try { const cur = JSON.parse(await fs.readFile(file, "utf8")); if (cur.content_sha256 !== content_sha256) throw Object.assign(new Error("handoff_content_conflict"), { code: "handoff_content_conflict", id }); return cur; }
   catch (e) { if (e.code === "handoff_content_conflict") throw e; if (e.code !== "ENOENT") throw e; }
   const entry = { id, status: STATUS.PENDING, payload: p, content_sha256, attempts: 0, created_at: opts.now ?? new Date().toISOString(), last_error: null, delivered_sha256: null };
-  await writeAtomic(fs, file, entry); return entry;
+  if (await createOnly(fs, file, entry)) return entry;
+  const cur = JSON.parse(await fs.readFile(file, "utf8"));   // lost the race: same content => the winner's entry is ours too (idempotent); different content => conflict
+  if (cur.content_sha256 !== content_sha256) throw Object.assign(new Error("handoff_content_conflict"), { code: "handoff_content_conflict" });
+  return cur;
 }
 
 /** One delivery attempt. send(payload)->{id,message_sha256?}; readback(id)->{message_sha256}|null. Never throws on transport errors. */
@@ -39,6 +49,8 @@ export async function attempt(dir, id, { send, readback, preflight }, opts = {})
   try {
     // INV-MAILBOX-01: optional drift preflight (release/mailboxPreflight.mjs) before the first send of a session. Only a BLOCKING verdict stops the send;
     // the entry stays PENDING (durable, never dropped) with the finding named. Older-generation drift that leaves the base path intact does not block.
+    // Codex review (enforcement gap): the preflight is no longer optional. Without one the entry stays PENDING (fail closed); only an explicit, visible opts.unchecked (tests, offline tooling) skips it.
+    if (!preflight && !opts.unchecked) { e.last_error = "preflight_missing"; await writeAtomic(fs, file, e); return e; }
     if (preflight) { const v = await preflight(); if (v && v.base_ok === false) { e.last_error = ("preflight_blocked:" + (v.findings?.find((f) => f.severity === "block" || !f.severity)?.code ?? "drift")).slice(0, 80); await writeAtomic(fs, file, e); return e; } }
     const r = await send(e.payload);
     if (r?.id && r.id !== id) throw Object.assign(new Error("id_mismatch"), { code: "id_mismatch" });

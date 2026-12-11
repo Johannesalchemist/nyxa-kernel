@@ -4,7 +4,10 @@
 // reviewing model, the mailbox worker or the implementer. Invalid records are quarantined, never ingested.
 // Provenance: Claude Code, 2026-12-09.
 import fs from "node:fs"; import path from "node:path"; import { createHash } from "node:crypto";
+import { validBinding } from "./reviewBinding.mjs";
 export const SPOOL = "/var/lib/nyxa-codex-spool/results/runs", STORE = "/var/lib/nyxa-status-ledger/runs";
+// review-binding attestations (INV-MAILBOX-01): same pipeline, second kind. Written by the runner process only (never part of the model output), ingested content-addressed and write-once.
+export const SPOOL_BIND = "/var/lib/nyxa-codex-spool/results/bindings", STORE_BIND = "/var/lib/nyxa-status-ledger/bindings";
 const HEX64 = /^[0-9a-f]{64}$/, KEYS = ["schema", "subject", "commit", "vector", "runner", "review_message", "started_at", "finished_at", "exit_code"];
 export function validRecord(name, bytes) {
   if (!/^[0-9a-f]{64}\.json$/.test(name) || createHash("sha256").update(bytes).digest("hex") !== name.slice(0, 64)) return "name_not_content_address";
@@ -12,11 +15,11 @@ export function validRecord(name, bytes) {
   if (r?.schema !== "nyxa-test-run-v1" || !KEYS.every((k) => k in r) || !HEX64.test(r.vector) || !/^[0-9a-f]{40}$/.test(r.commit) || !/^m-[0-9a-f]{32}$/.test(r.review_message)) return "schema_invalid";
   return null;
 }
-export function ingest({ spool = SPOOL, store = STORE } = {}) {
+export function ingest({ spool = SPOOL, store = STORE, valid = validRecord } = {}) {
   const res = { ingested: [], rejected: [] }; let names = []; try { names = fs.readdirSync(spool); } catch { return res; }
   for (const n of names) {
     const p = path.join(spool, n); let st; try { st = fs.lstatSync(p); } catch { continue; } if (!st.isFile() || st.size > 256 * 1024) { res.rejected.push([n, "not_regular_or_too_large"]); continue; }
-    const b = fs.readFileSync(p), why = validRecord(n, b);
+    const b = fs.readFileSync(p), why = valid(n, b);
     if (why) { res.rejected.push([n, why]); continue; }
     const tmp = path.join(store, `.${n}.tmp-${process.pid}`);
     try { fs.writeFileSync(tmp, b, { mode: 0o444, flag: "wx" }); fs.linkSync(tmp, path.join(store, n)); res.ingested.push(n); }
@@ -25,4 +28,5 @@ export function ingest({ spool = SPOOL, store = STORE } = {}) {
   }
   return res;
 }
-if (process.argv[1] && process.argv[1].endsWith("runRecorder.mjs")) console.log(JSON.stringify(ingest()));
+export const ingestBindings = (o = {}) => ingest({ spool: SPOOL_BIND, store: STORE_BIND, valid: validBinding, ...o });
+if (process.argv[1] && process.argv[1].endsWith("runRecorder.mjs")) console.log(JSON.stringify({ runs: ingest(), bindings: ingestBindings() }));

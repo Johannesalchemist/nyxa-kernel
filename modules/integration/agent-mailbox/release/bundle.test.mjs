@@ -70,3 +70,35 @@ test("BUNDLE GENERATOR: refuses when the artifact differs from the manifest; sam
   assert.equal(gen("deploy", c.rel, o1, c.root).status, 0); assert.equal(gen("deploy", c.rel, o2, c.root).status, 0); assert.equal(sha(o1), sha(o2));
   fs.appendFileSync(path.join(c.rel, "dist/toolbox/agentMailboxV1.js"), "// x\n"); const r = gen("deploy", c.rel, path.join(c.root, "b2.sh"), c.root); assert.notEqual(r.status, 0); assert.match(r.stderr, /artifact != manifest/);
 });
+
+// ---- Codex review MAILBOX-DRIFT-01 (m-e64d024e): regression tests for the three HIGH bundle findings ----
+const withShim = (name, script) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), "shim-")); fs.writeFileSync(path.join(d, name), `#!/bin/bash\n${script}\n`, { mode: 0o755 }); return { PATH: `${d}:${process.env.PATH}` }; };
+const shE = (f, env, ...a) => spawnSync("bash", [f, ...a], { encoding: "utf8", env: { ...process.env, ...env } });
+test("CODEX HIGH snapshot completeness: a message written AFTER the tar run makes the snapshot fail (both directions compared), nothing is installed", async () => {
+  const c = await setup(), before = sha(c.T);
+  const env = withShim("tar", `/usr/bin/tar "$@"; rc=$?; case " $* " in *" -cf "*) mkdir -p "${"${STORE}"}/m-ffffffffffffffffffffffffffffffff" && echo '{"late":1}' > "${"${STORE}"}/m-ffffffffffffffffffffffffffffffff/message.json";; esac; exit $rc`.replaceAll("${STORE}", c.store));
+  const r = shE(c.b.deploy, env, "--apply"); assert.notEqual(r.status, 0); assert.match(r.stdout, /snapshot differs from the live store/); assert.equal(sha(c.T), before, "module untouched"); assert.equal(fs.existsSync(c.BK), true, "backup dir may remain but no install happened");
+  assert.match(r.stdout, /STOP /, "consumers were stopped (quiesced) before the snapshot"); assert.match(r.stdout, /MBV2_RESUME/, "and are resumed on the failure path");
+});
+test("CODEX HIGH fail closed: an unreadable event is NOT zero events (rollback refused, deploy precondition fails)", async () => {
+  const c = await setup(); assert.equal(sh(c.b.deploy, "--apply").status, 0);
+  const env = withShim("grep", `if [[ "$*" == *"ACKNOWLEDGED|SUPERSEDED"* ]]; then exit 2; fi; exec /usr/bin/grep "$@"`);
+  const r = shE(c.b.deploy, env, "--rollback"); assert.equal(r.status, 9); assert.match(r.stdout, /v2_state_events=ERR/); assert.equal(sha(c.T), c.newSha);
+  const c2 = await setup(); const r2 = shE(c2.b.deploy, env, "--apply"); assert.notEqual(r2.status, 0); assert.equal(fs.existsSync(c2.BK), false, "scan failure before any backup");
+});
+test("CODEX HIGH rollback is quiesced: consumers are stopped BEFORE the scan, and resumed after a refusal", async () => {
+  const c = await setup(); assert.equal(sh(c.b.deploy, "--apply").status, 0); addV2Event(c);
+  const r = sh(c.b.deploy, "--rollback"); assert.equal(r.status, 9); assert.ok(r.stdout.indexOf("STOP ") >= 0 && r.stdout.indexOf("STOP ") < r.stdout.indexOf("MBV2_ROLLBACK_REFUSED"), "stop precedes the decision"); assert.match(r.stdout, /MBV2_RESUME/);
+});
+test("CODEX HIGH recovery: record is verified by content (tamper and late v2 event are detected) and the apply is resumable", { skip: !ROOT && "needs root" }, async () => {
+  const c = await setup(); assert.equal(sh(c.b.deploy, "--apply").status, 0); assert.equal(sh(c.b.enable, "--apply").status, 0); addV2Event(c, "b");
+  const r = sh(c.b.recovery, "--apply"); assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /STOP /); assert.match(sh(c.b.recovery, "--verify").stdout, /MBV2_RECOVERY_VERIFIED/);
+  assert.equal(sh(c.b.recovery, "--apply").status, 3, "done marker: second run refused");
+  addV2Event(c, "c"); const late = sh(c.b.recovery, "--verify"); assert.equal(late.status, 1); assert.match(late.stdout, /MBV2_RECORD_INCOMPLETE/);
+  fs.rmSync(path.join(c.store, "m-" + "c".repeat(32)), { recursive: true }); assert.match(sh(c.b.recovery, "--verify").stdout, /MBV2_RECOVERY_VERIFIED/);
+  fs.writeFileSync(path.join(c.store, "m-" + "b".repeat(32), "e-0001.json"), '{"seq":1,"state":"SUPERSEDED"}'); const t = sh(c.b.recovery, "--verify"); assert.equal(t.status, 1); assert.match(t.stdout, /MBV2_RECORD_HASH_MISMATCH/);
+  const c2 = await setup(); assert.equal(sh(c2.b.deploy, "--apply").status, 0); assert.equal(sh(c2.b.enable, "--apply").status, 0); addV2Event(c2, "b");
+  fs.mkdirSync(c2.BK, { recursive: true }); assert.equal(sh(c2.b.recovery, "--apply").status, 0);
+  fs.rmSync(path.join(c2.BK, "recovery-done")); fs.writeFileSync(c2.T, fs.readFileSync(path.join(c2.BK, "agentMailboxV1.js")));   // simulated: restore done, restart failed before "done"
+  const resume = sh(c2.b.recovery, "--apply"); assert.equal(resume.status, 0, resume.stdout); assert.match(resume.stdout, /MBV2_RECOVERY_RESUME/); assert.ok(fs.existsSync(path.join(c2.BK, "recovery-done")));
+});

@@ -7,7 +7,7 @@ const ctx = () => ({ channel: "data-claude-epoch-20261106", principalMap: MAP, d
 const mk = () => ({ box: fs.mkdtempSync(path.join(os.tmpdir(), "ho-box-")), out: fs.mkdtempSync(path.join(os.tmpdir(), "ho-out-")) });
 const P = { to: "ari", task_id: "MF-01", correlation_id: "ho-1", kind: "notice", body: "Arbeit fertig" };
 const io = (box, { failSends = 0, lossy = false } = {}) => { let n = 0, sends = 0;
-  return { get sends() { return sends; },
+  return { get sends() { return sends; }, preflight: async () => ({ base_ok: true }),
     send: async (p) => { sends++; if (n++ < failSends) throw Object.assign(new Error("ECONNRESET"), { code: "ECONNRESET" }); return sendMessage(box, p, ctx()); },
     readback: async (id) => { if (lossy) return null; try { return (await loadMessage(box, id)).message; } catch { return null; } } }; };
 test("POS: stable id == server id; delivered only after readback; message exists exactly once", async () => {
@@ -40,4 +40,21 @@ test("server-side idempotency_conflict (message exists with other body) => FAILE
 test("pendingReport is read-only and body-free", async () => {
   const { box, out } = mk(); const e = await enqueue(out, "claude", P); const rep = await pendingReport(out);
   assert.equal(rep.pending, 1); assert.ok(!JSON.stringify(rep).includes("Arbeit fertig")); assert.equal(JSON.parse(fs.readFileSync(path.join(out, e.id + ".json"), "utf8")).attempts, 0);
+});
+
+// Codex review (MEDIUM + enforcement gap)
+test("ENFORCEMENT: no preflight => fail closed (PENDING, nothing sent) unless explicitly unchecked", async () => {
+  const { box, out } = mk(); const e = await enqueue(out, "claude", P); const t = io(box); delete t.preflight;
+  const r = await attempt(out, e.id, t); assert.equal(r.status, STATUS.PENDING); assert.equal(r.last_error, "preflight_missing"); assert.equal(t.sends, 0);
+  assert.equal((await attempt(out, e.id, t, { unchecked: true })).status, STATUS.DELIVERED, "explicit opt-out is visible and works");
+});
+test("CONCURRENT enqueue: same id + different content => exactly one entry survives, the other is refused (no overwrite)", async () => {
+  const { out } = mk(); const A = { ...P, body: "A" }, B = { ...P, body: "B" };
+  const res = await Promise.allSettled([enqueue(out, "claude", A), enqueue(out, "claude", B), enqueue(out, "claude", A)]);
+  assert.equal(res.filter((r) => r.status === "fulfilled").length >= 1, true); const rej = res.filter((r) => r.status === "rejected");
+  for (const r of rej) assert.equal(r.reason.code, "handoff_content_conflict");
+  const files = fs.readdirSync(out).filter((x) => /^m-[0-9a-f]{32}\.json$/.test(x)); assert.equal(files.length, 1);
+  const kept = JSON.parse(fs.readFileSync(path.join(out, files[0]), "utf8")).payload.body; assert.ok(kept === "A" || kept === "B");
+  for (const r of res.filter((x) => x.status === "fulfilled")) assert.equal(r.value.payload.body, kept, "every successful enqueue reports the entry that actually exists");
+  assert.equal(fs.readdirSync(out).filter((x) => x.endsWith(".new") || x.endsWith(".tmp")).length, 0, "no temp leftovers");
 });

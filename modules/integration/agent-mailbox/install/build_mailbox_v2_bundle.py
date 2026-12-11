@@ -34,30 +34,41 @@ RT, STORE, BK = P("/opt/nyxa-governed-memory-mcp-runtime"), P("/var/lib/nyxa-age
 precheck = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "MBV2_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items())
 trio_pre = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "MBV2_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items() if k != 'toolbox/agentMailboxV1.js')
 trio_ok = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || exit 1' for k, v in LIVE.items() if k != 'toolbox/agentMailboxV1.js')
-restart = ('restart_all() { echo "RESTART (test variant: skipped)"; }' if test_root else f"""SELF=$(sed -n 's#^0::.*/\\([^/]*\\.service\\)$#\\1#p' /proc/self/cgroup)
+restart = ('stop_all() { echo "STOP (test variant: skipped)"; }; restart_all() { echo "RESTART (test variant: skipped)"; }' if test_root else f"""SELF=$(sed -n 's#^0::.*/\\([^/]*\\.service\\)$#\\1#p' /proc/self/cgroup)
 units() {{ {{ printf '%s\\n' {KNOWN}; runtime_consumers; }} | sort -u | grep -vx -- "${{SELF:-none}}" | while read -r u; do systemctl cat "$u" >/dev/null 2>&1 && echo "$u"; done; }}
+stop_all() {{ U=$(units | tr '\\n' ' '); echo "STOP $U"; systemctl stop $U; }}
 restart_all() {{ U=$(units | tr '\\n' ' '); echo "RESTART $U"; systemctl restart $U || return 1; sleep 5; for u in $U; do systemctl is-active --quiet $u || {{ echo "DOWN $u"; return 1; }}; done; }}""")
 units_check = "true" if test_root else 'for u in $(units); do systemctl is-active --quiet $u || exit 1; done'
 head = f"""#!/bin/bash
 # MAILBOX-DRIFT-01 [{kind}]: mailbox core release {man['source_commit'][:12]} (sha256 {f['sha256'][:16]}). Pinned, reversible where stated. Scope: dist/toolbox/agentMailboxV1.js.
-set -u; RT={RT}; D=$RT/dist; T=$D/toolbox/agentMailboxV1.js; STORE={STORE}; MARK=$STORE/.v2-states-enabled; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; BK={BK}
+set -u; RT={RT}; D=$RT/dist; T=$D/toolbox/agentMailboxV1.js; STORE={STORE}; MARK=$STORE/.v2-states-enabled; W=$(mktemp -d); QUIET=0; BK={BK}
+cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then echo "MBV2_RESUME (consumers were stopped by this bundle)"; restart_all; fi; }}; trap cleanup EXIT
 NEW={f['sha256']}; OLD={LIVE['toolbox/agentMailboxV1.js']}
 die() {{ echo "MBV2_ABORT $*"; exit 7; }}
 {lib}
 {restart}
-restore() {{ install -o "$(stat -c %U $BK/agentMailboxV1.js)" -g "$(stat -c %G $BK/agentMailboxV1.js)" -m "$(stat -c %a $BK/agentMailboxV1.js)" $BK/agentMailboxV1.js $T && restart_all; }}
-v2_events() {{ grep -rlE '"state":"(ACKNOWLEDGED|SUPERSEDED)"' "$STORE" --include='e-*.json' 2>/dev/null | wc -l; }}
+quiesce() {{ stop_all || die "could not stop the consumers"; QUIET=1; }}   # Codex HIGH (races): no consumer may write while this bundle inventories, snapshots or swaps
+resume() {{ if restart_all; then QUIET=0; return 0; fi; return 1; }}
+restore_file() {{ install -o "$(stat -c %U $BK/agentMailboxV1.js)" -g "$(stat -c %G $BK/agentMailboxV1.js)" -m "$(stat -c %a $BK/agentMailboxV1.js)" $BK/agentMailboxV1.js $T; }}
+restore() {{ restore_file && restart_all && QUIET=0; }}
+# v2 event scan, fail CLOSED: a read error is not "zero events". Prints a number, or ERR (which no caller accepts as 0). Files listed in $W/v2.list.
+v2_list() {{ : > $W/v2.list; find "$STORE" -type f -name 'e-*.json' -print0 > $W/ev.all 2>/dev/null || return 2
+  while IFS= read -r -d '' f; do grep -qE '"state":"(ACKNOWLEDGED|SUPERSEDED)"' "$f" 2>/dev/null; r=$?; [ $r = 0 ] && printf '%s\\n' "$f" >> $W/v2.list; [ $r -ge 2 ] && return 2; done < $W/ev.all; return 0; }}
+v2_events() {{ if v2_list; then wc -l < $W/v2.list; else echo ERR; fi; }}
 marker() {{ [ -e "$MARK" ] && echo present || echo absent; }}
 snap_ok() {{ [ -f $BK/store.tar ] && [ "$(sha256sum $BK/store.tar | cut -d' ' -f1)" = "$(cat $BK/store.tar.sha256 2>/dev/null)" ]; }}
-# full store snapshot + proof that it restores: extract into a scratch dir and require every file to be byte-identical to the live store (create-only store: existing files never change)
+live_manifest() {{ (cd "$STORE" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum); }}
+# full store snapshot + proof that it restores and that it is COMPLETE (Codex HIGH): consumers are stopped; the archive is extracted on the backup filesystem, its manifest is compared with the live store
+# listed AFTER archiving, in both directions (a file added meanwhile, or missing from the archive, fails). Create-only store: existing files never change.
 snapshot_store() {{
-  local n=$1; local free need; need=$(( $(du -sb "$STORE" | cut -f1) * 3 )); free=$(df -B1 --output=avail "$(dirname $BK)" | tail -1)
-  [ "$free" -gt "$need" ] || die "not enough space for snapshot ($free < $need)"
+  local n=$1 free need R=$BK/.restore-check; need=$(( $(du -sb "$STORE" | cut -f1) * 3 + 1048576 )); free=$(df -B1 --output=avail "$BK" | tail -1)
+  [ "$free" -gt "$need" ] || die "not enough space for snapshot on the backup filesystem ($free < $need)"
   tar --sort=name --numeric-owner -cf $BK/store.tar -C "$(dirname $STORE)" "$(basename $STORE)" || die "tar"
   sha256sum $BK/store.tar | cut -d' ' -f1 > $BK/store.tar.sha256
-  mkdir $W/restore && tar -xf $BK/store.tar -C $W/restore --no-same-owner || die "restore-extract"
-  (cd $W/restore/"$(basename $STORE)" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) > $BK/store.manifest
-  if [ -s $BK/store.manifest ]; then (cd "$STORE" && sha256sum -c --quiet $BK/store.manifest) || die "snapshot does not match the live store"; fi
+  rm -rf $R; mkdir $R && tar -xf $BK/store.tar -C $R --no-same-owner || die "restore-extract"
+  (cd $R/"$(basename $STORE)" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) > $BK/store.manifest; rm -rf $R
+  live_manifest > $BK/store.live.manifest || die "live manifest"
+  cmp -s $BK/store.manifest $BK/store.live.manifest || die "snapshot differs from the live store (incomplete or store changed)"
   echo "SNAPSHOT_OK files=$(wc -l < $BK/store.manifest) tar_sha256=$(cat $BK/store.tar.sha256) label=$n"
 }}
 """
@@ -71,13 +82,15 @@ if kind == "deploy":
   printf %s '{b64(payload)}' | base64 -d > $W/new.mjs; [ "$(sha256sum $W/new.mjs | cut -d' ' -f1)" = "$NEW" ] || exit 10
   node --check $W/new.mjs || exit 5
   node --input-type=module -e 'const M = await import(process.argv[1]); const s = await M.inbox("/nonexistent", {{contract:true}}, {{channel:"c", principalMap:{{c:"claude"}}}}); if (!M.STATES.includes("SUPERSEDED") || !M.STATES.includes("ACKNOWLEDGED") || typeof M.v2StatesEnabled !== "function" || typeof M.radius !== "function" || typeof M.sendMessage !== "function" || typeof M.transition !== "function" || typeof M.planTransition !== "function" || typeof M.loadMessage !== "function" || typeof M.principalOf !== "function" || s.runtime?.v2_states_enabled !== false || !/^[0-9a-f]{{64}}$/.test(s.contract_sha256 || "")) process.exit(1);' "file://$W/new.mjs" || exit 5
+  quiesce
+  [ "$(v2_events)" = 0 ] || die "v2 state events present or event scan failed (quiesced)"
   mkdir -m 700 $BK || die backup-dir
   cp -a $T $BK/agentMailboxV1.js && printf '%s %s\\n' "$OLD" "agentMailboxV1.js" > $BK/expected-old-hash || die backup
   [ "$(sha256sum $BK/agentMailboxV1.js | cut -d' ' -f1)" = "$OLD" ] || {{ rm -rf $BK; die "backup hash"; }}
   snapshot_store before-deploy || {{ rm -rf $BK; exit 7; }}
   install -o "$(stat -c %U $T)" -g "$(stat -c %G $T)" -m "$(stat -c %a $T)" $W/new.mjs $T || {{ restore; die "install (restored)"; }}
   [ "$(sha256sum $T | cut -d' ' -f1)" = "$NEW" ] || {{ restore; die "installed hash (restored)"; }}
-  restart_all || {{ echo MBV2_ROLLING_BACK; if restore; then mv $BK $BK.auto-rolled-back-$(date -u +%s); exit 6; else echo MBV2_ROLLBACK_FAILED; exit 8; fi; }}
+  resume || {{ echo MBV2_ROLLING_BACK; if restore; then mv $BK $BK.auto-rolled-back-$(date -u +%s); exit 6; else echo MBV2_ROLLBACK_FAILED; exit 8; fi; }}
   echo MBV2_APPLIED;;
 --verify)
   [ "$(sha256sum $T | cut -d' ' -f1)" = "$NEW" ] || exit 1
@@ -90,9 +103,10 @@ if kind == "deploy":
   echo MBV2_FIRST_ACCEPTANCE_CLEAN;;
 --rollback)   # automatic path: only while no v2 state event exists. There is no override here; see the separate recovery bundle.
   [ -d "$BK" ] || exit 1
+  quiesce   # Codex HIGH: stop every writer first, THEN scan; a paused transition cannot complete after the scan
   [ "$(marker)" = absent ] || {{ echo "MBV2_ROLLBACK_REFUSED v2 marker present: run the enable bundle's --rollback first"; exit 9; }}
-  [ "$(v2_events)" = 0 ] || {{ echo "MBV2_ROLLBACK_REFUSED v2_state_events=$(v2_events): needs the separately authorised recovery bundle"; exit 9; }}
-  if restore; then mv $BK $BK.rolled-back-$(date -u +%s); echo MBV2_ROLLED_BACK; else echo MBV2_ROLLBACK_FAILED; exit 8; fi;;
+  [ "$(v2_events)" = 0 ] || {{ echo "MBV2_ROLLBACK_REFUSED v2_state_events=$(v2_events) (ERR = scan failed, fail closed): needs the separately authorised recovery bundle"; exit 9; }}
+  if restore_file && resume; then mv $BK $BK.rolled-back-$(date -u +%s); echo MBV2_ROLLED_BACK; else echo MBV2_ROLLBACK_FAILED; exit 8; fi;;
 *) exit 2;;
 esac
 """
@@ -104,8 +118,11 @@ elif kind == "enable":
   [ -d "$BK" ] && snap_ok || {{ echo MBV2_ABORT no valid deploy snapshot; exit 4; }}
   [ "$(marker)" = absent ] && [ "$(v2_events)" = 0 ] || {{ echo MBV2_ALREADY_ENABLED_OR_DIRTY; exit 3; }}
   mkdir -p $BK && mv -f $BK/store.tar $BK/store.before-enable.tar 2>/dev/null; mv -f $BK/store.tar.sha256 $BK/store.before-enable.tar.sha256; mv -f $BK/store.manifest $BK/store.before-enable.manifest
+  quiesce
+  [ "$(v2_events)" = 0 ] || die "v2 state events present or event scan failed (quiesced)"
   snapshot_store before-enable || die snapshot
   install -o root -g root -m 644 /dev/null "$MARK" && printf 'enabled by bundle %s\\n' "$(date -u +%FT%TZ)" > "$MARK" || die marker
+  resume || die "consumers did not come back"
   echo MBV2_V2_ENABLED;;
 --verify)
   [ "$(stat -c '%U:%a' "$MARK" 2>/dev/null)" = "root:644" ] && [ ! -L "$MARK" ] || {{ echo MBV2_MARKER_BAD; exit 1; }}
@@ -117,19 +134,33 @@ esac
 """
 else:
     body = f"""case "${{1:-}}" in
---apply)   # RECOVERY: restore the old module although v2 state events exist. Authorisation = the passkey on THIS bundle sha. Deletes nothing.
-  [ -e $BK/recovery-record ] && {{ echo MBV2_RECOVERY_ALREADY_RUN; exit 3; }}
+--apply)   # RECOVERY: restore the old module although v2 state events exist. Authorisation = the passkey on THIS bundle sha. Deletes nothing. Resumable: a failed restart can be retried.
+  [ -e $BK/recovery-done ] && {{ echo MBV2_RECOVERY_ALREADY_RUN; exit 3; }}
   [ -d "$BK" ] && snap_ok || {{ echo MBV2_ABORT no valid snapshot; exit 4; }}
-  [ "$(sha256sum $T | cut -d' ' -f1)" = "$NEW" ] || {{ echo MBV2_ABORT module is not the release; exit 4; }}
-  {{ echo "v2_state_event_files=$(v2_events)"; grep -rlE '"state":"(ACKNOWLEDGED|SUPERSEDED)"' "$STORE" --include='e-*.json' | LC_ALL=C sort | xargs -r sha256sum; }} > $BK/recovery-record || die record
-  rm -f "$MARK"; [ "$(marker)" = absent ] || die "marker not removed"
-  restore || {{ echo MBV2_RECOVERY_RESTORE_FAILED; exit 8; }}
+{trio_pre}
+  H=$(sha256sum $T | cut -d' ' -f1)
+  quiesce   # Codex HIGH: no consumer may write between the inventory and the marker removal
+  if [ "$H" = "$NEW" ]; then
+    v2_list || die "v2 event scan failed (fail closed)"
+    {{ echo "v2_state_event_files=$(wc -l < $W/v2.list)"; LC_ALL=C sort $W/v2.list | xargs -r sha256sum; }} > $BK/recovery-record.tmp || die record
+    sync; mv -f $BK/recovery-record.tmp $BK/recovery-record
+    rm -f "$MARK"; [ "$(marker)" = absent ] || die "marker not removed"
+    restore_file || {{ echo MBV2_RECOVERY_RESTORE_FAILED; exit 8; }}
+  elif [ "$H" = "$OLD" ] && [ -f $BK/recovery-record ]; then echo MBV2_RECOVERY_RESUME
+  else echo MBV2_ABORT module is neither the release nor the recorded old generation; exit 4; fi
   [ "$(sha256sum $T | cut -d' ' -f1)" = "$OLD" ] || {{ echo MBV2_RECOVERY_HASH_MISMATCH; exit 8; }}
+  resume || {{ echo "MBV2_RECOVERY_RESTART_FAILED (record kept; run this bundle again to retry the restart)"; exit 8; }}
+  date -u +%FT%TZ > $BK/recovery-done
   echo "MBV2_RECOVERED v2_event_files=$(head -1 $BK/recovery-record | cut -d= -f2) (kept; old generation shows them as BROKEN)";;
---verify)
+--verify)   # the record is checked by content: every listed file must still hash as recorded, and no v2 event may exist that the record does not list
   [ "$(sha256sum $T | cut -d' ' -f1)" = "$OLD" ] || exit 1
 {trio_ok}
-  [ "$(marker)" = absent ] && [ -f $BK/recovery-record ] || exit 1; {units_check}; echo MBV2_RECOVERY_VERIFIED;;
+  [ "$(marker)" = absent ] && [ -f $BK/recovery-record ] && [ -f $BK/recovery-done ] || exit 1
+  tail -n +2 $BK/recovery-record > $W/rec.sums; if [ -s $W/rec.sums ]; then sha256sum -c --quiet $W/rec.sums || {{ echo MBV2_RECORD_HASH_MISMATCH; exit 1; }}; fi
+  v2_list || {{ echo MBV2_SCAN_FAILED; exit 1; }}
+  [ "$(wc -l < $W/v2.list)" = "$(head -1 $BK/recovery-record | cut -d= -f2)" ] || {{ echo MBV2_RECORD_INCOMPLETE; exit 1; }}
+  while IFS= read -r f; do grep -qF "  $f" $BK/recovery-record || {{ echo "MBV2_RECORD_INCOMPLETE $f"; exit 1; }}; done < $W/v2.list
+  {units_check}; echo MBV2_RECOVERY_VERIFIED;;
 *) exit 2;;
 esac
 """

@@ -33,6 +33,7 @@ const fail = (code, detail) => Object.assign(new Error(code), { code, detail });
 export const V2_MARKER = ".v2-states-enabled", V2_ONLY = new Set(["ACKNOWLEDGED", "SUPERSEDED"]);
 export async function v2StatesEnabled(dir, opts = {}) {
   if (typeof opts.v2Enabled === "boolean") return opts.v2Enabled;   // test seam only; the server never passes opts
+  if (typeof opts.v2Enabled === "function") return Boolean(await opts.v2Enabled());   // test seam: simulates the marker changing between two checks
   const fs = opts.fs ?? fsp;
   try { const st = await fs.lstat(path.join(dir, V2_MARKER)); return st.isFile() && !st.isSymbolicLink() && st.uid === (opts.markerUid ?? 0) && (st.mode & 0o022) === 0; } catch { return false; }
 }
@@ -186,6 +187,9 @@ export async function transition(dir, payload, ctx, opts = {}) {
     governance: { gamma_outcome: ctx.decision?.outcome ?? null, proposal_sha256: proposalSha } };
   const ev = { ...eb, event_sha256: sha(canonical(eb)) };
   const mdir = path.join(dir, payload.message_id);
+  // Codex review (HIGH): re-check the gate immediately before the write, so a marker removed after planTransition (rollback/recovery) cannot be outrun by a paused transition.
+  // The bundles additionally stop all consumers before they scan for v2 events (the module check narrows the window, quiescing closes it).
+  if (V2_ONLY.has(payload.state) && !(await v2StatesEnabled(dir, opts))) throw fail("v2_states_not_enabled", { state: payload.state });
   if (!(await createOnly(fs, mdir, `e-${String(seq).padStart(4, "0")}.json`, ev))) throw fail("concurrent_transition", seq);   // lost the race: nothing overwritten
   await fsyncDir(fs, mdir);
   return { id: payload.message_id, state: payload.state, seq, event_sha256: ev.event_sha256 };

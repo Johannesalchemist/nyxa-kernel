@@ -13,7 +13,8 @@ const DEP = Object.entries(DEPF).map(([p, b]) => [p, hx(b)]), MAN = deployManife
 const vec = (o = {}) => Buffer.from(JSON.stringify({ schema: "nyxa-shared-test-vector-v1", subject: "H8", commit: C, expected: { pass: 1, fail: 0 }, deployed: DEP, deploy_manifest_sha256: MAN, ...o }));
 const VEC = vec(), H = hx(VEC); const VECS = { [H]: VEC };
 const RUNS = {};   // 6295076 HIGH 2: run records the (fake) runner persisted, addressed by their own hash
-const diskSources = (o) => ({ ...diskSources0(o), fetchVector: async (x) => VECS[x] ?? null, fetchRun: async (x) => RUNS[x] ?? null });
+const BINDS = [];   // attestation records the (fake) runner persisted out of band
+const diskSources = (o) => ({ ...diskSources0(o), fetchVector: async (x) => VECS[x] ?? null, fetchRun: async (x) => RUNS[x] ?? null, fetchBinding: async (id) => BINDS.filter((r) => r.message_id === id) });
 const MAP = { "data-claude-epoch-20261106": "claude", "data-codex-worker": "codex" };
 const ctx = (channel, actor) => ({ channel, principalMap: MAP, decision: { outcome: "ALLOW" }, now: "2026-12-09T12:00:00Z", proposal: { actor, n: Math.random() } });
 const claude = () => ctx("data-claude-epoch-20261106", "claude"), codex = () => ctx("data-codex-worker", "codex-worker");
@@ -207,4 +208,18 @@ test("NEG 31d2d85 (parser): verdict and run lines match the subject literally; s
   assert.equal(openHighOf(`open_high[H8]: 0 for commit ${c}`, "H8", "zz"), null);
   assert.equal(testsOf(`tests[AxB]: vector ${"1".repeat(64)} run ${"2".repeat(64)} pass 1 fail 0 for commit ${c}`, "A.B", c), null);
   assert.equal(testsOf(`tests[A.B]: vector ${"1".repeat(64)} pass 1 fail 0 for commit ${c}`, "A.B", c), null, "f523161: run record is a separate, required field");
+});
+
+test("INV-MAILBOX-01 review binding at the gate: a content-bound order needs the runner's attestation + last-line confirmation; a model-written line alone is refused", async () => {
+  const F = "5".repeat(64), line = `snapshot_check: MATCH commit=${C} files_sha256=${F}`, bodyB = "Please review.\n" + reviewRequestLines("H8", C, H) + `\nsnapshot_files_sha256: ${F}`;
+  const d = mk(), src = diskSources({ mailbox: d }); const g = async (M) => (await releaseGate(chainTo(M), { subject: "H8", commit: C }, src)).why;
+  const text = `${V(0)}\n${line}`, M1 = await review(d, text, { body: bodyB });
+  assert.equal(await g(M1), "review_binding_not_attested", "line in text only (model could have written it)");
+  const done = (await loadMessage(d, M1)).events.filter((e) => e.state === "COMPLETED").pop().result;   // the posted text (run hash rewritten by the helper)
+  BINDS.push({ schema: "nyxa-review-binding-v1", message_id: M1, commit: C, files_sha256: F, result_sha256: hx(Buffer.from(done)) });
+  assert.equal((await releaseGate(chainTo(M1), { subject: "H8", commit: C }, src)).ok, true, "attested + last line + canonical vector");
+  BINDS.length = 0; BINDS.push({ schema: "nyxa-review-binding-v1", message_id: M1, commit: C, files_sha256: F, result_sha256: "0".repeat(64) });
+  assert.equal(await g(M1), "review_binding_record_not_for_this_result"); BINDS.length = 0;
+  const M2 = await review(d, `${line}\n${V(0)}`, { body: bodyB }); const t2 = (await loadMessage(d, M2)).events.filter((e) => e.state === "COMPLETED").pop().result;
+  BINDS.push({ schema: "nyxa-review-binding-v1", message_id: M2, commit: C, files_sha256: F, result_sha256: hx(Buffer.from(t2)) }); assert.equal(await g(M2), "review_without_matching_snapshot_confirmation", "line not last"); BINDS.length = 0;
 });

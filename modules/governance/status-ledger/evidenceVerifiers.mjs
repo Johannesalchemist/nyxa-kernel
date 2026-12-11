@@ -9,9 +9,9 @@
 import fs from "node:fs"; import path from "node:path"; import { createHash } from "node:crypto";
 import { verifyChain, stateOf, transition, STATES } from "./statusLedger.mjs";
 import { loadMessage } from "../../integration/agent-mailbox/agentMailboxV1.mjs";
-import { resultConfirmsBinding } from "../../integration/mailbox-worker/reviewBinding.mjs";
+import { resultConfirmsBinding, fileBindingFetcher } from "../../integration/mailbox-worker/reviewBinding.mjs";
 export const REVIEWERS = Object.freeze({ codex: "data-codex-worker" });   // principal -> the only channel it may complete reviews on
-export const SOURCES = Object.freeze({ mailbox: "/var/lib/nyxa-agent-mailbox", receipts: "/var/lib/nyxa-admin/receipts", bundles: "/var/lib/nyxa-admin/bundles", ledger: "/var/lib/nyxa-status-ledger/ledger.jsonl", vectors: "/var/lib/nyxa-status-ledger/vectors", runs: "/var/lib/nyxa-status-ledger/runs" });
+export const SOURCES = Object.freeze({ mailbox: "/var/lib/nyxa-agent-mailbox", receipts: "/var/lib/nyxa-admin/receipts", bundles: "/var/lib/nyxa-admin/bundles", ledger: "/var/lib/nyxa-status-ledger/ledger.jsonl", vectors: "/var/lib/nyxa-status-ledger/vectors", runs: "/var/lib/nyxa-status-ledger/runs", bindings: "/var/lib/nyxa-status-ledger/bindings" });
 // 31d2d85 (parser): subjects are a closed alphabet; anything else is refused instead of being stripped or used as a pattern
 export const RECORDER = "nyxa-runrec";
 const uidOf = (name) => { try { const l = fs.readFileSync("/etc/passwd", "utf8").split("\n").find((x) => x.split(":")[0] === name); return l ? Number(l.split(":")[2]) : -1; } catch { return -1; } };
@@ -42,7 +42,7 @@ export function testsOf(text, subject, commit) {
 /** Deployed-payload manifest: sha256 over `sha256sum`-format lines "<hash>  <path>\n" in the given order (paths relative to /). */
 export const deployManifest = (entries) => sha256(entries.map(([p, h]) => `${h}  ${p}\n`).join(""));
 /** Real-format fetchers over the systems of record. */
-export function diskSources({ mailbox = SOURCES.mailbox, receipts = SOURCES.receipts, bundles = SOURCES.bundles, vectors = SOURCES.vectors, runs = SOURCES.runs } = {}) {
+export function diskSources({ mailbox = SOURCES.mailbox, receipts = SOURCES.receipts, bundles = SOURCES.bundles, vectors = SOURCES.vectors, runs = SOURCES.runs, bindings = SOURCES.bindings } = {}) {
   const rootFile = (p) => { try { const st = fs.lstatSync(p); return st.isFile() && st.uid === 0 ? fs.readFileSync(p) : null; } catch { return null; } };
   // P0 item 4: run records are written once by the recorder principal (nyxa-runrec) into a store only it can write;
   // the file must be read-only, owned by the store's owner, and that owner must be the recorder (resolved from /etc/passwd)
@@ -52,6 +52,8 @@ export function diskSources({ mailbox = SOURCES.mailbox, receipts = SOURCES.rece
   const rootMtime = (p) => { try { const st = fs.lstatSync(p); return st.isFile() && st.uid === 0 ? st.mtimeMs : null; } catch { return null; } };
   return {
     fetchMessage: (id) => loadMessage(mailbox, id),
+    /** review-binding attestations from the recorder-owned store (same ownership rules as the run records); [] when the store is absent/untrusted */
+    fetchBinding: fileBindingFetcher(bindings, (n) => recorderFile(bindings, n)),
     /** all receipts of this grant (applied AND later denials of the same grant); the verifier picks, never "first file wins" */
     fetchReceipts: async (grant) => {
       if (!/^[0-9a-f-]{36}$/.test(grant ?? "")) return [];
@@ -69,7 +71,7 @@ export function diskSources({ mailbox = SOURCES.mailbox, receipts = SOURCES.rece
     fetchRun: async (sha) => (HEX64.test(sha ?? "") ? recorderFile(runs, `${sha}.json`) : null),
   };
 }
-export async function verifyReview(ev, subject, commit, { fetchMessage }, vector) {
+export async function verifyReview(ev, subject, commit, { fetchMessage, fetchBinding }, vector) {
   let m; try { m = await fetchMessage(ev.review_message); } catch { return no("review_unreachable"); }
   if (!m?.message || m.message.id !== ev.review_message) return no("review_not_found");
   const reviewer = m.message.to;
@@ -86,7 +88,7 @@ export async function verifyReview(ev, subject, commit, { fetchMessage }, vector
   if (!done || done.by !== reviewer || done.channel !== REVIEWERS[reviewer]) return no("review_not_completed_by_reviewer");
   const text = String(done.result ?? "");
   if (/BLOCKED_STALE_SNAPSHOT/.test(text)) return no("review_on_stale_snapshot");
-  const bound = resultConfirmsBinding(body, text); if (!bound.ok) return no(bound.why);   // content-bound orders need the runner's confirmation line (INV-MAILBOX-01)
+  const bound = await resultConfirmsBinding(body, text, { fetchBinding, messageId: ev.review_message }); if (!bound.ok) return no(bound.why);   // content-bound orders need the runner's confirmation line (INV-MAILBOX-01)
   const high = openHighOf(text, subject, commit); if (high === null) return no("review_without_subject_verdict");
   if (high !== 0) return no(`review_open_high:${high}`);
   if (ev.open_high !== high) return no("ledger_claim_differs_from_review");

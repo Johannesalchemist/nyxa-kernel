@@ -7,9 +7,9 @@
 // Results are scanned for credential material; a hit fails closed (the text is never returned). Job text is untrusted agent text.
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { spawnSync } from "node:child_process"; import { createHash } from "node:crypto";
 import { reviewJob, runVector } from "./vectorRun.mjs";
-import { snapshotGate, blockedText } from "./reviewBinding.mjs";
+import { snapshotGate, blockedText, finalizeResult } from "./reviewBinding.mjs";
 const JOBS = "/var/lib/nyxa-codex-spool/jobs", RESULTS = "/var/lib/nyxa-codex-spool/results", RUNS = `${RESULTS}/runs`, HOME = "/var/lib/nyxa-codex", WORK = `${HOME}/work`;
-const CODEX = "/opt/nyxa-codex/node_modules/.bin/codex", MAX_JOBS_PER_ACTIVATION = 2, KEEP = 12000;
+const CODEX = "/opt/nyxa-codex/node_modules/.bin/codex", MAX_JOBS_PER_ACTIVATION = 2, KEEP = 12000, MAX_RESULT_JSON = 15_000, BINDINGS = process.env.NYXA_BINDINGS_SPOOL ?? `${RESULTS}/bindings`;   // spool; the recorder (nyxa-runrec) moves records into the store the gate reads
 /** codex argv for one job: workspace = per-job scratch, network explicitly off, no other writable root. */
 export const codexArgs = (scratch, out) => ["exec", "--sandbox", "workspace-write", "-c", "sandbox_workspace_write.network_access=false",
   "-c", "sandbox_workspace_write.writable_roots=[]", "--ephemeral", "--skip-git-repo-check", "-C", scratch, "--output-last-message", out, "-"];
@@ -65,7 +65,10 @@ Use exactly this run_record hash as the \`run\` field of your tests[] line, but 
     if (r.status !== 0 || !last.trim()) write(id, { nonce: job.nonce, ok: false, error: `codex exit=${r.status} signal=${r.signal ?? "-"} ${String(r.stderr ?? "").replace(/\s+/g, " ").slice(-300)}` });
     else if (leaks(last, secrets)) write(id, { nonce: job.nonce, ok: false, error: "result withheld: credential material detected (fail closed)" });
     else { const cps = Array.from(last); const kept = cps.length > KEEP ? cps.slice(0, KEEP).join("") + `\n[truncated by runner: kept ${KEEP} of ${cps.length} code points]` : last;
-      const final = gate.line ? `${kept}\n${gate.line}` : kept;   // the RUNNER appends the proof of the matched snapshot; the verifier requires exactly this line
+      // Codex HIGH: model-written snapshot_check lines are removed; the runner fits the model part so that ITS confirmation stays the last line (never cut by the worker), and writes the attestation record out of band.
+      const { final, bytes } = finalizeResult({ kept, fullSha: sha(last), gate, messageId: id, maxJson: MAX_RESULT_JSON });
+      if (bytes) { try { fs.mkdirSync(BINDINGS, { recursive: true, mode: 0o750 }); try { fs.writeFileSync(path.join(BINDINGS, `${sha(bytes)}.json`), bytes, { mode: 0o640, flag: "wx" }); } catch (e) { if (e.code !== "EEXIST") throw e; } }
+        catch (e) { write(id, { nonce: job.nonce, ok: false, error: "binding_record_not_written (fail closed)" }); done++; continue; } }
       write(id, { nonce: job.nonce, ok: true, result: final, result_sha256: sha(last) }); }
     done++;
   }

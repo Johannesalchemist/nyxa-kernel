@@ -192,3 +192,13 @@ test("OUTBOX: blocking drift keeps handoffs PENDING; after compatibility is rest
   blocking = false; const d2 = await drain(dir, io); assert.deepEqual([d2.pending, d2.delivered], [0, 3]); assert.equal(sent.length, 3); assert.equal(new Set(sent).size, 3);
   const d3 = await drain(dir, io); assert.equal(d3.delivered, 3); assert.equal(sent.length, 3, "DELIVERED entries are never re-sent");
 });
+
+test("GATE race (Codex HIGH): marker removed after planTransition but before the write => no v2 event is written", async () => {
+  const dir = tmp("mbr-"), a = await send(NEW0, dir, claude(), { correlation_id: "a" }), b = await send(NEW0, dir, claude(), { correlation_id: "b" });
+  const sup = { message_id: a.id, state: "SUPERSEDED", note: "newer", superseded_by: b.id, expected_head_sha256: await head(NEW0, dir, a.id) };
+  let calls = 0; const marker = async () => ++calls === 1;   // present for the plan, gone for the write-time re-check
+  await assert.rejects(NEW0.transition(dir, sup, claude(), { v2Enabled: marker }), (e) => e.code === "v2_states_not_enabled");
+  assert.equal(calls, 2, "gate checked in plan AND immediately before the write");
+  assert.equal(fs.readdirSync(path.join(dir, a.id)).filter((x) => /^e-/.test(x)).length, 0, "no event file");
+  assert.equal((await NEW0.loadMessage(dir, a.id)).state, "QUEUED");
+});
