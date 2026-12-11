@@ -1,4 +1,4 @@
-# ENTWURF – Lizenzanfrage CourtPressGER (nicht versendet; Versand nur nach Freigabe durch Johannes, Absender/Signatur von ihm einzusetzen)
+# Lizenzanfrage CourtPressGER – VERSENDET 2026-12-11 (Gmail-Nachricht 1a266c2496c6989b, Absender Johannes Süss, an sebastian.nagl@tum.de); Antwort ausstehend, bis dahin kein Download
 Empfaenger (oeffentlich im Paper genannt, "Corresponding author"): sebastian.nagl@tum.de; Mitautoren laut Paper: Mohamed Elganayni, Melanie Pospisil, Matthias Grabmair (TUM). Kein weiterer Kontext ueber das Projekt oder Personen im Text (Datenschutz).
 Anlass der Anfrage: Repo `SebastianNagl/CourtPressGER` hat keine LICENSE-Datei, der HF-Quelldatensatz `rusheeliyer/german-courts` keine Lizenzangabe; "CC BY 4.0" steht im Paper (arXiv 2512.09434v1) bezogen auf das Paper ("Copyright for this paper by its authors"), nicht ausdruecklich auf die Daten.
 
