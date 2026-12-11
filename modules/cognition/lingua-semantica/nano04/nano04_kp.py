@@ -98,4 +98,4 @@ def main():
                 C, n, tt = cands(d); keys = list(C); P = pool[d["lang"]]; s = [1.0 if k in P else 0.0 for k in keys]; sc += f1(topk(s, keys), d["gold"])
             out["runs"].append({"seed": seed, "set": name, "arm": "CTRL_pool_membership", "f1_at3": round(sc / len(rows), 3)})
     out["peak_rss_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1); print(json.dumps(out, indent=1))
-main()
+if __name__ == "__main__": main()
