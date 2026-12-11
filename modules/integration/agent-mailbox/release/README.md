@@ -68,3 +68,25 @@ Serverseitiger Ausbau (nach Deployment, braucht Änderung am Trio): `runtime_rel
 - **Grenzen:** `server.js`/`registry.js`/`toolPolicy.js` nicht reproduzierbar baubar (Basis nicht lesbar); Gate, Mandate, Audit-Kette, Rate-Limit lokal nicht testbar. Alle Tests sind Entwicklungsnachweis, kein Produktivnachweis.
 
 Builds für `d56ceaa` (zweimal gebaut, byte-identisch): Manifest `d0a2d358…`, deploy `709cefb5…`, enable `d615372c…`, recovery `2756ab32…` (sha256 der Bundle-Skripte; die Bundles werden bei Bedarf neu erzeugt, nicht eingecheckt). Nicht installiert, nicht eingereicht.
+
+## 8. Codex-Review m-e64d024e (Commit e765828): Befunde und Behebung
+
+Review COMPLETED 2026-12-11T17:46:06Z, `open_high[MAILBOX-DRIFT-01]: 4`, plus 1 MEDIUM und die Lücke "Erzwingung". Alle Befunde am Code nachvollzogen und berechtigt; Behebung mit je einem Regressionstest (Lessons `L-MD01-*`, `docs/lessons/`):
+
+| Befund | Behebung | Test |
+| --- | --- | --- |
+| HIGH Rollback-Rennen (Marker nach Plan entfernt) | Gate unmittelbar vor dem Schreiben erneut geprüft; Bundles stoppen alle Konsumenten (quiesce) vor Scan/Snapshot/Tausch, Resume per EXIT-Trap | `GATE race`, `rollback is quiesced` |
+| HIGH Scan behandelt Lesefehler als 0 | `v2_events` liefert `ERR`, das kein Aufrufer als 0 akzeptiert | `fail closed` |
+| HIGH Snapshot nur archivierte Pfade | Archiv-Manifest gegen Live-Store (nach dem Archivieren, beide Richtungen); Probeextraktion auf dem Backup-Dateisystem | `snapshot completeness` |
+| HIGH Recovery-Record: Lücke, kein Wiederanlauf, `--verify` ohne Hashes | Record atomar nach Quiesce, `recovery-done`, Wiederaufnahme, `--verify` prüft Hashes und Vollständigkeit | `recovery` |
+| HIGH Review-Bindung ohne Herkunftsnachweis | Runner entfernt Modellzeilen, hängt seine Zeile als letzte an (nach Fit), schreibt Attestierung `nyxa-review-binding-v1` außerhalb der Modellausgabe (Spool → bestehender Run-Recorder → Store); Verifier verlangt Record **und** letzte Zeile | `reviewBinding.test`, `evidenceVerifiers.test` |
+| MEDIUM Outbox | create-only (`link`), Verzeichnis-fsync | `CONCURRENT enqueue` |
+| Erzwingung | Preflight in der Outbox Pflicht (`preflight_missing` → PENDING), Opt-out nur explizit | `ENFORCEMENT` |
+
+**Befund zu Codex' eigener Antwort:** Die Zeile `snapshot_check: MATCH …` in m-e64d024e stammt vom Modell (der live installierte Runner hängt keine an). Sie ist Selbstauskunft, kein technischer Nachweis; das Review gilt hier ausschließlich als fachliche Bewertung.
+
+**Was live NICHT existiert (Server-A-Lesebefund 2026-12-11):** `/opt/nyxa-mailbox-worker` enthält nur `runner.mjs` (617d0498, Scratch-Variante), `workerCore.mjs`, `worker.mjs` und die Claude-Dateien; es gibt weder `vectorRun.mjs`, `runRecorder.mjs` noch `/var/lib/nyxa-status-ledger`, der Principal `nyxa-runrec` existiert nicht, `nyxa-run-recorder.path` ist inaktiv. Die gesamte ADR-0006-Kette (Run-Record-Recorder, Status-Ledger-Verifier) ist Entwicklungsstand.
+
+**Worker-Bundle Phase 1 (vorbereitet, HOLD):** `mailbox-worker/install/build_codex_binding_bundle.py`: Runner + `reviewBinding.mjs` + `vectorRun.mjs`, Pins auf workerCore/worker, Idle-Check, Backup, Smoke-Test, Rollback (löscht keine Attestierungen). Phase 2 (nicht gebaut, Owner-Entscheidung nötig): Principal `nyxa-runrec` anlegen (Identitätsänderung), Ledger-Store, Recorder-Units um `results/bindings` erweitern, Verifier-Deployment. Erst Phase 2 macht die Bindung unabhängig überprüfbar.
+
+**Weiterhin offen:** serverseitiges `runtime_release` in Inbox-Antworten und Audit-Diagnose (Änderung am Trio), Reproduzierbarkeit des Trios, Live-Nachweise für Gate/Mandate/Audit/Rate-Limit.

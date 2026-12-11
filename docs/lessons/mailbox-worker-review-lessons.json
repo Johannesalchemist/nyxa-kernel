@@ -441,6 +441,103 @@
     "L-CONTRACT"
    ],
    "blast_radius": "all mailbox writers (ari, claude, codex)"
+  },
+  {
+   "id": "L-MD01-GATE-RACE",
+   "finding": "Codex m-e64d024e HIGH 1",
+   "severity": "HIGH",
+   "rule": "A gate that protects a one-way door (v2 states) is checked again immediately before the write, and every bundle that scans for the door being crossed stops all writers first. A check followed by a pause is not a check.",
+   "files": [
+    "modules/integration/agent-mailbox/agentMailboxV1.mjs",
+    "modules/integration/agent-mailbox/install/build_mailbox_v2_bundle.py"
+   ],
+   "tests": [
+    "modules/integration/agent-mailbox/release/release.test.mjs::GATE race (Codex HIGH)",
+    "modules/integration/agent-mailbox/release/bundle.test.mjs::CODEX HIGH rollback is quiesced"
+   ],
+   "depends_on": [],
+   "blast_radius": "mailbox rollback boundary; every deploy/enable/recovery bundle"
+  },
+  {
+   "id": "L-MD01-FAIL-CLOSED-SCAN",
+   "finding": "Codex m-e64d024e HIGH 1b",
+   "severity": "HIGH",
+   "rule": "A scan that decides a safety question never treats a read error as zero hits: it returns an explicit ERR that no caller accepts.",
+   "files": [
+    "modules/integration/agent-mailbox/install/build_mailbox_v2_bundle.py"
+   ],
+   "tests": [
+    "modules/integration/agent-mailbox/release/bundle.test.mjs::CODEX HIGH fail closed"
+   ],
+   "depends_on": [
+    "L-MD01-GATE-RACE"
+   ],
+   "blast_radius": "rollback refusal, deploy precondition, first acceptance"
+  },
+  {
+   "id": "L-MD01-SNAPSHOT-COMPLETE",
+   "finding": "Codex m-e64d024e HIGH 2",
+   "severity": "HIGH",
+   "rule": "A backup is proven complete by comparing the archive manifest with the live store listed AFTER archiving, in both directions, with writers stopped; the restore check runs on the backup filesystem.",
+   "files": [
+    "modules/integration/agent-mailbox/install/build_mailbox_v2_bundle.py"
+   ],
+   "tests": [
+    "modules/integration/agent-mailbox/release/bundle.test.mjs::CODEX HIGH snapshot completeness"
+   ],
+   "depends_on": [
+    "L-MD01-GATE-RACE"
+   ],
+   "blast_radius": "store backup before deploy and enable"
+  },
+  {
+   "id": "L-MD01-RECOVERY-RECORD",
+   "finding": "Codex m-e64d024e HIGH 3",
+   "severity": "HIGH",
+   "rule": "A recovery record is written atomically after writers are stopped, verified by content (hashes and completeness) and the operation is resumable after a failed restart.",
+   "files": [
+    "modules/integration/agent-mailbox/install/build_mailbox_v2_bundle.py"
+   ],
+   "tests": [
+    "modules/integration/agent-mailbox/release/bundle.test.mjs::CODEX HIGH recovery"
+   ],
+   "depends_on": [
+    "L-MD01-GATE-RACE"
+   ],
+   "blast_radius": "recovery bundle"
+  },
+  {
+   "id": "L-MD01-BINDING-PROVENANCE",
+   "finding": "Codex m-e64d024e HIGH 4",
+   "severity": "HIGH",
+   "rule": "A confirmation that must prove something about the model's environment never lives in model output alone: the runner strips model-written lines, keeps its own line last, and attests out of band with a record bound to the exact result text; the verifier requires both.",
+   "files": [
+    "modules/integration/mailbox-worker/reviewBinding.mjs",
+    "modules/integration/mailbox-worker/runner.mjs",
+    "modules/governance/status-ledger/evidenceVerifiers.mjs"
+   ],
+   "tests": [
+    "modules/integration/mailbox-worker/reviewBinding.test.mjs::verifier: a content-bound review counts only",
+    "modules/integration/mailbox-worker/reviewBinding.test.mjs::finalizeResult",
+    "modules/integration/mailbox-worker/reviewBinding.test.mjs::runner side"
+   ],
+   "depends_on": [],
+   "blast_radius": "every content-bound review (snapshot binding)"
+  },
+  {
+   "id": "L-MD01-OUTBOX-CREATE-ONLY",
+   "finding": "Codex m-e64d024e MEDIUM + enforcement gap",
+   "severity": "MEDIUM",
+   "rule": "Durable outbox entries are created with a create-only link, directories are fsynced after rename, and the drift preflight is mandatory (missing preflight = PENDING, explicit opt-out only).",
+   "files": [
+    "modules/integration/agent-mailbox/handoffOutbox.mjs"
+   ],
+   "tests": [
+    "modules/integration/agent-mailbox/handoffOutbox.test.mjs::CONCURRENT enqueue",
+    "modules/integration/agent-mailbox/handoffOutbox.test.mjs::ENFORCEMENT"
+   ],
+   "depends_on": [],
+   "blast_radius": "all agents' handoffs"
   }
  ]
 }
