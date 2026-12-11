@@ -1,5 +1,5 @@
 {
- "schema": "nyxa-data-passport-v0.1",
+ "schema": "nyxa-data-passport-v0.2",
  "code_license": "n/a",
  "annotation_rights": "unresolved",
  "underlying_text_rights": "unresolved",
@@ -18,5 +18,12 @@
  "evidence": [
   "https://huggingface.co/datasets/taln-ls2n/inspec"
  ],
- "note": "HF card: license unknown. Abstracts from the Inspec database (IET). Owner decision: do not download."
+ "note": "HF card: license unknown. Abstracts from the Inspec database (IET). Owner decision: do not download.",
+ "legal_basis": "unresolved",
+ "jurisdiction": "",
+ "statutory_exception": "",
+ "rights_reservation": "unresolved",
+ "evidence_quality": "secondary",
+ "access_lawful": "unresolved",
+ "evaluation_use": "unresolved"
 }

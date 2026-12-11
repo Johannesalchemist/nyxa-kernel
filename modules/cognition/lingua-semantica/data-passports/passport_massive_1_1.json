@@ -1,5 +1,5 @@
 {
- "schema": "nyxa-data-passport-v0.1",
+ "schema": "nyxa-data-passport-v0.2",
  "code_license": "n/a",
  "annotation_rights": "yes",
  "underlying_text_rights": "yes",
@@ -19,5 +19,12 @@
   "https://huggingface.co/datasets/AmazonScience/massive",
   "https://huggingface.co/api/datasets/AmazonScience/massive"
  ],
- "note": "LICENSE file inside the archive checked; utterances are crowd-written for the dataset."
+ "note": "LICENSE file inside the archive checked; utterances are crowd-written for the dataset.",
+ "legal_basis": "license",
+ "jurisdiction": "",
+ "statutory_exception": "",
+ "rights_reservation": "unresolved",
+ "evidence_quality": "secondary",
+ "access_lawful": "yes",
+ "evaluation_use": "yes"
 }
