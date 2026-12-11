@@ -32,11 +32,14 @@ export async function enqueue(dir, from, payload, opts = {}) {
 }
 
 /** One delivery attempt. send(payload)->{id,message_sha256?}; readback(id)->{message_sha256}|null. Never throws on transport errors. */
-export async function attempt(dir, id, { send, readback }, opts = {}) {
+export async function attempt(dir, id, { send, readback, preflight }, opts = {}) {
   const fs = opts.fs ?? fsp, file = entryFile(dir, id); const e = JSON.parse(await fs.readFile(file, "utf8"));
   if (e.status === STATUS.DELIVERED || e.status === STATUS.FAILED_CONFLICT) return e;
   e.attempts++; e.last_attempt_at = opts.now ?? new Date().toISOString();
   try {
+    // INV-MAILBOX-01: optional drift preflight (release/mailboxPreflight.mjs) before the first send of a session. Only a BLOCKING verdict stops the send;
+    // the entry stays PENDING (durable, never dropped) with the finding named. Older-generation drift that leaves the base path intact does not block.
+    if (preflight) { const v = await preflight(); if (v && v.base_ok === false) { e.last_error = ("preflight_blocked:" + (v.findings?.find((f) => f.severity === "block" || !f.severity)?.code ?? "drift")).slice(0, 80); await writeAtomic(fs, file, e); return e; } }
     const r = await send(e.payload);
     if (r?.id && r.id !== id) throw Object.assign(new Error("id_mismatch"), { code: "id_mismatch" });
     const rb = await readback(id);

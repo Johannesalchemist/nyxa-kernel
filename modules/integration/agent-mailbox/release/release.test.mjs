@@ -1,0 +1,151 @@
+// MAILBOX-DRIFT-01 / INV-MAILBOX-01 regression tests (local, no network, no live access).
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+import { execFileSync } from "node:child_process"; import { pathToFileURL, fileURLToPath } from "node:url";
+import { buildRelease, SRC, DEST, assertNoExternalDeps } from "./buildRelease.mjs";
+import { evaluatePreflight, allow, diagnoseRefusal } from "./mailboxPreflight.mjs";
+import * as NEW from "../agentMailboxV1.mjs";
+import { enqueue, attempt } from "../handoffOutbox.mjs";
+
+const REPO = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: path.dirname(fileURLToPath(import.meta.url)) }).toString().trim();
+const git = (...a) => execFileSync("git", ["-C", REPO, ...a]).toString().trim();
+const LIVE_COMMIT = "8621327";                                  // generation currently deployed on Server B (sha256 98be5810...)
+const LIVE_SHA = "98be58105239d68f30924d5b82ba2f249b70c2ddecd96e8a332414ef3ca5ac1b";
+const TARGET = git("log", "-1", "--format=%H", "--", SRC);
+const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), p));
+async function oldModule() {                                      // the exact bytes that run live
+  const d = tmp("mbold-"), f = path.join(d, "old.mjs"); fs.writeFileSync(f, execFileSync("git", ["-C", REPO, "show", `${LIVE_COMMIT}:${SRC}`]));
+  return import(pathToFileURL(f).href);
+}
+const MAP = { "data-tunnel-v2": "ari", "data-claude-epoch-20261106": "claude", "data-codex-worker": "codex" };
+const ctx = (channel) => ({ channel, principalMap: MAP, decision: { outcome: "ALLOW" }, now: "2026-12-11T12:00:00Z", proposal: { n: Math.random() } });
+const [ari, claude, codex] = [() => ctx("data-tunnel-v2"), () => ctx("data-claude-epoch-20261106"), () => ctx("data-codex-worker")];
+const send = (M, d, c, o) => M.sendMessage(d, { to: "ari", task_id: "t1", correlation_id: "c", kind: "request", body: "b", ...o }, c);
+const head = async (M, d, id) => (await M.loadMessage(d, id)).head_sha256;
+
+test("BUILD: two independent builds (different dirs, different cwd) are byte- and manifest-identical", async () => {
+  const [a, b] = [tmp("rel-a-"), tmp("rel-b-")];
+  const m1 = await buildRelease({ repo: REPO, commit: TARGET, outDir: a });
+  const cwd = process.cwd(); process.chdir(os.tmpdir()); let m2; try { m2 = await buildRelease({ repo: REPO, commit: TARGET, outDir: b }); } finally { process.chdir(cwd); }
+  assert.equal(m1.manifest_sha256, m2.manifest_sha256);
+  assert.deepEqual(fs.readFileSync(path.join(a, DEST)), fs.readFileSync(path.join(b, DEST)));
+  assert.deepEqual(fs.readFileSync(path.join(a, "release-manifest.json")), fs.readFileSync(path.join(b, "release-manifest.json")));
+  assert.deepEqual(fs.readFileSync(path.join(a, DEST)), execFileSync("git", ["-C", REPO, "show", `${TARGET}:${SRC}`]), "artifact == git blob (verbatim copy)");
+  assert.equal(m1.source_commit, TARGET); assert.ok(m1.states.includes("SUPERSEDED") && m1.states.includes("ACKNOWLEDGED"));
+});
+test("BUILD: lineage names the live generation by hash (8621327 = 98be5810...) and it is older than the target", async () => {
+  const m = await buildRelease({ repo: REPO, commit: TARGET, outDir: tmp("rel-l-") });
+  const live = m.lineage.find((g) => g.sha256 === LIVE_SHA); assert.ok(live, "live hash is a known generation");
+  assert.ok(live.commit.startsWith(LIVE_COMMIT)); assert.ok(!live.states.includes("SUPERSEDED")); assert.equal(live.bytes, 15262);
+  assert.notEqual(m.files[0].sha256, LIVE_SHA);
+});
+test("BUILD: external imports are refused", () => {
+  assert.throws(() => assertNoExternalDeps('import x from "left-pad";\n'), /external_import/);
+  assert.doesNotThrow(() => assertNoExternalDeps('import path from "node:path";\n'));
+});
+
+test("REPRO: the six ESCALATEs - the live generation refuses SUPERSEDED (payload_invalid / state_invalid, radius unknown); the target accepts the same payload", async () => {
+  const OLD = await oldModule(), dir = tmp("mbr-");
+  const a = await send(NEW, dir, claude(), { to: "ari", correlation_id: "a" }), b = await send(NEW, dir, claude(), { to: "ari", correlation_id: "b" });
+  const payload = { message_id: a.id, state: "SUPERSEDED", expected_head_sha256: await head(NEW, dir, a.id), superseded_by: b.id, note: "replaced by newer request" };
+  await assert.rejects(OLD.planTransition(dir, payload, claude()), (e) => e.code === "payload_invalid", "live: the key superseded_by is unknown to v1 -> payload_invalid (checked before the state)");
+  const { superseded_by, ...noKey } = payload;
+  await assert.rejects(OLD.planTransition(dir, noKey, claude()), (e) => e.code === "state_invalid", "live: even without the key the state SUPERSEDED is unknown");
+  assert.equal(await OLD.radius(dir, "nyxa_agent_message_transition", payload, claude()), undefined, "live: radius unknown -> gamma C5 ESCALATE");
+  assert.equal(await NEW.radius(dir, "nyxa_agent_message_transition", payload, claude()), 1, "target: radius 1");
+});
+test("REPRO: same ESCALATE surface for a stale head - but the error class differs (stale_head)", async () => {
+  const dir = tmp("mbs-"), a = await send(NEW, dir, claude());
+  const p = { message_id: a.id, state: "CANCELLED", note: "n", expected_head_sha256: "0".repeat(64) };
+  await assert.rejects(NEW.planTransition(dir, p, claude()), (e) => e.code === "stale_head");
+  assert.equal(await NEW.radius(dir, "nyxa_agent_message_transition", p, claude()), undefined);
+});
+
+test("COMPAT: a store written by the live generation reads unchanged under the target, and the chain continues", async () => {
+  const OLD = await oldModule(), dir = tmp("mbc-");
+  const m = await send(OLD, dir, claude(), { to: "codex" });
+  await OLD.transition(dir, { message_id: m.id, state: "ACCEPTED", expected_head_sha256: await head(OLD, dir, m.id) }, codex());
+  const before = await OLD.loadMessage(dir, m.id), after = await NEW.loadMessage(dir, m.id);
+  assert.equal(after.head_sha256, before.head_sha256); assert.equal(after.state, "ACCEPTED"); assert.equal(after.events.length, before.events.length);
+  await NEW.transition(dir, { message_id: m.id, state: "RUNNING", expected_head_sha256: after.head_sha256 }, codex());
+  await NEW.transition(dir, { message_id: m.id, state: "COMPLETED", result: "r", expected_head_sha256: await head(NEW, dir, m.id) }, codex());
+  await NEW.transition(dir, { message_id: m.id, state: "VERIFIED", note: "gelesen", expected_head_sha256: await head(NEW, dir, m.id) }, claude());
+  const oldView = await OLD.loadMessage(dir, m.id); assert.equal(oldView.state, "VERIFIED", "v1-only states written by the target stay readable by the live generation");
+  assert.equal((await NEW.inbox(dir, { limit: 50 }, claude())).messages.length, 1);
+});
+test("COMPAT: idempotent send, id and sha are identical across generations (client outbox ids stay valid)", async () => {
+  const OLD = await oldModule(), [d1, d2] = [tmp("mbi-1-"), tmp("mbi-2-")];
+  const x = await send(OLD, d1, claude()), y = await send(NEW, d2, claude());
+  assert.equal(x.id, y.id); assert.equal(NEW.messageId("claude", "ari", "t1", "c", "request"), x.id);
+});
+test("ROLLBACK LIMIT: a v2-only state (ACKNOWLEDGED/SUPERSEDED) makes the message unreadable for the old generation -> rollback guard is required", async () => {
+  const OLD = await oldModule(), dir = tmp("mbk-");
+  const n = await send(NEW, dir, claude(), { kind: "notice" });
+  await NEW.transition(dir, { message_id: n.id, state: "ACKNOWLEDGED", expected_head_sha256: await head(NEW, dir, n.id) }, ari());
+  assert.equal((await NEW.loadMessage(dir, n.id)).state, "ACKNOWLEDGED");
+  await assert.rejects(OLD.loadMessage(dir, n.id), "old code cannot interpret the v2 state: rollback after v2 states exist would show BROKEN");
+  assert.equal((await OLD.inbox(dir, {}, claude())).messages?.[0]?.state ?? "BROKEN", "BROKEN");
+});
+
+test("TARGET: ACKNOWLEDGED (notice, recipient only) and SUPERSEDED (sender, live successor) behave per contract", async () => {
+  const dir = tmp("mbt-");
+  const n = await send(NEW, dir, claude(), { kind: "notice", correlation_id: "n" });
+  await assert.rejects(NEW.transition(dir, { message_id: n.id, state: "ACKNOWLEDGED", expected_head_sha256: await head(NEW, dir, n.id) }, claude()), (e) => e.code === "transition_not_authorised", "sender cannot acknowledge its own notice");
+  const r = await send(NEW, dir, claude(), { correlation_id: "r1" });
+  await assert.rejects(NEW.transition(dir, { message_id: r.id, state: "ACKNOWLEDGED", expected_head_sha256: await head(NEW, dir, r.id) }, ari()), (e) => e.code === "acknowledge_notice_only");
+  const r2 = await send(NEW, dir, claude(), { correlation_id: "r2" });
+  await assert.rejects(NEW.transition(dir, { message_id: r.id, state: "SUPERSEDED", note: "x", expected_head_sha256: await head(NEW, dir, r.id) }, claude()), (e) => e.code === "successor_required");
+  await NEW.transition(dir, { message_id: r.id, state: "SUPERSEDED", note: "newer", superseded_by: r2.id, expected_head_sha256: await head(NEW, dir, r.id) }, claude());
+  assert.equal((await NEW.loadMessage(dir, r.id)).state, "SUPERSEDED");
+  await assert.rejects(NEW.transition(dir, { message_id: r.id, state: "CANCELLED", note: "x", expected_head_sha256: await head(NEW, dir, r.id) }, claude()), "terminal");
+  await NEW.transition(dir, { message_id: n.id, state: "ACKNOWLEDGED", expected_head_sha256: await head(NEW, dir, n.id) }, ari());
+  const e = await NEW.inbox(dir, { state: "ACKNOWLEDGED" }, ari()); assert.equal(e.messages.length, 1);
+});
+test("TARGET: invalid/stale/missing heads, unauthorised actors and the per-sender cap are refused without writing", async () => {
+  const dir = tmp("mbn-"), m = await send(NEW, dir, claude(), { to: "codex" }); const h = await head(NEW, dir, m.id);
+  for (const bad of [undefined, h.slice(0, 8), "0".repeat(64)]) await assert.rejects(NEW.transition(dir, { message_id: m.id, state: "ACCEPTED", expected_head_sha256: bad }, codex()));
+  await assert.rejects(NEW.transition(dir, { message_id: m.id, state: "ACCEPTED", expected_head_sha256: h }, claude()), (e) => e.code === "transition_not_authorised", "sender cannot accept");
+  await assert.rejects(NEW.transition(dir, { message_id: m.id, state: "ACCEPTED", expected_head_sha256: h }, ari()), "a third party is not a party");
+  assert.equal(await head(NEW, dir, m.id), h, "nothing written");
+  assert.equal(NEW.WRITE_CONTRACT.transition.who.recipient.includes("ACKNOWLEDGED"), true);
+});
+test("TARGET: the cap of 100 open messages per sender stays (not raised) and reports capacity", async () => {
+  const dir = tmp("mbcap-"); let last;
+  for (let i = 0; i < 100; i++) last = await send(NEW, dir, claude(), { correlation_id: "k" + i, kind: "notice" });
+  await assert.rejects(send(NEW, dir, claude(), { correlation_id: "k100", kind: "notice" }), (e) => e.code === "too_many_open_messages");
+  const cap = await NEW.capacityOf(dir, "claude"); assert.equal(cap.open, 100); assert.ok(last.id);
+});
+
+const manifestFor = async () => buildRelease({ repo: REPO, commit: TARGET, outDir: tmp("rel-p-") });
+const regOf = (sha) => ({ epoch: "d9685c309eb011c8", components: [{ id: "mailbox", files: [{ sha256: sha }] }] });
+test("PREFLIGHT: live generation (8621327) -> DRIFT (not blocking), base allowed, v2 states denied locally, class named", async () => {
+  const man = await manifestFor();
+  const v = evaluatePreflight({ manifest: man, contractResponse: { error: { code: "query_invalid" } }, registry: regOf(LIVE_SHA) });
+  assert.equal(v.status, "DRIFT"); assert.equal(v.base_ok, true); assert.ok(v.live_commit.startsWith(LIVE_COMMIT));
+  assert.deepEqual(v.findings.map((f) => f.code).sort(), ["contract_not_served", "runtime_older_generation", "state_unknown_to_runtime", "state_unknown_to_runtime"]);
+  assert.equal(allow(v, "base").ok, true); assert.equal(allow(v, "superseded").reason, "feature_not_deployed:superseded"); assert.equal(allow(v, "ack").ok, false);
+});
+test("PREFLIGHT: matching release -> OK; unknown artifact hash or served-contract mismatch -> blocking", async () => {
+  const man = await manifestFor(), served = await NEW.inbox("/x", { contract: true }, { channel: "c", principalMap: { c: "claude" } });
+  const ok = evaluatePreflight({ manifest: man, contractResponse: served, registry: regOf(man.files[0].sha256) });
+  assert.equal(ok.status, "OK"); assert.equal(allow(ok, "superseded").ok, true);
+  const unk = evaluatePreflight({ manifest: man, contractResponse: served, registry: regOf("f".repeat(64)) }); assert.equal(unk.status, "DRIFT_BLOCKING"); assert.equal(allow(unk).ok, false);
+  const mis = evaluatePreflight({ manifest: man, contractResponse: { ...served, contract_sha256: "e".repeat(64) }, registry: regOf(man.files[0].sha256) }); assert.equal(mis.status, "DRIFT_BLOCKING");
+});
+test("DIAGNOSE: the refusal classes that look identical at the gate are told apart", async () => {
+  const { contract } = await NEW.inbox("/x", { contract: true }, { channel: "c", principalMap: { c: "claude" } });
+  const msg = { head_sha256: "a".repeat(64), role: "sender", state: "QUEUED" };
+  const d = (payload, m = msg, c = contract) => diagnoseRefusal({ payload, message: m, contract: c }).class;
+  assert.equal(d({ state: "SUPERSEDED", expected_head_sha256: msg.head_sha256 }, msg, { transition: { states: { QUEUED: ["ACCEPTED"] }, who: { sender: [] } } }), "state_unknown_to_runtime");
+  assert.equal(d({ state: "CANCELLED" }), "head_missing"); assert.equal(d({ state: "CANCELLED", expected_head_sha256: "a".repeat(8) }), "head_stale_or_truncated");
+  assert.equal(d({ state: "ACCEPTED", expected_head_sha256: msg.head_sha256 }), "not_permitted_for_role");
+  assert.equal(d({ state: "CANCELLED", expected_head_sha256: msg.head_sha256 }), "other_or_effect_radius_unknown");
+  assert.equal(diagnoseRefusal({ payload: { state: "X" }, message: msg, contract: undefined }).class, "contract_unavailable");
+});
+test("OUTBOX: a blocking drift verdict keeps the handoff PENDING before any send; no verdict/ok -> unchanged behaviour", async () => {
+  const dir = tmp("mbo-"), calls = []; const e = await enqueue(dir, "claude", { to: "ari", task_id: "t", correlation_id: "c", kind: "notice", body: "x" });
+  const io = { send: async () => { calls.push("send"); return { id: e.id, message_sha256: "s" }; }, readback: async () => ({ message_sha256: "s" }) };
+  const r1 = await attempt(dir, e.id, { ...io, preflight: async () => ({ base_ok: false, findings: [{ code: "runtime_artifact_unknown" }] }) });
+  assert.equal(r1.status, "PENDING"); assert.match(r1.last_error, /^preflight_blocked/); assert.deepEqual(calls, []);
+  const r2 = await attempt(dir, e.id, { ...io, preflight: async () => ({ base_ok: true, findings: [{ code: "runtime_older_generation" }] }) });
+  assert.equal(r2.status, "DELIVERED"); assert.deepEqual(calls, ["send"]);
+});

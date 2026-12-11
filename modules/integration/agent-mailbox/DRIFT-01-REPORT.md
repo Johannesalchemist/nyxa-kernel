@@ -52,3 +52,7 @@ Gate-Entscheidung bleibt ESCALATE. Ergänzt wird nur ein diagnostischer Grund im
 - Reproduzierbarer Build für `server.js`, `registry.js`, `toolPolicy.js` (gebaute Artefakte; Direktvergleich mit Quellcode wäre nicht aussagekräftig).
 - Abweichung `workerCore.mjs`/`runner.mjs` (Live vs. Repo-HEAD) ist noch nicht auf eine Ursache zurückgeführt.
 - Kein Zugriff auf das Laufzeitverzeichnis als Benutzer `jo`; nicht umgangen. Die Hashes stammen aus dem governten Registry-Manifest.
+
+## 7. Nachtrag (2026-12-11, Build- und Abgleichsauftrag)
+- Korrektur zu Abschnitt 2: Lokal reproduziert lehnt die Live-Generation die SUPERSEDED-Payload mit `superseded_by` als `payload_invalid` ab (der Schlüssel ist in v1 unbekannt und wird vor dem Zustand geprüft); ohne den Schlüssel als `state_invalid`. Beides führt zu "Radius unbekannt" und damit zum C5-ESCALATE. Test: `release/release.test.mjs`.
+- Worker live: `workerCore.mjs` = Commit `fbf6316`, `runner.mjs` = `6295076`, `worker.mjs` = `13fc489` (identisch mit HEAD). Trio: nicht aus Repo-Eingaben neu baubar (Patch-Kette auf nicht lesbarer Dev-Basis); Details, Bundle und Tests: `release/README.md`.
