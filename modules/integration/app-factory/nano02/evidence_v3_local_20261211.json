@@ -1,0 +1,2970 @@
+{
+ "data_sha256": {
+  "seed1": {
+   "t0_plain_neg_newfam": "702105f3e5c4af2b6792d7b799ddfbb56e610481235b387c1eba4a5c11ad08be",
+   "t1_unseen_lexicon": "e9fb718643704b5170c8fa48a85c5e69115095272e354d4d03bef252bc67e648",
+   "t2_although": "95d99aef54592d25e1cf79a57e1b9b12dd153e1260dd25dd5420952e8b71020c",
+   "t2_but": "c637c54fda69d34bdd47f9ce7614f25aa62d8da14c58fec896721baed1bbd378",
+   "t2_dim": "e5eb747a6117c94ffef7abf4a0246ec1eec1c2e37c412fb12af4a9ab0219dbed",
+   "t2_distr": "cea532dec5ed3ec7e2bed10417fc9021ba8651fa2186d8f8d8dc9e8c79572197",
+   "t2_intens": "c61280c8f5cdd861f0a1503d654570ee5fcf1e0a619ea5a1b4a1e8738b800ca5",
+   "t2_never": "0989c7a59c5996568d12089952fdf2061065097af01adf3908b1624520ceb777",
+   "t2_pooled_seen_lexicon": "b913f5fc8a1a6e51d52b0bec76be5fd5afd44dd2810fd66335eae0140f95165d",
+   "t2_question": "6128fa39d1696bce81dee90bcde9303a6d6842ffb45e13569fb3f28225cd4213",
+   "t2_scope": "5a6c20296d12e76b05285b98f9c968a8682f44a03a3b97ec4a5f91f80637acb7",
+   "t3_stress_unseen_lexicon": "c917b3abf070548b03eceec1ef39265b883bd0e2719ce9411fea61c80802fb56",
+   "train": "661f81826f944e65b3bc540f725b270cf1e6373095b76925c414170d2f6822f4",
+   "val": "97e6c7e7947ca918c378f6a0ecca6d35747cf93c0e3a18d4e34c35423eada8de"
+  },
+  "seed2": {
+   "t0_plain_neg_newfam": "c6268bd2c64395840efb9da13571eb6597c73d69cde5b49cdad65a4e3a3de7a6",
+   "t1_unseen_lexicon": "25f35f191dfc02af43502d2dfd36afb62f3e39582e90914f1cbf6a49292dec29",
+   "t2_although": "7efd3cdf6a44b599ff39b69687b61b464fd3d125fceca08e17a75fb3bf5dba91",
+   "t2_but": "db341bbb6fa253aa6a58e0969c9f7ffbf22c126231063735902f943162063a0c",
+   "t2_dim": "3e81383f7f09ce4e8d60f00f8ecb11ed1afa03fbbcbcc69f91744777a4fddd5a",
+   "t2_distr": "d01ccec1714e24c4bdd54dcb6ec9cc391415008f2636c5e54e0be5c0048b58ee",
+   "t2_intens": "d46291a2ce67a2552013427f3663e874457124e3b823699814146f7b469b3b5b",
+   "t2_never": "90a02d92c0bc4124d81157e7599df9d0eebce9e08ef7473cb6eecaa98d0549ad",
+   "t2_pooled_seen_lexicon": "6b409ef4e9cdaa9dc6f13078a5ef532972a7807afd793daac83497c5bf1e7c74",
+   "t2_question": "ab69649869c90f2945590fa311fba80762f64d689d82e946c791260ed14b4690",
+   "t2_scope": "f4991db97de5fb2bdcc6a0244ce43ff3addfbeb1d74519781bdf5920a6cdc8df",
+   "t3_stress_unseen_lexicon": "978f3877bdcaba84337cca1ccb57e3c7fe14b42e52cd3e73f86689075c45616d",
+   "train": "c97b56232f3b444bbfca447ba2494613b40cbc169e0a519575a0c12a0d778331",
+   "val": "c918a77649d9f1b589ac0399c4f5e5f0c59eaaf81c55a15bc10cd2d0fc159642"
+  },
+  "seed3": {
+   "t0_plain_neg_newfam": "68efe812fb1c2f47188632bc17f97b9f6b1698192446e096bc033a3a160a2ed1",
+   "t1_unseen_lexicon": "4b326ec2d1e6525063be187985b772e3cca4a80f077a22e29df4a4dde7ac41ea",
+   "t2_although": "ae7780735039d23f8131aed80f7af812c0026272c9ecdedec8e166e21daa48d2",
+   "t2_but": "439e8317e290af0cdeb26347cf8de4c0d70169355b98d46c80ac5fe39245750e",
+   "t2_dim": "41bc165124aed6374f41fbed900edbc96d4dc19ab45aa71cbf1316e547443791",
+   "t2_distr": "05d52196be9e09691a1b167d59ff7c8fffe56d91226c63b770c03cf3154fe848",
+   "t2_intens": "21da640e17e4e8f342090c5a6caae02aea23fff154cb3749ee875af0b294018a",
+   "t2_never": "cd302a0f8f4995670115cd05cef5181a97719c0c5bf372ef6e0b86fe22608926",
+   "t2_pooled_seen_lexicon": "efc6be94e864949e2a7b352b4553625b357d345f4e0f6ee4305ad95bb4a89587",
+   "t2_question": "1f08e01131a2ead91d1e27d54bc049279439fc348d77cef025686cf592ccb93a",
+   "t2_scope": "ebbc4aa277fbdfeb474926829b97630106a4cf82b357dc57b103c566fe38720c",
+   "t3_stress_unseen_lexicon": "06ce09221aad58284667736af4b5e3b7f70bd3db9226ce32b33467ebb3e130e8",
+   "train": "72b0d1b4288df4f0aff24746318287cb5affa985d325a5de3af9fede7f30b1e1",
+   "val": "6fa6e4f86878ba993701fd641fd465f2824dfc2dd2afe27e9302fbea4e0a4d3c"
+  }
+ },
+ "resources": {
+  "cpu_seconds": 9.7,
+  "peak_rss_mib": 42.8,
+  "threads": 1
+ },
+ "results": {
+  "seed1": {
+   "hyper_val": {
+    "epochs": 10,
+    "lr": 0.1
+   },
+   "t0_plain_neg_newfam": {
+    "A_majority": {
+     "acc": 0.321,
+     "acc_ci95": [
+      0.265,
+      0.382
+     ],
+     "macro_f1": 0.162,
+     "n": 240
+    },
+    "B_rule_lex": {
+     "acc": 0.742,
+     "acc_ci95": [
+      0.683,
+      0.793
+     ],
+     "macro_f1": 0.735,
+     "n": 240
+    },
+    "C_rule_neg": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    },
+    "E_logreg_word": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    },
+    "F_logreg_char": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    },
+    "G_hybrid": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    }
+   },
+   "t1_unseen_lexicon": {
+    "A_majority": {
+     "acc": 0.342,
+     "acc_ci95": [
+      0.285,
+      0.404
+     ],
+     "macro_f1": 0.17,
+     "n": 240
+    },
+    "B_rule_lex": {
+     "acc": 0.362,
+     "acc_ci95": [
+      0.304,
+      0.425
+     ],
+     "macro_f1": 0.177,
+     "n": 240
+    },
+    "C_rule_neg": {
+     "acc": 0.362,
+     "acc_ci95": [
+      0.304,
+      0.425
+     ],
+     "macro_f1": 0.177,
+     "n": 240
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 0.362,
+     "acc_ci95": [
+      0.304,
+      0.425
+     ],
+     "macro_f1": 0.177,
+     "n": 240
+    },
+    "E_logreg_word": {
+     "acc": 0.333,
+     "acc_ci95": [
+      0.277,
+      0.395
+     ],
+     "macro_f1": 0.256,
+     "n": 240
+    },
+    "F_logreg_char": {
+     "acc": 0.362,
+     "acc_ci95": [
+      0.304,
+      0.425
+     ],
+     "macro_f1": 0.363,
+     "n": 240
+    },
+    "G_hybrid": {
+     "acc": 0.362,
+     "acc_ci95": [
+      0.304,
+      0.425
+     ],
+     "macro_f1": 0.177,
+     "n": 240
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 0.362,
+     "acc_ci95": [
+      0.304,
+      0.425
+     ],
+     "macro_f1": 0.177,
+     "n": 240
+    }
+   },
+   "t2_although": {
+    "A_majority": {
+     "acc": 0.325,
+     "acc_ci95": [
+      0.248,
+      0.413
+     ],
+     "macro_f1": 0.164,
+     "n": 120
+    },
+    "B_rule_lex": {
+     "acc": 0.35,
+     "acc_ci95": [
+      0.271,
+      0.439
+     ],
+     "macro_f1": 0.173,
+     "n": 120
+    },
+    "C_rule_neg": {
+     "acc": 0.35,
+     "acc_ci95": [
+      0.271,
+      0.439
+     ],
+     "macro_f1": 0.173,
+     "n": 120
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "E_logreg_word": {
+     "acc": 0.675,
+     "acc_ci95": [
+      0.587,
+      0.752
+     ],
+     "macro_f1": 0.556,
+     "n": 120
+    },
+    "F_logreg_char": {
+     "acc": 0.675,
+     "acc_ci95": [
+      0.587,
+      0.752
+     ],
+     "macro_f1": 0.594,
+     "n": 120
+    },
+    "G_hybrid": {
+     "acc": 0.358,
+     "acc_ci95": [
+      0.278,
+      0.447
+     ],
+     "macro_f1": 0.192,
+     "n": 120
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    }
+   },
+   "t2_but": {
+    "A_majority": {
+     "acc": 0.325,
+     "acc_ci95": [
+      0.248,
+      0.413
+     ],
+     "macro_f1": 0.164,
+     "n": 120
+    },
+    "B_rule_lex": {
+     "acc": 0.283,
+     "acc_ci95": [
+      0.21,
+      0.37
+     ],
+     "macro_f1": 0.147,
+     "n": 120
+    },
+    "C_rule_neg": {
+     "acc": 0.283,
+     "acc_ci95": [
+      0.21,
+      0.37
+     ],
+     "macro_f1": 0.147,
+     "n": 120
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "E_logreg_word": {
+     "acc": 0.283,
+     "acc_ci95": [
+      0.21,
+      0.37
+     ],
+     "macro_f1": 0.333,
+     "n": 120
+    },
+    "F_logreg_char": {
+     "acc": 0.567,
+     "acc_ci95": [
+      0.477,
+      0.652
+     ],
+     "macro_f1": 0.549,
+     "n": 120
+    },
+    "G_hybrid": {
+     "acc": 0.308,
+     "acc_ci95": [
+      0.233,
+      0.396
+     ],
+     "macro_f1": 0.191,
+     "n": 120
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    }
+   },
+   "t2_dim": {
+    "A_majority": {
+     "acc": 0.3,
+     "acc_ci95": [
+      0.225,
+      0.387
+     ],
+     "macro_f1": 0.154,
+     "n": 120
+    },
+    "B_rule_lex": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "C_rule_neg": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "E_logreg_word": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "F_logreg_char": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "G_hybrid": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    }
+   },
+   "t2_distr": {
+    "A_majority": {
+     "acc": 0.375,
+     "acc_ci95": [
+      0.294,
+      0.464
+     ],
+     "macro_f1": 0.182,
+     "n": 120
+    },
+    "B_rule_lex": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.031
+     ],
+     "macro_f1": 0.0,
+     "n": 120
+    },
+    "C_rule_neg": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.031
+     ],
+     "macro_f1": 0.0,
+     "n": 120
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "E_logreg_word": {
+     "acc": 0.275,
+     "acc_ci95": [
+      0.203,
+      0.361
+     ],
+     "macro_f1": 0.305,
+     "n": 120
+    },
+    "F_logreg_char": {
+     "acc": 0.642,
+     "acc_ci95": [
+      0.553,
+      0.722
+     ],
+     "macro_f1": 0.586,
+     "n": 120
+    },
+    "G_hybrid": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.031
+     ],
+     "macro_f1": 0.0,
+     "n": 120
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    }
+   },
+   "t2_intens": {
+    "A_majority": {
+     "acc": 0.292,
+     "acc_ci95": [
+      0.218,
+      0.378
+     ],
+     "macro_f1": 0.151,
+     "n": 120
+    },
+    "B_rule_lex": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "C_rule_neg": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "E_logreg_word": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "F_logreg_char": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "G_hybrid": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    }
+   },
+   "t2_never": {
+    "A_majority": {
+     "acc": 0.5,
+     "acc_ci95": [
+      0.387,
+      0.613
+     ],
+     "macro_f1": 0.222,
+     "n": 72
+    },
+    "B_rule_lex": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "C_rule_neg": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    },
+    "E_logreg_word": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "F_logreg_char": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "G_hybrid": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    }
+   },
+   "t2_pooled_seen_lexicon": {
+    "A_majority": {
+     "acc": 0.323,
+     "acc_ci95": [
+      0.283,
+      0.366
+     ],
+     "macro_f1": 0.163,
+     "n": 480
+    },
+    "B_rule_lex": {
+     "acc": 0.427,
+     "acc_ci95": [
+      0.384,
+      0.472
+     ],
+     "macro_f1": 0.412,
+     "n": 480
+    },
+    "C_rule_neg": {
+     "acc": 0.427,
+     "acc_ci95": [
+      0.384,
+      0.472
+     ],
+     "macro_f1": 0.412,
+     "n": 480
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.992,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 480
+    },
+    "E_logreg_word": {
+     "acc": 0.579,
+     "acc_ci95": [
+      0.535,
+      0.623
+     ],
+     "macro_f1": 0.576,
+     "n": 480
+    },
+    "F_logreg_char": {
+     "acc": 0.723,
+     "acc_ci95": [
+      0.681,
+      0.761
+     ],
+     "macro_f1": 0.703,
+     "n": 480
+    },
+    "G_hybrid": {
+     "acc": 0.435,
+     "acc_ci95": [
+      0.392,
+      0.48
+     ],
+     "macro_f1": 0.422,
+     "n": 480
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.992,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 480
+    }
+   },
+   "t2_question": {
+    "A_majority": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "B_rule_lex": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "C_rule_neg": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.333,
+     "n": 72
+    },
+    "E_logreg_word": {
+     "acc": 0.014,
+     "acc_ci95": [
+      0.002,
+      0.075
+     ],
+     "macro_f1": 0.009,
+     "n": 72
+    },
+    "F_logreg_char": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "G_hybrid": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.333,
+     "n": 72
+    }
+   },
+   "t2_scope": {
+    "A_majority": {
+     "acc": 0.5,
+     "acc_ci95": [
+      0.387,
+      0.613
+     ],
+     "macro_f1": 0.222,
+     "n": 72
+    },
+    "B_rule_lex": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "C_rule_neg": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    },
+    "E_logreg_word": {
+     "acc": 0.264,
+     "acc_ci95": [
+      0.176,
+      0.376
+     ],
+     "macro_f1": 0.153,
+     "n": 72
+    },
+    "F_logreg_char": {
+     "acc": 0.5,
+     "acc_ci95": [
+      0.387,
+      0.613
+     ],
+     "macro_f1": 0.389,
+     "n": 72
+    },
+    "G_hybrid": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    }
+   },
+   "t3_stress_unseen_lexicon": {
+    "A_majority": {
+     "acc": 0.308,
+     "acc_ci95": [
+      0.253,
+      0.369
+     ],
+     "macro_f1": 0.157,
+     "n": 240
+    },
+    "B_rule_lex": {
+     "acc": 0.4,
+     "acc_ci95": [
+      0.34,
+      0.463
+     ],
+     "macro_f1": 0.204,
+     "n": 240
+    },
+    "C_rule_neg": {
+     "acc": 0.4,
+     "acc_ci95": [
+      0.34,
+      0.463
+     ],
+     "macro_f1": 0.204,
+     "n": 240
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 0.446,
+     "acc_ci95": [
+      0.384,
+      0.509
+     ],
+     "macro_f1": 0.206,
+     "n": 240
+    },
+    "E_logreg_word": {
+     "acc": 0.287,
+     "acc_ci95": [
+      0.234,
+      0.348
+     ],
+     "macro_f1": 0.203,
+     "n": 240
+    },
+    "F_logreg_char": {
+     "acc": 0.317,
+     "acc_ci95": [
+      0.261,
+      0.378
+     ],
+     "macro_f1": 0.27,
+     "n": 240
+    },
+    "G_hybrid": {
+     "acc": 0.4,
+     "acc_ci95": [
+      0.34,
+      0.463
+     ],
+     "macro_f1": 0.204,
+     "n": 240
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 0.446,
+     "acc_ci95": [
+      0.384,
+      0.509
+     ],
+     "macro_f1": 0.206,
+     "n": 240
+    }
+   },
+   "val": {
+    "A_majority": {
+     "acc": 0.357,
+     "acc_ci95": [
+      0.289,
+      0.432
+     ],
+     "macro_f1": 0.175,
+     "n": 168
+    },
+    "B_rule_lex": {
+     "acc": 0.857,
+     "acc_ci95": [
+      0.796,
+      0.902
+     ],
+     "macro_f1": 0.859,
+     "n": 168
+    },
+    "C_rule_neg": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    },
+    "E_logreg_word": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    },
+    "F_logreg_char": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    },
+    "G_hybrid": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    }
+   }
+  },
+  "seed2": {
+   "hyper_val": {
+    "epochs": 10,
+    "lr": 0.1
+   },
+   "t0_plain_neg_newfam": {
+    "A_majority": {
+     "acc": 0.317,
+     "acc_ci95": [
+      0.261,
+      0.378
+     ],
+     "macro_f1": 0.16,
+     "n": 240
+    },
+    "B_rule_lex": {
+     "acc": 0.758,
+     "acc_ci95": [
+      0.7,
+      0.808
+     ],
+     "macro_f1": 0.751,
+     "n": 240
+    },
+    "C_rule_neg": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    },
+    "E_logreg_word": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    },
+    "F_logreg_char": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    },
+    "G_hybrid": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    }
+   },
+   "t1_unseen_lexicon": {
+    "A_majority": {
+     "acc": 0.35,
+     "acc_ci95": [
+      0.292,
+      0.412
+     ],
+     "macro_f1": 0.173,
+     "n": 240
+    },
+    "B_rule_lex": {
+     "acc": 0.358,
+     "acc_ci95": [
+      0.3,
+      0.421
+     ],
+     "macro_f1": 0.176,
+     "n": 240
+    },
+    "C_rule_neg": {
+     "acc": 0.358,
+     "acc_ci95": [
+      0.3,
+      0.421
+     ],
+     "macro_f1": 0.176,
+     "n": 240
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 0.358,
+     "acc_ci95": [
+      0.3,
+      0.421
+     ],
+     "macro_f1": 0.176,
+     "n": 240
+    },
+    "E_logreg_word": {
+     "acc": 0.333,
+     "acc_ci95": [
+      0.277,
+      0.395
+     ],
+     "macro_f1": 0.264,
+     "n": 240
+    },
+    "F_logreg_char": {
+     "acc": 0.396,
+     "acc_ci95": [
+      0.336,
+      0.459
+     ],
+     "macro_f1": 0.396,
+     "n": 240
+    },
+    "G_hybrid": {
+     "acc": 0.358,
+     "acc_ci95": [
+      0.3,
+      0.421
+     ],
+     "macro_f1": 0.176,
+     "n": 240
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 0.358,
+     "acc_ci95": [
+      0.3,
+      0.421
+     ],
+     "macro_f1": 0.176,
+     "n": 240
+    }
+   },
+   "t2_although": {
+    "A_majority": {
+     "acc": 0.392,
+     "acc_ci95": [
+      0.309,
+      0.481
+     ],
+     "macro_f1": 0.188,
+     "n": 120
+    },
+    "B_rule_lex": {
+     "acc": 0.283,
+     "acc_ci95": [
+      0.21,
+      0.37
+     ],
+     "macro_f1": 0.147,
+     "n": 120
+    },
+    "C_rule_neg": {
+     "acc": 0.283,
+     "acc_ci95": [
+      0.21,
+      0.37
+     ],
+     "macro_f1": 0.147,
+     "n": 120
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "E_logreg_word": {
+     "acc": 0.675,
+     "acc_ci95": [
+      0.587,
+      0.752
+     ],
+     "macro_f1": 0.569,
+     "n": 120
+    },
+    "F_logreg_char": {
+     "acc": 0.692,
+     "acc_ci95": [
+      0.604,
+      0.767
+     ],
+     "macro_f1": 0.618,
+     "n": 120
+    },
+    "G_hybrid": {
+     "acc": 0.3,
+     "acc_ci95": [
+      0.225,
+      0.387
+     ],
+     "macro_f1": 0.18,
+     "n": 120
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    }
+   },
+   "t2_but": {
+    "A_majority": {
+     "acc": 0.358,
+     "acc_ci95": [
+      0.278,
+      0.447
+     ],
+     "macro_f1": 0.176,
+     "n": 120
+    },
+    "B_rule_lex": {
+     "acc": 0.392,
+     "acc_ci95": [
+      0.309,
+      0.481
+     ],
+     "macro_f1": 0.188,
+     "n": 120
+    },
+    "C_rule_neg": {
+     "acc": 0.392,
+     "acc_ci95": [
+      0.309,
+      0.481
+     ],
+     "macro_f1": 0.188,
+     "n": 120
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "E_logreg_word": {
+     "acc": 0.392,
+     "acc_ci95": [
+      0.309,
+      0.481
+     ],
+     "macro_f1": 0.333,
+     "n": 120
+    },
+    "F_logreg_char": {
+     "acc": 0.725,
+     "acc_ci95": [
+      0.639,
+      0.797
+     ],
+     "macro_f1": 0.569,
+     "n": 120
+    },
+    "G_hybrid": {
+     "acc": 0.408,
+     "acc_ci95": [
+      0.325,
+      0.498
+     ],
+     "macro_f1": 0.228,
+     "n": 120
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    }
+   },
+   "t2_dim": {
+    "A_majority": {
+     "acc": 0.358,
+     "acc_ci95": [
+      0.278,
+      0.447
+     ],
+     "macro_f1": 0.176,
+     "n": 120
+    },
+    "B_rule_lex": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "C_rule_neg": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "E_logreg_word": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "F_logreg_char": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "G_hybrid": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    }
+   },
+   "t2_distr": {
+    "A_majority": {
+     "acc": 0.317,
+     "acc_ci95": [
+      0.24,
+      0.404
+     ],
+     "macro_f1": 0.16,
+     "n": 120
+    },
+    "B_rule_lex": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.031
+     ],
+     "macro_f1": 0.0,
+     "n": 120
+    },
+    "C_rule_neg": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.031
+     ],
+     "macro_f1": 0.0,
+     "n": 120
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "E_logreg_word": {
+     "acc": 0.308,
+     "acc_ci95": [
+      0.233,
+      0.396
+     ],
+     "macro_f1": 0.345,
+     "n": 120
+    },
+    "F_logreg_char": {
+     "acc": 0.625,
+     "acc_ci95": [
+      0.536,
+      0.706
+     ],
+     "macro_f1": 0.619,
+     "n": 120
+    },
+    "G_hybrid": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.031
+     ],
+     "macro_f1": 0.0,
+     "n": 120
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    }
+   },
+   "t2_intens": {
+    "A_majority": {
+     "acc": 0.325,
+     "acc_ci95": [
+      0.248,
+      0.413
+     ],
+     "macro_f1": 0.164,
+     "n": 120
+    },
+    "B_rule_lex": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "C_rule_neg": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "E_logreg_word": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "F_logreg_char": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "G_hybrid": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    }
+   },
+   "t2_never": {
+    "A_majority": {
+     "acc": 0.5,
+     "acc_ci95": [
+      0.387,
+      0.613
+     ],
+     "macro_f1": 0.222,
+     "n": 72
+    },
+    "B_rule_lex": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "C_rule_neg": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    },
+    "E_logreg_word": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "F_logreg_char": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "G_hybrid": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    }
+   },
+   "t2_pooled_seen_lexicon": {
+    "A_majority": {
+     "acc": 0.292,
+     "acc_ci95": [
+      0.253,
+      0.334
+     ],
+     "macro_f1": 0.151,
+     "n": 480
+    },
+    "B_rule_lex": {
+     "acc": 0.435,
+     "acc_ci95": [
+      0.392,
+      0.48
+     ],
+     "macro_f1": 0.424,
+     "n": 480
+    },
+    "C_rule_neg": {
+     "acc": 0.435,
+     "acc_ci95": [
+      0.392,
+      0.48
+     ],
+     "macro_f1": 0.424,
+     "n": 480
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.992,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 480
+    },
+    "E_logreg_word": {
+     "acc": 0.571,
+     "acc_ci95": [
+      0.526,
+      0.614
+     ],
+     "macro_f1": 0.575,
+     "n": 480
+    },
+    "F_logreg_char": {
+     "acc": 0.727,
+     "acc_ci95": [
+      0.686,
+      0.765
+     ],
+     "macro_f1": 0.715,
+     "n": 480
+    },
+    "G_hybrid": {
+     "acc": 0.435,
+     "acc_ci95": [
+      0.392,
+      0.48
+     ],
+     "macro_f1": 0.424,
+     "n": 480
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.992,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 480
+    }
+   },
+   "t2_question": {
+    "A_majority": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "B_rule_lex": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "C_rule_neg": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.333,
+     "n": 72
+    },
+    "E_logreg_word": {
+     "acc": 0.014,
+     "acc_ci95": [
+      0.002,
+      0.075
+     ],
+     "macro_f1": 0.009,
+     "n": 72
+    },
+    "F_logreg_char": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "G_hybrid": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.333,
+     "n": 72
+    }
+   },
+   "t2_scope": {
+    "A_majority": {
+     "acc": 0.5,
+     "acc_ci95": [
+      0.387,
+      0.613
+     ],
+     "macro_f1": 0.222,
+     "n": 72
+    },
+    "B_rule_lex": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "C_rule_neg": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    },
+    "E_logreg_word": {
+     "acc": 0.222,
+     "acc_ci95": [
+      0.142,
+      0.331
+     ],
+     "macro_f1": 0.134,
+     "n": 72
+    },
+    "F_logreg_char": {
+     "acc": 0.5,
+     "acc_ci95": [
+      0.387,
+      0.613
+     ],
+     "macro_f1": 0.389,
+     "n": 72
+    },
+    "G_hybrid": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    }
+   },
+   "t3_stress_unseen_lexicon": {
+    "A_majority": {
+     "acc": 0.292,
+     "acc_ci95": [
+      0.238,
+      0.352
+     ],
+     "macro_f1": 0.151,
+     "n": 240
+    },
+    "B_rule_lex": {
+     "acc": 0.425,
+     "acc_ci95": [
+      0.364,
+      0.488
+     ],
+     "macro_f1": 0.21,
+     "n": 240
+    },
+    "C_rule_neg": {
+     "acc": 0.425,
+     "acc_ci95": [
+      0.364,
+      0.488
+     ],
+     "macro_f1": 0.21,
+     "n": 240
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 0.463,
+     "acc_ci95": [
+      0.401,
+      0.526
+     ],
+     "macro_f1": 0.211,
+     "n": 240
+    },
+    "E_logreg_word": {
+     "acc": 0.367,
+     "acc_ci95": [
+      0.308,
+      0.429
+     ],
+     "macro_f1": 0.273,
+     "n": 240
+    },
+    "F_logreg_char": {
+     "acc": 0.338,
+     "acc_ci95": [
+      0.281,
+      0.399
+     ],
+     "macro_f1": 0.283,
+     "n": 240
+    },
+    "G_hybrid": {
+     "acc": 0.425,
+     "acc_ci95": [
+      0.364,
+      0.488
+     ],
+     "macro_f1": 0.21,
+     "n": 240
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 0.463,
+     "acc_ci95": [
+      0.401,
+      0.526
+     ],
+     "macro_f1": 0.211,
+     "n": 240
+    }
+   },
+   "val": {
+    "A_majority": {
+     "acc": 0.357,
+     "acc_ci95": [
+      0.289,
+      0.432
+     ],
+     "macro_f1": 0.175,
+     "n": 168
+    },
+    "B_rule_lex": {
+     "acc": 0.857,
+     "acc_ci95": [
+      0.796,
+      0.902
+     ],
+     "macro_f1": 0.859,
+     "n": 168
+    },
+    "C_rule_neg": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    },
+    "E_logreg_word": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    },
+    "F_logreg_char": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    },
+    "G_hybrid": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    }
+   }
+  },
+  "seed3": {
+   "hyper_val": {
+    "epochs": 10,
+    "lr": 0.1
+   },
+   "t0_plain_neg_newfam": {
+    "A_majority": {
+     "acc": 0.325,
+     "acc_ci95": [
+      0.269,
+      0.387
+     ],
+     "macro_f1": 0.164,
+     "n": 240
+    },
+    "B_rule_lex": {
+     "acc": 0.758,
+     "acc_ci95": [
+      0.7,
+      0.808
+     ],
+     "macro_f1": 0.754,
+     "n": 240
+    },
+    "C_rule_neg": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    },
+    "E_logreg_word": {
+     "acc": 0.996,
+     "acc_ci95": [
+      0.977,
+      0.999
+     ],
+     "macro_f1": 0.996,
+     "n": 240
+    },
+    "F_logreg_char": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    },
+    "G_hybrid": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.984,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 240
+    }
+   },
+   "t1_unseen_lexicon": {
+    "A_majority": {
+     "acc": 0.358,
+     "acc_ci95": [
+      0.3,
+      0.421
+     ],
+     "macro_f1": 0.176,
+     "n": 240
+    },
+    "B_rule_lex": {
+     "acc": 0.35,
+     "acc_ci95": [
+      0.292,
+      0.412
+     ],
+     "macro_f1": 0.173,
+     "n": 240
+    },
+    "C_rule_neg": {
+     "acc": 0.35,
+     "acc_ci95": [
+      0.292,
+      0.412
+     ],
+     "macro_f1": 0.173,
+     "n": 240
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 0.35,
+     "acc_ci95": [
+      0.292,
+      0.412
+     ],
+     "macro_f1": 0.173,
+     "n": 240
+    },
+    "E_logreg_word": {
+     "acc": 0.333,
+     "acc_ci95": [
+      0.277,
+      0.395
+     ],
+     "macro_f1": 0.262,
+     "n": 240
+    },
+    "F_logreg_char": {
+     "acc": 0.338,
+     "acc_ci95": [
+      0.281,
+      0.399
+     ],
+     "macro_f1": 0.337,
+     "n": 240
+    },
+    "G_hybrid": {
+     "acc": 0.35,
+     "acc_ci95": [
+      0.292,
+      0.412
+     ],
+     "macro_f1": 0.173,
+     "n": 240
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 0.35,
+     "acc_ci95": [
+      0.292,
+      0.412
+     ],
+     "macro_f1": 0.173,
+     "n": 240
+    }
+   },
+   "t2_although": {
+    "A_majority": {
+     "acc": 0.417,
+     "acc_ci95": [
+      0.332,
+      0.506
+     ],
+     "macro_f1": 0.196,
+     "n": 120
+    },
+    "B_rule_lex": {
+     "acc": 0.317,
+     "acc_ci95": [
+      0.24,
+      0.404
+     ],
+     "macro_f1": 0.16,
+     "n": 120
+    },
+    "C_rule_neg": {
+     "acc": 0.317,
+     "acc_ci95": [
+      0.24,
+      0.404
+     ],
+     "macro_f1": 0.16,
+     "n": 120
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "E_logreg_word": {
+     "acc": 0.733,
+     "acc_ci95": [
+      0.648,
+      0.804
+     ],
+     "macro_f1": 0.586,
+     "n": 120
+    },
+    "F_logreg_char": {
+     "acc": 0.733,
+     "acc_ci95": [
+      0.648,
+      0.804
+     ],
+     "macro_f1": 0.586,
+     "n": 120
+    },
+    "G_hybrid": {
+     "acc": 0.317,
+     "acc_ci95": [
+      0.24,
+      0.404
+     ],
+     "macro_f1": 0.16,
+     "n": 120
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    }
+   },
+   "t2_but": {
+    "A_majority": {
+     "acc": 0.342,
+     "acc_ci95": [
+      0.263,
+      0.43
+     ],
+     "macro_f1": 0.17,
+     "n": 120
+    },
+    "B_rule_lex": {
+     "acc": 0.308,
+     "acc_ci95": [
+      0.233,
+      0.396
+     ],
+     "macro_f1": 0.157,
+     "n": 120
+    },
+    "C_rule_neg": {
+     "acc": 0.308,
+     "acc_ci95": [
+      0.233,
+      0.396
+     ],
+     "macro_f1": 0.157,
+     "n": 120
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "E_logreg_word": {
+     "acc": 0.308,
+     "acc_ci95": [
+      0.233,
+      0.396
+     ],
+     "macro_f1": 0.333,
+     "n": 120
+    },
+    "F_logreg_char": {
+     "acc": 0.633,
+     "acc_ci95": [
+      0.544,
+      0.714
+     ],
+     "macro_f1": 0.546,
+     "n": 120
+    },
+    "G_hybrid": {
+     "acc": 0.308,
+     "acc_ci95": [
+      0.233,
+      0.396
+     ],
+     "macro_f1": 0.157,
+     "n": 120
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    }
+   },
+   "t2_dim": {
+    "A_majority": {
+     "acc": 0.35,
+     "acc_ci95": [
+      0.271,
+      0.439
+     ],
+     "macro_f1": 0.173,
+     "n": 120
+    },
+    "B_rule_lex": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "C_rule_neg": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "E_logreg_word": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "F_logreg_char": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "G_hybrid": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    }
+   },
+   "t2_distr": {
+    "A_majority": {
+     "acc": 0.3,
+     "acc_ci95": [
+      0.225,
+      0.387
+     ],
+     "macro_f1": 0.154,
+     "n": 120
+    },
+    "B_rule_lex": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.031
+     ],
+     "macro_f1": 0.0,
+     "n": 120
+    },
+    "C_rule_neg": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.031
+     ],
+     "macro_f1": 0.0,
+     "n": 120
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "E_logreg_word": {
+     "acc": 0.325,
+     "acc_ci95": [
+      0.248,
+      0.413
+     ],
+     "macro_f1": 0.318,
+     "n": 120
+    },
+    "F_logreg_char": {
+     "acc": 0.683,
+     "acc_ci95": [
+      0.596,
+      0.76
+     ],
+     "macro_f1": 0.619,
+     "n": 120
+    },
+    "G_hybrid": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.031
+     ],
+     "macro_f1": 0.0,
+     "n": 120
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    }
+   },
+   "t2_intens": {
+    "A_majority": {
+     "acc": 0.367,
+     "acc_ci95": [
+      0.286,
+      0.456
+     ],
+     "macro_f1": 0.179,
+     "n": 120
+    },
+    "B_rule_lex": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "C_rule_neg": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "E_logreg_word": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "F_logreg_char": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "G_hybrid": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.969,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 120
+    }
+   },
+   "t2_never": {
+    "A_majority": {
+     "acc": 0.5,
+     "acc_ci95": [
+      0.387,
+      0.613
+     ],
+     "macro_f1": 0.222,
+     "n": 72
+    },
+    "B_rule_lex": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "C_rule_neg": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    },
+    "E_logreg_word": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "F_logreg_char": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "G_hybrid": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    }
+   },
+   "t2_pooled_seen_lexicon": {
+    "A_majority": {
+     "acc": 0.319,
+     "acc_ci95": [
+      0.279,
+      0.362
+     ],
+     "macro_f1": 0.161,
+     "n": 480
+    },
+    "B_rule_lex": {
+     "acc": 0.41,
+     "acc_ci95": [
+      0.367,
+      0.455
+     ],
+     "macro_f1": 0.39,
+     "n": 480
+    },
+    "C_rule_neg": {
+     "acc": 0.41,
+     "acc_ci95": [
+      0.367,
+      0.455
+     ],
+     "macro_f1": 0.39,
+     "n": 480
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.992,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 480
+    },
+    "E_logreg_word": {
+     "acc": 0.56,
+     "acc_ci95": [
+      0.516,
+      0.604
+     ],
+     "macro_f1": 0.554,
+     "n": 480
+    },
+    "F_logreg_char": {
+     "acc": 0.715,
+     "acc_ci95": [
+      0.673,
+      0.753
+     ],
+     "macro_f1": 0.682,
+     "n": 480
+    },
+    "G_hybrid": {
+     "acc": 0.412,
+     "acc_ci95": [
+      0.369,
+      0.457
+     ],
+     "macro_f1": 0.393,
+     "n": 480
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.992,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 480
+    }
+   },
+   "t2_question": {
+    "A_majority": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "B_rule_lex": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "C_rule_neg": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.333,
+     "n": 72
+    },
+    "E_logreg_word": {
+     "acc": 0.014,
+     "acc_ci95": [
+      0.002,
+      0.075
+     ],
+     "macro_f1": 0.009,
+     "n": 72
+    },
+    "F_logreg_char": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "G_hybrid": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.333,
+     "n": 72
+    }
+   },
+   "t2_scope": {
+    "A_majority": {
+     "acc": 0.5,
+     "acc_ci95": [
+      0.387,
+      0.613
+     ],
+     "macro_f1": 0.222,
+     "n": 72
+    },
+    "B_rule_lex": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "C_rule_neg": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    },
+    "E_logreg_word": {
+     "acc": 0.014,
+     "acc_ci95": [
+      0.002,
+      0.075
+     ],
+     "macro_f1": 0.018,
+     "n": 72
+    },
+    "F_logreg_char": {
+     "acc": 0.5,
+     "acc_ci95": [
+      0.387,
+      0.613
+     ],
+     "macro_f1": 0.389,
+     "n": 72
+    },
+    "G_hybrid": {
+     "acc": 0.0,
+     "acc_ci95": [
+      0,
+      0.051
+     ],
+     "macro_f1": 0.0,
+     "n": 72
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.949,
+      1
+     ],
+     "macro_f1": 0.667,
+     "n": 72
+    }
+   },
+   "t3_stress_unseen_lexicon": {
+    "A_majority": {
+     "acc": 0.342,
+     "acc_ci95": [
+      0.285,
+      0.404
+     ],
+     "macro_f1": 0.17,
+     "n": 240
+    },
+    "B_rule_lex": {
+     "acc": 0.425,
+     "acc_ci95": [
+      0.364,
+      0.488
+     ],
+     "macro_f1": 0.221,
+     "n": 240
+    },
+    "C_rule_neg": {
+     "acc": 0.425,
+     "acc_ci95": [
+      0.364,
+      0.488
+     ],
+     "macro_f1": 0.221,
+     "n": 240
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 0.458,
+     "acc_ci95": [
+      0.396,
+      0.522
+     ],
+     "macro_f1": 0.21,
+     "n": 240
+    },
+    "E_logreg_word": {
+     "acc": 0.354,
+     "acc_ci95": [
+      0.296,
+      0.417
+     ],
+     "macro_f1": 0.269,
+     "n": 240
+    },
+    "F_logreg_char": {
+     "acc": 0.367,
+     "acc_ci95": [
+      0.308,
+      0.429
+     ],
+     "macro_f1": 0.309,
+     "n": 240
+    },
+    "G_hybrid": {
+     "acc": 0.425,
+     "acc_ci95": [
+      0.364,
+      0.488
+     ],
+     "macro_f1": 0.221,
+     "n": 240
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 0.458,
+     "acc_ci95": [
+      0.396,
+      0.522
+     ],
+     "macro_f1": 0.21,
+     "n": 240
+    }
+   },
+   "val": {
+    "A_majority": {
+     "acc": 0.357,
+     "acc_ci95": [
+      0.289,
+      0.432
+     ],
+     "macro_f1": 0.175,
+     "n": 168
+    },
+    "B_rule_lex": {
+     "acc": 0.857,
+     "acc_ci95": [
+      0.796,
+      0.902
+     ],
+     "macro_f1": 0.859,
+     "n": 168
+    },
+    "C_rule_neg": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    },
+    "D_rule_spec_ORACLE": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    },
+    "E_logreg_word": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    },
+    "F_logreg_char": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    },
+    "G_hybrid": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    },
+    "H_lexicon_plus_operators": {
+     "acc": 1.0,
+     "acc_ci95": [
+      0.978,
+      1
+     ],
+     "macro_f1": 1.0,
+     "n": 168
+    }
+   }
+  }
+ },
+ "script_sha256": "c8288569a07a5b3775bb6ba90c6c07bec67bb45791778d9fd6b662d06981ddbe",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "synthetic_only": true
+}
