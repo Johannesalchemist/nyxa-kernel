@@ -66,7 +66,12 @@
     "integration/app-factory/nano-dev/evidence_nano03_20261211.json",
     "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md",
     "integration/app-factory/NANO03-CORPUS-PASSPORT-20261211.md",
-    "integration/app-factory/NANO03-REALTEXT-PROBE-20261211.md"
+    "integration/app-factory/NANO03-REALTEXT-PROBE-20261211.md",
+    "integration/app-factory/PREREG-NANO03-REALTEXT-20261211.md",
+    "integration/app-factory/NANO03-REALTEXT-RESULT-20261211.md",
+    "integration/app-factory/nano-dev/realtext03/test_report_20261211.json",
+    "integration/app-factory/nano-dev/realtext03/dev_report_20261211.json",
+    "integration/app-factory/nano-dev/realtext03/freeze_manifest_20261211.json"
    ],
    "artifact": "nano-artifacts/nano03-extractive-dev1",
    "baseline": "extraktives Satzranking",
@@ -77,7 +82,11 @@
    ],
    "dev_result": "G1-G3 in allen 3 Seeds (Positions-Holdout F1 0,85-0,88 vs Lead-k 0,0, TextRank 0,74; Shortcut-Kontrolle ohne Position gleich)",
    "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)",
-   "realtext_probe": "LR-Sum eng validation (n=600): dev-Modell ROUGE-1-F 0,18 < TextRank 0,21 < Lead-2 0,23, Orakel 0,45 -> keine Uebertragung auf Realtext; keine Qualifikation fuer natuerliche Texte"
+   "realtext_probe": "LR-Sum eng validation (n=600): dev-Modell ROUGE-1-F 0,18 < TextRank 0,21 < Lead-2 0,23, Orakel 0,45 -> keine Uebertragung auf Realtext; keine Qualifikation fuer natuerliche Texte",
+   "artifact_realtext": "nano-artifacts/nano03-realtext-v1-dev",
+   "realtext_v1": "NOT_QUALIFIED (test, n=2555, einmalig): G1,G2,G3,G4,G5,G6 verfehlt, G7 ok; kein trainiertes Modell schlaegt Lead-2 (bestes PreSem 0,227 vs 0,232; Orakel 0,465); synthetisches Vortraining ohne Vorteil; semantisch-relationale Merkmale ohne gesicherten Effekt. Status DEV_QUALIFIED_SYNTHETIC gilt NUR fuer Generatordaten, nicht fuer Realtext.",
+   "qualification_realtext": "NOT_QUALIFIED",
+   "qualification_note": "state = Synthetik-Status (Generatordaten); fuer natuerliche Texte gilt qualification_realtext"
   },
   {
    "id": "nano.04",

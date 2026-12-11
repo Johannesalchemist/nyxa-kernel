@@ -19,7 +19,8 @@ class T(unittest.TestCase):
             subprocess.run([sys.executable, os.path.join(H, "nano-artifacts", "build_nano_artifacts.py"), d], check=True, stdout=subprocess.DEVNULL)
             subprocess.run([sys.executable, os.path.join(H, "nano-artifacts", "build_nano_dev_artifacts.py"), d], check=True, stdout=subprocess.DEVNULL)
             subprocess.run([sys.executable, os.path.join(H, "nano-artifacts", "build_nano_dev2_artifacts.py"), d], check=True, stdout=subprocess.DEVNULL)
-            for s, key in [(s, k) for s in R["slots"] for k in ("artifact", "artifact_dev2") if s.get(k)]:
+            subprocess.run([sys.executable, os.path.join(H, "nano-artifacts", "build_nano03_realtext_artifact.py"), d], check=True, stdout=subprocess.DEVNULL)
+            for s, key in [(s, k) for s in R["slots"] for k in ("artifact", "artifact_dev2", "artifact_realtext") if s.get(k)]:
                 if True:
                     name = os.path.basename(s[key]); r = subprocess.run([sys.executable, os.path.join(d, name, "selftest.py")], capture_output=True, text=True)
                     self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
