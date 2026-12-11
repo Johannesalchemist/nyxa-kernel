@@ -10,11 +10,11 @@ Prereg: `nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md` (Commit 13d02ac, vor dem er
 | nano.06 Safety | NOT_QUALIFIED (Floor ok) | G1,G2 ok; G3 verfehlt | Regel-Floor: Recall 1,0, FPR 0, Monotonie 100 %. Modell hebt Obfuskations-Recall von 0,0 auf 0,83, ueberflaggt aber harmlose Beinahe-Treffer (FPR 0,38-0,67). Floor nutzbar, Modell nicht. |
 | nano.07 Routing | NOT_QUALIFIED | G1,G2,G4 ok; G3 verfehlt | Tabelle ist total/deterministisch/widerspruchsfrei (5000 Fuzz). Auf irrefuehrenden Schluesselwoerter-Saetzen ist jede beantwortete Route falsch (Abdeckung auf Paraphrasen ~11 %). |
 | nano.08 NER | NOT_QUALIFIED | G1,G2 ok; G3 verfehlt (Seed 2) | Ungesehene Namen F1 0,96-0,98 (Gazetteer ~0,68). Ungesehene Vorlagen 0,82 / 0,61 / 0,80: instabil. Kleinschreibung und Namen+Vorlagen neu: Floor (0,22-0,50). |
-| nano.09 Relation | NOT_QUALIFIED | G1 ok; G2 verfehlt | Gepoolt Modell 0,35 vs Muster 0,60: Passiv 0,0, Negation 0,0, Ablenker 0,38. Der als Floor gedachte Test unbekannter Trigger liegt bei 1,0 (Modell) – Typpaar-Shortcut im Generator (Relation folgt fast aus dem Typpaar). |
+| nano.09 Relation | NOT_QUALIFIED | G1 ok; G2 verfehlt | Gepoolt Modell 0,35 vs Muster 0,60: Passiv 0,0, Negation 0,0, Ablenker 0,38. Der als Floor gedachte Test unbekannter Trigger liegt bei 1,0 (Modell) – Typpaar-Anteil im Generator (Typpaar allein 0,74 in-dist, Mehrheit 0,37; siehe `nano-dev/shortcut_audit_20261211.json`, korrigiert in NANO-COGNITION-02-ANALYSE). |
 
 ## Einschraenkungen
 - Alle Daten sind vom selben Autor synthetisch erzeugt; Konventionen und Gold gehoeren dem Generator. Keine Realtext-/Produktivaussage.
-- nano.09: Der Typpaar-Shortcut macht auch den In-Distribution-Wert 1,0 wenig aussagekraeftig.
+- nano.09: Das Typpaar allein erklaert 0,74 in-dist; der In-Distribution-Wert 1,0 ist wenig aussagekraeftig (kein vollstaendiger Shortcut).
 - nano.07/06 haben bewusst adversariale Anteile (Mehrfachintent, irrefuehrende Woerter, Beinahe-Treffer): Die Fehlschlaege sind dort gewollt sichtbar.
 - Qualifikation (a) ersetzt keine Modellqualifikation; Produktion NO-GO fuer alle Artefakte.
 
