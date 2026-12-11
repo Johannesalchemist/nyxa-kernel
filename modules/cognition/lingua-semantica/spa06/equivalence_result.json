@@ -1,0 +1,9 @@
+{
+ "sequences": 200,
+ "max_abs_ll_diff": 0.0,
+ "max_abs_eig_diff": 1.942890293094024e-15,
+ "flag_mismatch_kinds": [],
+ "decision_comparisons": 624,
+ "decision_mismatches": [],
+ "n_decision_mismatches": 0
+}

@@ -1,0 +1,5 @@
+seed 2 N 1152 done
+seed 2 N 144 done
+[hb] spa06_s2 stage=N576 t=20s rss=15.9MB
+seed 2 N 576 done
+seed 2 N 2304 done
