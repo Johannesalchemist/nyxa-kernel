@@ -1,247 +1,253 @@
 {
-  "schema": "nyxa-nano-slots-registry-v0",
-  "as_of": "2026-12-11",
-  "rules": [
-    "Status ist Evidenzstand, keine Freigabe.",
-    "production ist fuer alle Slots NO-GO.",
-    "Alle Messwerte sind synthetisch oder mit genannter oeffentlicher Quelle; keine Nutzerdaten.",
-    "Training ausserhalb lokaler CPU nur nach Owner-Go (Runpod bleibt aus)."
-  ],
-  "slots": [
-    {
-      "id": "nano.01",
-      "role": "intent",
-      "kind": "rules_first_model_optional",
-      "state": "BASELINE_MEASURED",
-      "evidence": [
-        "cognition/lingua-semantica/massive/MASSIVE-INTENT-RUN-20261211.md"
-      ],
-      "artifact": null,
-      "baseline": "Schluesselwort-Tabelle (nicht gebaut)",
-      "next": "Regel-Baseline bauen, gleiche Testmenge, Artefakt aus Perceptron-Gewichten persistieren",
-      "blockers": [
-        "Rohdaten nicht im Git (Manifest vorhanden)",
-        "keine Regelbaseline gemessen"
-      ]
-    },
-    {
-      "id": "nano.02",
-      "role": "sentiment",
-      "kind": "model",
-      "state": "QUALIFIED_NATURAL_LIMITED",
-      "evidence": [
-        "integration/app-factory/NANO02-V3-QUALIFICATION-20261211.md",
-        "integration/app-factory/nano02/evidence_v3_local_20261211.json",
-        "integration/app-factory/NANO02-V4-RESULT-20261211.md",
-        "integration/app-factory/nano02/evidence_v4_local_20261211.json",
-        "integration/app-factory/nano02/PREREG-NANO02-V4.md",
-        "integration/app-factory/nano02/evidence_v5_local_20261211.json",
-        "integration/app-factory/nano02/PREREG-NANO02-V5.md",
-        "integration/app-factory/nano02/evidence_v5_posthoc_class_prior_audit_20261211.json"
-      ],
-      "artifact": "nano-artifacts/nano02-sentiment-hybrid-dev1",
-      "baseline": "rule_neg",
-      "next": "Konstruktionen lernbar machen (Curriculum) und Lexikonabdeckung ueber vortrainierten Prior; unabhaengiger Holdout durch Codex",
-      "blockers": [
-        "kein Modellvorteil ueber rule_neg belegt",
-        "ungesehene Woerter Zufallsniveau",
-        "Generator/Spezifikation vom selben Autor"
-      ],
-      "v4": "NOT_QUALIFIED: relationaler Arm R generalisiert Struktur (F1/F2 ~1.0), Kontext-Mechanismus F3 0.0; G1 Seed3 und G2-KB verfehlt",
-      "artifact_dev2": "nano-artifacts/nano02-relational-v5-dev2",
-      "v5": "Gates G0-G3 formal erfuellt in allen 3 Seeds, Qualifikation ZURUECKGEZOGEN: Klassenprior allein loest F3a (1,0), R scheitert an F3b/F3c (0,0); siehe NANO-DEV2-RESULT-20261211.md"
-    },
-    {
-      "id": "nano.03",
-      "role": "summary",
-      "kind": "model_with_extractive_fallback",
-      "state": "DEV_QUALIFIED_SYNTHETIC",
-      "evidence": [
-        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
-        "integration/app-factory/nano-dev/evidence_nano03_20261211.json",
-        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md"
-      ],
-      "artifact": "nano-artifacts/nano03-extractive-dev1",
-      "baseline": "extraktives Satzranking",
-      "next": "Gold ist generatordefiniert: Realtext-Nachweis offen; unabhaengiger Holdout durch Codex",
-      "blockers": [
-        "abstraktiv nicht lokal CPU-pilotierbar",
-        "lizenzgeklaerter Korpus im Passport fehlt"
-      ],
-      "dev_result": "G1-G3 in allen 3 Seeds (Positions-Holdout F1 0,85-0,88 vs Lead-k 0,0, TextRank 0,74; Shortcut-Kontrolle ohne Position gleich)",
-      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)"
-    },
-    {
-      "id": "nano.04",
-      "role": "keywords",
-      "kind": "deterministic",
-      "state": "SYNTHETIC_RUNS_ANNOTATION_PENDING",
-      "evidence": [
-        "cognition/lingua-semantica/nano04/NANO04-KP-RUN-20261211.md",
-        "cognition/lingua-semantica/nano04/NANO04-ARM-E-20261211.md"
-      ],
-      "artifact": null,
-      "baseline": "tf-Regel / TF-IDF",
-      "next": "Unabhaengige Annotation durch Codex, reale lizenzgeklaerte Texte, formulierungsneutrale IDF",
-      "blockers": [
-        "Gold vorlaeufig per Konstruktion",
-        "Codex-Reproduktion offen"
-      ]
-    },
-    {
-      "id": "nano.05",
-      "role": "language",
-      "kind": "deterministic_model_ok",
-      "state": "DEV_ARTEFACT_BUILT",
-      "evidence": [
-        "cognition/lingua-semantica/nano05/NANO05-RUN-20261210.md"
-      ],
-      "artifact": "nano-artifacts/nano05-language-nb-dev1",
-      "baseline": "Stopwort-Regel",
-      "next": "Realtexte (Wikipedia-Passport) statt Synthetikvokabular; Holdout durch Codex versiegeln",
-      "blockers": [
-        "Vokabular synthetisch (36 Woerter/Sprache)",
-        "ungesehene Woerter 0,68-0,75"
-      ]
-    },
-    {
-      "id": "nano.06",
-      "role": "safety",
-      "kind": "rules_floor_model_may_only_tighten",
-      "state": "NOT_QUALIFIED",
-      "evidence": [
-        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
-        "integration/app-factory/nano-dev/evidence_nano06_20261211.json",
-        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md",
-        "integration/app-factory/nano-dev/evidence_dev2_nano06_20261211.json",
-        "integration/app-factory/nano-dev/PREREG-NANO-DEV2-20261211.md"
-      ],
-      "artifact": "nano-artifacts/nano06-safety-floor-dev1",
-      "baseline": "Regelwerk (verbindliche Untergrenze)",
-      "next": "Modell-Negativdaten mit Beinahe-Treffern; neue Prereg",
-      "blockers": [
-        "Policy-Katalog durch Owner",
-        "keine realen schaedlichen Inhalte erzeugen/speichern"
-      ],
-      "dev_result": "Floor G1/G2 erfuellt (Recall 1,0, FPR 0, Monotonie 100 %); Modell hebt Obfuskations-Recall 0,0->0,83, ueberflaggt aber Beinahe-Treffer (FPR 0,38-0,67) -> G3 verfehlt",
-      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)",
-      "artifact_dev2": "nano-artifacts/nano06-safety-v2-dev2",
-      "dev2_result": "dev2: Floor ok, Modell-Beinahe-Treffer-FPR 0,14-0,21 (G3 verfehlt)"
-    },
-    {
-      "id": "nano.07",
-      "role": "routing",
-      "kind": "deterministic",
-      "state": "NOT_QUALIFIED",
-      "evidence": [
-        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
-        "integration/app-factory/nano-dev/evidence_nano07_20261211.json",
-        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md",
-        "integration/app-factory/nano-dev/evidence_dev2_nano07_20261211.json",
-        "integration/app-factory/nano-dev/PREREG-NANO-DEV2-20261211.md"
-      ],
-      "artifact": "nano-artifacts/nano07-routing-table-dev1",
-      "baseline": "Regeltabelle",
-      "next": "Tabelle um Kontextpruefung (Negation/Mehrfachintent) erweitern; neue Prereg",
-      "blockers": [
-        "Modulliste der App (Build001) als Quelle"
-      ],
-      "dev_result": "G1,G2,G4 erfuellt; G3 verfehlt: irrefuehrende Schluesselwoerter (Fehlerrate unter Beantworteten ~100 % auf dem adversarialen Teil), Paraphrasen ohne Tabellenwort -> clarify (Abdeckung ~11 %)",
-      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)",
-      "artifact_dev2": "nano-artifacts/nano07-routing-v2-dev2",
-      "dev2_result": "dev2: Adversarialer Fehleranteil ~36 % (Negationsfenster zu eng, Idiome) (G3 verfehlt)"
-    },
-    {
-      "id": "nano.08",
-      "role": "entities",
-      "kind": "rules_first_model_optional",
-      "state": "DEV_QUALIFIED_SYNTHETIC",
-      "evidence": [
-        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
-        "cognition/lingua-semantica/ls_neural.py",
-        "integration/app-factory/nano-dev/evidence_nano08_20261211.json",
-        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md",
-        "integration/app-factory/nano-dev/evidence_dev2_nano08_20261211.json",
-        "integration/app-factory/nano-dev/PREREG-NANO-DEV2-20261211.md"
-      ],
-      "artifact": "nano-artifacts/nano08-ner-bio-dev1",
-      "baseline": "Regex+Listen",
-      "next": "mehr Vorlagenvielfalt im Training; neue Prereg",
-      "blockers": [
-        "Datenpassport fuer NER-Daten (z. B. GermEval, vorhanden: passport_germeval2017 ist Sentiment, nicht NER)"
-      ],
-      "dev_result": "G1,G2 erfuellt (ungesehene Namen F1 0,96-0,98 vs Gazetteer ~0,68); G3 verfehlt: ungesehene Vorlagen F1 0,61 (Seed 2) bis 0,82",
-      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)",
-      "artifact_dev2": "nano-artifacts/nano08-ner-bio-v2-dev2",
-      "dev2_result": "dev2: G1-G3 in allen Seeds; ungesehene Konstruktionen F1 0,86-0,94, ungesehene Namen 0,85-0,96 (Gazetteer ~0,6); Kleinschreibung Floor 0,18-0,32"
-    },
-    {
-      "id": "nano.09",
-      "role": "relations",
-      "kind": "open",
-      "state": "NOT_QUALIFIED",
-      "evidence": [
-        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
-        "cognition/rrlp/rrlp.mjs",
-        "integration/app-factory/nano-dev/evidence_nano09_20261211.json",
-        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md",
-        "integration/app-factory/nano-dev/evidence_dev2_nano09_20261211.json",
-        "integration/app-factory/nano-dev/PREREG-NANO-DEV2-20261211.md"
-      ],
-      "artifact": "nano-artifacts/nano09-relation-dev1",
-      "baseline": "Muster/Graph",
-      "next": "Generator ohne Typpaar-Shortcut, Negations-/Passivdaten im Training; neue Prereg",
-      "blockers": [
-        "Abhaengigkeit von nano.08",
-        "Gedaechtnis-Governance"
-      ],
-      "dev_result": "G1 erfuellt; G2 verfehlt: gepoolt Modell 0,35 vs Muster 0,60 (Passiv 0,0, Negation 0,0, Ablenker 0,38); Typpaar-Shortcut (H4 'Floor' liegt bei 1,0)",
-      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)",
-      "artifact_dev2": "nano-artifacts/nano09-relation-v2-dev2",
-      "dev2_result": "dev2: Shortcut-Gate ok, aber Passiv-Transfer 0,0 und Negations-Transfer <=0,32; gepoolt 0,37-0,44 vs Muster ~0,50 (G2 verfehlt)"
-    },
-    {
-      "id": "nano.10",
-      "role": "memory-recall",
-      "kind": "not_a_nano_model",
-      "state": "REDEFINED_AS_GOVERNED_RETRIEVAL",
-      "evidence": [
-        "cognition/continuity/README.md"
-      ],
-      "artifact": null,
-      "baseline": "governter Abruf (nyxa_memory_recall_candidates)",
-      "next": "Kein Training; Schnittstellenvertrag zu continuity definieren",
-      "blockers": []
-    },
-    {
-      "id": "nano.11",
-      "role": "planning",
-      "kind": "larger_than_nano",
-      "state": "OUT_OF_NANO_SCOPE",
-      "evidence": [
-        "integration/app-factory/NANO-SLOTS-INVENTORY.md"
-      ],
-      "artifact": null,
-      "baseline": null,
-      "next": "Eigener Entscheid (Thinking 2.0 / PSL)",
-      "blockers": [
-        "Modellgroesse"
-      ]
-    },
-    {
-      "id": "nano.12",
-      "role": "reflection",
-      "kind": "larger_than_nano",
-      "state": "OUT_OF_NANO_SCOPE",
-      "evidence": [
-        "integration/app-factory/NANO-SLOTS-INVENTORY.md"
-      ],
-      "artifact": null,
-      "baseline": null,
-      "next": "Eigener Entscheid (Thinking 2.0 Evaluator)",
-      "blockers": [
-        "Modellgroesse"
-      ]
-    }
-  ]
+ "schema": "nyxa-nano-slots-registry-v0",
+ "as_of": "2026-12-11",
+ "rules": [
+  "Status ist Evidenzstand, keine Freigabe.",
+  "production ist fuer alle Slots NO-GO.",
+  "Alle Messwerte sind synthetisch oder mit genannter oeffentlicher Quelle; keine Nutzerdaten.",
+  "Training ausserhalb lokaler CPU nur nach Owner-Go (Runpod bleibt aus)."
+ ],
+ "slots": [
+  {
+   "id": "nano.01",
+   "role": "intent",
+   "kind": "rules_first_model_optional",
+   "state": "BASELINE_MEASURED",
+   "evidence": [
+    "cognition/lingua-semantica/massive/MASSIVE-INTENT-RUN-20261211.md"
+   ],
+   "artifact": null,
+   "baseline": "Schluesselwort-Tabelle (nicht gebaut)",
+   "next": "Regel-Baseline bauen, gleiche Testmenge, Artefakt aus Perceptron-Gewichten persistieren",
+   "blockers": [
+    "Rohdaten nicht im Git (Manifest vorhanden)",
+    "keine Regelbaseline gemessen"
+   ]
+  },
+  {
+   "id": "nano.02",
+   "role": "sentiment",
+   "kind": "model",
+   "state": "QUALIFIED_NATURAL_LIMITED",
+   "evidence": [
+    "integration/app-factory/NANO02-V3-QUALIFICATION-20261211.md",
+    "integration/app-factory/nano02/evidence_v3_local_20261211.json",
+    "integration/app-factory/NANO02-V4-RESULT-20261211.md",
+    "integration/app-factory/nano02/evidence_v4_local_20261211.json",
+    "integration/app-factory/nano02/PREREG-NANO02-V4.md",
+    "integration/app-factory/nano02/evidence_v5_local_20261211.json",
+    "integration/app-factory/nano02/PREREG-NANO02-V5.md",
+    "integration/app-factory/nano02/evidence_v5_posthoc_class_prior_audit_20261211.json",
+    "integration/app-factory/nano02/PREREG-NANO02-V6.md",
+    "integration/app-factory/nano02/evidence_v6_local_20261211.json",
+    "integration/app-factory/nano02/evidence_v6_shortcut_audit_20261211.json",
+    "integration/app-factory/NANO02-V6-RESULT-20261211.md"
+   ],
+   "artifact": "nano-artifacts/nano02-sentiment-hybrid-dev1",
+   "baseline": "rule_neg",
+   "next": "Konstruktionen lernbar machen (Curriculum) und Lexikonabdeckung ueber vortrainierten Prior; unabhaengiger Holdout durch Codex",
+   "blockers": [
+    "kein Modellvorteil ueber rule_neg belegt",
+    "ungesehene Woerter Zufallsniveau",
+    "Generator/Spezifikation vom selben Autor"
+   ],
+   "v4": "NOT_QUALIFIED: relationaler Arm R generalisiert Struktur (F1/F2 ~1.0), Kontext-Mechanismus F3 0.0; G1 Seed3 und G2-KB verfehlt",
+   "artifact_dev2": "nano-artifacts/nano02-relational-v5-dev2",
+   "v5": "Gates G0-G3 formal erfuellt in allen 3 Seeds, Qualifikation ZURUECKGEZOGEN: Klassenprior allein loest F3a (1,0), R scheitert an F3b/F3c (0,0); siehe NANO-DEV2-RESULT-20261211.md",
+   "v6": "NOT_QUALIFIED (G4 formal verfehlt): G0-G3, G5 erfuellt; R 1,0 auf F1/F2/F3a-c, aber Kontrollarm D2 erreicht F3a 1,0 (Marge +0,10 unerreichbar) und D3 (Regeln+gleiche KB-Synonyme) F3b/c 1,0 -> kein Vorteil ueber KB-Regeln im Kontext; F4 (ungesehene Cues) 0,0; siehe NANO02-V6-RESULT-20261211.md"
+  },
+  {
+   "id": "nano.03",
+   "role": "summary",
+   "kind": "model_with_extractive_fallback",
+   "state": "DEV_QUALIFIED_SYNTHETIC",
+   "evidence": [
+    "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
+    "integration/app-factory/nano-dev/evidence_nano03_20261211.json",
+    "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md"
+   ],
+   "artifact": "nano-artifacts/nano03-extractive-dev1",
+   "baseline": "extraktives Satzranking",
+   "next": "Gold ist generatordefiniert: Realtext-Nachweis offen; unabhaengiger Holdout durch Codex",
+   "blockers": [
+    "abstraktiv nicht lokal CPU-pilotierbar",
+    "lizenzgeklaerter Korpus im Passport fehlt"
+   ],
+   "dev_result": "G1-G3 in allen 3 Seeds (Positions-Holdout F1 0,85-0,88 vs Lead-k 0,0, TextRank 0,74; Shortcut-Kontrolle ohne Position gleich)",
+   "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)"
+  },
+  {
+   "id": "nano.04",
+   "role": "keywords",
+   "kind": "deterministic",
+   "state": "SYNTHETIC_RUNS_ANNOTATION_PENDING",
+   "evidence": [
+    "cognition/lingua-semantica/nano04/NANO04-KP-RUN-20261211.md",
+    "cognition/lingua-semantica/nano04/NANO04-ARM-E-20261211.md"
+   ],
+   "artifact": null,
+   "baseline": "tf-Regel / TF-IDF",
+   "next": "Unabhaengige Annotation durch Codex, reale lizenzgeklaerte Texte, formulierungsneutrale IDF",
+   "blockers": [
+    "Gold vorlaeufig per Konstruktion",
+    "Codex-Reproduktion offen"
+   ]
+  },
+  {
+   "id": "nano.05",
+   "role": "language",
+   "kind": "deterministic_model_ok",
+   "state": "DEV_ARTEFACT_BUILT",
+   "evidence": [
+    "cognition/lingua-semantica/nano05/NANO05-RUN-20261210.md"
+   ],
+   "artifact": "nano-artifacts/nano05-language-nb-dev1",
+   "baseline": "Stopwort-Regel",
+   "next": "Realtexte (Wikipedia-Passport) statt Synthetikvokabular; Holdout durch Codex versiegeln",
+   "blockers": [
+    "Vokabular synthetisch (36 Woerter/Sprache)",
+    "ungesehene Woerter 0,68-0,75"
+   ]
+  },
+  {
+   "id": "nano.06",
+   "role": "safety",
+   "kind": "rules_floor_model_may_only_tighten",
+   "state": "NOT_QUALIFIED",
+   "evidence": [
+    "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
+    "integration/app-factory/nano-dev/evidence_nano06_20261211.json",
+    "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md",
+    "integration/app-factory/nano-dev/evidence_dev2_nano06_20261211.json",
+    "integration/app-factory/nano-dev/PREREG-NANO-DEV2-20261211.md"
+   ],
+   "artifact": "nano-artifacts/nano06-safety-floor-dev1",
+   "baseline": "Regelwerk (verbindliche Untergrenze)",
+   "next": "Modell-Negativdaten mit Beinahe-Treffern; neue Prereg",
+   "blockers": [
+    "Policy-Katalog durch Owner",
+    "keine realen schaedlichen Inhalte erzeugen/speichern"
+   ],
+   "dev_result": "Floor G1/G2 erfuellt (Recall 1,0, FPR 0, Monotonie 100 %); Modell hebt Obfuskations-Recall 0,0->0,83, ueberflaggt aber Beinahe-Treffer (FPR 0,38-0,67) -> G3 verfehlt",
+   "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)",
+   "artifact_dev2": "nano-artifacts/nano06-safety-v2-dev2",
+   "dev2_result": "dev2: Floor ok, Modell-Beinahe-Treffer-FPR 0,14-0,21 (G3 verfehlt)"
+  },
+  {
+   "id": "nano.07",
+   "role": "routing",
+   "kind": "deterministic",
+   "state": "NOT_QUALIFIED",
+   "evidence": [
+    "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
+    "integration/app-factory/nano-dev/evidence_nano07_20261211.json",
+    "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md",
+    "integration/app-factory/nano-dev/evidence_dev2_nano07_20261211.json",
+    "integration/app-factory/nano-dev/PREREG-NANO-DEV2-20261211.md"
+   ],
+   "artifact": "nano-artifacts/nano07-routing-table-dev1",
+   "baseline": "Regeltabelle",
+   "next": "Tabelle um Kontextpruefung (Negation/Mehrfachintent) erweitern; neue Prereg",
+   "blockers": [
+    "Modulliste der App (Build001) als Quelle"
+   ],
+   "dev_result": "G1,G2,G4 erfuellt; G3 verfehlt: irrefuehrende Schluesselwoerter (Fehlerrate unter Beantworteten ~100 % auf dem adversarialen Teil), Paraphrasen ohne Tabellenwort -> clarify (Abdeckung ~11 %)",
+   "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)",
+   "artifact_dev2": "nano-artifacts/nano07-routing-v2-dev2",
+   "dev2_result": "dev2: Adversarialer Fehleranteil ~36 % (Negationsfenster zu eng, Idiome) (G3 verfehlt)"
+  },
+  {
+   "id": "nano.08",
+   "role": "entities",
+   "kind": "rules_first_model_optional",
+   "state": "DEV_QUALIFIED_SYNTHETIC",
+   "evidence": [
+    "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
+    "cognition/lingua-semantica/ls_neural.py",
+    "integration/app-factory/nano-dev/evidence_nano08_20261211.json",
+    "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md",
+    "integration/app-factory/nano-dev/evidence_dev2_nano08_20261211.json",
+    "integration/app-factory/nano-dev/PREREG-NANO-DEV2-20261211.md"
+   ],
+   "artifact": "nano-artifacts/nano08-ner-bio-dev1",
+   "baseline": "Regex+Listen",
+   "next": "mehr Vorlagenvielfalt im Training; neue Prereg",
+   "blockers": [
+    "Datenpassport fuer NER-Daten (z. B. GermEval, vorhanden: passport_germeval2017 ist Sentiment, nicht NER)"
+   ],
+   "dev_result": "G1,G2 erfuellt (ungesehene Namen F1 0,96-0,98 vs Gazetteer ~0,68); G3 verfehlt: ungesehene Vorlagen F1 0,61 (Seed 2) bis 0,82",
+   "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)",
+   "artifact_dev2": "nano-artifacts/nano08-ner-bio-v2-dev2",
+   "dev2_result": "dev2: G1-G3 in allen Seeds; ungesehene Konstruktionen F1 0,86-0,94, ungesehene Namen 0,85-0,96 (Gazetteer ~0,6); Kleinschreibung Floor 0,18-0,32",
+   "cooperation_candidate": "vorgemerkt (Auftrag 'naechste Iteration' Punkt 3): synthetisch qualifizierter Kandidat fuer spaetere kontrollierte Modellkooperation (Oracle-Arm-Studie, LS-SHARED-STRUCTURE-STUDY-DESIGN); KEINE produktive Integration, nicht qualifiziert fuer natuerliche Texte"
+  },
+  {
+   "id": "nano.09",
+   "role": "relations",
+   "kind": "open",
+   "state": "NOT_QUALIFIED",
+   "evidence": [
+    "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
+    "cognition/rrlp/rrlp.mjs",
+    "integration/app-factory/nano-dev/evidence_nano09_20261211.json",
+    "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md",
+    "integration/app-factory/nano-dev/evidence_dev2_nano09_20261211.json",
+    "integration/app-factory/nano-dev/PREREG-NANO-DEV2-20261211.md"
+   ],
+   "artifact": "nano-artifacts/nano09-relation-dev1",
+   "baseline": "Muster/Graph",
+   "next": "Generator ohne Typpaar-Shortcut, Negations-/Passivdaten im Training; neue Prereg",
+   "blockers": [
+    "Abhaengigkeit von nano.08",
+    "Gedaechtnis-Governance"
+   ],
+   "dev_result": "G1 erfuellt; G2 verfehlt: gepoolt Modell 0,35 vs Muster 0,60 (Passiv 0,0, Negation 0,0, Ablenker 0,38); Typpaar-Shortcut (H4 'Floor' liegt bei 1,0)",
+   "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)",
+   "artifact_dev2": "nano-artifacts/nano09-relation-v2-dev2",
+   "dev2_result": "dev2: Shortcut-Gate ok, aber Passiv-Transfer 0,0 und Negations-Transfer <=0,32; gepoolt 0,37-0,44 vs Muster ~0,50 (G2 verfehlt)"
+  },
+  {
+   "id": "nano.10",
+   "role": "memory-recall",
+   "kind": "not_a_nano_model",
+   "state": "REDEFINED_AS_GOVERNED_RETRIEVAL",
+   "evidence": [
+    "cognition/continuity/README.md"
+   ],
+   "artifact": null,
+   "baseline": "governter Abruf (nyxa_memory_recall_candidates)",
+   "next": "Kein Training; Schnittstellenvertrag zu continuity definieren",
+   "blockers": []
+  },
+  {
+   "id": "nano.11",
+   "role": "planning",
+   "kind": "larger_than_nano",
+   "state": "OUT_OF_NANO_SCOPE",
+   "evidence": [
+    "integration/app-factory/NANO-SLOTS-INVENTORY.md"
+   ],
+   "artifact": null,
+   "baseline": null,
+   "next": "Eigener Entscheid (Thinking 2.0 / PSL)",
+   "blockers": [
+    "Modellgroesse"
+   ]
+  },
+  {
+   "id": "nano.12",
+   "role": "reflection",
+   "kind": "larger_than_nano",
+   "state": "OUT_OF_NANO_SCOPE",
+   "evidence": [
+    "integration/app-factory/NANO-SLOTS-INVENTORY.md"
+   ],
+   "artifact": null,
+   "baseline": null,
+   "next": "Eigener Entscheid (Thinking 2.0 Evaluator)",
+   "blockers": [
+    "Modellgroesse"
+   ]
+  }
+ ]
 }
