@@ -10,6 +10,28 @@ import ident
 from spa06_run import Bank, eig_bank, post_of, eqv6, cp_bf6, rs, CLASSES
 from harness import Harness
 FULL = S4.FULL
+FRAC = 2 / 3  # A3: Interventionsanteil (Option A)
+def hom_test8(obs, minn=20):
+    """A3: Homogenitaet je Kanal an der Reihenfolge *innerhalb* des Kanals (passive Beobachtungen: erste vs. zweite Haelfte der passiven Liste; Interventionen je Typ/Wert analog)."""
+    pas = [o for o in obs if o[0] == "S"]; h = len(pas) // 2; ca = {c: 0 for c in CELLS}; cb = {c: 0 for c in CELLS}
+    for o in pas[:h]: ca[o[1]] += 1
+    for o in pas[h:]: cb[o[1]] += 1
+    na, nb = sum(ca.values()), sum(cb.values())
+    if na >= minn and nb >= minn:
+        tot = na + nb; chi = 0.0; k = 0
+        for c in CELLS:
+            col = ca[c] + cb[c]
+            if col == 0: continue
+            k += 1
+            for n_, x in ((na, ca[c]), (nb, cb[c])): e = n_ * col / tot; chi += (x - e) ** 2 / e
+        if k >= 2 and chi > S7.CRIT_CHI[k - 1]: return True
+    for ax in ("P", "Q"):
+        for v in (0, 1):
+            g = [o[2] for o in obs if o[0] == ax and o[1] == v and o[2] != "BLOCK"]; hh = len(g) // 2; ga, gb = g[:hh], g[hh:]
+            if len(ga) >= minn and len(gb) >= minn:
+                pa, pb = sum(ga) / len(ga), sum(gb) / len(gb); pp = (sum(ga) + sum(gb)) / len(g); se = math.sqrt(pp * (1 - pp) * (1 / len(ga) + 1 / len(gb)))
+                if se > 0 and abs(pa - pb) / se > S7.CRIT_Z: return True
+    return False
 def schedule(L, rng):
     """Ausgewogene Quoten (PREREG §4): beide manipulierbar: 24 J je Zelle, danach Rundlauf P0,P1,Q0,Q1; sonst Rundlauf ueber die erlaubten Abfragen."""
     J = [q for q in L if q[0] == "J"]; rest = [q for q in L if q[0] != "J"]
@@ -40,7 +62,7 @@ def decide8(T, delta, rng, cert_mode):
     W = T["world"]; o = S5.filt(T["obs"], T["org"]); post = post_of(T["ll_f"]); i = max(range(15), key=lambda j: post[j]); pm, S = post[i], HYP[i]; via_eq = False
     mp, mq = W.manP, W.manQ
     if not T["manip"]: return "UNIDENTIFIABLE", None, False, None
-    if S7.hom_test(o): return "OUT_OF_SPACE", None, False, None
+    if hom_test8(o): return "OUT_OF_SPACE", None, False, None
     if eqv6(o, delta, mp, mq, True): return "NO_RELATION", FULL, True, None
     cert = ident.certify(o, mp, mq, S) if cert_mode == "new" else None
     if pm >= .95 and S != FULL:
@@ -69,7 +91,7 @@ def groups(T):
 def main(seed):
     if not os.path.exists(os.path.join(HERE, "GO_MAIN_SPA08")): print("HOLD: Hauptlauf nicht freigegeben (GO_MAIN_SPA08 fehlt)"); return 2
     H = Harness(os.path.join(HERE, "evidence_spa08", f"seed{seed}"), f"spa08_s{seed}", timeout=20000); N = 2688
-    plans = [(2688, 16, ("A", "B", "C", "D"), 1 / 2), (2688, 16, ("Z",), 1 / 3), (1152, 8, ("A", "B", "D"), 1 / 2)]
+    plans = [(2688, 16, ("A", "B", "C", "D"), FRAC), (2688, 16, ("Z",), 1 / 3), (1152, 8, ("A", "B", "D"), FRAC)]
     for N, E, arms, frac in plans:
         key = f"N{N}_{'Z' if arms == ('Z',) else 'main'}"
         if H.done(key): continue

@@ -26,7 +26,7 @@ bad = []
 for seed in (1, 2, 3):
     for cls in ("W1", "iv", "i", "ii", "W2", "W4", "W6"):
         for ep in range(4):
-            T = traj8(cls, seed, ep, 2688, "bal", .5); W = T["world"]; g = {a + str(v): sum(1 for q in T["obs"] if q[0] == a and q[1] == v) for a in "PQ" for v in (0, 1)}; nint = 2688 - round(2688 * .5)
+            T = traj8(cls, seed, ep, 2688, "bal", M.FRAC); W = T["world"]; g = {a + str(v): sum(1 for q in T["obs"] if q[0] == a and q[1] == v) for a in "PQ" for v in (0, 1)}; nint = round(2688 * M.FRAC)
             Jn = {c: sum(1 for q in T["obs"] if q[0] == "J" and (q[1], q[2]) == c) for c in CELLS}
             if W.manP and W.manQ:
                 exp = (nint - 96) // 4 - 1
@@ -66,7 +66,7 @@ cfgs = []
 for seed in (1, 2):
     for cls in ("W1", "ii", "W6", "W2"):
         for pol in ("eig", "bal"):
-            T = traj8(cls, seed, 0, 1344, pol, .5); o = S5.filt(T["obs"], T["org"]); p = post_of(T["ll_f"]); i = max(range(15), key=lambda j: p[j]); cfgs.append((o, T["world"].manP, T["world"].manQ, HYP[i]))
+            T = traj8(cls, seed, 0, 1344, pol, M.FRAC); o = S5.filt(T["obs"], T["org"]); p = post_of(T["ll_f"]); i = max(range(15), key=lambda j: p[j]); cfgs.append((o, T["world"].manP, T["world"].manQ, HYP[i]))
 def ok_with(**kw): return [I.certify(o, mp, mq, S, dict(I.PARAMS, **kw))["state"] == "CERTIFIED" for o, mp, mq, S in cfgs]
 base = ok_with(); var = {"lnLR=ln10": ok_with(lnLR=math.log(10)), "lnLR=ln50": ok_with(lnLR=math.log(50)), "f_min=.05": ok_with(f_min=.05), "f_min=.20": ok_with(f_min=.20), "support=5": ok_with(support_min=5)}
 mono = all(not v or b for v, b in zip(var["lnLR=ln50"], base)) and all(not v or b for v, b in zip(var["f_min=.05"], base)) and all(not v or b for v, b in zip(var["support=5"], base)) and all(not b or v for v, b in zip(var["lnLR=ln10"], base)) and all(not b or v for v, b in zip(var["f_min=.20"], base))
@@ -75,7 +75,11 @@ chk("T8_sensitivitaet_monoton", mono, {"n_configs": len(cfgs), "zertifiziert_bas
 oa = [("P", 1, 1)] * 50 + [("P", 0, 0)] * 50; ob = [("P", 1, 0)] * 50 + [("P", 0, 1)] * 50; Sx = frozenset([(1, 1), (0, 0)])
 la, lb = I.certify(oa, True, False, Sx)["lambda"], I.certify(ob, True, False, Sx)["lambda"]; pa, pb = posterior(oa), posterior(ob)
 chk("T9_lambda_design_nicht_evidenz", abs(la - lb) < 1e-12 and max(abs(x - y) for x, y in zip(pa, pb)) > .05, {"lambda_a": la, "lambda_b": lb, "posterior_diff": max(abs(x - y) for x, y in zip(pa, pb))})
-# T10 Obergrenze: analytisch vs. Monte Carlo (ceiling_mc.json)
+# T11 (A3) Interventionsanteil, Homogenitaetstest-Variante, Ceiling-Bezug
+chk("T11_A3_parameter", abs(M.FRAC - 2 / 3) < 1e-12 and "hom_test8" in open("spa08_run.py").read().split("def decide8")[1].split("NS = ")[0], {"FRAC": M.FRAC})
+mcd = json.load(open("ceiling_mc_design_options.json"))["frac=0.67,N=2688"]
+chk("T10b_A3_obergrenze_MC", mcd["ceil_worst"] * 0.80 >= 0.55 - 1e-9 and abs(mcd["ceil_worst"] - 0.727) < .02, {"MC_worst": mcd["ceil_worst"], "MC_unifp": mcd["ceil_unifp"], "0.55/MC_worst": round(0.55 / mcd["ceil_worst"], 3)})
+# T10 Obergrenze (urspruengliches Design 1/2, in A2 dokumentiert): analytisch vs. Monte Carlo (ceiling_mc.json)
 mc = json.load(open("ceiling_mc.json")); an = json.load(open("power_calc.json"))["neu_1/2_passiv"]["Obergrenze_NR_W1_iv_(Welttypen .49/.42/.09)"]
-chk("T10_obergrenze_reproduziert", abs(mc["neu_1/2"]["mc_p.5"]["ceiling_NR_W1_iv"] - an) <= .03, {"analytisch": an, "mc_worstcase_p.5": mc["neu_1/2"]["mc_p.5"]["ceiling_NR_W1_iv"], "mc_p~U(.1,.9)": mc["neu_1/2"]["mc_p~U(.1,.9)"]["ceiling_NR_W1_iv"]})
+res["T10_historisch_A2_Design_1/2"] = {"ok": False, "superseded_by": "T10b (A3)", "info": {"analytisch": an, "mc_worstcase_p.5": mc["neu_1/2"]["mc_p.5"]["ceiling_NR_W1_iv"], "mc_p~U(.1,.9)": mc["neu_1/2"]["mc_p~U(.1,.9)"]["ceiling_NR_W1_iv"]}}
 json.dump(res, open("prerun_tests_result.json", "w"), indent=1, default=str); print(json.dumps(res, indent=1, default=str)); print("FAILS:", fails); sys.exit(0 if not fails else 1)

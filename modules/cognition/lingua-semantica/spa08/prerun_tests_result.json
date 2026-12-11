@@ -68,8 +68,8 @@
    "zertifiziert_basis": 10,
    "lnLR=ln10": 10,
    "lnLR=ln50": 10,
-   "f_min=.05": 8,
-   "f_min=.20": 10,
+   "f_min=.05": 10,
+   "f_min=.20": 11,
    "support=5": 10
   }
  },
@@ -81,8 +81,23 @@
    "posterior_diff": 0.9555352798608933
   }
  },
- "T10_obergrenze_reproduziert": {
+ "T11_A3_parameter": {
+  "ok": true,
+  "info": {
+   "FRAC": 0.6666666666666666
+  }
+ },
+ "T10b_A3_obergrenze_MC": {
+  "ok": true,
+  "info": {
+   "MC_worst": 0.727,
+   "MC_unifp": 0.802,
+   "0.55/MC_worst": 0.757
+  }
+ },
+ "T10_historisch_A2_Design_1/2": {
   "ok": false,
+  "superseded_by": "T10b (A3)",
   "info": {
    "analytisch": 0.727,
    "mc_worstcase_p.5": 0.577,

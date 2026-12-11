@@ -17,6 +17,15 @@
   "power_both_beide_Achsen_gemeinsam": 0.645,
   "Obergrenze_NR_W1_iv_(Welttypen .49/.42/.09)": 0.727
  },
+ "A3_1/3_passiv": {
+  "n_int": 1792,
+  "n_je_gruppe_beide_manipulierbar": 424,
+  "n_je_gruppe_eine_Achse": 896,
+  "power_both": 0.897,
+  "power_single": 0.995,
+  "power_both_beide_Achsen_gemeinsam": 0.805,
+  "Obergrenze_NR_W1_iv_(Welttypen .49/.42/.09)": 0.812
+ },
  "n_je_gruppe_fuer_Power": {
   "0.8": 309.1,
   "0.9": 428.2

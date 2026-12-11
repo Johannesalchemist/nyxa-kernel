@@ -7,3 +7,5 @@ Auftrag: unabhängige Prüfung, **ohne** Implementierungslogik aus `ident.py`/`s
 4. **Vorab-Referenz:** `ident_ref.py` (numpy, nur aus der Spezifikation) — vom selben Autor, daher kein unabhängiger Beleg; Codex soll eine eigene Referenz schreiben und gegen `ident.certify` auf frischen Zufallskonfigurationen vergleichen.
 5. **Rohdaten-Diagnose:** `diagnose_allocation_spa07.py/.json` (alle 728 SPA-07-Trajektorien regeneriert) reproduzieren.
 Nicht Teil: Produktivintegration (NO-GO), Hauptlauf (HOLD).
+
+6. **(A3)** Kanalweiser Homogenitätstest `hom_test8` (Gültigkeit, Fehlalarm, W7-Erkennung bei 224 Post-Wechsel-Passivbeobachtungen: `study_passive_reduction.json`) und die Monte-Carlo-Obergrenze für das 2/3-Design (`ceiling_mc_design_options.json`, `ceiling_mc.py`); Referenzdatei der Ursprungs-Prereg: `PREREG-SPA08-ORIGINAL-03ac3c4.md`.

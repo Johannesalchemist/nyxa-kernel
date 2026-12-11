@@ -1,0 +1,32 @@
+{
+ "frac=0.50": {
+  "hom_test_SPA07(Position)": {
+   "W7_detect": 0.0,
+   "stationary_false_alarm": 0.0,
+   "n_stationary": 168
+  },
+  "hom_test8(kanalweise)": {
+   "W7_detect": 1.0,
+   "stationary_false_alarm": 0.018,
+   "n_stationary": 168
+  },
+  "passive_n": 1344,
+  "rho_se_max_cell": 0.0136,
+  "W7_passive_post_switch": 672
+ },
+ "frac=0.67": {
+  "hom_test_SPA07(Position)": {
+   "W7_detect": 0.0,
+   "stationary_false_alarm": 0.0,
+   "n_stationary": 168
+  },
+  "hom_test8(kanalweise)": {
+   "W7_detect": 0.93,
+   "stationary_false_alarm": 0.006,
+   "n_stationary": 168
+  },
+  "passive_n": 896,
+  "rho_se_max_cell": 0.0167,
+  "W7_passive_post_switch": 224
+ }
+}
