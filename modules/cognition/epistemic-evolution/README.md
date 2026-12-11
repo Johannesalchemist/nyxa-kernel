@@ -11,3 +11,6 @@ Erweitert Cognitive Strategy Evolution; keine parallele Gedächtnisarchitektur �
 5. **Experience Space Expansion** — interne Gelegenheiten (Simulation, Retrospektive, Perspektivwechsel, Analogie, Selbsttest) frei; alles Externe ist governed action. Neugier autorisiert nichts.
 
 Offen: Anbindung an Self-Model, Heartbeat und Human/Agent Passport der laufenden Runtime (Server-B-Zugriff, Freigaben); Sophia-Interaktionsdaten (F7).
+
+## EA-01 EpistemicObject (`epistemicObject.mjs`, 2026-12-11)
+`DRAFT` · `TESTED` (5/5, bestehende Tests unverändert) · Sandbox · nicht `CONNECTED`. Zustandsautomat UNKNOWN/CANDIDATE/SUPPORTED/CONTRADICTED/UNIDENTIFIABLE/NO_RELATION/QUALIFIED/REVOKED auf `digest`/`SRM_TAGS` aus strategy-evolution. Erzwungen: Vorhersageevidenz stützt keine kausale Aussage; ≥ 2 Konkurrenzhypothesen mit Nullhypothese; QUALIFIED nur mit Falsifikationstest und unabhängiger Prüfung (Prüfer ≠ Autor); NO_RELATION nur mit vorab gesetzter Äquivalenzgrenze; hash-verkettete Evidenz; Persistenz nur als Proposal (γ + Human Gate). Offen: Abhängigkeitsgraph/Rollback (EA-05), Anbindung an Runtime, Codex-Review.
