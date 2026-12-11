@@ -1,0 +1,171 @@
+{
+ "peak_rss_mib": 21.1,
+ "script_sha256": "f7ef81909a324c9e7e802c1b35a406ca8a3a32d295bcf7b53058e6e0db7fab8b",
+ "slots": {
+  "nano.08": {
+   "gates_all_seeds": {
+    "G1": true,
+    "G2": true,
+    "G3": true
+   },
+   "seed11": {
+    "cpu_s_total": 6.04,
+    "gates": {
+     "G1": true,
+     "G2": true,
+     "G3": true
+    },
+    "n_train_templates": 24,
+    "results": {
+     "constr_apposition": {
+      "gazetteer_f1": 1.0,
+      "n": 150,
+      "tagger_f1": 0.953
+     },
+     "constr_headline": {
+      "gazetteer_f1": 1.0,
+      "n": 150,
+      "tagger_f1": 0.971
+     },
+     "constr_quote_relative": {
+      "gazetteer_f1": 1.0,
+      "n": 150,
+      "tagger_f1": 0.849
+     },
+     "in_dist": {
+      "gazetteer_f1": 1.0,
+      "n": 300,
+      "tagger_f1": 1.0
+     },
+     "lowercase_unseen_names_floor": {
+      "gazetteer_f1": 0.077,
+      "n": 300,
+      "tagger_f1": 0.202
+     },
+     "unseen_both_floor": {
+      "gazetteer_f1": 0.684,
+      "n": 300,
+      "tagger_f1": 0.842
+     },
+     "unseen_constructions": {
+      "gazetteer_f1": 1.0,
+      "n": 300,
+      "tagger_f1": 0.923
+     },
+     "unseen_names": {
+      "gazetteer_f1": 0.617,
+      "n": 300,
+      "tagger_f1": 0.964
+     }
+    },
+    "train_cpu_s": 5.29
+   },
+   "seed12": {
+    "cpu_s_total": 5.41,
+    "gates": {
+     "G1": true,
+     "G2": true,
+     "G3": true
+    },
+    "n_train_templates": 24,
+    "results": {
+     "constr_apposition": {
+      "gazetteer_f1": 1.0,
+      "n": 150,
+      "tagger_f1": 0.946
+     },
+     "constr_headline": {
+      "gazetteer_f1": 1.0,
+      "n": 150,
+      "tagger_f1": 0.939
+     },
+     "constr_quote_relative": {
+      "gazetteer_f1": 1.0,
+      "n": 150,
+      "tagger_f1": 0.954
+     },
+     "in_dist": {
+      "gazetteer_f1": 1.0,
+      "n": 300,
+      "tagger_f1": 1.0
+     },
+     "lowercase_unseen_names_floor": {
+      "gazetteer_f1": 0.066,
+      "n": 300,
+      "tagger_f1": 0.176
+     },
+     "unseen_both_floor": {
+      "gazetteer_f1": 0.708,
+      "n": 300,
+      "tagger_f1": 0.809
+     },
+     "unseen_constructions": {
+      "gazetteer_f1": 1.0,
+      "n": 300,
+      "tagger_f1": 0.935
+     },
+     "unseen_names": {
+      "gazetteer_f1": 0.642,
+      "n": 300,
+      "tagger_f1": 0.946
+     }
+    },
+    "train_cpu_s": 4.74
+   },
+   "seed13": {
+    "cpu_s_total": 6.53,
+    "gates": {
+     "G1": true,
+     "G2": true,
+     "G3": true
+    },
+    "n_train_templates": 24,
+    "results": {
+     "constr_apposition": {
+      "gazetteer_f1": 1.0,
+      "n": 150,
+      "tagger_f1": 0.873
+     },
+     "constr_headline": {
+      "gazetteer_f1": 1.0,
+      "n": 150,
+      "tagger_f1": 0.867
+     },
+     "constr_quote_relative": {
+      "gazetteer_f1": 1.0,
+      "n": 150,
+      "tagger_f1": 0.922
+     },
+     "in_dist": {
+      "gazetteer_f1": 1.0,
+      "n": 300,
+      "tagger_f1": 0.999
+     },
+     "lowercase_unseen_names_floor": {
+      "gazetteer_f1": 0.085,
+      "n": 300,
+      "tagger_f1": 0.321
+     },
+     "unseen_both_floor": {
+      "gazetteer_f1": 0.709,
+      "n": 300,
+      "tagger_f1": 0.729
+     },
+     "unseen_constructions": {
+      "gazetteer_f1": 1.0,
+      "n": 300,
+      "tagger_f1": 0.859
+     },
+     "unseen_names": {
+      "gazetteer_f1": 0.595,
+      "n": 300,
+      "tagger_f1": 0.846
+     }
+    },
+    "train_cpu_s": 5.35
+   },
+   "status": "DEV_QUALIFIED_SYNTHETIC"
+  }
+ },
+ "synthetic_only": true
+}

@@ -1,0 +1,260 @@
+{
+ "note": "LS v0.2 Sonde (regelbasiert, ungetraint)",
+ "results": {
+  "seed11": {
+   "F0_control_new_nouns": {
+    "acc_answered": 0.723,
+    "coverage": 1.0,
+    "n": 300,
+    "strict_acc": 0.723,
+    "top_abstain": []
+   },
+   "F1_concession_reordered": {
+    "acc_answered": 0.0,
+    "coverage": 1.0,
+    "n": 300,
+    "strict_acc": 0.0,
+    "top_abstain": []
+   },
+   "F2_stacked_negation_interjection": {
+    "acc_answered": 1.0,
+    "coverage": 1.0,
+    "n": 300,
+    "strict_acc": 1.0,
+    "top_abstain": []
+   },
+   "F3a_context_unseen_nouns": {
+    "acc_answered": 0.0,
+    "coverage": 0.0,
+    "n": 80,
+    "strict_acc": 0.0,
+    "top_abstain": [
+     [
+      "no_known_predicate",
+      80
+     ]
+    ]
+   },
+   "F3b_context_unseen_adjectives_antonym": {
+    "acc_answered": 0.0,
+    "coverage": 0.0,
+    "n": 140,
+    "strict_acc": 0.0,
+    "top_abstain": [
+     [
+      "no_known_predicate",
+      140
+     ]
+    ]
+   },
+   "F3c_context_both_unseen": {
+    "acc_answered": 0.0,
+    "coverage": 0.0,
+    "n": 80,
+    "strict_acc": 0.0,
+    "top_abstain": [
+     [
+      "no_known_predicate",
+      80
+     ]
+    ]
+   },
+   "F4_unseen_contrast_cue_floor": {
+    "acc_answered": 1.0,
+    "coverage": 1.0,
+    "n": 300,
+    "strict_acc": 1.0,
+    "top_abstain": []
+   },
+   "F6_unseen_lexicon_floor": {
+    "acc_answered": 0.0,
+    "coverage": 0.0,
+    "n": 64,
+    "strict_acc": 0.0,
+    "top_abstain": [
+     [
+      "no_known_predicate",
+      64
+     ]
+    ]
+   },
+   "val": {
+    "acc_answered": 0.71,
+    "coverage": 1.0,
+    "n": 300,
+    "strict_acc": 0.71,
+    "top_abstain": []
+   }
+  },
+  "seed12": {
+   "F0_control_new_nouns": {
+    "acc_answered": 0.737,
+    "coverage": 1.0,
+    "n": 300,
+    "strict_acc": 0.737,
+    "top_abstain": []
+   },
+   "F1_concession_reordered": {
+    "acc_answered": 0.0,
+    "coverage": 1.0,
+    "n": 300,
+    "strict_acc": 0.0,
+    "top_abstain": []
+   },
+   "F2_stacked_negation_interjection": {
+    "acc_answered": 1.0,
+    "coverage": 1.0,
+    "n": 300,
+    "strict_acc": 1.0,
+    "top_abstain": []
+   },
+   "F3a_context_unseen_nouns": {
+    "acc_answered": 0.0,
+    "coverage": 0.0,
+    "n": 80,
+    "strict_acc": 0.0,
+    "top_abstain": [
+     [
+      "no_known_predicate",
+      80
+     ]
+    ]
+   },
+   "F3b_context_unseen_adjectives_antonym": {
+    "acc_answered": 0.0,
+    "coverage": 0.0,
+    "n": 140,
+    "strict_acc": 0.0,
+    "top_abstain": [
+     [
+      "no_known_predicate",
+      140
+     ]
+    ]
+   },
+   "F3c_context_both_unseen": {
+    "acc_answered": 0.0,
+    "coverage": 0.0,
+    "n": 80,
+    "strict_acc": 0.0,
+    "top_abstain": [
+     [
+      "no_known_predicate",
+      80
+     ]
+    ]
+   },
+   "F4_unseen_contrast_cue_floor": {
+    "acc_answered": 1.0,
+    "coverage": 1.0,
+    "n": 300,
+    "strict_acc": 1.0,
+    "top_abstain": []
+   },
+   "F6_unseen_lexicon_floor": {
+    "acc_answered": 0.0,
+    "coverage": 0.0,
+    "n": 64,
+    "strict_acc": 0.0,
+    "top_abstain": [
+     [
+      "no_known_predicate",
+      64
+     ]
+    ]
+   },
+   "val": {
+    "acc_answered": 0.773,
+    "coverage": 1.0,
+    "n": 300,
+    "strict_acc": 0.773,
+    "top_abstain": []
+   }
+  },
+  "seed13": {
+   "F0_control_new_nouns": {
+    "acc_answered": 0.75,
+    "coverage": 1.0,
+    "n": 300,
+    "strict_acc": 0.75,
+    "top_abstain": []
+   },
+   "F1_concession_reordered": {
+    "acc_answered": 0.0,
+    "coverage": 1.0,
+    "n": 300,
+    "strict_acc": 0.0,
+    "top_abstain": []
+   },
+   "F2_stacked_negation_interjection": {
+    "acc_answered": 1.0,
+    "coverage": 1.0,
+    "n": 300,
+    "strict_acc": 1.0,
+    "top_abstain": []
+   },
+   "F3a_context_unseen_nouns": {
+    "acc_answered": 0.0,
+    "coverage": 0.0,
+    "n": 80,
+    "strict_acc": 0.0,
+    "top_abstain": [
+     [
+      "no_known_predicate",
+      80
+     ]
+    ]
+   },
+   "F3b_context_unseen_adjectives_antonym": {
+    "acc_answered": 0.0,
+    "coverage": 0.0,
+    "n": 140,
+    "strict_acc": 0.0,
+    "top_abstain": [
+     [
+      "no_known_predicate",
+      140
+     ]
+    ]
+   },
+   "F3c_context_both_unseen": {
+    "acc_answered": 0.0,
+    "coverage": 0.0,
+    "n": 80,
+    "strict_acc": 0.0,
+    "top_abstain": [
+     [
+      "no_known_predicate",
+      80
+     ]
+    ]
+   },
+   "F4_unseen_contrast_cue_floor": {
+    "acc_answered": 1.0,
+    "coverage": 1.0,
+    "n": 300,
+    "strict_acc": 1.0,
+    "top_abstain": []
+   },
+   "F6_unseen_lexicon_floor": {
+    "acc_answered": 0.0,
+    "coverage": 0.0,
+    "n": 64,
+    "strict_acc": 0.0,
+    "top_abstain": [
+     [
+      "no_known_predicate",
+      64
+     ]
+    ]
+   },
+   "val": {
+    "acc_answered": 0.763,
+    "coverage": 1.0,
+    "n": 300,
+    "strict_acc": 0.763,
+    "top_abstain": []
+   }
+  }
+ }
+}

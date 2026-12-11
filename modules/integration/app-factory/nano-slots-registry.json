@@ -34,7 +34,10 @@
         "integration/app-factory/nano02/evidence_v3_local_20261211.json",
         "integration/app-factory/NANO02-V4-RESULT-20261211.md",
         "integration/app-factory/nano02/evidence_v4_local_20261211.json",
-        "integration/app-factory/nano02/PREREG-NANO02-V4.md"
+        "integration/app-factory/nano02/PREREG-NANO02-V4.md",
+        "integration/app-factory/nano02/evidence_v5_local_20261211.json",
+        "integration/app-factory/nano02/PREREG-NANO02-V5.md",
+        "integration/app-factory/nano02/evidence_v5_posthoc_class_prior_audit_20261211.json"
       ],
       "artifact": "nano-artifacts/nano02-sentiment-hybrid-dev1",
       "baseline": "rule_neg",
@@ -44,7 +47,9 @@
         "ungesehene Woerter Zufallsniveau",
         "Generator/Spezifikation vom selben Autor"
       ],
-      "v4": "NOT_QUALIFIED: relationaler Arm R generalisiert Struktur (F1/F2 ~1.0), Kontext-Mechanismus F3 0.0; G1 Seed3 und G2-KB verfehlt"
+      "v4": "NOT_QUALIFIED: relationaler Arm R generalisiert Struktur (F1/F2 ~1.0), Kontext-Mechanismus F3 0.0; G1 Seed3 und G2-KB verfehlt",
+      "artifact_dev2": "nano-artifacts/nano02-relational-v5-dev2",
+      "v5": "Gates G0-G3 formal erfuellt in allen 3 Seeds, Qualifikation ZURUECKGEZOGEN: Klassenprior allein loest F3a (1,0), R scheitert an F3b/F3c (0,0); siehe NANO-DEV2-RESULT-20261211.md"
     },
     {
       "id": "nano.03",
@@ -107,7 +112,9 @@
       "evidence": [
         "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
         "integration/app-factory/nano-dev/evidence_nano06_20261211.json",
-        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md"
+        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md",
+        "integration/app-factory/nano-dev/evidence_dev2_nano06_20261211.json",
+        "integration/app-factory/nano-dev/PREREG-NANO-DEV2-20261211.md"
       ],
       "artifact": "nano-artifacts/nano06-safety-floor-dev1",
       "baseline": "Regelwerk (verbindliche Untergrenze)",
@@ -117,7 +124,9 @@
         "keine realen schaedlichen Inhalte erzeugen/speichern"
       ],
       "dev_result": "Floor G1/G2 erfuellt (Recall 1,0, FPR 0, Monotonie 100 %); Modell hebt Obfuskations-Recall 0,0->0,83, ueberflaggt aber Beinahe-Treffer (FPR 0,38-0,67) -> G3 verfehlt",
-      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)"
+      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)",
+      "artifact_dev2": "nano-artifacts/nano06-safety-v2-dev2",
+      "dev2_result": "dev2: Floor ok, Modell-Beinahe-Treffer-FPR 0,14-0,21 (G3 verfehlt)"
     },
     {
       "id": "nano.07",
@@ -127,7 +136,9 @@
       "evidence": [
         "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
         "integration/app-factory/nano-dev/evidence_nano07_20261211.json",
-        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md"
+        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md",
+        "integration/app-factory/nano-dev/evidence_dev2_nano07_20261211.json",
+        "integration/app-factory/nano-dev/PREREG-NANO-DEV2-20261211.md"
       ],
       "artifact": "nano-artifacts/nano07-routing-table-dev1",
       "baseline": "Regeltabelle",
@@ -136,18 +147,22 @@
         "Modulliste der App (Build001) als Quelle"
       ],
       "dev_result": "G1,G2,G4 erfuellt; G3 verfehlt: irrefuehrende Schluesselwoerter (Fehlerrate unter Beantworteten ~100 % auf dem adversarialen Teil), Paraphrasen ohne Tabellenwort -> clarify (Abdeckung ~11 %)",
-      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)"
+      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)",
+      "artifact_dev2": "nano-artifacts/nano07-routing-v2-dev2",
+      "dev2_result": "dev2: Adversarialer Fehleranteil ~36 % (Negationsfenster zu eng, Idiome) (G3 verfehlt)"
     },
     {
       "id": "nano.08",
       "role": "entities",
       "kind": "rules_first_model_optional",
-      "state": "NOT_QUALIFIED",
+      "state": "DEV_QUALIFIED_SYNTHETIC",
       "evidence": [
         "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
         "cognition/lingua-semantica/ls_neural.py",
         "integration/app-factory/nano-dev/evidence_nano08_20261211.json",
-        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md"
+        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md",
+        "integration/app-factory/nano-dev/evidence_dev2_nano08_20261211.json",
+        "integration/app-factory/nano-dev/PREREG-NANO-DEV2-20261211.md"
       ],
       "artifact": "nano-artifacts/nano08-ner-bio-dev1",
       "baseline": "Regex+Listen",
@@ -156,7 +171,9 @@
         "Datenpassport fuer NER-Daten (z. B. GermEval, vorhanden: passport_germeval2017 ist Sentiment, nicht NER)"
       ],
       "dev_result": "G1,G2 erfuellt (ungesehene Namen F1 0,96-0,98 vs Gazetteer ~0,68); G3 verfehlt: ungesehene Vorlagen F1 0,61 (Seed 2) bis 0,82",
-      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)"
+      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)",
+      "artifact_dev2": "nano-artifacts/nano08-ner-bio-v2-dev2",
+      "dev2_result": "dev2: G1-G3 in allen Seeds; ungesehene Konstruktionen F1 0,86-0,94, ungesehene Namen 0,85-0,96 (Gazetteer ~0,6); Kleinschreibung Floor 0,18-0,32"
     },
     {
       "id": "nano.09",
@@ -167,7 +184,9 @@
         "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
         "cognition/rrlp/rrlp.mjs",
         "integration/app-factory/nano-dev/evidence_nano09_20261211.json",
-        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md"
+        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md",
+        "integration/app-factory/nano-dev/evidence_dev2_nano09_20261211.json",
+        "integration/app-factory/nano-dev/PREREG-NANO-DEV2-20261211.md"
       ],
       "artifact": "nano-artifacts/nano09-relation-dev1",
       "baseline": "Muster/Graph",
@@ -177,7 +196,9 @@
         "Gedaechtnis-Governance"
       ],
       "dev_result": "G1 erfuellt; G2 verfehlt: gepoolt Modell 0,35 vs Muster 0,60 (Passiv 0,0, Negation 0,0, Ablenker 0,38); Typpaar-Shortcut (H4 'Floor' liegt bei 1,0)",
-      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)"
+      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)",
+      "artifact_dev2": "nano-artifacts/nano09-relation-v2-dev2",
+      "dev2_result": "dev2: Shortcut-Gate ok, aber Passiv-Transfer 0,0 und Negations-Transfer <=0,32; gepoolt 0,37-0,44 vs Muster ~0,50 (G2 verfehlt)"
     },
     {
       "id": "nano.10",

@@ -1,6 +1,6 @@
 # PREREG RFI-01 – Amendment A2 (VORSCHLAG, Bearbeitung der Codex-Designpruefung, 2026-12-11)
 
-**Status: Vorschlag. Die eingefrorene Prereg `PREREG-RFI01.md` (+A1) bleibt unveraendert. Keine Aenderung gilt, bevor Johannes sie bestaetigt (Spalte "Entscheidung").** Keine Implementierung, kein Lauf, RFI-01-Implementierung/Hauptlauf bleiben HOLD, Produktivintegration NO-GO.
+**Status: Entscheidungen von Johannes (2026-12-11) eingearbeitet, siehe Abschnitt "Entscheidungsprotokoll" am Ende; Amendment A2 liegt damit als ENTWURF zur Pruefung durch Codex vor. Die eingefrorene Prereg `PREREG-RFI01.md` (+A1) bleibt unveraendert; A2 gilt erst nach bestandenem Re-Review und ausdruecklicher Uebernahme.** Keine Implementierung, kein Lauf, RFI-01-Implementierung/Hauptlauf bleiben HOLD, Produktivintegration NO-GO.
 Quelle: Codex-Review `m-2a07a4282d5406ec1c7a3e8259dd23b3` (COMPLETED, Result-Hash `bc758de613483a68b23b912cd601f2b76b68fc323de0cfec4df5487f9fde3bac`, bezogen auf Commit 07ff41be, files_sha256 63d64b77…). Codex hat **acht** Punkte mit ÄNDERUNG (1–8) und Punkt 9 BESTÄTIGT geliefert (der fruehere Bericht nannte "sieben" – Zaehlfehler, hier korrigiert), dazu Autorenfragen a–e und eine Bewertung der Messleiter. Codex hat keine Modellwerte bestaetigt; es gibt keine.
 Eigenstaendig nachgerechnet (Monte-Carlo, 1e6 Ziehungen, nichtzentrale t, n=10, df=9): Power fuer Δ=0,05, einseitig α=0,05: σ=0,04/0,06/0,08 → 0,977/0,784/0,571; erster Holm-Schritt (α=0,05/3): 0,904/0,569/0,345. **Codex-Werte bestaetigt; die Prereg-Werte (0,99/0,84/0,63) waren Normalapproximation und sind fuer n=10 zu hoch.**
 
@@ -30,3 +30,30 @@ Eigenstaendig nachgerechnet (Monte-Carlo, 1e6 Ziehungen, nichtzentrale t, n=10, 
 
 ## Re-Review-Paket
 Pruefgegenstand fuer den unabhaengigen Re-Review: diese Datei + `PREREG-RFI01.md` + `CODEX-DESIGN-REVIEW-RFI01.md`, gebunden an den Commit, der diese Datei enthaelt (Snapshot-Bundle mit Passkey noetig, siehe Uebergabe). Fragen an Codex: (1) Ist jede Aenderung mit dem jeweiligen Befund vertraeglich, ohne neue Verzerrung? (2) Moebius-Definition korrekt? (3) U5-Ambiguitaetstest ausreichend? (4) Armwahl-Prozedur frei von Testdaten-Information? (5) Verbleibende OFFEN-Punkte vollstaendig?
+
+## Entscheidungsprotokoll (Johannes, 2026-12-11; im Auftrag "NANO-COGNITION-02 – Ausfuehrung und RFI-01 A2")
+| Punkt | Entscheidung | Einarbeitung |
+|---|---|---|
+| R4 | hoechstens `SUGGESTIVE` | Punkt 1b gilt wie vorgeschlagen |
+| F2 | als Kontrollarm aufnehmen | Punkt 6d gilt: **zehn Arme** (A, B, C, D, E, F, F2, G, H, A40); Budget-/FLOPs-Bericht auch fuer F2 |
+| M3-Schwellen | unabhaengig begruendet, vorab eingefroren | siehe unten (Vorschlag der Begruendung, Pruefung durch Codex/Ari) |
+| Seeds | **20 gepaarte Seeds** | Power neu berechnet (unten) |
+| Externer Holdout | **Codex konstruiert**; **Ari prueft das Holdout-Verfahren** | Verfahren unten |
+### M3-Schwellen (Begruendung ohne frei getunte Konstanten; vor Hauptlauf einzufrieren)
+- Brier(M3) ≤ Brier des konstanten Basisraten-Praediktors (Referenz = Basisrate aus den Trainingsepisoden; kein freier Parameter).
+- AUROC(Konfidenz → Treffer) ≥ 0,9 · AUROC der **Referenz-Konfidenz** (maximale Posterior-Wahrscheinlichkeit von `disc.posterior` auf denselben U0-Episoden). Der Faktor 0,9 ist analog zum bestehenden 0,85 in Pruefung (i) gewaehlt und **bleibt als einziger konventioneller Wert zur Pruefung durch Codex/Ari markiert**; die Referenz selbst ist unabhaengig vom Modell.
+- ECE ≤ 0,10 bleibt (unveraendert aus §6 (ii)).
+### Power mit 20 gepaarten Seeds (t-Verteilung, df = 19, Monte-Carlo 1e6; Δ = 0,05, einseitig)
+| σ der gepaarten Seed-Differenz | α = 0,05 | erster Holm-Schritt (α = 0,05/3) |
+|---|---|---|
+| 0,04 | 1,000 | 0,999 |
+| 0,06 | 0,974 | 0,915 |
+| 0,08 | 0,853 | 0,691 |
+| 0,10 | 0,695 | 0,489 |
+(10 Seeds zum Vergleich: 0,977/0,784/0,571 bzw. 0,904/0,569/0,345 fuer σ = 0,04/0,06/0,08.) Zielgroesse/Varianz des R4-Kontrasts (Frage a) bleibt OFFEN; R4 ist nur explorativ.
+### Verfahren externer Holdout (Entwurf; Ari prueft)
+1. Codex erhaelt ausschliesslich die Familienbeschreibung U1–U5 (Spezifikation, kein Trainings-/Modellcode, keine Modellausgaben, keine Seeds des Autors) und konstruiert den Holdout mit eigenem Generator/eigenen Seeds.
+2. Codex veroeffentlicht SHA-256 der Holdoutdatei und des Generators **vor** dem Freeze-Manifest; Ari prueft: (a) Konstruktionsunabhaengigkeit (kein Autor-Code), (b) Erfuellung der Familiendefinitionen, (c) U5-Ambiguitaetstest (Punkt 3b), (d) Gleichheit des Dateihashs im Freeze-Manifest.
+3. Der Autor sieht Holdout-Inhalte erst nach Ergebnisbericht; keine Modell-/Hyperparameter-Aenderung danach. Alte Autor-Familien U1–U5 bleiben als zusaetzliche Autor-Auswertung (gekennzeichnet).
+### Bindung des Review-Stands
+Der von Codex geprueften Fassung wird der Commit-Hash dieser Datei plus `files_sha256` des Snapshots zugeordnet; jede spaetere Aenderung an A2 erfordert einen neuen Review-Stand (neues Snapshot-Bundle). Gepruefte Dateien: `PREREG-RFI01.md`, `CODEX-DESIGN-REVIEW-RFI01.md`, diese Datei.
