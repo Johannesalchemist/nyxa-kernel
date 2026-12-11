@@ -1,0 +1,36 @@
+{
+ "best_main_arm": "PreSem",
+ "chosen_l2": {
+  "PosOnly": 0.001,
+  "PreBase": 0.1,
+  "PreSem": 0.001,
+  "RealBase": 0.01,
+  "RealBaseNoPos": 0.1,
+  "RealSem": 0.1,
+  "RealSemNoPos": 0.01
+ },
+ "code_sha256": {
+  "prep.py": "3e4326fea9eac5ad10bf7d83f3ccd0bb5074bbb097938dc9e7ca35489ed01915",
+  "rt03.py": "7f0add2e422f7365819faa98cfb6a1ed4952de175a2d492f3b2497627c0ddbd5",
+  "run.py": "a75de1b9ba00e3ae97532fe2a955cd1e0a04a30b2fabfbc176e5cfc4dea4d0ac"
+ },
+ "models_sha256": {
+  "PosOnly": "7a2a035d912c29a1277abd0af6801c1b45a48e3c849ec4c87ad4198166e1ed97",
+  "PreBase": "ff161c12bf42856ab799c4648e5f51aa03d0ad3279646e97f375fd67ff852883",
+  "PreSem": "ad4af94a9db595bb52704520e21eb7838ea31c084d81fcd33eb9518d5672c2c8",
+  "RealBase": "b4079dbb77f082cd9fa51402e6257dfea6a9ce7064e7978b7e92f9a59fcbfac5",
+  "RealBaseNoPos": "494bbaf041c5d3b45624791f1f5a65fcefdf4fbb866435d7df98a11fd82e12bf",
+  "RealSem": "b331042bc9952a083400ffdd76860f4fa23e014b273387712cee26da96512f76",
+  "RealSemNoPos": "a561fc5be2190584abc785f378fe31ce32a6646aa99754f570cc2bb2eb4745bd"
+ },
+ "splits_sha256": "d44c9244bd3cc496f192dbf91363011b96d36be8662716634ef744e2e7218eba",
+ "stage": "FREEZE",
+ "synthetic_old_W": [
+  -14.09198,
+  11.02372,
+  9.08356,
+  1.51989,
+  -0.00816,
+  0.31008
+ ]
+}

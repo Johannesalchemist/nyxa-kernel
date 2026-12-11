@@ -1,0 +1,10 @@
+[  21.5s] train docs ready
+[  24.4s] trained RealBase
+[  27.0s] trained RealSem
+[  28.0s] trained PreBase
+[  29.2s] trained PreSem
+[  31.1s] trained RealBaseNoPos
+[  33.7s] trained RealSemNoPos
+[  35.0s] trained PosOnly
+[  51.1s] validation docs ready
+[ 210.6s] dev done; best=PreSem
