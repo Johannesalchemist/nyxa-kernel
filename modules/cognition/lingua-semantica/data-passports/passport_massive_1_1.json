@@ -1,0 +1,23 @@
+{
+ "schema": "nyxa-data-passport-v0.1",
+ "code_license": "n/a",
+ "annotation_rights": "yes",
+ "underlying_text_rights": "yes",
+ "training_use": "yes",
+ "redistribution": "yes",
+ "commercial_use": "yes",
+ "model_weight_rights": "yes",
+ "terms_acceptance_required": "no",
+ "terms_accepted": "no",
+ "attribution": "FitzGerald et al., Amazon Science, CC BY 4.0",
+ "verifier": "claude (public metadata read, no data downloaded for HOLD items; independent Codex check pending)",
+ "retrieved_or_checked": "2026-12-11",
+ "dataset": "MASSIVE 1.1",
+ "source_url": "https://huggingface.co/datasets/AmazonScience/massive",
+ "data_license": "CC-BY-4.0",
+ "evidence": [
+  "https://huggingface.co/datasets/AmazonScience/massive",
+  "https://huggingface.co/api/datasets/AmazonScience/massive"
+ ],
+ "note": "LICENSE file inside the archive checked; utterances are crowd-written for the dataset."
+}

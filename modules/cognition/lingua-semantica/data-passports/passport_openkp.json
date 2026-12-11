@@ -1,0 +1,23 @@
+{
+ "schema": "nyxa-data-passport-v0.1",
+ "code_license": "MIT",
+ "annotation_rights": "unresolved",
+ "underlying_text_rights": "unresolved",
+ "training_use": "unresolved",
+ "redistribution": "unresolved",
+ "commercial_use": "unresolved",
+ "model_weight_rights": "unresolved",
+ "terms_acceptance_required": "yes",
+ "terms_accepted": "no",
+ "attribution": "",
+ "verifier": "claude (public metadata read, no data downloaded for HOLD items; independent Codex check pending)",
+ "retrieved_or_checked": "2026-12-11",
+ "dataset": "OpenKP (Microsoft)",
+ "source_url": "https://github.com/microsoft/OpenKP",
+ "data_license": "unknown",
+ "evidence": [
+  "https://github.com/microsoft/OpenKP",
+  "https://raw.githubusercontent.com/microsoft/OpenKP/master/LICENSE"
+ ],
+ "note": "Repo code is MIT; data terms (MSMARCO-family) require acceptance, Bing-sourced web pages carry third-party rights. Not accepted by agent. Terms review pending."
+}

@@ -1,0 +1,22 @@
+{
+ "schema": "nyxa-data-passport-v0.1",
+ "code_license": "n/a",
+ "annotation_rights": "unresolved",
+ "underlying_text_rights": "unresolved",
+ "training_use": "unresolved",
+ "redistribution": "unresolved",
+ "commercial_use": "unresolved",
+ "model_weight_rights": "unresolved",
+ "terms_acceptance_required": "unresolved",
+ "terms_accepted": "no",
+ "attribution": "",
+ "verifier": "claude (public metadata read, no data downloaded for HOLD items; independent Codex check pending)",
+ "retrieved_or_checked": "2026-12-11",
+ "dataset": "KPTimes (midas/kptimes)",
+ "source_url": "https://huggingface.co/datasets/midas/kptimes",
+ "data_license": "unknown",
+ "evidence": [
+  "https://huggingface.co/datasets/midas/kptimes"
+ ],
+ "note": "HF card lists no licence; articles of New York Times / Japan Times (third-party publisher rights)."
+}

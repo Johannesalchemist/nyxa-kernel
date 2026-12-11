@@ -1,0 +1,22 @@
+{
+ "schema": "nyxa-data-passport-v0.1",
+ "code_license": "n/a",
+ "annotation_rights": "unresolved",
+ "underlying_text_rights": "unresolved",
+ "training_use": "unresolved",
+ "redistribution": "unresolved",
+ "commercial_use": "unresolved",
+ "model_weight_rights": "unresolved",
+ "terms_acceptance_required": "unresolved",
+ "terms_accepted": "no",
+ "attribution": "",
+ "verifier": "claude (public metadata read, no data downloaded for HOLD items; independent Codex check pending)",
+ "retrieved_or_checked": "2026-12-11",
+ "dataset": "KP20k (taln-ls2n/kp20k)",
+ "source_url": "https://huggingface.co/datasets/taln-ls2n/kp20k",
+ "data_license": "unknown",
+ "evidence": [
+  "https://huggingface.co/datasets/taln-ls2n/kp20k"
+ ],
+ "note": "HF card: license unknown; scientific papers of third-party origin."
+}

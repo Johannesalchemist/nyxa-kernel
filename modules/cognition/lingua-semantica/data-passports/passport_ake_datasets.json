@@ -1,0 +1,23 @@
+{
+ "schema": "nyxa-data-passport-v0.1",
+ "code_license": "APACHE-2.0",
+ "annotation_rights": "unresolved",
+ "underlying_text_rights": "unresolved",
+ "training_use": "unresolved",
+ "redistribution": "unresolved",
+ "commercial_use": "unresolved",
+ "model_weight_rights": "unresolved",
+ "terms_acceptance_required": "unresolved",
+ "terms_accepted": "no",
+ "attribution": "",
+ "verifier": "claude (public metadata read, no data downloaded for HOLD items; independent Codex check pending)",
+ "retrieved_or_checked": "2026-12-11",
+ "dataset": "boudinfl/ake-datasets",
+ "source_url": "https://github.com/boudinfl/ake-datasets",
+ "data_license": "unknown",
+ "evidence": [
+  "https://github.com/boudinfl/ake-datasets",
+  "https://raw.githubusercontent.com/boudinfl/ake-datasets/master/LICENSE"
+ ],
+ "note": "Apache-2.0 covers the repository/preprocessing code, NOT the rights of the contained original corpora (SemEval etc.); per-dataset review pending."
+}
