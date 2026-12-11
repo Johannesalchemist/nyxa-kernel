@@ -1,0 +1,92 @@
+{
+ "T1_referenz_200": {
+  "ok": true,
+  "info": {
+   "mismatches": [],
+   "state_counts": {
+    "UNIDENTIFIABLE": 50,
+    "CERTIFIED": 56,
+    "INSUFFICIENT_COVERAGE": 94
+   }
+  }
+ },
+ "T2_allokation_konstruktion": {
+  "ok": true,
+  "info": {
+   "violations": []
+  }
+ },
+ "T3_orakelfrei_statisch": {
+  "ok": true,
+  "info": {
+   "imports": [
+    "math"
+   ],
+   "certify_args": [
+    "obs",
+    "manP",
+    "manQ",
+    "Sstar",
+    "params"
+   ]
+  }
+ },
+ "T4_strukturell_unidentifizierbar": {
+  "ok": true,
+  "info": [
+   "UNIDENTIFIABLE"
+  ]
+ },
+ "T5_schlechte_strategie": {
+  "ok": true,
+  "info": {
+   "nur3Zellen": "INSUFFICIENT_COVERAGE",
+   "nurP1": "INSUFFICIENT_COVERAGE"
+  }
+ },
+ "T6_absenzgrenze": {
+  "ok": true,
+  "info": {
+   "28": 2.9500944384191357,
+   "29": 3.055454954076962,
+   "58@.05": 2.9750110744779334,
+   "59@.05": 3.026304368865484
+  }
+ },
+ "T7_hoher_posterior_unzureichend": {
+  "ok": true,
+  "info": [
+   1,
+   1.0,
+   "INSUFFICIENT_COVERAGE"
+  ]
+ },
+ "T8_sensitivitaet_monoton": {
+  "ok": true,
+  "info": {
+   "n_configs": 16,
+   "zertifiziert_basis": 10,
+   "lnLR=ln10": 10,
+   "lnLR=ln50": 10,
+   "f_min=.05": 8,
+   "f_min=.20": 10,
+   "support=5": 10
+  }
+ },
+ "T9_lambda_design_nicht_evidenz": {
+  "ok": true,
+  "info": {
+   "lambda_a": 26.25235908589396,
+   "lambda_b": 26.25235908589396,
+   "posterior_diff": 0.9555352798608933
+  }
+ },
+ "T10_obergrenze_reproduziert": {
+  "ok": false,
+  "info": {
+   "analytisch": 0.727,
+   "mc_worstcase_p.5": 0.577,
+   "mc_p~U(.1,.9)": 0.687
+  }
+ }
+}
