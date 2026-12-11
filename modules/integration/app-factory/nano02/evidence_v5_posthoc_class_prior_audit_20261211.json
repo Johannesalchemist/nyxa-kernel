@@ -1,0 +1,38 @@
+{
+ "note": "POST-HOC Audit (nach dem Lauf, Prereg-Audit hatte das Merkmal Nomenklasse nicht): Klassenprior-Praediktor aus Trainingsdaten",
+ "results": {
+  "seed11": {
+   "F3a_context_unseen_nouns": 1.0,
+   "F3b_context_unseen_adjectives_antonym": 0.0,
+   "F3c_context_both_unseen": 0.0,
+   "class_prior_table": {
+    "TIME": "neg",
+    "MACHINE": "neg",
+    "LEISURE": "pos",
+    "LASTING": "pos"
+   }
+  },
+  "seed12": {
+   "F3a_context_unseen_nouns": 1.0,
+   "F3b_context_unseen_adjectives_antonym": 0.0,
+   "F3c_context_both_unseen": 0.0,
+   "class_prior_table": {
+    "MACHINE": "neg",
+    "LEISURE": "pos",
+    "TIME": "neg",
+    "LASTING": "pos"
+   }
+  },
+  "seed13": {
+   "F3a_context_unseen_nouns": 1.0,
+   "F3b_context_unseen_adjectives_antonym": 0.0,
+   "F3c_context_both_unseen": 0.0,
+   "class_prior_table": {
+    "LASTING": "pos",
+    "TIME": "neg",
+    "MACHINE": "neg",
+    "LEISURE": "pos"
+   }
+  }
+ }
+}
