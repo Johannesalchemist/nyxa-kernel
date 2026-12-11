@@ -64,7 +64,9 @@
    "evidence": [
     "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
     "integration/app-factory/nano-dev/evidence_nano03_20261211.json",
-    "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md"
+    "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md",
+    "integration/app-factory/NANO03-CORPUS-PASSPORT-20261211.md",
+    "integration/app-factory/NANO03-REALTEXT-PROBE-20261211.md"
    ],
    "artifact": "nano-artifacts/nano03-extractive-dev1",
    "baseline": "extraktives Satzranking",
@@ -74,7 +76,8 @@
     "lizenzgeklaerter Korpus im Passport fehlt"
    ],
    "dev_result": "G1-G3 in allen 3 Seeds (Positions-Holdout F1 0,85-0,88 vs Lead-k 0,0, TextRank 0,74; Shortcut-Kontrolle ohne Position gleich)",
-   "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)"
+   "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)",
+   "realtext_probe": "LR-Sum eng validation (n=600): dev-Modell ROUGE-1-F 0,18 < TextRank 0,21 < Lead-2 0,23, Orakel 0,45 -> keine Uebertragung auf Realtext; keine Qualifikation fuer natuerliche Texte"
   },
   {
    "id": "nano.04",
