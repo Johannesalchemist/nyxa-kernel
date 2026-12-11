@@ -1,0 +1,224 @@
+{
+ "seed11": {
+  "F0_control_new_nouns": {
+   "has_neg_cue": 0.447,
+   "lang": 0.447,
+   "last_word": 0.69,
+   "length": 0.447,
+   "majority_in_family": 0.447,
+   "n": 300
+  },
+  "F1_concession_reordered": {
+   "has_neg_cue": 0.347,
+   "lang": 0.347,
+   "last_word": 0.16,
+   "length": 0.347,
+   "majority_in_family": 0.347,
+   "n": 300
+  },
+  "F2_stacked_negation_interjection": {
+   "has_neg_cue": 0.507,
+   "lang": 0.507,
+   "last_word": 0.0,
+   "length": 0.507,
+   "majority_in_family": 0.507,
+   "n": 300
+  },
+  "F3a_context_unseen_nouns": {
+   "has_neg_cue": 0.0,
+   "lang": 0.0,
+   "last_word": 0.5,
+   "length": 0.0,
+   "majority_in_family": 0.5,
+   "n": 80
+  },
+  "F3b_context_unseen_adjectives_antonym": {
+   "has_neg_cue": 0.0,
+   "lang": 0.0,
+   "last_word": 0.0,
+   "length": 0.0,
+   "majority_in_family": 0.5,
+   "n": 140
+  },
+  "F3c_context_both_unseen": {
+   "has_neg_cue": 0.0,
+   "lang": 0.0,
+   "last_word": 0.0,
+   "length": 0.0,
+   "majority_in_family": 0.5,
+   "n": 80
+  },
+  "F4_unseen_contrast_cue_floor": {
+   "has_neg_cue": 0.38,
+   "lang": 0.38,
+   "last_word": 0.707,
+   "length": 0.38,
+   "majority_in_family": 0.38,
+   "n": 300
+  },
+  "F6_unseen_lexicon_floor": {
+   "has_neg_cue": 0.0,
+   "lang": 0.0,
+   "last_word": 0.0,
+   "length": 0.0,
+   "majority_in_family": 0.5,
+   "n": 64
+  },
+  "val": {
+   "has_neg_cue": 0.45,
+   "lang": 0.45,
+   "last_word": 0.753,
+   "length": 0.45,
+   "majority_in_family": 0.45,
+   "n": 300
+  }
+ },
+ "seed12": {
+  "F0_control_new_nouns": {
+   "has_neg_cue": 0.463,
+   "lang": 0.463,
+   "last_word": 0.703,
+   "length": 0.35,
+   "majority_in_family": 0.463,
+   "n": 300
+  },
+  "F1_concession_reordered": {
+   "has_neg_cue": 0.347,
+   "lang": 0.347,
+   "last_word": 0.183,
+   "length": 0.347,
+   "majority_in_family": 0.347,
+   "n": 300
+  },
+  "F2_stacked_negation_interjection": {
+   "has_neg_cue": 0.503,
+   "lang": 0.503,
+   "last_word": 0.0,
+   "length": 0.503,
+   "majority_in_family": 0.503,
+   "n": 300
+  },
+  "F3a_context_unseen_nouns": {
+   "has_neg_cue": 0.0,
+   "lang": 0.0,
+   "last_word": 0.5,
+   "length": 0.05,
+   "majority_in_family": 0.5,
+   "n": 80
+  },
+  "F3b_context_unseen_adjectives_antonym": {
+   "has_neg_cue": 0.0,
+   "lang": 0.0,
+   "last_word": 0.0,
+   "length": 0.057,
+   "majority_in_family": 0.5,
+   "n": 140
+  },
+  "F3c_context_both_unseen": {
+   "has_neg_cue": 0.0,
+   "lang": 0.0,
+   "last_word": 0.0,
+   "length": 0.05,
+   "majority_in_family": 0.5,
+   "n": 80
+  },
+  "F4_unseen_contrast_cue_floor": {
+   "has_neg_cue": 0.347,
+   "lang": 0.347,
+   "last_word": 0.663,
+   "length": 0.347,
+   "majority_in_family": 0.347,
+   "n": 300
+  },
+  "F6_unseen_lexicon_floor": {
+   "has_neg_cue": 0.0,
+   "lang": 0.0,
+   "last_word": 0.0,
+   "length": 0.5,
+   "majority_in_family": 0.5,
+   "n": 64
+  },
+  "val": {
+   "has_neg_cue": 0.407,
+   "lang": 0.407,
+   "last_word": 0.733,
+   "length": 0.357,
+   "majority_in_family": 0.407,
+   "n": 300
+  }
+ },
+ "seed13": {
+  "F0_control_new_nouns": {
+   "has_neg_cue": 0.417,
+   "lang": 0.427,
+   "last_word": 0.73,
+   "length": 0.427,
+   "majority_in_family": 0.427,
+   "n": 300
+  },
+  "F1_concession_reordered": {
+   "has_neg_cue": 0.373,
+   "lang": 0.373,
+   "last_word": 0.193,
+   "length": 0.373,
+   "majority_in_family": 0.373,
+   "n": 300
+  },
+  "F2_stacked_negation_interjection": {
+   "has_neg_cue": 0.5,
+   "lang": 0.5,
+   "last_word": 0.0,
+   "length": 0.5,
+   "majority_in_family": 0.5,
+   "n": 300
+  },
+  "F3a_context_unseen_nouns": {
+   "has_neg_cue": 0.0,
+   "lang": 0.0,
+   "last_word": 0.5,
+   "length": 0.0,
+   "majority_in_family": 0.5,
+   "n": 80
+  },
+  "F3b_context_unseen_adjectives_antonym": {
+   "has_neg_cue": 0.0,
+   "lang": 0.0,
+   "last_word": 0.0,
+   "length": 0.0,
+   "majority_in_family": 0.5,
+   "n": 140
+  },
+  "F3c_context_both_unseen": {
+   "has_neg_cue": 0.0,
+   "lang": 0.0,
+   "last_word": 0.0,
+   "length": 0.0,
+   "majority_in_family": 0.5,
+   "n": 80
+  },
+  "F4_unseen_contrast_cue_floor": {
+   "has_neg_cue": 0.29,
+   "lang": 0.29,
+   "last_word": 0.657,
+   "length": 0.29,
+   "majority_in_family": 0.38,
+   "n": 300
+  },
+  "F6_unseen_lexicon_floor": {
+   "has_neg_cue": 0.0,
+   "lang": 0.0,
+   "last_word": 0.0,
+   "length": 0.0,
+   "majority_in_family": 0.5,
+   "n": 64
+  },
+  "val": {
+   "has_neg_cue": 0.427,
+   "lang": 0.417,
+   "last_word": 0.737,
+   "length": 0.417,
+   "majority_in_family": 0.417,
+   "n": 300
+  }
+ }
+}
