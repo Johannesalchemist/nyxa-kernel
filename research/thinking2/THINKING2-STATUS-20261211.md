@@ -28,3 +28,9 @@ Prüfbare Aussage (vor jedem Bau): *Ein Router, der Passport-Grenzen (Stufe I) +
 
 ## 4. Offene Punkte
 Q4 (V3/Thinking 2.0) und NRN-Quellen weiter nicht im Repo; PSL Arme A–F; CRG Stufe 2 (reale kleine Modelle, Owner-Entscheid); LightNet-Austauschformat; Codex-Review von rrlp/PSL im Verbund steht aus. Alle bestehenden HOLD/NO-GO bleiben.
+
+## 5. Ergaenzung 2026-12-11 (Konsolidierung nach Nano.02 v4 und Nano-Slots)
+- **Evidenzstand fuer das Zusammenspiel (Hypothese aus Abschnitt 3 bleibt Hypothese):** Nano.02 v4 (`integration/app-factory/NANO02-V4-RESULT-20261211.md`) zeigt als Teilbefund, dass getrennte Repraesentationen komplementaer sind: relationaler Arm R generalisiert Struktur (Konzession umgestellt, gestapelte Negation ~1,0; neuronale Arme 0,33–0,96), der Kontext-Mechanismus fehlt in R (F3 = 0,0, Status NOT_QUALIFIED). Das ist Stufe-I-Wissen (Passport-Grenze), kein Beziehungsbefund (Stufe R).
+- **Konkretes Schnittstellenbeispiel:** Passport-Kontraindikationen aus den Nano-Slots (Registry `nano-slots-registry.json`: z. B. nano.07 irrefuehrende Schluesselwoerter, nano.09 Passiv/Negation, nano.06 Modell ueberflaggt) fuellen PSL-Kontraindikationen; die Registry selbst bleibt die einzige Quelle.
+- **Neu im Repo:** `research/icl/ICL-RESEARCH-DRAFT-20261211.md` (Vermittlungsrelationen, Entwurf, HOLD) und `modules/cognition/relational-flow/RFI05-RELATIONSHIP-OBJECT-SPEC-20261211.md` (Beziehung als Wissensobjekt, Konzept, HOLD) – beide bauen auf `relate`/Store/Mailbox auf, keine neue Architektur.
+- **LightNet bleibt: NICHT implementiert** (kein Code, kein Format, keine Messung; nur L6-Eintrag, Konfigurationsprofil, Konzepttexte).
