@@ -1,0 +1,123 @@
+{
+ "peak_rss_mib": 20.2,
+ "script_sha256": "c1d3a0807817185d73cfb0371080f6e0d57bf7d1f84a487159b2e81565a5be9c",
+ "slots": {
+  "nano.08": {
+   "gates_all_seeds": {
+    "G1": true,
+    "G2": true,
+    "G3": false
+   },
+   "seed1": {
+    "cpu_s_total": 3.97,
+    "gates": {
+     "G1": true,
+     "G2": true,
+     "G3": true
+    },
+    "results": {
+     "in_dist": {
+      "gazetteer_f1": 1.0,
+      "n": 300,
+      "tagger_f1": 1.0
+     },
+     "lowercase_unseen_names": {
+      "gazetteer_f1": 0.106,
+      "n": 300,
+      "tagger_f1": 0.217
+     },
+     "unseen_both": {
+      "gazetteer_f1": 0.695,
+      "n": 300,
+      "tagger_f1": 0.399
+     },
+     "unseen_names": {
+      "gazetteer_f1": 0.675,
+      "n": 300,
+      "tagger_f1": 0.982
+     },
+     "unseen_templates": {
+      "gazetteer_f1": 1.0,
+      "n": 300,
+      "tagger_f1": 0.821
+     }
+    },
+    "train_cpu_s": 3.16
+   },
+   "seed2": {
+    "cpu_s_total": 4.4,
+    "gates": {
+     "G1": true,
+     "G2": true,
+     "G3": false
+    },
+    "results": {
+     "in_dist": {
+      "gazetteer_f1": 1.0,
+      "n": 300,
+      "tagger_f1": 1.0
+     },
+     "lowercase_unseen_names": {
+      "gazetteer_f1": 0.132,
+      "n": 300,
+      "tagger_f1": 0.299
+     },
+     "unseen_both": {
+      "gazetteer_f1": 0.689,
+      "n": 300,
+      "tagger_f1": 0.528
+     },
+     "unseen_names": {
+      "gazetteer_f1": 0.667,
+      "n": 300,
+      "tagger_f1": 0.974
+     },
+     "unseen_templates": {
+      "gazetteer_f1": 1.0,
+      "n": 300,
+      "tagger_f1": 0.613
+     }
+    },
+    "train_cpu_s": 3.84
+   },
+   "seed3": {
+    "cpu_s_total": 3.77,
+    "gates": {
+     "G1": true,
+     "G2": true,
+     "G3": true
+    },
+    "results": {
+     "in_dist": {
+      "gazetteer_f1": 1.0,
+      "n": 300,
+      "tagger_f1": 1.0
+     },
+     "lowercase_unseen_names": {
+      "gazetteer_f1": 0.121,
+      "n": 300,
+      "tagger_f1": 0.26
+     },
+     "unseen_both": {
+      "gazetteer_f1": 0.683,
+      "n": 300,
+      "tagger_f1": 0.497
+     },
+     "unseen_names": {
+      "gazetteer_f1": 0.685,
+      "n": 300,
+      "tagger_f1": 0.963
+     },
+     "unseen_templates": {
+      "gazetteer_f1": 1.0,
+      "n": 300,
+      "tagger_f1": 0.795
+     }
+    },
+    "train_cpu_s": 3.04
+   },
+   "status": "NOT_QUALIFIED"
+  }
+ },
+ "synthetic_only": true
+}

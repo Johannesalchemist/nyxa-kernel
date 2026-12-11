@@ -17,9 +17,15 @@ class T(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             subprocess.run([sys.executable, os.path.join(H, "nano-artifacts", "build_nano_artifacts.py"), d], check=True, stdout=subprocess.DEVNULL)
+            subprocess.run([sys.executable, os.path.join(H, "nano-artifacts", "build_nano_dev_artifacts.py"), d], check=True, stdout=subprocess.DEVNULL)
             for s in R["slots"]:
                 if s["artifact"]:
                     name = os.path.basename(s["artifact"]); r = subprocess.run([sys.executable, os.path.join(d, name, "selftest.py")], capture_output=True, text=True)
                     self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
                     m = json.load(open(os.path.join(d, name, "manifest.json"))); self.assertEqual(m["status"], "DEV_ARTEFACT"); self.assertEqual(m["production"], "NO-GO")
+    def test_qualification_state_matches_evidence(self):
+        import glob
+        for f in glob.glob(os.path.join(H, "nano-dev", "evidence_nano*_20261211.json")):
+            for k, v in json.load(open(f))["slots"].items():
+                s = [x for x in R["slots"] if x["id"] == k][0]; self.assertEqual(s["state"], v["status"], k)
 if __name__ == "__main__": unittest.main()

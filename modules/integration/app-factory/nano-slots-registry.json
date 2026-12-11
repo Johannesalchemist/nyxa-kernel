@@ -50,17 +50,21 @@
       "id": "nano.03",
       "role": "summary",
       "kind": "model_with_extractive_fallback",
-      "state": "SPECIFIED",
+      "state": "DEV_QUALIFIED_SYNTHETIC",
       "evidence": [
-        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md"
+        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
+        "integration/app-factory/nano-dev/evidence_nano03_20261211.json",
+        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md"
       ],
-      "artifact": null,
+      "artifact": "nano-artifacts/nano03-extractive-dev1",
       "baseline": "extraktives Satzranking",
-      "next": "Extraktiv-Baseline + ROUGE-L-Harness auf lizenzgeklaertem Text bauen",
+      "next": "Gold ist generatordefiniert: Realtext-Nachweis offen; unabhaengiger Holdout durch Codex",
       "blockers": [
         "abstraktiv nicht lokal CPU-pilotierbar",
         "lizenzgeklaerter Korpus im Passport fehlt"
-      ]
+      ],
+      "dev_result": "G1-G3 in allen 3 Seeds (Positions-Holdout F1 0,85-0,88 vs Lead-k 0,0, TextRank 0,74; Shortcut-Kontrolle ohne Position gleich)",
+      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)"
     },
     {
       "id": "nano.04",
@@ -99,65 +103,81 @@
       "id": "nano.06",
       "role": "safety",
       "kind": "rules_floor_model_may_only_tighten",
-      "state": "SPECIFIED",
+      "state": "NOT_QUALIFIED",
       "evidence": [
-        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md"
+        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
+        "integration/app-factory/nano-dev/evidence_nano06_20261211.json",
+        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md"
       ],
-      "artifact": null,
+      "artifact": "nano-artifacts/nano06-safety-floor-dev1",
       "baseline": "Regelwerk (verbindliche Untergrenze)",
-      "next": "Regelwerk + Testkatalog bauen, FP-Rate festlegen",
+      "next": "Modell-Negativdaten mit Beinahe-Treffern; neue Prereg",
       "blockers": [
         "Policy-Katalog durch Owner",
         "keine realen schaedlichen Inhalte erzeugen/speichern"
-      ]
+      ],
+      "dev_result": "Floor G1/G2 erfuellt (Recall 1,0, FPR 0, Monotonie 100 %); Modell hebt Obfuskations-Recall 0,0->0,83, ueberflaggt aber Beinahe-Treffer (FPR 0,38-0,67) -> G3 verfehlt",
+      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)"
     },
     {
       "id": "nano.07",
       "role": "routing",
       "kind": "deterministic",
-      "state": "SPECIFIED",
+      "state": "NOT_QUALIFIED",
       "evidence": [
-        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md"
+        "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
+        "integration/app-factory/nano-dev/evidence_nano07_20261211.json",
+        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md"
       ],
-      "artifact": null,
+      "artifact": "nano-artifacts/nano07-routing-table-dev1",
       "baseline": "Regeltabelle",
-      "next": "Regeltabelle aus App-Modulliste ableiten, Konsistenztest",
+      "next": "Tabelle um Kontextpruefung (Negation/Mehrfachintent) erweitern; neue Prereg",
       "blockers": [
         "Modulliste der App (Build001) als Quelle"
-      ]
+      ],
+      "dev_result": "G1,G2,G4 erfuellt; G3 verfehlt: irrefuehrende Schluesselwoerter (Fehlerrate unter Beantworteten ~100 % auf dem adversarialen Teil), Paraphrasen ohne Tabellenwort -> clarify (Abdeckung ~11 %)",
+      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)"
     },
     {
       "id": "nano.08",
       "role": "entities",
       "kind": "rules_first_model_optional",
-      "state": "SPECIFIED",
+      "state": "NOT_QUALIFIED",
       "evidence": [
         "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
-        "cognition/lingua-semantica/ls_neural.py"
+        "cognition/lingua-semantica/ls_neural.py",
+        "integration/app-factory/nano-dev/evidence_nano08_20261211.json",
+        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md"
       ],
-      "artifact": null,
+      "artifact": "nano-artifacts/nano08-ner-bio-dev1",
       "baseline": "Regex+Listen",
-      "next": "Span-F1-Harness, Regel-Baseline, dann BIO-Tagger (Averaged Perceptron)",
+      "next": "mehr Vorlagenvielfalt im Training; neue Prereg",
       "blockers": [
         "Datenpassport fuer NER-Daten (z. B. GermEval, vorhanden: passport_germeval2017 ist Sentiment, nicht NER)"
-      ]
+      ],
+      "dev_result": "G1,G2 erfuellt (ungesehene Namen F1 0,96-0,98 vs Gazetteer ~0,68); G3 verfehlt: ungesehene Vorlagen F1 0,61 (Seed 2) bis 0,82",
+      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)"
     },
     {
       "id": "nano.09",
       "role": "relations",
       "kind": "open",
-      "state": "SPECIFIED_DEPENDS_ON_MEMORY",
+      "state": "NOT_QUALIFIED",
       "evidence": [
         "integration/app-factory/NANO-SLOT-PROGRAMS-20261211.md",
-        "cognition/rrlp/rrlp.mjs"
+        "cognition/rrlp/rrlp.mjs",
+        "integration/app-factory/nano-dev/evidence_nano09_20261211.json",
+        "integration/app-factory/nano-dev/PREREG-NANO-SLOTS-DEV-20261211.md"
       ],
-      "artifact": null,
+      "artifact": "nano-artifacts/nano09-relation-dev1",
       "baseline": "Muster/Graph",
-      "next": "Erst nach nano.08 und relationalem Gedaechtnis (RFI-05); Kantentypen aus rrlp.RELATION_TYPES wiederverwenden",
+      "next": "Generator ohne Typpaar-Shortcut, Negations-/Passivdaten im Training; neue Prereg",
       "blockers": [
         "Abhaengigkeit von nano.08",
         "Gedaechtnis-Governance"
-      ]
+      ],
+      "dev_result": "G1 erfuellt; G2 verfehlt: gepoolt Modell 0,35 vs Muster 0,60 (Passiv 0,0, Negation 0,0, Ablenker 0,38); Typpaar-Shortcut (H4 'Floor' liegt bei 1,0)",
+      "install_gate": "DEV_ARTEFACT selftest bestanden (kein Qualifikationsnachweis)"
     },
     {
       "id": "nano.10",

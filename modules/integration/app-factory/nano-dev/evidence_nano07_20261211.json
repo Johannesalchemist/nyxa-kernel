@@ -1,0 +1,274 @@
+{
+ "peak_rss_mib": 18.4,
+ "script_sha256": "c1d3a0807817185d73cfb0371080f6e0d57bf7d1f84a487159b2e81565a5be9c",
+ "slots": {
+  "nano.07": {
+   "gates_all_seeds": {
+    "G1": true,
+    "G2": true,
+    "G3": false,
+    "G4": true
+   },
+   "seed1": {
+    "cpu_s_total": 0.26,
+    "gates": {
+     "G1": true,
+     "G2": true,
+     "G3": false,
+     "G4": true
+    },
+    "perceptron_train_cpu_s": 0.12,
+    "property": {
+     "fuzz_n": 5000,
+     "table_consistent": true,
+     "total_and_deterministic": true
+    },
+    "results": {
+     "ood": {
+      "majority": {
+       "acc_all": 1.0,
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 200
+      },
+      "perceptron": {
+       "acc_all": 1.0,
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 200
+      },
+      "table": {
+       "acc_all": 1.0,
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 200
+      }
+     },
+     "paraphrase": {
+      "majority": {
+       "acc_all": 0.4,
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 300
+      },
+      "perceptron": {
+       "acc_all": 0.527,
+       "acc_answered": 0.503,
+       "coverage": 0.953,
+       "fallback_rate": 0.047,
+       "n": 300
+      },
+      "table": {
+       "acc_all": 0.293,
+       "acc_answered": 0.0,
+       "coverage": 0.107,
+       "fallback_rate": 0.893,
+       "n": 300
+      }
+     },
+     "seen": {
+      "majority": {
+       "acc_all": 0.0,
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 300
+      },
+      "perceptron": {
+       "acc_all": 1.0,
+       "acc_answered": 1.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 300
+      },
+      "table": {
+       "acc_all": 1.0,
+       "acc_answered": 1.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 300
+      }
+     }
+    }
+   },
+   "seed2": {
+    "cpu_s_total": 0.22,
+    "gates": {
+     "G1": true,
+     "G2": true,
+     "G3": false,
+     "G4": true
+    },
+    "perceptron_train_cpu_s": 0.08,
+    "property": {
+     "fuzz_n": 5000,
+     "table_consistent": true,
+     "total_and_deterministic": true
+    },
+    "results": {
+     "ood": {
+      "majority": {
+       "acc_all": 1.0,
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 200
+      },
+      "perceptron": {
+       "acc_all": 1.0,
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 200
+      },
+      "table": {
+       "acc_all": 1.0,
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 200
+      }
+     },
+     "paraphrase": {
+      "majority": {
+       "acc_all": 0.4,
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 300
+      },
+      "perceptron": {
+       "acc_all": 0.527,
+       "acc_answered": 0.532,
+       "coverage": 0.897,
+       "fallback_rate": 0.103,
+       "n": 300
+      },
+      "table": {
+       "acc_all": 0.287,
+       "acc_answered": 0.0,
+       "coverage": 0.113,
+       "fallback_rate": 0.887,
+       "n": 300
+      }
+     },
+     "seen": {
+      "majority": {
+       "acc_all": 0.0,
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 300
+      },
+      "perceptron": {
+       "acc_all": 0.93,
+       "acc_answered": 0.93,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 300
+      },
+      "table": {
+       "acc_all": 1.0,
+       "acc_answered": 1.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 300
+      }
+     }
+    }
+   },
+   "seed3": {
+    "cpu_s_total": 0.32,
+    "gates": {
+     "G1": true,
+     "G2": true,
+     "G3": false,
+     "G4": true
+    },
+    "perceptron_train_cpu_s": 0.11,
+    "property": {
+     "fuzz_n": 5000,
+     "table_consistent": true,
+     "total_and_deterministic": true
+    },
+    "results": {
+     "ood": {
+      "majority": {
+       "acc_all": 1.0,
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 200
+      },
+      "perceptron": {
+       "acc_all": 0.89,
+       "acc_answered": 0.0,
+       "coverage": 0.11,
+       "fallback_rate": 0.89,
+       "n": 200
+      },
+      "table": {
+       "acc_all": 1.0,
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 200
+      }
+     },
+     "paraphrase": {
+      "majority": {
+       "acc_all": 0.4,
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 300
+      },
+      "perceptron": {
+       "acc_all": 0.393,
+       "acc_answered": 0.361,
+       "coverage": 0.95,
+       "fallback_rate": 0.05,
+       "n": 300
+      },
+      "table": {
+       "acc_all": 0.28,
+       "acc_answered": 0.0,
+       "coverage": 0.12,
+       "fallback_rate": 0.88,
+       "n": 300
+      }
+     },
+     "seen": {
+      "majority": {
+       "acc_all": 0.0,
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 300
+      },
+      "perceptron": {
+       "acc_all": 1.0,
+       "acc_answered": 1.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 300
+      },
+      "table": {
+       "acc_all": 1.0,
+       "acc_answered": 1.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 300
+      }
+     }
+    }
+   },
+   "status": "NOT_QUALIFIED"
+  }
+ },
+ "synthetic_only": true
+}
