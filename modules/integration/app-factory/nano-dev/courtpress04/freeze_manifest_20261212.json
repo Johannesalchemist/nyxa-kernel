@@ -1,0 +1,17 @@
+{
+ "stage": "freeze",
+ "models_sha256": {
+  "posonly": "44e3312f905594fe2e3a6b59c137e95d9dabaa551b8062b2f371143ee6261f14",
+  "base": "44b6fa1472b680c4c00d100c74196d68b18570579f196f0213c79460c1050788",
+  "sem": "ff689199347e8fcde3571482fd8335b2005ff76c1e3c687357aaffd47e64b1c9"
+ },
+ "prereg_sha256": "d00bfd36aec01b2a5c0d2e2284600b7988523928a7f459ced0f45d6620cde0e0",
+ "code_sha256": {
+  "cp04.py": "372d75a2aad10b4560557610fdc5fc14a7433872019f2d5b4a4ea8b3c360ac69",
+  "prep.py": "c84c35e03775132a2b2a20e96ed171fce39d471b621b833b4db793fd8e2ef912",
+  "run.py": "597e8bd367aa1683693780cfab5cbfdfb471abdde1a794e02f41960442129e7b"
+ },
+ "test_ids_sha256": "604bf28bc482e4e45db9603d6ef8d26e85a887da61037182d93a5f69ed3e7a2d",
+ "gates": "G1-G7 laut Prereg, unveraendert",
+ "test_used": false
+}
