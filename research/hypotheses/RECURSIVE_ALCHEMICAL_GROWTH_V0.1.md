@@ -14,6 +14,7 @@
 | Epistemischer Status | Hypothese und Interpretation. Keine empirische Prüfung, keine Simulation durchgeführt |
 | Reviewstatus | ungeprüft; Review durch Johannes Süß ausstehend |
 | Vorgänger | keiner im Repository |
+| Nachfolger | `research/hypotheses/RECURSIVE_ALCHEMICAL_GROWTH_V0.2_ANALYSIS.md` ersetzt die Abschnitte 2.1, 2.2 und 5.3; die Invariantenebene heißt dort \(\mathcal U\) statt \(\mathcal V\) |
 | Nächster zulässiger Schritt | Review. Danach gegebenenfalls ADR-Entwurf zur Invariantenebene (Abschnitt 5.3) und Simulationsentwurf (Abschnitt 8) |
 
 Markierungen in diesem Dokument:
