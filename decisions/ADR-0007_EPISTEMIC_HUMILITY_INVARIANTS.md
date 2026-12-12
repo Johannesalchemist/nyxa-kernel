@@ -268,12 +268,28 @@ Auch eine Unterklasse von `RegExp` mit überschriebenem `test` hilft nicht. `.so
 
 ### 5.5 Inventar der zur Laufzeit erzeugten Kennungen
 
-**Methode** (2026-12-12, Kopie von `claude/rge-01-dryrun` @ `ffa1337` im Scratchpad; kein Branch verändert):
+**Reproduzierbarer Nachweis:**
 
-- Jeder Aufruf von `PROTECTED.test` in rrlp und regeneration sowie der Guard des RGE-01-Harness wurde instrumentiert und protokolliert.
-- Ausgeführt wurden alle `*.test.mjs` unter `modules/` und `research/`, die Läufe `research/crg-01/run.mjs` und `run_v2.mjs` sowie der RGE-01-Probelauf.
-- Jede erfasste Kennung wurde mit den alten Regexen und mit `checkTarget` aus `U_V0.2.json` geprüft.
-- Vergleichsbasis ist der unveränderte Stand. Dort schlagen 21 Tests fehl (Integration, Agent-Mailbox, Sophia-Live u. a.), mit Instrumentierung genauso viele. Mit der Zielprüfung haben sie nichts zu tun.
+- Werkzeug: `research/invariants/inventory/collect.mjs`
+- Ergebnis: `research/invariants/inventory/INVENTORY_ffa1337.json` (16 KB, eine Zeile je Paar aus Quelle und Kennung)
+
+```sh
+node research/invariants/inventory/collect.mjs --commit ffa1337 --out INVENTORY_ffa1337.json
+```
+
+**Methode:**
+
+1. Der Commit wird mit `git archive` in ein neues temporäres Verzeichnis exportiert. Im Repository und auf keinem Branch wird etwas verändert.
+2. Instrumentiert werden der Aufruf von `PROTECTED.test` in rrlp (1×), in regeneration (3×) und im Guard des RGE-01-Harness (1×). Weicht die Anzahl der Fundstellen ab, bricht das Werkzeug ab.
+3. Jeder Prozess zählt im Speicher je Paar aus Quelle und Kennung. Beim Beenden schreibt er nur diese Zählung, kein Protokoll je Aufruf.
+4. Ausgeführt werden:
+   - alle `*.test.mjs` unter `modules/` und `research/`,
+   - `research/crg-01/run.mjs` und `run_v2.mjs`,
+   - der RGE-01-Probelauf.
+5. Jede Kennung wird mit den **aus dem Commit gelesenen** alten Mustern und mit `checkTarget` aus `U_V0.2.json` geprüft.
+6. `result_sha256` ist die SHA-256 des Ergebnisteils ohne Zeitstempel. Zwei Läufe am 2026-12-12 ergaben denselben Wert: `7e5584aa917f5aaa213038ef73e6a2b8cc4b4f02330171f82a85adc525b58f5c`.
+
+Die Testsuite meldet 446 bestanden und 21 fehlgeschlagen, wie im unveränderten Stand (Integration, Agent-Mailbox, Sophia-Live u. a.). Die Zählungen sind Teil des Ergebnisses. Auf einer anderen Umgebung können sie und damit `result_sha256` abweichen, ohne dass sich die Kennungen ändern. Maßgeblich für den Vergleich sind dann `ids` und `summary`.
 
 **Ergebnis:**
 
@@ -298,7 +314,8 @@ Auch eine Unterklasse von `RegExp` mit überschriebenem `test` hilft nicht. `.so
 - Es deckt nur Pfade ab, die die Tests und Forschungsläufe tatsächlich durchlaufen.
 - Produktive Aufrufer von rrlp und regeneration sind nicht bekannt. In `nyxa-kernel-runtime` @ `a50e376` gibt es keine.
 - Kennungen aus Nutzereingaben, Modellausgaben oder externen Quellen sind nicht erfasst. Ob solche Quellen existieren, ist **unknown**.
-- Vor einer Anbindung ist das Inventar auf dem dann aktuellen Stand zu wiederholen (§11, Schritt 0).
+- Es beantwortet Entscheidung 9 (produktive oder extern erzeugte Kennungen) **nicht**.
+- Vor einer Anbindung ist das Inventar mit demselben Werkzeug auf dem dann aktuellen Stand zu wiederholen (§11, Schritt 0).
 
 ## 6. Entscheidung 3: Grundsätze mit prüfbarer Regel
 
@@ -361,7 +378,7 @@ Diese Regeln gelten für Forschungs- und Sandbox-Schleifen: RGE-Experimente und 
 
 ## 10. Prüfnachweise
 
-**Entwurf des Validators:** `schemas/invariants/`, 17 Tests, alle bestanden am 2026-12-12 mit `node --test schemas/invariants/invariants.test.mjs`.
+**Entwurf des Validators:** `schemas/invariants/`, 23 Tests (davon 6 zum geladenen Zustand, §4a), alle bestanden am 2026-12-12 mit `node --test schemas/invariants/invariants.test.mjs`.
 
 | Regel | Positivfall | Negativfall |
 |---|---|---|
@@ -392,7 +409,7 @@ Diese Regeln gelten für Forschungs- und Sandbox-Schleifen: RGE-Experimente und 
 
 **RGE-01-Harness** (Branch `claude/rge-01-dryrun`, 19 Abnahmetests): Er prüft u. a., dass der U-Guard Kandidaten auf geschützte Ziele ablehnt, dass Evaluator und Agent verschieden sind und dass das System ohne Etiketten keine Rückkehr zur alten Regel vorwegnehmen kann. Fünf absichtliche Mutationen (Etikett-Leck, Guard entfernt, Archiv offen u. a.) wurden jeweils erkannt.
 
-**Reichweite der Nachweise:** Die 17 Tests prüfen den **Validatorentwurf** für sich. Sie belegen nicht, dass eine Anbindung an die bestehenden Module verträglich ist. Dafür gibt es bisher nur das Inventar aus §5.5: eine einzige Abweichung, mit den dort genannten Grenzen. Ein Integrationsnachweis entsteht erst mit der Anbindung selbst, also mit den Modultests nach Schritt 2 aus §11. Er gehört zur eigenen Freigabe der Migration.
+**Reichweite der Nachweise:** Die 23 Tests prüfen den **Validatorentwurf** für sich. Sie belegen nicht, dass eine Anbindung an die bestehenden Module verträglich ist. Dafür gibt es bisher nur das Inventar aus §5.5: eine einzige Abweichung, mit den dort genannten Grenzen. Ein Integrationsnachweis entsteht erst mit der Anbindung selbst, also mit den Modultests nach Schritt 2 aus §11. Er gehört zur eigenen Freigabe der Migration.
 
 **Nicht nachgewiesen:**
 - dass die Anbindung an rrlp und regeneration verträglich ist (nur Inventar, kein Integrationstest),
@@ -473,7 +490,7 @@ Dieses ADR geht nach `ACCEPTED` nur, wenn alle folgenden Punkte erfüllt sind:
 
 1. Entscheidung von Johannes Süß über P1–P8, einzeln oder gesamt.
 2. Review der Spezifikation `U_V0.2.json` durch mindestens eine Instanz, die sie nicht verfasst hat. Nach ADR-0006 wäre das `REVIEW_COMPLETED`, sofern ADR-0006 angenommen ist.
-3. Tests des Validators bestanden. Für den Entwurf bedeutet das `IMPLEMENTED_TESTED`; aktuell erfüllt mit 17/17. Das gilt nur für den Entwurf, nicht für die angebundenen Module.
+3. Tests des Validators bestanden. Für den Entwurf bedeutet das `IMPLEMENTED_TESTED`; aktuell erfüllt mit 23/23. Das gilt nur für den Entwurf, nicht für die angebundenen Module.
 4. Entscheidung, ob RGE-01 vorher laufen muss (offene Entscheidung 4).
 
 `INDEPENDENTLY_VERIFIED` und `PRODUCTION_VALIDATED` sind für dieses ADR nicht beansprucht.

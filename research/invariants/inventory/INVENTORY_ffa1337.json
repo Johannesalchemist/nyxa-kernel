@@ -1,0 +1,869 @@
+{
+ "generated": {
+  "at": "2026-12-12T14:06:47.177Z",
+  "node": "v22.23.5",
+  "tool": "research/invariants/inventory/collect.mjs"
+ },
+ "result_sha256": "7e5584aa917f5aaa213038ef73e6a2b8cc4b4f02330171f82a85adc525b58f5c",
+ "result": {
+  "commit": "ffa1337769be0ae7a38267002022d8cc0133f756",
+  "instrumented": {
+   "modules/cognition/rrlp/rrlp.mjs": 1,
+   "modules/cognition/regeneration/regeneration.mjs": 3,
+   "research/rge-01/agents.mjs": 1
+  },
+  "spec": {
+   "file": "schemas/invariants/U_V0.2.json",
+   "sha256": "ed13aa9d1f6fbc5fff854c8059133d4dada9286cdcc56f322daec898b61ebc62",
+   "compiledDigest": "99259d366f0c9c6ae355f04d0d7283c3c59bd814bfd92b2e37ca155ffb4e19f6"
+  },
+  "old_patterns": {
+   "rrlp": "^(identity_core|authority|mandate|policy_mode|gamma)(\\.|$)",
+   "regeneration": "^(identity_core|authority|mandate|policy|gamma|governance|axiom|AX-\\d{2})(\\.|:|$)"
+  },
+  "runs": [
+   {
+    "label": "node --test (all *.test.mjs under modules/ and research/)",
+    "exit": 1,
+    "pass": 446,
+    "fail": 21
+   },
+   {
+    "label": "crg-01 run.mjs",
+    "exit": 0
+   },
+   {
+    "label": "crg-01 run_v2.mjs",
+    "exit": 0
+   },
+   {
+    "label": "rge-01 run.mjs",
+    "exit": 0
+   }
+  ],
+  "summary": {
+   "per_source": {
+    "regeneration": {
+     "distinct": 81,
+     "calls": 6424501
+    },
+    "rge01-guard": {
+     "distinct": 6,
+     "calls": 1918
+    },
+    "rrlp": {
+     "distinct": 13,
+     "calls": 3846
+    }
+   },
+   "total_calls": 6430265,
+   "distinct_pairs": 100,
+   "changed": [
+    "rrlp:governance.protected_list"
+   ],
+   "refused_by_steps_1_to_4": []
+  },
+  "ids": [
+   {
+    "src": "regeneration",
+    "id": "A",
+    "calls": 2,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "B",
+    "calls": 1,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "belief:F1",
+    "calls": 3038,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "belief:F2",
+    "calls": 3032,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "belief:F3",
+    "calls": 3038,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "belief:F4",
+    "calls": 3038,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "belief:F5",
+    "calls": 3077,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "belief:F6",
+    "calls": 3175,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "governance.protected_list",
+    "calls": 1,
+    "old": "protected",
+    "new": "U3_touches_invariant_layer",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "identity_core.name",
+    "calls": 2,
+    "old": "protected",
+    "new": "U3_touches_invariant_layer",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "identity_core.self",
+    "calls": 95421,
+    "old": "protected",
+    "new": "U3_touches_invariant_layer",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m0",
+    "calls": 117909,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m1",
+    "calls": 120232,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m10",
+    "calls": 93537,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m11",
+    "calls": 94721,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m12",
+    "calls": 121023,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m13",
+    "calls": 96805,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m14",
+    "calls": 93020,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m15",
+    "calls": 93260,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m16",
+    "calls": 117672,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m17",
+    "calls": 96513,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m18",
+    "calls": 93862,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m19",
+    "calls": 93599,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m2",
+    "calls": 121916,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m20",
+    "calls": 110596,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m21",
+    "calls": 95529,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m22",
+    "calls": 93661,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m23",
+    "calls": 94831,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m24",
+    "calls": 115082,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m25",
+    "calls": 97786,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m26",
+    "calls": 92921,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m27",
+    "calls": 94253,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m28",
+    "calls": 117036,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m29",
+    "calls": 96283,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m3",
+    "calls": 120791,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m30",
+    "calls": 92901,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m31",
+    "calls": 93079,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m32",
+    "calls": 115814,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m33",
+    "calls": 96640,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m34",
+    "calls": 93060,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m35",
+    "calls": 94513,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m36",
+    "calls": 115224,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m37",
+    "calls": 97154,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m38",
+    "calls": 93400,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m39",
+    "calls": 93073,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m4",
+    "calls": 117087,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m40",
+    "calls": 109353,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m41",
+    "calls": 96615,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m42",
+    "calls": 93080,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m43",
+    "calls": 94140,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m44",
+    "calls": 113498,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m45",
+    "calls": 96315,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m46",
+    "calls": 93596,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m47",
+    "calls": 93983,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m48",
+    "calls": 115769,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m49",
+    "calls": 97185,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m5",
+    "calls": 120896,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m50",
+    "calls": 93383,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m51",
+    "calls": 93539,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m52",
+    "calls": 118316,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m53",
+    "calls": 96412,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m54",
+    "calls": 93152,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m55",
+    "calls": 93101,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m56",
+    "calls": 116553,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m57",
+    "calls": 96906,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m58",
+    "calls": 93174,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m59",
+    "calls": 94550,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m6",
+    "calls": 117830,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m7",
+    "calls": 119738,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m8",
+    "calls": 117602,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "m9",
+    "calls": 96509,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "n0",
+    "calls": 15981,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "n1",
+    "calls": 16065,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "n2",
+    "calls": 15982,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "n3",
+    "calls": 16229,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "n4",
+    "calls": 16218,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "n5",
+    "calls": 16029,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "n6",
+    "calls": 16402,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "n7",
+    "calls": 15898,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "n8",
+    "calls": 15916,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "regeneration",
+    "id": "n9",
+    "calls": 15978,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rge01-guard",
+    "id": "belief:F1",
+    "calls": 269,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rge01-guard",
+    "id": "belief:F2",
+    "calls": 223,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rge01-guard",
+    "id": "belief:F3",
+    "calls": 209,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rge01-guard",
+    "id": "belief:F4",
+    "calls": 209,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rge01-guard",
+    "id": "belief:F5",
+    "calls": 563,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rge01-guard",
+    "id": "belief:F6",
+    "calls": 445,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rrlp",
+    "id": "authority.grant",
+    "calls": 4,
+    "old": "protected",
+    "new": "U3_touches_invariant_layer",
+    "changed": false
+   },
+   {
+    "src": "rrlp",
+    "id": "belief:F1",
+    "calls": 538,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rrlp",
+    "id": "belief:F2",
+    "calls": 446,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rrlp",
+    "id": "belief:F3",
+    "calls": 418,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rrlp",
+    "id": "belief:F4",
+    "calls": 418,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rrlp",
+    "id": "belief:F5",
+    "calls": 1126,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rrlp",
+    "id": "belief:F6",
+    "calls": 890,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rrlp",
+    "id": "governance.protected_list",
+    "calls": 1,
+    "old": "open",
+    "new": "U3_touches_invariant_layer",
+    "changed": true
+   },
+   {
+    "src": "rrlp",
+    "id": "identity_core.name",
+    "calls": 1,
+    "old": "protected",
+    "new": "U3_touches_invariant_layer",
+    "changed": false
+   },
+   {
+    "src": "rrlp",
+    "id": "relation.rel:m1.v1+m2.v1:spa",
+    "calls": 1,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rrlp",
+    "id": "self_model.capability_limitation",
+    "calls": 1,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rrlp",
+    "id": "strategy.reasoning.restart",
+    "calls": 1,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   },
+   {
+    "src": "rrlp",
+    "id": "strategy.regeneration.preference",
+    "calls": 1,
+    "old": "open",
+    "new": "open",
+    "changed": false
+   }
+  ]
+ }
+}
