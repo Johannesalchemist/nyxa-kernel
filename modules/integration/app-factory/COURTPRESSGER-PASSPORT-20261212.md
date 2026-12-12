@@ -29,4 +29,4 @@ Speicher: `/home/user/data-courtpressger/hf-german-courts/` (außerhalb Git, Mod
 
 Summe Zeilen: train 4794, val 747, test 1051 (offizielle Splits der Quelle; Test bleibt bis Modellfreeze versiegelt, nicht einsehen).
 
-Nicht verarbeitet: kein Training, keine Evaluation bisher. Nächster Schritt: Prereg (Dedup, Splitprüfung, Gates vor Training).
+Verarbeitet (2026-12-12): Prereg PREREG-COURTPRESS04-20261212.md, Dedup, Training (train-Stichprobe 1498), Dev-Evaluation (val 620), Testlauf einmalig (test 1005, danach verbraucht). Ergebnis: COURTPRESS04-RESULT-20261212.md. Gewichte nur lokal (`nano-artifacts-courtpressger/models/`, nicht im Git).

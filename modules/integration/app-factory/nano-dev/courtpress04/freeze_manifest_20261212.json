@@ -13,5 +13,5 @@
  },
  "test_ids_sha256": "604bf28bc482e4e45db9603d6ef8d26e85a887da61037182d93a5f69ed3e7a2d",
  "gates": "G1-G7 laut Prereg, unveraendert",
- "test_used": false
+ "test_used": true
 }
