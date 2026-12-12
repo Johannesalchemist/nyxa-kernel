@@ -1,13 +1,21 @@
 """UNT-01H Model Registry + Learning Ratchet: unveraenderliche Versionen (content-addressed), hash-verkettetes Ledger, Shadow/Promotion/Rollback.
 Produktion bleibt NO-GO: PROMOTED wird verweigert (production_not_enabled). Capability does not imply authority."""
-import json, os, time
+import fcntl, json, os, time, contextlib
 from .contracts import sha, canon
 STATES = ("DEV_ARTEFACT", "NOT_QUALIFIED", "QUALIFIED_CANDIDATE", "SHADOW", "RETIRED")
 class RegistryError(Exception): pass
 class ModelRegistry:
     def __init__(self, root): self.root = root; os.makedirs(os.path.join(root, "versions"), exist_ok=True); self.ledger = os.path.join(root, "ledger.jsonl"); open(self.ledger, "a").close()
+    @contextlib.contextmanager
+    def _lock(self):
+        with open(os.path.join(self.root, ".lock"), "a") as lf:
+            fcntl.flock(lf, fcntl.LOCK_EX)
+            try: yield
+            finally: fcntl.flock(lf, fcntl.LOCK_UN)
     def _entries(self): return [json.loads(l) for l in open(self.ledger) if l.strip()]
     def _append(self, e):
+        with self._lock(): return self._append_locked(e)
+    def _append_locked(self, e):
         es = self._entries(); e = {"seq": len(es) + 1, "prev": es[-1]["entry_sha256"] if es else "0" * 64, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **e}
         e["entry_sha256"] = sha({k: v for k, v in e.items() if k != "entry_sha256"}); open(self.ledger, "a").write(canon(e) + "\n"); return e
     def verify_chain(self):
@@ -16,14 +24,27 @@ class ModelRegistry:
             if e["seq"] != i or e["prev"] != prev or sha({k: v for k, v in e.items() if k != "entry_sha256"}) != e["entry_sha256"]: return False
             prev = e["entry_sha256"]
         return True
-    def register(self, slot, model_sha, config_sha, data_sha, verdict, passport, metrics, parent=None):
+    def register(self, slot, model_sha, config_sha, data_sha, verdict, passport, metrics, parent=None, artifact=None):
+        with self._lock(): return self._register(slot, model_sha, config_sha, data_sha, verdict, passport, metrics, parent, artifact)
+    def _register(self, slot, model_sha, config_sha, data_sha, verdict, passport, metrics, parent, artifact):
         state = {"QUALIFIED_CANDIDATE": "QUALIFIED_CANDIDATE", "NOT_QUALIFIED": "NOT_QUALIFIED"}.get(verdict, "DEV_ARTEFACT")
         vid = sha({"slot": slot, "model": model_sha, "config": config_sha, "data": data_sha})[:20]; path = os.path.join(self.root, "versions", vid + ".json")
         if os.path.exists(path): raise RegistryError(f"version_exists_immutable:{vid}")
         rec = {"schema": "unt-model-version-v1", "version_id": vid, "slot": slot, "model_sha256": model_sha, "config_sha256": config_sha, "data_sha256": data_sha, "parent": parent,
                "initial_state": state, "evidence_passport_sha256": sha(passport), "metrics": metrics, "production": "NO-GO"}
+        if artifact is not None:
+            if sha(artifact) != model_sha: raise RegistryError("artifact_sha_mismatch")
+            ap = os.path.join(self.root, "artifacts"); os.makedirs(ap, exist_ok=True); fp = os.path.join(ap, model_sha + ".json")
+            if not os.path.exists(fp): open(fp, "w").write(canon(artifact)); os.chmod(fp, 0o444)
         open(path, "w").write(canon(rec)); os.chmod(path, 0o444)
-        self._append({"event": "register", "version_id": vid, "slot": slot, "state": state, "evidence_passport_sha256": rec["evidence_passport_sha256"]}); return rec
+        self._append_locked({"event": "register", "version_id": vid, "slot": slot, "state": state, "evidence_passport_sha256": rec["evidence_passport_sha256"]}); return rec
+    def load_artifact(self, vid):
+        """Liefert das Modellartefakt nur, wenn Hash gegen Versionseintrag UND Datei stimmt (Manipulation → RegistryError)."""
+        v = json.load(open(os.path.join(self.root, "versions", vid + ".json"))); fp = os.path.join(self.root, "artifacts", v["model_sha256"] + ".json")
+        if not os.path.exists(fp): raise RegistryError("artifact_missing")
+        a = json.load(open(fp))
+        if sha(a) != v["model_sha256"]: raise RegistryError("artifact_tampered")
+        return a
     def state(self, vid):
         st = None
         for e in self._entries():

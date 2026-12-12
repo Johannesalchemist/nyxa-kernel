@@ -1,19 +1,28 @@
 """UNT-01B Dataset Manager: Provenienz/Lizenz, Pruefsummen, Dedup, Leakage, Splittrennung, PII-Scan. stdlib only."""
 import hashlib, re
 from .contracts import sha, canon
-LICENSE_OK = {"SYNTHETIC", "CLEARED"}; LICENSE_RESTRICTED = {"UNCLEARED_RESEARCH_ONLY"}
+LICENSE_OK = {"SYNTHETIC", "CLEARED", "INTERNAL_REDACTED"}; LICENSE_RESTRICTED = {"UNCLEARED_RESEARCH_ONLY"}
 PII = [("email", re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")), ("iban", re.compile(r"\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b")), ("phone", re.compile(r"\b\+?\d[\d /-]{8,}\d\b"))]
 def norm(t): return re.sub(r"\W+", " ", str(t).lower()).strip()
 def rec_text(r): return r["text"] if isinstance(r, dict) and "text" in r else canon(r)
 def rec_hash(r): return hashlib.sha256(norm(rec_text(r)).encode()).hexdigest()
 def shingles(t, n=3): w = norm(t).split(); return {" ".join(w[i:i + n]) for i in range(max(1, len(w) - n + 1))}
 def jacc(a, b): return len(a & b) / len(a | b) if a and b else 0.0
+def stem(w):
+    for suf in ("ungen", "ung", "ing", "ed", "es", "en", "er", "e", "s", "n"):
+        if len(w) > len(suf) + 2 and w.endswith(suf): return w[:-len(suf)]
+    return w
+STOP = set("the a an of to in on at is are was were be it this that and or for with der die das den dem ein eine einer und oder ist sind war im in auf zu mit von".split())
+def stems(t): return frozenset(stem(w) for w in norm(t).split() if w not in STOP and len(w) > 2)
+def sem_sim(a, b):
+    """Formulierungs-/Reihenfolge-/Flexions-robuste Aehnlichkeit (Stamm-Mengen-Jaccard). KEINE echte Paraphrasenerkennung (kein Embedding); Grenze dokumentiert."""
+    return jacc(stems(a), stems(b))
 class DatasetError(Exception): pass
 def passport(name, version, splits, license_status, provenance, synthetic, languages=("de",), sealed=("holdout",), notes=""):
     """Dataset-Passport: Pruefsummen je Split, Lizenz, Provenienz. splits: {name: [records]}."""
     return {"schema": "unt-dataset-passport-v1", "name": name, "version": version, "license_status": license_status, "provenance": provenance, "synthetic": synthetic, "languages": list(languages),
             "sealed_splits": list(sealed), "splits": {k: {"n": len(v), "sha256": sha([rec_hash(r) for r in v])} for k, v in splits.items()}, "notes": notes}
-def check(pp, splits, near=0.8, allow_restricted=False):
+def check(pp, splits, near=0.8, allow_restricted=False, sem=0.75):
     """Prueft Passport gegen Daten. Rueckgabe: Report; wirft DatasetError bei hartem Verstoss (fail closed)."""
     rep = {"passport_sha256": sha(pp), "findings": [], "ok": True}
     def bad(k, d): rep["findings"].append({"check": k, **d}); rep["ok"] = False
@@ -42,6 +51,12 @@ def check(pp, splits, near=0.8, allow_restricted=False):
         for name, rx in PII:
             n = sum(1 for r in v if rx.search(rec_text(r)))
             if n: bad("pii", {"split": k, "kind": name, "records": n})
+    st = {k: [stems(rec_text(r)) for r in v] for k, v in splits.items()}
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            n = sum(1 for x in st[a] for y in st[b] if x and y and jacc(x, y) >= sem)
+            if n and pp["synthetic"]: rep.setdefault("warnings", []).append({"check": "semantic_near_duplicates_synthetic", "splits": [a, b], "pairs": n, "sem>=": sem})
+            elif n: bad("leakage_semantic", {"splits": [a, b], "pairs": n, "sem>=": sem})
     rep["adversarial_present"] = any("adversarial" in k or k.startswith("F") for k in splits)
     rep["sealed"] = pp["sealed_splits"]
     if not rep["ok"]: raise DatasetError(canon(rep["findings"]))

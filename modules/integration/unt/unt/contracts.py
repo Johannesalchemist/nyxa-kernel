@@ -9,11 +9,20 @@ def sha(o): return hashlib.sha256((o if isinstance(o, bytes) else canon(o).encod
 METHODS = {"deterministic": ["rule_baseline"], "rules_first_model_optional": ["rule_baseline", "statistical", "small_nn"], "rules_floor_model_may_only_tighten": ["rule_baseline", "statistical"],
            "deterministic_model_ok": ["rule_baseline", "statistical"], "model": ["rule_baseline", "statistical", "small_nn", "relational", "hybrid"], "model_with_extractive_fallback": ["rule_baseline", "statistical", "relational"],
            "open": ["rule_baseline", "statistical", "relational"], "not_a_nano_model": [], "larger_than_nano": []}
+# Lernklassen (Auftrag Phase 2 Pkt. 4): nicht jeder Slot ist trainierbar; jeder braucht Entwicklungs-, Evaluations- und Versionsvertrag
+LEARNING_CLASS = {"deterministic": "deterministic", "rules_first_model_optional": "adaptive_configurable", "rules_floor_model_may_only_tighten": "adaptive_configurable", "deterministic_model_ok": "adaptive_configurable",
+                  "model": "parametric", "model_with_extractive_fallback": "parametric", "open": "parametric", "not_a_nano_model": "external", "larger_than_nano": "external"}
+LIFECYCLE = {"parametric": {"develop": "Training ueber Adapter (Backends: statistisch/NN/relational)", "evaluate": "eingefrorene Gates (8 Klassen) gegen starke Regelbaseline, unabhaengiger Holdout", "version": "Modellartefakt (SHA-256) in Registry; Shadow nur nach Qualifikation"},
+             "adaptive_configurable": {"develop": "Regelwerk als Untergrenze; optionales Modell darf nur anheben/verengen; Konfiguration/Schwellen werden kalibriert", "evaluate": "Floor-Monotonie, Beinahe-Treffer-FPR, Gates wie parametrisch", "version": "Regelwerk- und Konfigurations-Hash + optionales Modell"},
+             "deterministic": {"develop": "Regel-/Tabellenentwicklung, kein Training", "evaluate": "Regressionssuite + Holdout gegen Vorgaengerversion", "version": "Regel-/Tabellen-Hash als unveraenderliche Version"},
+             "external": {"develop": "kein Nano-Training; Schnittstellenvertrag zu externer/governter Faehigkeit", "evaluate": "Vertragstests der Schnittstelle (Eingabe/Ausgabe/Provenienz), keine Modellqualifikation", "version": "Schnittstellen-/Faehigkeitsversion referenziert (z. B. Runtime-Capability)"}}
+def slot_lifecycle(slot, contracts=None):
+    c = (contracts or slot_contracts())[slot]; return {"slot": slot, "learning_class": c["learning_class"], **LIFECYCLE[c["learning_class"]]}
 def slot_contracts(path=REGISTRY):
     R = json.load(open(path)); out = {}
     for s in R["slots"]:
         m = METHODS.get(s["kind"], [])
-        out[s["id"]] = {"id": s["id"], "role": s["role"], "kind": s["kind"], "trainable": bool(m), "methods": m, "baseline": s.get("baseline"), "registry_state": s["state"],
+        out[s["id"]] = {"learning_class": LEARNING_CLASS.get(s["kind"], "external"), "id": s["id"], "role": s["role"], "kind": s["kind"], "trainable": bool(m), "methods": m, "baseline": s.get("baseline"), "registry_state": s["state"],
                         "not_trainable_reason": None if m else {"not_a_nano_model": "governter Abruf, kein Nano-Modell", "larger_than_nano": "ausserhalb Nano-Scope (eigener Entscheid)"}.get(s["kind"], "unbekannt")}
     return out
 BACKENDS = {"cpu_local": {"cost": False}, "gpu_local": {"cost": False, "needs": "gpu"}, "runpod": {"cost": True}, "mobile": {"cost": False, "needs": "device_policy"}}

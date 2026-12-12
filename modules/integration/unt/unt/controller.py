@@ -45,10 +45,30 @@ class JobStore:
         p = os.path.join(self.root, "leases", slot + ".lease")
         if os.path.exists(p) and json.load(open(p))["holder"] == holder: os.remove(p)
     def checkpoint(self, jid, step, state):
-        b = canon(state).encode(); h = sha(b); open(self._p(jid, f"ckpt.{step}.json"), "wb").write(b); self.transition_note(jid, {"checkpoint": step, "sha256": h}); return h
+        """Atomar (tmp + fsync + rename); Datei traegt ihren eigenen Hash. Ein abgebrochener Schreibvorgang hinterlaesst nie eine gueltig aussehende Datei."""
+        body = canon(state); doc = canon({"step": step, "state_sha256": sha(body), "state": state}); final = self._p(jid, f"ckpt.{step}.json"); tmp = final + ".tmp"
+        fd = os.open(tmp, os.O_CREAT | os.O_WRONLY | os.O_TRUNC); os.write(fd, doc.encode()); os.fsync(fd); os.close(fd); os.replace(tmp, final)
+        self.transition_note(jid, {"checkpoint": step, "sha256": sha(body)}); return sha(body)
     def transition_note(self, jid, note): open(self._p(jid, "notes.jsonl"), "a").write(canon(note) + "\n")
     def load_checkpoint(self, jid, step):
-        b = open(self._p(jid, f"ckpt.{step}.json"), "rb").read(); return json.loads(b), sha(b)
+        d = json.loads(open(self._p(jid, f"ckpt.{step}.json"), "rb").read())
+        if sha(canon(d["state"])) != d["state_sha256"] or d["step"] != step: raise ContractError(f"checkpoint_corrupt:{step}")
+        return d["state"], d["state_sha256"]
+    def latest_valid_checkpoint(self, jid):
+        """Wiederanlauf: neuester vollstaendig gueltiger Checkpoint; unvollstaendige/manipulierte werden uebersprungen (und gemeldet)."""
+        import glob
+        skipped = []; best = None
+        for f in sorted(glob.glob(self._p(jid, "ckpt.*.json")), key=os.path.getmtime, reverse=True):
+            step = os.path.basename(f)[len(jid) + 1:].split(".", 1)[1].rsplit(".json", 1)[0]
+            try: st, h = self.load_checkpoint(jid, step); best = (step, st, h); break
+            except Exception as e: skipped.append({"step": step, "why": type(e).__name__})
+        return best, skipped
+    def takeover(self, slot, new_holder, reason):
+        """Uebernahme nur bei abgelaufenem Heartbeat (beat+ttl < jetzt); sonst LeaseError. Jede Uebernahme wird protokolliert."""
+        p = os.path.join(self.root, "leases", slot + ".lease"); cur = json.load(open(p)); now = time.time()
+        if now - cur["beat"] <= cur["ttl"]: raise LeaseError(f"lease_still_live:{slot}")
+        open(os.path.join(self.root, "leases", "takeover.log"), "a").write(canon({"slot": slot, "from": cur["holder"], "to": new_holder, "reason": reason, "stale_for_s": round(now - cur["beat"] - cur["ttl"], 1), "at": now}) + "\n")
+        open(p, "w").write(canon({"holder": new_holder, "pid": os.getpid(), "beat": now, "ttl": cur["ttl"]})); return True
 def git_commit():
     try: return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=os.path.dirname(__file__)).stdout.strip()
     except Exception: return ""
@@ -77,7 +97,7 @@ def run_job(job, adapter, store, registry, holder="claude-unt", allow_restricted
         passport = {"schema": "unt-evidence-passport-v1", "epistemic_status": "ENTWICKLUNGSNACHWEIS (nicht von Codex reproduziert)", "job_id": jid, "job_digest": job.digest(), "slot": job.slot, "method": job.method,
                     "dataset_passport_sha256": rep["passport_sha256"], "gates_digest": digest, "baseline": base, "metrics": cand, "verdict": ver, "resources": res, "model_sha256": model_sha, "commit": git_commit(),
                     "production": "NO-GO", "qualification": "NONE (Pipeline-Test)" if ver["verdict"] != "QUALIFIED_CANDIDATE" else "QUALIFIED_CANDIDATE (nur Kandidat; Promotion erfordert Owner-Freigabe)"}
-        v = registry.register(job.slot, model_sha, sha(job.config), rep["passport_sha256"], ver["verdict"], passport, cand)
+        v = registry.register(job.slot, model_sha, sha(job.config), rep["passport_sha256"], ver["verdict"], passport, cand, artifact=model)
         store.transition(jid, "REGISTERED", {"version_id": v["version_id"], "passport_sha256": sha(passport)}); passport["version_id"] = v["version_id"]; return passport
     except BaseException as e:
         st = store.state(jid)

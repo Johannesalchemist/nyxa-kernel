@@ -24,3 +24,13 @@ Methode: Repo-Suche nach den im Auftrag genannten Begriffen und Sichtung der Mod
 ## Folgerung
 Wiederverwendet: Registry, Nano-02-Programm, LS, Governance/Mailbox. **Keine parallelen Ersatzimplementierungen** für funktionierende Module; neu geschrieben wurden nur Vertrags-, Job-, Dataset-, Gate- und Registry-Schicht, für die im Repo kein Python-Äquivalent existiert.
 Offene Quellen von Ari: Jeff/JEV, Learning Lab, Weight Evolution, Learning Ratchet (Originaldefinitionen).
+
+## Phase 2 (2026-12-12) — Ergaenzungen
+| Komponente | Entscheid | Ort |
+|---|---|---|
+| realtext03 (rt03: Features, Orakel, LR, Baselines) | **Wiederverwendet** (Import, keine Kopie) | `unt/adapters/nano03_rt.py` |
+| continuity.mjs / strategyEvolution.mjs | **Wiederverwendet** ueber JSON-Bruecke `unt-bridge-v1` | `bridge/unt_bridge.mjs`, `unt/bridge.py` |
+| toCandidateProposal (Gamma-Kandidatenpfad) | **Wiederverwendet**; Huelle nur vorbereitet | `unt/governance.py` |
+| nyxa.order.passport | **Geplant**: Einreichung ueber propose_action, Server rechnet Passport neu; nicht verifiziert | — |
+| Jeff/JEV, Learning Lab, Weight Evolution, Learning Ratchet | **Nicht gefunden** (Ari-Suche steht aus); keine gleichnamigen Ersatzkomponenten; Schnittstellen nur als Vertraege (`contracts`, `governance`) | — |
+| Neu gebaut (da nichts Vorhandenes) | `experience.py` (Zustandsautomat ueber continuity), `teacher.py`, `limits.py`, Datei-Sperre/Artefakt-Store in `registry.py` | `unt/` |
