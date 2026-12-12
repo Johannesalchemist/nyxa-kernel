@@ -1,11 +1,17 @@
 # ADR-0007: Epistemische Demut als nicht selbst veränderbare Invariantenebene
 
-**Status:** `PROPOSED` (Entwurf Revision 3, nicht freigegeben; keine Annahme von P1–P8, keine Freigabe zur Migration oder produktiven Umsetzung)
+**Status:** `PROPOSED` (Entwurf Revision 4, nicht freigegeben; keine Annahme von P1–P8, keine Freigabe zur Migration oder produktiven Umsetzung)
 **Datum:** 2026-12-12 (Sitzungszeit UTC)
 **Entscheider:** Johannes Süß
 **Entwurf:** Claude (Anthropic) via Claude Code, Cloud-Session; Modellkennung im Artefakt bewusst nicht geführt
 **Reviewstatus:** unreviewed
-**Vorgänger:** Revision 2 (Commit `fc31d6c`), Revision 1 (Commit `7012958`), Revision 0 (Commit `c82fe8e`), gleicher Pfad
+**Vorgänger:** Revision 3 (Commit `345accf`), Revision 2 (Commit `fc31d6c`), Revision 1 (Commit `7012958`), Revision 0 (Commit `c82fe8e`), gleicher Pfad
+**Änderungen in Revision 4:**
+- offener Befund zur Unveränderlichkeit im Speicher mit Absicherung und Grenzen (§4a),
+- reproduzierbare Inventur mit kompaktem Nachweis (§5.5),
+- Prüfsummenkontrolle um den `digest` erweitert (§11),
+- neue offene Entscheidung 10.
+
 **Änderungen in Revision 3:**
 - Entscheidung 8 festgehalten (§16a),
 - Geltungsbereich der Zielregeln (§5.2),
@@ -108,7 +114,46 @@ Der Wertebereich jeder lernenden Komponente, insbesondere \(\mathcal M\), schlie
 \forall n:\ \mathcal U(F_{n+1}) = \mathcal U(F_n)
 \]
 
-Prüfbar wird das über die Prüfsumme: Die SHA-256 der Spezifikationsdatei vor und nach jedem Zyklus muss gleich sein, solange keine Änderung nach U-5 vorliegt.
+Prüfbar wird das über die Prüfsumme: Die SHA-256 der Spezifikationsdatei vor und nach jedem Zyklus muss gleich sein, solange keine Änderung nach U-5 vorliegt. Die Dateiprüfsumme **allein** reicht dafür nicht (§4a).
+
+### 4a. Offener Befund: Unveränderlichkeit von \(\mathcal U\) im Speicher
+
+**Befund** (Review vom 2026-12-12, an Revision 3 / Commit `345accf`; von Johannes Süß weitergeleitet):
+
+- `loadSpec()` fror nur das äußere Objekt ein.
+- `compile()` gab veränderbare `Set`-, Array- und `RegExp`-Strukturen zurück.
+- Ein Prozess konnte damit die wirksame Schutzliste im Speicher ändern, während die SHA-256 der Spezifikationsdatei gleich blieb.
+- Die Dateiprüfsumme belegt die Gleichung aus §4 daher nicht. Sie belegt nur, dass die **Datei** unverändert ist, nicht die **geladenen Regeln**.
+
+**Nachgeprüft (Node 22)**, zwei Fallen über den Befund hinaus:
+
+- `Object.freeze(new Set(...))` verhindert `add` und `delete` **nicht**.
+- `Object.freeze(regex)` verhindert `regex.compile(...)` **nicht**. Das Muster wird ersetzt, erst danach scheitert das Schreiben von `lastIndex` mit `TypeError`. Der Aufruf wirft also, aber der Schaden ist schon geschehen.
+
+**Absicherung im Entwurf** (`schemas/invariants/invariants.mjs`):
+
+| Maßnahme | Wirkung |
+|---|---|
+| `loadSpec` friert tief ein | Änderungen an der geladenen Spezifikation werfen `TypeError` |
+| `compile` akzeptiert nur eine tief eingefrorene Spezifikation mit Prüfsumme | veränderbare oder bearbeitete Kopien werden abgelehnt (`U_spec_not_loaded_by_loadSpec`) |
+| kompiliertes Objekt tief eingefroren, ohne `Set`/`Map`; Muster nur als Strings | keine erreichbare veränderbare Struktur |
+| `RegExp`-Objekte nur in einer modulprivaten `WeakMap` | `compile()` auf den Mustern ist von außen nicht erreichbar |
+| Registrierung in einer modulprivaten `WeakSet`; jede Prüfung verlangt ein registriertes Objekt | gefälschte oder kopierte Objekte werden abgelehnt (`U_not_compiled_by_validator`) |
+| `digest` = SHA-256 der wirksamen Regeln samt Dateiprüfsumme; `verifyCompiled` rechnet nach und vergleicht die privaten Muster | Abweichung wird erkennbar |
+| `RegExp.prototype.exec`, `String.prototype.charCodeAt`, `Reflect.apply` u. a. beim Laden des Moduls erfasst; Kopfbildung und Zeichensatzprüfung ohne `split`, `toLowerCase` oder Regex | spätere Änderungen an Prototypen ändern die Prüfung nicht |
+
+**Prüfung:** 6 neue Negativtests, insgesamt 23/23 bestanden. Sieben Mutationen der Absicherung (z. B. `Set` statt Array, Guard aus, ohne tiefes Einfrieren, `exec` live statt erfasst) wurden jeweils erkannt.
+
+**Grenzen, deshalb bleibt der Befund offen:**
+
+- Code im selben Prozess, der **vor** diesem Modul läuft, kann Intrinsics vorher ersetzen. Code, der das Modul selbst austauscht (Loader-Hooks, `--import`, geänderte Datei vor dem Laden), ist ebenfalls nicht erfasst.
+- Kein Mechanismus innerhalb eines JavaScript-Prozesses schützt gegen Code mit gleichen Rechten im selben Prozess. Wirksamer Schutz verlangt Prozess- oder Isolationsgrenzen. Beispiele:
+  - eine Prüfung in einem eigenen Prozess oder Worker ohne Schreibzugriff,
+  - eine Prüfung im Runtime-Gate der ADR-0002-Vorprüfung statt in der lernenden Komponente.
+- Die Gleichung aus §4 ist deshalb vorerst nur für Code **nach** dem Laden des Moduls im selben Prozess belegt, nicht allgemein.
+- Für §11 Schritt 4 heißt das: protokolliert werden Dateiprüfsumme **und** `digest`, zu Beginn und Ende eines Laufs. Eine Ungleichheit bricht den Lauf ab.
+
+Die Entscheidung über die Isolationsgrenze ist offen (§16, Entscheidung 10).
 
 ## 5. Entscheidung 2: Spezifikation von \(\mathcal U\)
 
@@ -369,7 +414,7 @@ Die beiden letzten Punkte sind eine empirische Frage für RGE-01.
    - die lokalen Regexe entfallen,
    - die bestehenden Ablehnungsgründe bleiben erhalten, damit vorhandene Tests weiterlaufen.
 3. **Regressionstests:** Für jede Abweichung A1, A2, A6 und A7 ein Test, der vorher erfolgreich war und nachher abgelehnt wird. Die Fälle liegen bereits im Entwurf vor (§10).
-4. **Prüfsummenkontrolle:** Der Lauf protokolliert die SHA-256 der Spezifikation zu Beginn und Ende. Ungleichheit bricht den Lauf ab.
+4. **Prüfsummenkontrolle:** Der Lauf protokolliert zu Beginn und Ende die SHA-256 der Spezifikationsdatei **und** den `digest` der geladenen Regeln. Dazu ruft er `verifyCompiled` auf. Eine Ungleichheit bricht den Lauf ab. Die Grenzen dieser Kontrolle stehen in §4a.
 5. **RGE-01** verwendet die Spezifikation statt der eigenen `U_GUARD`-Regex des Harness.
 
 Schritt 2 ändert Verhalten:
@@ -443,7 +488,8 @@ Dieses ADR geht nach `ACCEPTED` nur, wenn alle folgenden Punkte erfüllt sind:
 6. Wer etikettiert Evidenzgruppen als `self:` oder extern: der Harness, der Store oder eine eigene Komponente?
 7. Freigabe der Migration (Abschnitt 11, Schritt 2) als eigener Arbeitsauftrag?
 8. ~~Strengere Zielregeln~~: festgehalten in §16a.
-9. Gibt es produktive Aufrufer von rrlp oder regeneration oder Kennungen aus Nutzer- oder Modelleingaben? Diese Information ist Voraussetzung für §11, Schritt 0.
+9. Gibt es produktive Aufrufer von rrlp oder regeneration oder Kennungen aus Nutzer- oder Modelleingaben? Diese Information ist Voraussetzung für §11, Schritt 0. Die Inventur in §5.5 beantwortet das **nicht**.
+10. Isolationsgrenze für \(\mathcal U\) (§4a): Reicht die Absicherung im selben Prozess für Sandbox-Läufe? Oder soll die Prüfung in einen eigenen Prozess oder in das Runtime-Gate verlagert werden, bevor das ADR angenommen wird?
 
 ## 16a. Festgehaltene Entscheidung 8 (2026-12-12)
 

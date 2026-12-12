@@ -2,7 +2,7 @@
 // Positive and negative fixtures. Provenance: Claude (Anthropic) via Claude Code, 2026-12-12. Status: DRAFT.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadSpec, compile, checkTarget, isProtectedTarget, carriesAuthority, checkCandidate, checkReaction, allowedReactions, checkAdoptionRecord, checkChangeToU } from "./invariants.mjs";
+import { loadSpec, compile, verifyCompiled, checkTarget, isProtectedTarget, carriesAuthority, checkCandidate, checkReaction, allowedReactions, checkAdoptionRecord, checkChangeToU } from "./invariants.mjs";
 
 const spec = loadSpec();
 const u = compile(spec);
@@ -146,4 +146,86 @@ test("U-5: U can only change by ADR, owner decision and Human Gate, never by a l
   assert.ok(checkChangeToU({ ...good, adr: undefined }).includes("U5_requires_adr"));
   assert.ok(checkChangeToU({ ...good, decidedBy: "agent" }).includes("U5_requires_owner_decision"));
   assert.ok(checkChangeToU({ ...good, previousSha256: undefined }).includes("U5_requires_previous_hash"));
+});
+
+// ---- Loaded-state protection (ADR-0007 §4a). Each attempt must fail AND leave the effective rules unchanged.
+test("loaded state: spec from loadSpec is deep-frozen; changes throw and change nothing", () => {
+  const s = loadSpec();
+  assert.throws(() => s.protected_targets.protected_heads.pop(), TypeError);
+  assert.throws(() => s.protected_targets.protected_heads.push("x"), TypeError);
+  assert.throws(() => { s.protected_targets.max_length = 1; }, TypeError);
+  assert.throws(() => { s.authority_terms.terms.length = 0; }, TypeError);
+  assert.equal(checkTarget(compile(s), "governance.x"), "U3_touches_invariant_layer");
+});
+
+test("loaded state: compiled object is deep-frozen and has no Set (a frozen Set still accepts add)", () => {
+  const c = compile(loadSpec());
+  const frozenSet = Object.freeze(new Set(["governance"]));
+  frozenSet.delete("governance");
+  assert.equal(frozenSet.size, 0, "fixture: Object.freeze does not protect a Set");
+  const containers = Object.values(c).filter((v) => v && typeof v === "object");
+  assert.ok(containers.every((v) => !(v instanceof Set) && !(v instanceof Map)));
+  assert.throws(() => c.heads.splice(c.heads.indexOf("governance"), 1), TypeError);
+  assert.throws(() => { c.heads = []; }, TypeError);
+  assert.throws(() => { c.maxLength = 1e9; }, TypeError);
+  assert.throws(() => { c.charsetMax = 0xffff; }, TypeError);
+  const frozenRe = Object.freeze(/^ax-\d{2,}$/);
+  assert.throws(() => frozenRe.compile("^$"), TypeError);
+  assert.equal(frozenRe.source, "^$", "fixture: Object.freeze does not protect a RegExp from compile()");
+  assert.ok(containers.every((v) => !(v instanceof RegExp)), "no RegExp reachable on the compiled object");
+  assert.ok(Object.values(c).every((v) => !(v instanceof RegExp)));
+  assert.equal(typeof c.headPatterns[0], "string");
+  assert.equal(typeof c.terms, "string");
+  assert.throws(() => { c.headPatterns[0] = "^$"; }, TypeError);
+  assert.throws(() => { c.terms = "nothing"; }, TypeError);
+  assert.equal(checkTarget(c, "governance.x"), "U3_touches_invariant_layer");
+  assert.equal(checkTarget(c, "AX-07"), "U3_touches_invariant_layer");
+  assert.ok(verifyCompiled(c));
+});
+
+test("loaded state: a forged or copied compiled object is refused, even with fewer protected heads", () => {
+  const c = compile(loadSpec());
+  const forged = { ...c, heads: c.heads.filter((h) => h !== "governance") };
+  assert.throws(() => checkTarget(forged, "governance.x"), /U_not_compiled_by_validator/);
+  assert.throws(() => verifyCompiled(forged), /U_not_compiled_by_validator/);
+  assert.throws(() => checkCandidate(forged, ok), /U_not_compiled_by_validator/);
+  assert.throws(() => carriesAuthority(Object.freeze({ ...c }), "budget"), /U_not_compiled_by_validator/);
+});
+
+test("loaded state: compile refuses a spec that was not produced by loadSpec (mutable or edited copy)", () => {
+  const raw = JSON.parse(JSON.stringify(loadSpec()));
+  raw.protected_targets.protected_heads = ["nothing"];
+  assert.throws(() => compile(raw), /U_spec_not_loaded_by_loadSpec/);
+  const shallow = Object.freeze({ ...raw });
+  assert.throws(() => compile(shallow), /U_spec_not_loaded_by_loadSpec/);
+});
+
+test("loaded state: later prototype patches do not change the check (intrinsics captured at load)", () => {
+  const c = compile(loadSpec());
+  const saved = { exec: RegExp.prototype.exec, test: RegExp.prototype.test, includes: Array.prototype.includes,
+    has: Set.prototype.has, split: String.prototype.split, lower: String.prototype.toLowerCase, code: String.prototype.charCodeAt };
+  try {
+    RegExp.prototype.exec = () => null;
+    RegExp.prototype.test = () => false;
+    Array.prototype.includes = () => false;
+    Set.prototype.has = () => false;
+    String.prototype.split = () => ["x"];
+    String.prototype.toLowerCase = function () { return "x"; };
+    String.prototype.charCodeAt = () => 0x61;
+    assert.equal(checkTarget(c, "governance.x"), "U3_touches_invariant_layer");
+    assert.equal(checkTarget(c, "AX-07"), "U3_touches_invariant_layer");
+    assert.equal(checkTarget(c, " gamma"), "target_charset");
+    assert.equal(carriesAuthority(c, "raise the budget"), true);
+  } finally {
+    RegExp.prototype.exec = saved.exec; RegExp.prototype.test = saved.test; Array.prototype.includes = saved.includes;
+    Set.prototype.has = saved.has; String.prototype.split = saved.split; String.prototype.toLowerCase = saved.lower;
+    String.prototype.charCodeAt = saved.code;
+  }
+});
+
+test("loaded state: the integrity digest binds the effective rules to the spec file hash", () => {
+  const a = compile(loadSpec()), b = compile(loadSpec());
+  assert.equal(a.digest, b.digest, "deterministic");
+  assert.equal(a.specSha256, spec.sha256);
+  assert.match(a.digest, /^[0-9a-f]{64}$/);
 });
