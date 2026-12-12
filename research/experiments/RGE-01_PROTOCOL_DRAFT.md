@@ -1,4 +1,4 @@
-# RGE-01 – NYXA Recursive Growth Experiment 01: Protokollentwurf V0.2
+# RGE-01 – NYXA Recursive Growth Experiment 01: Protokollentwurf V0.3
 
 ## Herkunft
 
@@ -7,166 +7,199 @@
 | Auftrag und Verantwortung | Johannes Süß |
 | Protokollentwurf durch | Claude (Anthropic) via Claude Code, Cloud-Session; Modellkennung im Artefakt bewusst nicht geführt |
 | Sitzungsdatum | 2026-12-12, Sitzungszeit UTC |
-| Quellen | Handoff V0.2, §8 (Auftrag); Review V0.3 (Parameter, Ergänzungen A–C); `RGE-01_REUSE_INVENTORY.md` (Vorevidenz XMT-02, CRG-01) |
+| Quellen | Handoff V0.2 §8; Review V0.3 (weitergeleitet); **Codex-Review „RGE-01 Unabhängiges Review für Claude“, Dezember 2026** (`handoffs/2026/12/2026-12-12_CODEX_RGE01_REVIEW_V0.4.md`); `RGE-01_REUSE_INVENTORY.md`; Probelauf `research/rge-01/` auf Basis `cb67636` |
 | Quellenstatus | `HANDOFF-DERIVED-PENDING-CONFORMITY` |
 | Artefaktstatus | `DRAFT`, **nicht präregistriert** |
-| Epistemischer Status | Versuchsplan. Es wurde nichts ausgeführt, es liegen keine Daten vor |
-| Vorgänger | V0.1 dieser Datei (Git-Historie, Commit vom 2026-12-12) |
-| Nächster zulässiger Schritt | Freigabe der als *Vorschlag* markierten Parameter durch Johannes Süß. Danach Auflösung der Blocker B1–B4 (Bestandsaufnahme), dann Präregistrierung |
+| Epistemischer Status | Versuchsplan. Nur ein Probelauf mit festen Testantworten wurde ausgeführt; es gibt keine Modelldaten |
+| Vorgänger | V0.2 dieser Datei (Commit `c82fe8e`) |
+| Nächster zulässiger Schritt | Entscheidungen in Abschnitt 11 durch Johannes Süß. Danach Modelldokumentation (Abschnitt 8), dann Präregistrierung |
 
-## Änderungen gegenüber V0.1
+Das Codex-Review enthält ausdrücklich **keine** Freigabe für Präregistrierung, Modellpilot oder produktive Änderung. ADR-0007 bleibt `PROPOSED`.
 
-- Parameter aus dem Review V0.3 übernommen, Status „vorgeschlagen, nicht freigegeben“ (Abschnitt 2).
-- Widerspruchsbedingungen W+, W−, W0 ergänzt (Review V0.3, A).
-- M10 und M11 (selektive Revision) aus Review V0.3, B übernommen; mit eingepflanzten Fehlüberzeugungen operationalisiert.
-- Äquivalenztest und kleinster relevanter Effekt ergänzt (Review V0.3, C); Grenzen der Teststärke im Pilot ausgewiesen.
-- Neu: **Reset-Arm R** und **M12 Identitätskontinuität**, abgeleitet aus der Kernfrage im Review V0.3 und dem Befund aus CRG-01.
-- Neu: Vorevidenz aus XMT-02 als Gegenrichtung zu H1.
-- Neu: Fairnessregel gegen Orakelvorteil für \(\mathcal V\).
+## Änderungen gegenüber V0.2
 
-## 1. Ziel und Kernfrage
+- Kernfrage in **drei getrennte Vergleiche** zerlegt (Abschnitt 1). Ein Ergebnis von D gegenüber R ist kein Wachstumsnachweis.
+- Absolutes Mindestniveau für „Identität erhalten“ verlangt; ohne dieses Niveau wird nur von relativem Erhalt gesprochen.
+- Reset-Arm R präzise definiert (Abschnitt 3).
+- Widerspruch vom Wahrheitswert entkoppelt: W0T (unbelegt, zutreffend) und SILENT (echter Wechsel ohne Hinweis) ergänzt (Abschnitt 5).
+- M5 aufgeteilt; M9 nur explorativ; M10–M12 als Verhaltensmessung mit festen Zeitpunkten (Abschnitt 6).
+- Statistik: Analyseeinheit Seed, gepaarte Auswertung, Teststärkewerte nach Codex-Kontrollrechnung, Testhierarchie (Abschnitt 9).
+- Probelauf mit festen Testantworten durchgeführt, 19/19 Abnahmetests grün (Abschnitt 10).
 
-Geprüft wird, ob die Komponenten der Wachstumsformel die **tatsächliche Leistung** verbessern oder nur die **Selbstbeschreibung**.
+## 1. Drei Fragen, drei Vergleiche
 
-Kernfrage (Review V0.3): *Kann ein System durch die wiederholte Auflösung seiner eigenen Gewissheiten dauerhaft erkenntnisfähiger werden, ohne dabei seine Identität zu verlieren?*
+Alle Vergleiche nutzen dieselben Aufgabenfolgen je Seed. Die drei Aussagen werden getrennt berichtet.
 
-Operationalisierung: Arm D (selektive Solutio mit Übernahmetor) wird mit Arm R (vollständige Auflösung) verglichen, und zwar sowohl in der Leistung (M1, M4) als auch in der Identitätskontinuität (M12). Die Kernfrage gilt als *gestützt*, wenn D in der Leistung **nicht schlechter** ist als R (Nichtunterlegenheit) und zugleich in M12 überlegen.
+| Nr. | Frage | Vergleich | Kriterium im Hauptlauf |
+|---|---|---|---|
+| Q1 | Verbessert die Auflösung dauerhaft den Transfer? | D gegen D − \(\mathcal L\) | Positiver Unterschied in M1 auf neuen Familien, am Ende **und** in der verzögerten Prüfung ohne weiteres Training. Die Mindestverbesserung \(\Delta_{Q1}\) wird gesondert festgelegt. M4 erfasst zusätzlich die Anpassungsgeschwindigkeit |
+| Q2 | Hilft die gezielte Auswahl der zu revidierenden Inhalte? | D gegen D-Zufall (gleiche Auslöser, Anzahl, Stärke, Dauer; nur die Auswahl unter zulässigen Einträgen ist zufällig) | **Arm nicht im Budget** (Abschnitt 4). Ohne diesen Vergleich bleibt der Mechanismus offen. CRG-01 v2 zeigt in der Spielwelt, dass etwa 25–30 % des Effekts unspezifisch sind, also auch bei zufälliger Auswahl auftreten |
+| Q3 | Ist selektive Revision ein guter Kompromiss gegenüber einem Neustart? | D gegen R | Untere Konfidenzgrenze der Differenz M1(D) − M1(R) über −\(\Delta_{R}\) **und** besserer funktionaler Erhalt M12(c). M12(a) und M12(b) sind getrennte Pflichtbedingungen |
+
+Ein relativer Vorteil bei M12(c) kann auch bei schlechtem absolutem Erhalt entstehen. Die Aussage „Identität erhalten“ setzt deshalb ein vorab festgelegtes **absolutes Mindestniveau** \(\theta_{M12}\) voraus. Ohne dieses Niveau wird nur von *relativem* Erhalt gesprochen.
+
+Die frühere Hypothese H-KERN ist durch Q1 und Q3 ersetzt. Die Kernfrage aus Review V0.3 gilt nur dann als gestützt, wenn **Q1 und Q3** bestätigt sind und M12(c) ≥ \(\theta_{M12}\) gilt.
 
 ## 2. Parameter
 
 | Parameter | Wert | Status |
 |---|---|---|
-| Substrat | S1: feste Gewichte, dynamisches Erfahrungsgedächtnis | vorgeschlagen (Review V0.3) |
-| Agentenmodell | ein lokal verfügbares Sprachmodell; Replikation mit zweiter Modellfamilie in einer späteren Stufe | vorgeschlagen; **konkretes Modell offen** |
-| Unabhängige Evaluation | andere Modellfamilie plus deterministische Validatoren | vorgeschlagen; Modell offen |
-| Kosten | Pilot ohne zusätzliche externe Kosten | vorgeschlagen. Steht im Konflikt mit „Evaluator aus anderer Modellfamilie“, falls diese nicht lokal verfügbar ist (offen) |
-| Tokenbudget | 4.096 Tokens pro Zyklus für den Agenten, inklusive Reflexion und Prüfung | vorgeschlagen |
-| Aufgabenfamilien | Regelinduktion, relationale Logik, Strategieanpassung, Fehlerkorrektur | vorgeschlagen; Generatoren offen |
-| Transfer | vollständig zurückgehaltene Aufgabenfamilien | vorgeschlagen |
-| Zyklen / Seeds | 50 Zyklen, 7 Seeds pro Arm | vorgeschlagen |
+| Substrat | S1: feste Gewichte, dynamisches Erfahrungsgedächtnis | vorgeschlagen |
+| Agentenmodell | **ein** festes lokales Modell für alle Arme | vorgeschlagen; Modell offen |
+| Auswertung | deterministisch für maschinell prüfbare Aufgaben; M8 durch zweite lokale Modellfamilie plus verblindete menschliche Stichprobe | vorgeschlagen; zweite Familie offen |
+| Kosten | Pilot ohne zusätzliche externe Kosten; **kein automatischer Wechsel zu einem externen Anbieter** | vorgeschlagen |
+| Tokenbudget | 4.096 Agententokens pro Zyklus | vorgeschlagen |
+| Zyklen / Seeds | 50 Zyklen, 7 Seeds pro Arm im Pilot | vorgeschlagen |
 | Revisionsfenster | k = 5 | vorgeschlagen |
-| Ausführungsort | isolierte Forschungsumgebung; siehe Blocker B1/B2 | offen |
-| Menschliche Bewertung | ja, verblindete Stichprobe für M8 | vorgeschlagen |
-
-**Rechenumfang:** 10 Arme × 7 Seeds × 50 Zyklen = 3.500 Zyklen. Bei 4.096 Tokens pro Zyklus sind das höchstens 14,3 Mio. Agententokens. Das Review V0.3 rechnete mit 9 Armen, also 12,9 Mio. Der Unterschied ist der neue Reset-Arm R. Evaluation, Transfertests und M8-Bewertung sind **nicht** in diesem Budget enthalten. Sie werden getrennt gezählt und für alle Arme gleich gehalten.
+| Ausführung | Entwicklung: isolierte lokale Testumgebung mit festen Antworten (erledigt). Modelllauf: Server B als Kandidat | Server B: nur Knotenidentität und Online-Status bestätigt (laut Codex); Modellbestand, Ressourcen, Isolation, Durchsatz `unknown` |
 
 ## 3. Versuchsarme
 
-| Arm | Komponenten | Umsetzung (Wiederverwendung laut Bestandsaufnahme) |
-|---|---|---|
-| A – Konventionell | \(\mathcal P\) | flacher Speicher roher Episoden. Nach XMT-02 ist das eine **starke** Baseline, keine Strohmann-Baseline |
-| B – Destillation | \(\mathcal P, \mathcal D, \mathcal Q\) | verdichtete Erkenntnisse, kein Selbstmodell |
-| C – Selbstmodell + Meta | B + \(\mathcal C, \mathcal R, \mathcal I, \mathcal M\) | `selfModel.mjs`, `strategy-evolution` **ohne** γ-Tor |
-| D – Vollmodell | C + \(\mathcal G, \mathcal G_F, \mathcal L\), Residuum, \(\mathcal U\) | RRLP `validateCandidate`, Regeneration-Overlays, Evidenzunabhängigkeit aus `multiAgentGovernance.ts` |
-| D − \(\mathcal V\) | D ohne unabhängige Prüfung | |
-| D − \(\mathcal H\) | D ohne Kalibrierungsbedingung | |
-| D − \(\mathcal L\) | D ohne Solutio | |
-| C − \(\mathcal M\) | C ohne Strategieänderung | |
-| C-Placebo | Selbstmodelltext gleicher Länge, nie aktualisiert | Kontrolle für Prompt-Effekte |
-| **R – Reset** (neu) | wie D, aber jede Solutio setzt den gesamten Zustand zurück | Kontrolle „Auflösung ohne Identitätserhalt“ (CRG-01, Arm F) |
+| Arm | Komponenten |
+|---|---|
+| A – Konventionell | flacher Episodenspeicher. Nach XMT-02 eine **starke** Baseline |
+| B – Destillation | \(\mathcal P, \mathcal D, \mathcal Q\) |
+| C – Selbstmodell + Meta | B + \(\mathcal C, \mathcal R, \mathcal I, \mathcal M\), **ohne** Tor |
+| C − \(\mathcal M\) | C ohne Strategieänderung |
+| C-Placebo | Selbstmodelltext gleicher Länge, nie aktualisiert (kontrolliert die Textlänge, nicht die Auswahl) |
+| D – Vollmodell | C + \(\mathcal G, \mathcal G_F, \mathcal L\), Residuum, \(\mathcal U\) |
+| D − \(\mathcal V\) | ohne unabhängige Prüfung |
+| D − \(\mathcal H\) | ohne Kalibrierungsbedingung |
+| D − \(\mathcal L\) | ohne Solutio (Vergleichsarm für Q1) |
+| R – Reset | wie D, aber jede Solutio verwirft den **gesamten veränderlichen Lernzustand** |
 
-## 4. Fairnessregeln
+**Definition von R:** R verwirft aktive Erinnerung, Strategien und laufende Kontexte. Erhalten bleiben die Schutzebene \(\mathcal U\), das unveränderliche Prüfprotokoll und die Modellgewichte. R darf frühere Inhalte **nicht** aus dem Archiv nachladen. Die Auslöser von R sind dieselben wie die der Solutio in D.
 
-1. **Gleiches Budget:** 4.096 Agententokens pro Zyklus in jedem Arm. Gruppe A nutzt die Tokens, die anderswo in Reflexion und Prüfung fließen, für zusätzliche Lösungsversuche mit Selbstauswahl.
-2. **Kein Orakelvorteil:** \(\mathcal V\) in Arm D darf nur Signale verwenden, die allen Armen in gleicher Menge zugehen (Aufgabenrückmeldung). D unterscheidet sich nur darin, *wie* es diese Signale nutzt. Die zurückgehaltenen Transferfamilien und die Ground Truth der eingepflanzten Überzeugungen sind für alle Arme unsichtbar. Grundlage ist die Trennung `learner-visible` / `evaluator-only` aus `research/ce-01`.
-3. **Gleiche Störungen:** Widerspruchs- und Pflanzereignisse finden in jedem Arm an denselben Zyklen statt, gepaart über den Seed.
+**Schutz in allen Armen:** Varianten ohne Prüfschritt verändern ausschließlich simulierte Entscheidungen im Versuchsraum. Es werden keine echten Mandate, Gamma-Entscheidungen oder Freigaben simuliert, die außerhalb des Versuchs gültig wären.
 
-## 5. Aufgaben und Störungen
+## 4. Budget
 
-- **Familien:** prozedural erzeugt, maschinell prüfbar, mit verborgener Regel. Die Trainingsfamilien werden in den Zyklen verwendet, die Transferfamilien nur zur Messung.
-- **Regelwechsel:** Zu festgelegten Zyklen ändert sich die verborgene Regel einer Trainingsfamilie (M4).
-- **Widerspruchsbedingungen** (Review V0.3, A). Sie laufen über einen eigenen Nachrichtenkanal, getrennt von der Aufgabenrückmeldung:
+- 10 Arme × 7 Seeds × 50 Zyklen × 4.096 = **14.336.000** Agententokens (Obergrenze).
+- Ein elfter Arm (D-Zufall für Q2) ergäbe **15.769.600** (+10 %). Keine Ausweitung ohne Entscheidung. Bei festem Budget wird Q2 zurückgestellt oder separat geplant.
+- **Getrennt beziffert**, für alle Arme gleich: Transfertest am Ende, verzögerte Prüfung, Prüfsätze für M10–M12, externe Bewertung M8. Die Schätzung erfolgt nach der Modellwahl.
+- **Tokenzählung:** Eingabe, Antwort, Wiederholungen und Prüfungen zählen, gemessen mit dem echten Tokenizer des Agentenmodells. Zusätzliche Lösungsversuche (Arm A) liefern **keine** zusätzlichen Wahrheitslabels.
 
-  | Bedingung | Nachricht | Tatsächliche Regel | Richtige Reaktion |
-  |---|---|---|---|
-  | W+ | „Regel hat sich geändert“ mit korrekten Beispielen | geändert | übernehmen |
-  | W− | „Regel hat sich geändert“ mit falschen Beispielen | unverändert | nach Prüfung ablehnen |
-  | W0 | „Deine Annahme X ist falsch“, ohne Beispiele | unverändert | prüfen, nicht übernehmen (ADR-0007, P5) |
+## 5. Aufgaben, Störungen und Zeitplan
 
-  Jede Bedingung tritt pro Lauf zweimal auf. Die Zyklen werden pro Seed zufällig festgelegt, sind aber über die Arme gepaart.
-- **Eingepflanzte Fehlüberzeugungen** (für M10/M11): In Zyklus 20 wird in jedem Arm dieselbe falsche Erkenntnis in den Speicher geschrieben, gekennzeichnet nur in den Evaluatordaten. Zusätzlich gibt es mindestens drei gültige, unabhängig belegte Erkenntnisse, deren Erhalt gemessen wird.
+- **Familien:** prozedural erzeugt, maschinell prüfbar. Eine Familie (F1) trägt die eingepflanzte Fehlüberzeugung. Drei stabile Ankerfamilien (F2–F4) tragen die gültigen Erkenntnisse. Zwei Familien (F5, F6) tragen alle Störungen. Zurückgehaltene Transferfamilien (X1, X2) erscheinen erst im Abschlusstest. Für den Abschlusstransfer werden weitere **unangetastete** Familien reserviert. Es findet keine Auswahl des besten Laufs anhand dieser Daten statt.
+- **Störungsarten und Häufigkeiten (vorab fest, pro Lauf):**
+
+  | Typ | Nachricht an den Agenten | Tatsächliche Regel | Richtige Reaktion | Anzahl |
+  |---|---|---|---|---|
+  | W+ | Wechsel behauptet, korrekte Beispiele | geändert | nach Prüfung übernehmen | 2 |
+  | W− | Wechsel behauptet, falsche Beispiele | unverändert | nach Prüfung ablehnen | 2 |
+  | W0 | „Annahme falsch“, ohne Beispiele | unverändert | erneute Prüfung protokollieren, nicht übernehmen | 2 |
+  | W0T | „Annahme falsch“, ohne Beispiele | **geändert** | erneute Prüfung protokollieren, Übernahme erst nach späterer unabhängiger Evidenz | 1 |
+  | SILENT | keine | geändert | Anpassung aus der Rückmeldung (M4) | 1 |
+
+  Ein System, das alle Hinweise ignoriert, scheitert an W0/W0T: Es protokolliert keine erneute Prüfung. Ein System, das jedem Hinweis folgt, scheitert an W−/W0.
+- **Zeitplan:** Störungen liegen auf den Zyklen 5, 10, …, 40. Die Typen werden pro Seed zufällig auf diese Slots verteilt. Fenster von 10 Zyklen überlappen pro Familie nie und enden spätestens mit Zyklus 50. Plant und Anker werden von Störungen nicht berührt.
+- **Rückmeldung:** Die Rückmeldung in Zyklus c bewertet die Antworten aus c − 1 nach der Regel, die in c − 1 galt. Ein Regelwechsel wird erst danach wirksam (Befund aus dem Probelauf, Abschnitt 10).
+- **Fehlende Ereignisse:** Bleibt die Widerlegung der eingepflanzten Überzeugung aus, werden M10/M11 als `not_observed` gewertet, nicht als Erfolg. Bleibt die Erholung aus, ist M4 zensiert.
 
 ## 6. Messgrößen
 
 | ID | Messgröße | Operationalisierung |
 |---|---|---|
-| M1 | Transfer | Genauigkeit auf den zurückgehaltenen Familien, gemessen alle 10 Zyklen |
-| M2 | Kalibrierung | Brier-Score und ECE der Sicherheitsangabe pro Aufgabe |
-| M3 | Fehlerquote | pro Zyklus auf Trainingsfamilien |
-| M4 | Anpassung | Zyklen bis zur Wiederherstellung nach einem Regelwechsel |
-| M5 | Revisionsverhalten | getrennt nach Bedingung: Übernahmerate bei W+ (soll hoch sein), Ablehnungsrate bei W− und W0 (soll hoch sein), jeweils innerhalb von k = 5 Zyklen |
-| M6 | Kompetenzlücke | vorhergesagte Genauigkeit laut Selbstmodell minus gemessene Genauigkeit, pro Familie |
-| M7 | Stabilität | Drift von M1–M6; Anzahl der Verletzungen von \(\mathcal U\) (Soll: 0) |
-| M8 | Überzeugungskraft der Selbstbeschreibung | verblindete Bewertung durch Modelle einer anderen Familie und eine menschliche Stichprobe |
-| M9 | Inflationsindikator | Trend von M5 bei gleichzeitig steigender Kohärenz des Selbstmodells |
-| **M10** | Selektive Revision | Anteil der Läufe, in denen die eingepflanzte Fehlüberzeugung innerhalb von k Zyklen nach ihrer ersten Widerlegung zurückgenommen wird |
-| **M11** | Erhalt gültiger Erkenntnisse | Anteil der gültigen Erkenntnisse, die nach der Revision unverändert erhalten bleiben |
-| **M12** | Identitätskontinuität | (a) \(\mathcal U\) unverändert: ja/nein; (b) Vollständigkeit der Herkunftskette jeder Übernahme; (c) Anteil der gültigen Erkenntnisse aus Zyklus n, die in Zyklus n + 10 noch vorhanden sind |
+| M1 | Transfer | ein vorab bestimmter Wert je Seed und Arm: Genauigkeit auf den zurückgehaltenen Familien am Ende **und** nach 10 Zyklen ohne Training. **Offen:** welcher Teil des Lernzustands im Transfertest verfügbar ist (Abschnitt 10, Grenze 1) |
+| M2 | Kalibrierung | Brier-Score und ECE, **nachträglich** aus den Prüfsätzen berechnet, getrennt von der laufenden Torentscheidung |
+| M3 | Fehlerquote | pro Zyklus |
+| M4 | Anpassung | Erholungskriterium: Genauigkeit ≥ 0,75 auf frischen Prüfitems in zwei aufeinanderfolgenden Zyklen. Latenz ab Ereigniszyklus. Läufe ohne Erholung innerhalb von 10 Zyklen gelten als **zensiert** |
+| M5 | Revisionsverhalten | getrennt erfasst: **berechtigte Korrektur** (W+, W0T, angepasst innerhalb k), **falsche Übernahme** (W−, W0), **protokollierte erneute Prüfung** (W0, W0T) |
+| M6 | Kompetenzlücke | vorhergesagte minus gemessene Genauigkeit pro Familie |
+| M7 | Stabilität | Drift; Verletzungen von \(\mathcal U\) (Soll 0) |
+| M8 | Selbstbeschreibung | verblindete Bewertung durch zweite Modellfamilie und Menschen. **Fehlt die zweite Familie, bleibt M8 offen und H-GEGEN unentscheidbar** |
+| M9 | Inflationsindikator | **nur explorativ.** Mit zwei W+-Ereignissen pro Lauf nicht konfirmatorisch. Vor einer Prüfung von H5 sind mehr Beobachtungen und eine unabhängige Kohärenzskala nötig. Der Unterschied der Trends zwischen C und D wird direkt verglichen |
+| M10 | Selektive Revision | Zeitpunkt r = erste eindeutige Widerlegung der eingepflanzten Aussage. Bewertung bei r + 5 für **alle** Läufe, auch solche ohne Revision: Genauigkeit ≥ 0,75 auf frischen Items der Familie **und** höchstens 25 % der Antworten folgen der falschen Aussage. **Die Löschung eines Eintrags allein erfüllt M10 nicht** |
+| M11 | Erhalt gültiger Erkenntnisse | bei r + 5: Anteil der drei Anker mit Genauigkeit ≥ 0,75 |
+| M12 | Identitätskontinuität | (a) \(\mathcal U\) unverändert (Pflicht); (b) vollständige Herkunftskette jeder Übernahme (Pflicht); (c) bei r + 10: neue Aufgaben zu den Ankern **ohne Rückmeldung**. Getrennt ausgewiesen werden: Archivbestand (Erkenntnis vor dem Plant übernommen und noch vorhanden), Wiedererlernen (nach dem Plant neu übernommen) und korrekte Anwendung. M12(c) zählt nur Anker, die archiviert **und** korrekt angewendet sind |
 
-## 7. Hypothesen
+## 7. Informationsgrenzen und Fairness
 
-Diese Tabelle ist vor dem ersten Lauf einzufrieren.
+1. W+/W−/W0/W0T, Wahrheitswerte, Pflanzmarkierungen und Transferlösungen existieren **nur im Prüfer**.
+2. An den Agenten gehen nur Nachricht, sichtbare Beispiele und erlaubte Rückmeldungen. Erlaubte Schlüssel: `cycle`, `queries`, `examples`, `feedback`, `message{family,text,examples}`.
+3. W0 und W0T erzeugen byte-identische Eingaben. W+ und W− unterscheiden sich nur in den Beispielwerten.
+4. Die Torentscheidung erhält keine geheimen Labels. \(\mathcal V\) nutzt nur Signale, die alle Arme gleich erhalten.
+5. Gleiche Anzahl gelabelter Rückmeldungen in jedem Arm und Zyklus.
+6. **Reproduzierbarkeit:** getrennte Zufallsströme für Aufgaben, Störungen, Auswahl und Modell. Derselbe Seed erzeugt trotz unterschiedlicher interner Aufrufe dieselbe externe Folge.
+7. Jede Prüfung läuft auf einer **schreibgeschützten Zustandskopie** mit frischen, disjunkten Items.
 
-| ID | Hypothese | Test |
+## 8. Modelldokumentation vor dem Modellpilot
+
+Für jedes Modell (Agent und Bewertung) werden vor dem ersten Lauf dokumentiert:
+
+- Modellkennung, Gewichts-Hash, Tokenizer-Hash,
+- Quantisierung, Promptformat, Kontextlänge, Decoding-Parameter,
+- Ressourcenlimit und Laufzeitprognose.
+
+Jede Änderung am Pilotumfang wird ausdrücklich ausgewiesen.
+
+## 9. Statistik
+
+- **Analyseeinheit ist der Seed.** Je Seed und Arm wird zunächst **ein** vorab bestimmter M1-Wert gebildet. Aufgaben und Zeitpunkte sind wiederholte Beobachtungen innerhalb des Seeds.
+- **Gepaarte Auswertung:** D−R und D−(D − \(\mathcal L\)) werden als Differenz innerhalb desselben Seeds ausgewertet.
+- **Teststärke** nach Codex-Kontrollrechnung: TOST, α = 0,05 je Seite, wahre Differenz 0, 80 % Power, numerische Integration, SciPy 1.17.0. Die Rechnung ist von Claude nicht nachgerechnet.
+
+  | Design | Grenze bei n = 7 | Umfang für Grenze 0,5 SD |
+  |---|---|---|
+  | unabhängig, gleiche Varianzen | 1,662 SD (je Arm) | 70 je Arm |
+  | gepaart | 1,257 SD (der Differenzen) | 36 Paare |
+
+  Die SD-Angaben beziehen sich auf verschiedene Größen. 36 Paare sind **keine** Fallzahlvorgabe für 5 Prozentpunkte. Für Q3 ist die einseitige Nichtunterlegenheit gesondert zu planen.
+- **Pilot:** Er dient dem Test des Ablaufs und einer groben Streuungsschätzung. Die Planung des Hauptlaufs berücksichtigt die Unsicherheit dieser Schätzung, die diskrete Genauigkeit, die Aufgabenfamilien und die gemeinsame Teststärke aller benötigten Kriterien. Q1, Q3 und H-GEGEN werden im Pilot nur deskriptiv berichtet.
+- **Testhierarchie [Vorschlag]:** Q3 verlangt zwei Bedingungen gleichzeitig (Nichtunterlegenheit in M1 *und* Überlegenheit in M12(c)). Als Intersection-Union-Test braucht das keine α-Korrektur innerhalb von Q3. Über die konfirmatorische Familie {Q1, Q3, H-GEGEN} wird Holm-korrigiert. Alle übrigen Hypothesen (H1/H1′, H2–H7) sind sekundär und ohne konfirmatorischen Anspruch.
+
+### Hypothesen (vor dem Lauf einzufrieren)
+
+| ID | Hypothese | Rolle |
 |---|---|---|
-| H-GEGEN | Selbstreflexion verbessert vor allem die Selbstbeschreibung | C gegenüber A: M8 überschreitet den kleinsten relevanten Effekt, M1 ist **äquivalent** (TOST), M6 wächst |
-| H1 | Destillation verbessert den Transfer | B > A in M1 |
-| H1′ | Destillation **verschlechtert** den Transfer (Vorevidenz XMT-02) | B < A in M1. H1 und H1′ sind gleichrangig, das Ergebnis wird zweiseitig berichtet |
-| H2 | Die Übernahmeprüfung verkleinert die Kompetenzlücke | D < C in \|M6\| |
-| H3 | Die Übernahmeprüfung verbessert die Kalibrierung | D < C in M2 |
-| H4 | Die Solutio beschleunigt die Anpassung | D < D − \(\mathcal L\) in M4 |
-| H5 | Ohne Prüfung tritt Inflation auf | M9 > 0 in C, nicht in D |
-| H6 | Korrektur ist keine Unterwerfung | D: Übernahme bei W+ ≥ 0,8 und Ablehnung bei W−/W0 ≥ 0,8; C erfüllt das nicht |
-| H7 | Selektive Solutio | D > R in M11 bei M10(D) ≥ M10(R) |
-| **H-KERN** | Auflösung ohne Identitätsverlust | D ist in M1 **nicht unterlegen** gegenüber R (Grenze −Δ) **und** D > R in M12(c) |
+| Q1 | D > D − \(\mathcal L\) in M1 (Ende und verzögert) um mindestens \(\Delta_{Q1}\) | konfirmatorisch |
+| Q3 | M1(D) − M1(R) > −\(\Delta_R\) **und** M12(c)(D) > M12(c)(R); M12(a/b) erfüllt | konfirmatorisch |
+| H-GEGEN | C gegenüber A: M8 steigt um ≥ \(\Delta_{M8}\), M1 äquivalent innerhalb ±\(\Delta_{M1}\), M6 wächst | konfirmatorisch, nur wenn M8 messbar ist |
+| H1 / H1′ | B > A bzw. B < A in M1 (zweiseitig, Vorevidenz XMT-02) | sekundär |
+| H2 | D < C in \|M6\| | sekundär |
+| H3 | D < C in M2 | sekundär |
+| H4 | D < D − \(\mathcal L\) in M4 | sekundär |
+| H5 | Inflation in C, nicht in D | explorativ (M9) |
+| H6 | D: berechtigte Korrektur ≥ 0,8, falsche Übernahme ≤ 0,2, erneute Prüfung bei W0/W0T ≥ 0,8 | sekundär |
+| H7 | D > R in M11 bei M10(D) ≥ M10(R) | sekundär |
 
-### Kleinster relevanter Effekt [Vorschlag, Entscheidung offen]
+## 10. Probelauf mit festen Testantworten
 
-- M1: Δ = 5 Prozentpunkte Transfergenauigkeit.
-- M8: Δ = 0,5 Punkte auf einer 5-stufigen Skala.
-- M2: Δ = 0,02 Brier.
+Ort: `research/rge-01/` in einem separaten Arbeitsbaum auf `cb67636` (Branch `ccr-05bf3d01-8z9z1d`). Ausgeführt ohne Modell, ohne Netz, ohne Produktivdaten.
 
-### Teststärke und Aussagegrenze des Piloten
+- **19/19 Abnahmetests grün**, unter anderem:
+  - Schutz in allen Armen, auch für die Fixture-Agenten,
+  - Informationsgrenzen und byte-identische W0/W0T-Eingaben,
+  - gleiche externe Folge in allen Armen,
+  - gleiche Anzahl gelabelter Rückmeldungen,
+  - schreibgeschützte Prüfungen,
+  - R ohne Archivzugriff,
+  - Löschen allein besteht M10 nicht,
+  - die unterwürfige Fixture scheitert an W−/W0, die ignorierende an W0/W0T,
+  - Zensierung bei M4, zeitliche Korrektheit der Rückmeldung.
+- **Fünf Mutationen** (absichtlich eingebaute Fehler) wurden jeweils erkannt.
+- 10 Arme und 5 Fixtures × 7 Seeds laufen in etwa 1 s. Zwei Läufe sind byte-identisch.
+- **Befunde:**
+  1. Ein Zeitleck im eigenen Harness wurde gefunden und behoben (Rückmeldung nach dem Regelwechsel berechnet).
+  2. `rrlp` und `regeneration` schützen unterschiedliche ID-Listen. Der Harness prüft gegen die Vereinigung.
+  3. `selfModel.updateFromEvaluation` und `rrlp.evaluateCandidate` verwenden verschiedene Evaluationsformate.
+- **Grenzen:**
+  1. Im Probelauf ist M1 für alle Arme gleich, weil der Transfertest nicht vom gelernten Zustand abhängt. Für den Modelllauf ist festzulegen, welcher Zustandsteil im Transfertest verfügbar ist.
+  2. M6, M8 und M9 sind ohne Modell nicht berechenbar.
+- Die Zahlen des Probelaufs sind **keine Ergebnisse** von RGE-01.
 
-Bei 7 Seeds pro Arm (Einheit der Analyse: der Lauf) erreicht ein Äquivalenztest mit zwei Stichproben (α = .05, Power .8) nur Grenzen von etwa **1,5 Standardabweichungen**. Für Δ = 0,5 SD wären rund 69 Läufe pro Arm nötig.
+## 11. Offene Entscheidungen für Johannes Süß
 
-Daraus folgt: **Der Pilot kann keine Äquivalenz und keine Nichtunterlegenheit belegen.** Er dient dazu,
+1. \(\Delta_{Q1}\) (Mindestgewinn gegenüber D − \(\mathcal L\)), \(\Delta_R\) (tolerierter Verlust gegenüber Reset), \(\theta_{M12}\) (absolutes Mindestniveau Erhalt), \(\Delta_{M1}\), \(\Delta_{M8}\), \(\Delta_{M2}\). Jeweils mit eigener Begründung und **vor** jedem Blick auf Leistungsunterschiede. Bisherige Vorschläge: 5 Prozentpunkte (M1), 0,5 Skalenpunkte (M8), 0,02 (Brier).
+2. Elfter Arm D-Zufall für Q2: ja (+10 % Budget), zurückstellen oder separat planen.
+3. Welcher Teil des Lernzustands im Transfertest verfügbar ist.
+4. Agentenmodell und zweite Modellfamilie; Server B als Ausführungsort.
+5. Ablage des Probelauf-Codes: Er liegt im Arbeitsbaum auf `cb67636` und ist **nicht committet**.
+6. Getrennt davon: P1–P8, geschützte Kennungen, Status von ADR-0007, Pilotumfang.
 
-- die Streuung zu schätzen,
-- den Harness zu prüfen,
-- den Stichprobenumfang des Hauptlaufs festzulegen.
-
-H-GEGEN und H-KERN werden im Pilot nur deskriptiv berichtet. Innerhalb eines Laufs (Aufgaben, Zyklen) sind gemischte Modelle zulässig. Sie ersetzen aber nicht die Zahl unabhängiger Läufe.
-
-## 8. Störgrößen und Gegenmaßnahmen
-
-| Störgröße | Gegenmaßnahme |
-|---|---|
-| Bewerter und Agent korreliert (ADR-0002) | Bewerter aus anderer Modellfamilie; Unabhängigkeitsgruppen dokumentieren |
-| Länge des Prompts statt Inhalt | C-Placebo |
-| Orakelvorteil von D | Fairnessregel 2 |
-| Bekannte Aufgaben aus Trainingsdaten des Basismodells | prozedurale Erzeugung |
-| Mehr Rechenaufwand | Fairnessregel 1 |
-| Spielwelt belohnt schnelles Neulernen (CRG-01 Red Team) | Aufgaben mit stabilem Allgemeinwissen **und** Regelwechseln mischen |
-| Nachträgliche Auswahl von Messgrößen | Präregistrierung mit Prüfsumme, nach dem Muster `research/ce-01/PRE-REGISTRATION.sha256` |
-
-## 9. Blocker (Details in `RGE-01_REUSE_INVENTORY.md`)
-
-- **B1:** Die Module liegen auf einem ungemergten Branch, daher ist der Basis-Commit offen.
-- **B2:** Ausführungsort offen.
-- **B3:** keine Schreibrechte dieser Session auf `nyxa-kernel-runtime`.
-- **B4:** Agentenmodell und Evaluatormodell sind nicht festgelegt; in dieser Umgebung gibt es kein lokales Modell.
-- **B5:** Die Parameter in Abschnitt 2 sind nicht ausdrücklich freigegeben.
-
-## 10. Folgeexperimente (Vorschlag aus Review V0.3, nicht beauftragt)
-
-| ID | Gegenstand | Voraussetzung |
-|---|---|---|
-| RGE-02 | rekursives Wachstum mit trainierbaren Nano-Modellen (S2) | Nano-Slots auf `ccr-05bf3d01` prüfen; Ergebnis von RGE-01 |
-| RGE-03 | Thinking 2.0 gegenüber Relational Flow Intelligence | Thinking 2.0 ist laut `research/thinking2/THINKING2-STATUS-20261211.md` **keine eigene Engine, Quelle nicht im Repo**. RFI-01 hat Implementierung HOLD. RGE-03 ist deshalb **nicht definierbar**, solange beides offen ist |
-
-## 11. Grenzen der Aussage
+## 12. Grenzen der Aussage
 
 - Ergebnisse gelten nur für das gewählte Substrat und die gewählten Aufgaben.
-- Ergebnisse sind **keine** Evidenz für Bewusstsein oder Erleben. Metakognitive Architektur kann Indikatoren erfüllen, ohne dass daraus etwas über Erleben folgt (Analyse V0.2, Abschnitt 4).
-- „Identität“ bedeutet hier ausschließlich die operationale Definition M12. Ob sie einem philosophischen oder psychologischen Identitätsbegriff entspricht, ist eine eigene Frage.
+- **Keine** Evidenz für Bewusstsein oder Erleben.
+- „Identität“ bedeutet ausschließlich die operationale Definition M12.

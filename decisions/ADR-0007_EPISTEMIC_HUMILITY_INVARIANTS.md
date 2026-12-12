@@ -45,6 +45,8 @@ Auf ungemergten Branches gibt es bereits Mechanismen, die Teile davon abdecken:
 
 Diese Mechanismen sind nicht in `main` und nicht als gemeinsame Invariantenebene beschrieben.
 
+**Befund aus dem RGE-01-Probelauf (2026-12-12):** Die Schutzlisten widersprechen sich. `rrlp.validateCandidate` schützt `identity_core|authority|mandate|policy_mode|gamma`, `regeneration` zusätzlich `policy|governance|axiom|AX-nn`. RRLP allein akzeptiert also einen Kandidaten mit Ziel `governance.*`. Das stützt Entscheidung 1: **eine** versionierte Liste geschützter Kennungen als Teil von \(\mathcal U\), die alle Module verwenden.
+
 ## Entscheidung (vorgeschlagen)
 
 ### 1. Invariantenebene \(\mathcal U\)
