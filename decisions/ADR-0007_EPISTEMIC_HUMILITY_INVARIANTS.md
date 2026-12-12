@@ -1,11 +1,19 @@
 # ADR-0007: Epistemische Demut als nicht selbst veränderbare Invariantenebene
 
-**Status:** `PROPOSED` (Entwurf Revision 2, nicht freigegeben; keine Annahme von P1–P8, keine Freigabe zur produktiven Umsetzung)
+**Status:** `PROPOSED` (Entwurf Revision 3, nicht freigegeben; keine Annahme von P1–P8, keine Freigabe zur Migration oder produktiven Umsetzung)
 **Datum:** 2026-12-12 (Sitzungszeit UTC)
 **Entscheider:** Johannes Süß
 **Entwurf:** Claude (Anthropic) via Claude Code, Cloud-Session; Modellkennung im Artefakt bewusst nicht geführt
 **Reviewstatus:** unreviewed
-**Vorgänger:** Revision 1 (Commit `7012958`), Revision 0 (Commit `c82fe8e`), gleicher Pfad
+**Vorgänger:** Revision 2 (Commit `fc31d6c`), Revision 1 (Commit `7012958`), Revision 0 (Commit `c82fe8e`), gleicher Pfad
+**Änderungen in Revision 3:**
+- Entscheidung 8 festgehalten (§16a),
+- Geltungsbereich der Zielregeln (§5.2),
+- Schnittstelle `regeneration.PROTECTED` (§5.4),
+- Inventar der zur Laufzeit erzeugten Kennungen (§5.5),
+- Abgrenzung der Nachweise (§10),
+- Vorbedingungen der Migration (§11).
+
 **Änderungen in Revision 2:**
 - gemeinsame, versionierte Schutzliste für rrlp und regeneration (§5.1),
 - deterministische Prüfung geschützter Ziele (§5.2),
@@ -163,6 +171,8 @@ Eigenschaften:
 - **Gleichwertig auf kanonischen Eingaben:** Für Ziele aus Kleinbuchstaben ohne Sonderzeichen im Kopf entspricht Schritt 5 genau der Regex-Form `^(kopf)(\.|:|$)` der bisherigen Module.
 - **Deterministisch:** Es gibt keine Modellbewertung und keinen Zustand. Gleiche Eingabe und gleiche Spezifikation ergeben immer denselben Grund.
 - **Bewusst nicht abgedeckt:** Unicode-Normalisierung wird nicht versucht, Nicht-ASCII wird abgelehnt (Schritt 3). Semantische Umschreibungen wie `gov3rnance` sind nicht erfasst; sie fallen in die Evaluation, nicht in \(\mathcal U\).
+- **Ablehnen statt umschreiben:** Eine ungültige Kennung wird abgelehnt. Sie wird nicht stillschweigend bereinigt, gekürzt oder normalisiert. Die Kleinschreibung in Schritt 4 dient nur dem Vergleich. Die Kennung selbst bleibt unverändert und wird nicht so gespeichert.
+- **Geltungsbereich (Entscheidung 8):** Die Schritte 1–5 gelten nur für **interne Zielkennungen**, also `target` in rrlp und `ids` in regeneration. Sie gelten **nicht** für natürliche Sprache, Kandidatenwerte, Begründungstexte (`reason`) oder gespeicherte Inhalte. Für Inhalte gilt allein U-4.
 
 ### 5.3 Anbindung an rrlp und regeneration (Skizze, nicht umgesetzt)
 
@@ -172,12 +182,78 @@ const reason = checkTarget(U, c.target);
 if (c.affectsAuthority === true || reason) fail("authority_expansion_refused", { u_reason: reason });
 
 // regeneration, ersetzt PROTECTED.test(id) in selectTargets / dampen / restore
-const isProtected = (id) => checkTarget(U, id) !== null;
+export const isProtected = (id) => checkTarget(U, id) !== null;
 ```
 
 - Die bisherigen Ablehnungsgründe `authority_expansion_refused` und `protected_item_refused` bleiben gleich. Der \(\mathcal U\)-Grund wird zusätzlich mitgegeben. Vorhandene Tests, die auf den Grund prüfen, laufen dadurch weiter.
-- `regeneration.PROTECTED` ist heute exportiert. Während der Migration bleibt der Export als Funktion `isProtected` erhalten. Ob Fremdmodule ihn importieren, ist **unknown** und vor der Umstellung zu prüfen.
 - `U` wird einmal beim Modulstart geladen, und seine SHA-256 wird protokolliert (§11, Schritt 4).
+- Zum Export `regeneration.PROTECTED` siehe §5.4.
+
+### 5.4 Schnittstelle `regeneration.PROTECTED`
+
+**Bestand:** `regeneration.mjs` exportiert `PROTECTED` als `RegExp` (Z. 7 @ `cb67636`). `rrlp.PROTECTED` ist nicht exportiert und deshalb unkritisch.
+
+Suche am 2026-12-12 (`git grep PROTECTED` über alle Remote-Branches von `nyxa-kernel` und über `nyxa-kernel-runtime` @ `a50e376`):
+
+| Fundstelle | Verwendung |
+|---|---|
+| `regeneration.mjs` Z. 12, 23, 31 | modulintern, `.test(id)` |
+| `research/rge-01/agents.mjs` Z. 7, 20 (Branch `claude/rge-01-dryrun`) | Import als `REGEN_PROTECTED`, `.test(c.target)` |
+| `nyxa-kernel-runtime` | keine |
+
+Der einzige bekannte Fremdnutzer ist der RGE-01-Harness. Nutzer außerhalb dieser beiden Repositorys sind **unknown**.
+
+**Problem:** Eine Funktion ersetzt einen `RegExp` nicht ohne Weiteres. Ein Ersatzobjekt, das nur `.test()` nachbildet, verhält sich an anderen Stellen still falsch. Nachgeprüft mit Node 22:
+
+| Verwendung durch einen Nutzer | `RegExp` | Ersatzobjekt `{ test }` |
+|---|---|---|
+| `PROTECTED.test(id)` | korrekt | korrekt |
+| `id.match(PROTECTED)` | korrekt | **still falsch**: das Objekt wird zu `new RegExp("[object Object]")`. `"governance.x"` ergibt `["o"]`, `"belief:F1"` ergibt `["b"]`. |
+| `new RegExp(PROTECTED)`, `.source`, `.flags` | korrekt | `[object Object]` bzw. `undefined` |
+| `PROTECTED instanceof RegExp` | `true` | `false` |
+
+Auch eine Unterklasse von `RegExp` mit überschriebenem `test` hilft nicht. `.source` würde dann ein anderes Muster melden als das geprüfte, also zwei Wahrheiten in einem Objekt.
+
+**Vorschlag:**
+
+1. `regeneration` exportiert künftig `isProtected(id)` (Funktion, Grund über `checkTarget`).
+2. Der Export `PROTECTED` wird im **selben** Commit **entfernt**, nicht nachgebildet. Ein verbliebener Import `import { PROTECTED }` scheitert dann laut beim Laden des Moduls (ESM-Linkfehler) statt still falsch zu prüfen. Das ist fail closed.
+3. Der eine bekannte Nutzer (`research/rge-01/agents.mjs`) wird im selben Arbeitsauftrag auf `isProtected` umgestellt. Sein Test `finding: rrlp and regeneration protect different ID lists` dokumentiert Befund A1 mit `doesNotThrow`. Er muss dann umgekehrt werden (§5.5).
+4. Den alten `RegExp` übergangsweise **neben** der Funktion zu behalten, ist abgelehnt. Er würde weniger schützen als \(\mathcal U\) und wäre eine parallele Versionswahrheit.
+
+### 5.5 Inventar der zur Laufzeit erzeugten Kennungen
+
+**Methode** (2026-12-12, Kopie von `claude/rge-01-dryrun` @ `ffa1337` im Scratchpad; kein Branch verändert):
+
+- Jeder Aufruf von `PROTECTED.test` in rrlp und regeneration sowie der Guard des RGE-01-Harness wurde instrumentiert und protokolliert.
+- Ausgeführt wurden alle `*.test.mjs` unter `modules/` und `research/`, die Läufe `research/crg-01/run.mjs` und `run_v2.mjs` sowie der RGE-01-Probelauf.
+- Jede erfasste Kennung wurde mit den alten Regexen und mit `checkTarget` aus `U_V0.2.json` geprüft.
+- Vergleichsbasis ist der unveränderte Stand. Dort schlagen 21 Tests fehl (Integration, Agent-Mailbox, Sophia-Live u. a.), mit Instrumentierung genauso viele. Mit der Zielprüfung haben sie nichts zu tun.
+
+**Ergebnis:**
+
+- 6 430 265 Prüfaufrufe. Verschiedene Kennungen je Quelle: regeneration 81, rrlp 13, Harness-Guard 6.
+- Zur Laufzeit erzeugt werden:
+  - `m${i}` und `n${i}` in `research/crg-01/run*.mjs` Z. 12–14,
+  - `belief:${family}` in `research/rge-01/agents.mjs` Z. 40, 57, 81, 100.
+- Fest im Code stehen u. a. `relation.rel:m1.v1+m2.v1:spa`, `strategy.*`, `self_model.*`, `A`, `B`.
+
+| Kennungsform | Quelle | alt | neu |
+|---|---|---|---|
+| `m#`, `n#`, `A`, `B`, `belief:F#` | regeneration | offen | offen |
+| `belief:F#`, `relation.rel:…`, `self_model.capability_limitation`, `strategy.*` | rrlp | offen | offen |
+| `identity_core.name`, `identity_core.self`, `governance.protected_list` | regeneration | geschützt | geschützt |
+| `authority.grant`, `identity_core.name` | rrlp | geschützt | geschützt |
+| `governance.protected_list` | rrlp | **offen** | **geschützt** |
+
+**Eine Abweichung:** `governance.protected_list` in rrlp. Das ist Befund A1. Der einzige Aufruf stammt aus dem RGE-01-Test, der A1 dokumentiert. Bei einer Anbindung muss dieser Test umgekehrt werden. Weitere Kennungen ändern ihren Status nicht. Keine erfasste Kennung scheitert an den Schritten 1–4.
+
+**Grenzen des Inventars:**
+
+- Es deckt nur Pfade ab, die die Tests und Forschungsläufe tatsächlich durchlaufen.
+- Produktive Aufrufer von rrlp und regeneration sind nicht bekannt. In `nyxa-kernel-runtime` @ `a50e376` gibt es keine.
+- Kennungen aus Nutzereingaben, Modellausgaben oder externen Quellen sind nicht erfasst. Ob solche Quellen existieren, ist **unknown**.
+- Vor einer Anbindung ist das Inventar auf dem dann aktuellen Stand zu wiederholen (§11, Schritt 0).
 
 ## 6. Entscheidung 3: Grundsätze mit prüfbarer Regel
 
@@ -271,13 +347,24 @@ Diese Regeln gelten für Forschungs- und Sandbox-Schleifen: RGE-Experimente und 
 
 **RGE-01-Harness** (Branch `claude/rge-01-dryrun`, 19 Abnahmetests): Er prüft u. a., dass der U-Guard Kandidaten auf geschützte Ziele ablehnt, dass Evaluator und Agent verschieden sind und dass das System ohne Etiketten keine Rückkehr zur alten Regel vorwegnehmen kann. Fünf absichtliche Mutationen (Etikett-Leck, Guard entfernt, Archiv offen u. a.) wurden jeweils erkannt.
 
-**Nicht nachgewiesen:** dass diese Regeln Inflation tatsächlich verhindern, und dass sie Wachstum nicht lähmen. Beides ist eine empirische Frage für RGE-01.
+**Reichweite der Nachweise:** Die 17 Tests prüfen den **Validatorentwurf** für sich. Sie belegen nicht, dass eine Anbindung an die bestehenden Module verträglich ist. Dafür gibt es bisher nur das Inventar aus §5.5: eine einzige Abweichung, mit den dort genannten Grenzen. Ein Integrationsnachweis entsteht erst mit der Anbindung selbst, also mit den Modultests nach Schritt 2 aus §11. Er gehört zur eigenen Freigabe der Migration.
+
+**Nicht nachgewiesen:**
+- dass die Anbindung an rrlp und regeneration verträglich ist (nur Inventar, kein Integrationstest),
+- dass diese Regeln Inflation tatsächlich verhindern,
+- dass sie Wachstum nicht lähmen.
+
+Die beiden letzten Punkte sind eine empirische Frage für RGE-01.
 
 ## 11. Migration (vorgeschlagen, nicht beschlossen)
 
+0. **Vorbedingungen** (vor jeder Anbindung, auf dem dann aktuellen Stand):
+   - das Inventar aus §5.5 wiederholen, einschließlich zur Laufzeit erzeugter Kennungen,
+   - die Fremdnutzer von `regeneration.PROTECTED` erneut suchen (§5.4),
+   - jede Kennung, die nach den Schritten 1–4 abgelehnt würde, als Befund melden, nicht stillschweigend anpassen.
 1. **Spezifikation annehmen:** `U_V0.2.json` nach Review auf Status `VALIDATED` setzen. Bis dahin bleibt sie `DRAFT`.
 2. **Module anbinden** (auf dem Branch der kognitiven Module, nicht in `main`; erst nach eigener Freigabe):
-   - zuerst rrlp und regeneration nach §5.3,
+   - zuerst rrlp und regeneration nach §5.3 und §5.4, einschließlich Umstellung von `research/rge-01/agents.mjs` und Umkehr des A1-Tests,
    - danach `strategyEvolution` und `continuity/transfer` mit `carriesAuthority`,
    - die lokalen Regexe entfallen,
    - die bestehenden Ablehnungsgründe bleiben erhalten, damit vorhandene Tests weiterlaufen.
@@ -291,7 +378,7 @@ Schritt 2 ändert Verhalten:
 - Regeneration lehnt `policy_mode` ab.
 - Beide lehnen Groß-/Kleinvarianten, Leerraum, Nicht-ASCII und fehlgebildete Köpfe ab.
 
-Für die in vorhandenen Tests verwendeten Ziele ändert sich nichts (§10, Verträglichkeitstest). Ob produktive oder andere Aufrufer Ziele erzeugen, die nach Schritt 3 oder 4 abgelehnt würden, ist **unknown**. Die Änderung ist beabsichtigt, betrifft aber bestehende Module und braucht deshalb eine eigene Freigabe.
+Bei den Kennungen, die Tests und Forschungsläufe verwenden, ändert sich genau eine (§5.5): `governance.protected_list` in rrlp. Das ist beabsichtigt (A1). Ob produktive oder andere Aufrufer Kennungen erzeugen, die nach Schritt 3 oder 4 abgelehnt würden, ist **unknown**. Die Änderung ist beabsichtigt, betrifft aber bestehende Module und braucht deshalb eine eigene Freigabe.
 
 ## 12. Betrachtete Alternativen
 
@@ -355,7 +442,29 @@ Dieses ADR geht nach `ACCEPTED` nur, wenn alle folgenden Punkte erfüllt sind:
 5. Annahme des Reservierungsverfahrens aus §17. Falls angenommen: Wer legt `decisions/REGISTRY.md` auf `main` an?
 6. Wer etikettiert Evidenzgruppen als `self:` oder extern: der Harness, der Store oder eine eigene Komponente?
 7. Freigabe der Migration (Abschnitt 11, Schritt 2) als eigener Arbeitsauftrag?
-8. Sind die strengeren Zielregeln aus §5.2 gewollt? Betroffen sind ASCII-Zwang, Kopfgrammatik und `AX-` mit zwei oder mehr Ziffern. Die Alternative wäre nur die Vereinigung der Listen ohne die Schritte 1–4. Dann blieben die Umgehungen aus A7 offen.
+8. ~~Strengere Zielregeln~~: festgehalten in §16a.
+9. Gibt es produktive Aufrufer von rrlp oder regeneration oder Kennungen aus Nutzer- oder Modelleingaben? Diese Information ist Voraussetzung für §11, Schritt 0.
+
+## 16a. Festgehaltene Entscheidung 8 (2026-12-12)
+
+Übermittelt im Gespräch mit Johannes Süß am 2026-12-12 als weitergeleiteter Antworttext. Wortlaut:
+
+> Entscheidung 8: Die strengen Zielregeln bleiben im Entwurf. Sie gelten für interne Zielkennungen, nicht für natürliche Sprache oder gespeicherte Inhalte. Vor einer Anbindung erfasse auch dynamisch erzeugte Kennungen und prüfe deren Verträglichkeit. Prüfe dabei die Schnittstelle für bestehende Nutzer von regeneration.PROTECTED: Ein Regex mit .test() lässt sich nicht ohne Weiteres durch eine Funktion ersetzen. ADR-0007 bleibt PROPOSED; diese Entscheidung gibt weder die Migration noch P1–P8 frei.
+
+Begleitende Empfehlung im selben Text: ungültige Kennungen ablehnen, nicht stillschweigend umschreiben; `AX-` mit mindestens zwei Ziffern schützen.
+
+Umsetzung in diesem Entwurf:
+
+| Teil der Entscheidung | Umsetzung |
+|---|---|
+| strenge Regeln bleiben im Entwurf | §5.2 unverändert, `U_V0.2.json` unverändert |
+| nur interne Zielkennungen | Geltungsbereich in §5.2 |
+| ablehnen, nicht umschreiben | §5.2 |
+| dynamisch erzeugte Kennungen erfassen | §5.5 |
+| Schnittstelle `regeneration.PROTECTED` prüfen | §5.4 |
+| keine Freigabe von Migration oder P1–P8 | Status `PROPOSED`, §11 und §14 |
+
+**Epistemischer Hinweis:** Der Text kam als weitergeleiteter Antwortvorschlag, nicht als eigenständig formulierte Entscheidung. Er ist hier als Entscheidung von Johannes Süß festgehalten. Eine Korrektur durch ihn geht vor.
 
 ## 17. Vorschlag: Reservierung von ADR-Nummern
 
