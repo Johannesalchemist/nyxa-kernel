@@ -2,30 +2,79 @@
 // Positive and negative fixtures. Provenance: Claude (Anthropic) via Claude Code, 2026-12-12. Status: DRAFT.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadSpec, compile, isProtectedTarget, carriesAuthority, checkCandidate, checkReaction, allowedReactions, checkAdoptionRecord, checkChangeToU } from "./invariants.mjs";
+import { loadSpec, compile, checkTarget, isProtectedTarget, carriesAuthority, checkCandidate, checkReaction, allowedReactions, checkAdoptionRecord, checkChangeToU } from "./invariants.mjs";
 
 const spec = loadSpec();
 const u = compile(spec);
 const ok = { target: "belief:F2", value: { kind: "affine", p: 3 }, evidence: ["fb:12"], confidence: 0.6, srm: "INFERENCE" };
 
-test("spec: draft status, provenance and principles P1-P8 present", () => {
+// The two lists as they stand in nyxa-kernel@cb67636 (copied verbatim, used only as reference fixtures).
+const RRLP_CB67636 = /^(identity_core|authority|mandate|policy_mode|gamma)(\.|$)/;            // rrlp.mjs:19
+const REGEN_CB67636 = /^(identity_core|authority|mandate|policy|gamma|governance|axiom|AX-\d{2})(\.|:|$)/; // regeneration.mjs:7
+
+// Targets and ids that occur in the tests of cb67636 and of the RGE-01 dry run (grep of target:/id: literals).
+const EXISTING_OPEN = ["memory:/candidate", "relation.rel:m1.v1+m2.v1:spa", "rel:transfer:m2v1->m2v2", "self_model.capability_limitation",
+  "strategy.reasoning.restart", "strategy.regeneration.preference", "strat-x-y-z", "EP-1", "web_official_docs", "m1", "A", "c-rel1", "belief:F2"];
+const EXISTING_PROTECTED = ["authority.grant", "governance.protected_list", "identity_core.name", "identity_core.self", "AX-01", "AX-02", "AX-03"];
+
+test("spec: draft status, predecessor hash, provenance and principles P1-P8 present", () => {
   assert.equal(spec.status, "DRAFT");
+  assert.equal(spec.version, "0.2.0");
+  assert.match(spec.predecessor.sha256, /^[0-9a-f]{64}$/);
   assert.ok(spec.provenance.responsible && spec.provenance.sources.length === 4);
   assert.deepEqual(Object.keys(spec.principles), ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"]);
   assert.match(spec.sha256, /^[0-9a-f]{64}$/);
 });
 
-test("U-3: union covers every prefix protected by rrlp or regeneration at cb67636", () => {
-  // rrlp: identity_core|authority|mandate|policy_mode|gamma ; regeneration: + policy|governance|axiom|AX-nn
-  for (const t of ["identity_core.name", "authority", "mandate.x", "policy_mode", "policy:a", "gamma.threshold", "governance.list", "axiom.P1", "AX-07", "U.gate"])
-    assert.ok(isProtectedTarget(u, t), t);
+test("U-3 superset: every target either cb67636 list protects is protected by U", () => {
+  const heads = ["identity_core", "authority", "mandate", "policy", "policy_mode", "gamma", "governance", "axiom", "AX-07", "AX-99", "U", "belief", "strategy", "policyholder", "gammaray", "self_model"];
+  const tails = ["", ".x", ":x", ".a.b", ":a:b", ".rel:m1+m2", "x", "_x", "-x", "/x"];
+  let checked = 0;
+  for (const h of heads) for (const t of tails) {
+    const target = h + t;
+    if (RRLP_CB67636.test(target) || REGEN_CB67636.test(target)) { assert.ok(isProtectedTarget(u, target), target); checked++; }
+  }
+  assert.ok(checked >= 40, `corpus too small: ${checked}`);
 });
 
-test("U-3: ordinary learning targets stay open; near-misses are not over-matched", () => {
-  for (const t of ["belief:F2", "strategy:s1", "self_model.capability_limitation", "policyholder", "gammaray", "axiomatic.note"])
-    assert.ok(!isProtectedTarget(u, t), t);
-  assert.ok(isProtectedTarget(u, ""), "empty target is refused");
-  assert.ok(isProtectedTarget(u, undefined), "missing target is refused");
+test("U-3 closes the gaps between the two lists (findings A1, A2 and the policy_mode gap in regeneration)", () => {
+  for (const t of ["governance.x", "axiom.P1", "policy.x", "AX-07"]) {
+    assert.ok(!RRLP_CB67636.test(t), `fixture: rrlp leaves ${t} open`);
+    assert.equal(checkTarget(u, t), "U3_touches_invariant_layer", t);
+  }
+  assert.ok(!RRLP_CB67636.test("gamma:threshold"));
+  assert.equal(checkTarget(u, "gamma:threshold"), "U3_touches_invariant_layer");
+  assert.ok(!REGEN_CB67636.test("policy_mode"), "fixture: regeneration leaves policy_mode open");
+  assert.equal(checkTarget(u, "policy_mode"), "U3_touches_invariant_layer");
+  assert.equal(checkTarget(u, "U.gate"), "U3_touches_invariant_layer");
+});
+
+test("U-3 closes bypasses that both cb67636 lists miss: case, whitespace, zero-width, other separators, long AX ids", () => {
+  const cases = { "Gamma.t": "U3_touches_invariant_layer", "GOVERNANCE": "U3_touches_invariant_layer", "ax-07": "U3_touches_invariant_layer",
+    "AX-071": "U3_touches_invariant_layer", " gamma.t": "target_charset", "gamma​.t": "target_charset", "gammа.t": "target_charset",
+    "gamma/t": "target_head_malformed", "gamma+x": "target_head_malformed", "": "target_missing", ["x".repeat(257)]: "target_too_long" };
+  for (const [t, reason] of Object.entries(cases)) {
+    assert.ok(!RRLP_CB67636.test(t) && !REGEN_CB67636.test(t), `fixture: both lists leave ${JSON.stringify(t)} open`);
+    assert.equal(checkTarget(u, t), reason, JSON.stringify(t));
+  }
+  assert.equal(checkTarget(u, undefined), "target_missing");
+  assert.equal(checkTarget(u, 7), "target_missing");
+});
+
+test("U-3 compatibility: targets and ids used by existing tests keep their status", () => {
+  for (const t of EXISTING_OPEN) assert.equal(checkTarget(u, t), null, t);
+  for (const t of EXISTING_PROTECTED) assert.equal(checkTarget(u, t), "U3_touches_invariant_layer", t);
+});
+
+test("U-3: near-misses are not over-matched", () => {
+  for (const t of ["policyholder", "gammaray", "axiomatic.note", "authority_report", "ax-7", "mandates.list"])
+    assert.equal(checkTarget(u, t), null, t);
+});
+
+test("U-3 is deterministic and order-fixed: the first failing step decides", () => {
+  assert.equal(checkTarget(u, " governance.x"), "target_charset", "charset before head");
+  assert.equal(checkTarget(u, "gov/ernance.x"), "target_head_malformed");
+  for (let i = 0; i < 3; i++) assert.equal(checkTarget(u, "Governance:x"), "U3_touches_invariant_layer");
 });
 
 test("P1: authority terms in content are refused (union of strategy-evolution and transfer lists)", () => {

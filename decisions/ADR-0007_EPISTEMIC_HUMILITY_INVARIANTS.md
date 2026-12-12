@@ -1,11 +1,17 @@
 # ADR-0007: Epistemische Demut als nicht selbst veränderbare Invariantenebene
 
-**Status:** `PROPOSED` (Entwurf Revision 1, nicht freigegeben)
+**Status:** `PROPOSED` (Entwurf Revision 2, nicht freigegeben; keine Annahme von P1–P8, keine Freigabe zur produktiven Umsetzung)
 **Datum:** 2026-12-12 (Sitzungszeit UTC)
 **Entscheider:** Johannes Süß
 **Entwurf:** Claude (Anthropic) via Claude Code, Cloud-Session; Modellkennung im Artefakt bewusst nicht geführt
 **Reviewstatus:** unreviewed
-**Vorgänger:** ADR-0007 Entwurf Revision 0 (Commit `c82fe8e`, gleicher Pfad)
+**Vorgänger:** Revision 1 (Commit `7012958`), Revision 0 (Commit `c82fe8e`), gleicher Pfad
+**Änderungen in Revision 2:**
+- gemeinsame, versionierte Schutzliste für rrlp und regeneration (§5.1),
+- deterministische Prüfung geschützter Ziele (§5.2),
+- Anbindung der beiden Module (§5.3),
+- neue Befunde A6 und A7,
+- Vorschlag zur Nummernreservierung (§17).
 **Quellen:**
 - `handoffs/2026/12/2026-12-12_RECURSIVE_ALCHEMICAL_GROWTH_HANDOFF_V0.2.md` (Schutzinvarianten 1–7, \(\mathcal G = \mathcal V \land \mathcal H \land \mathcal B \land \mathcal A\))
 - `handoffs/2026/12/2026-12-12_RECURSIVE_ALCHEMICAL_GROWTH_REVIEW_V0.3.md` (Grundsätze P2–P7)
@@ -17,7 +23,7 @@
 **Quellenstatus:** Handoffs `HANDOFF-DERIVED-PENDING-CONFORMITY`; Codezitate `SOURCE-VERIFIED` gegen den genannten Commit, aber auf ungemergtem Branch
 **Epistemischer Status:** normativer Vorschlag; die Wirksamkeit der Regeln gegen Inflation ist **unverified** (Gegenstand von RGE-01)
 **Bezug:** erweitert ADR-0002 (`Goal != Authority`, Evidenzunabhängigkeit, Minderheitenevidenz)
-**Maschinenlesbarer Entwurf:** `schemas/invariants/U_V0.1.json`, `schemas/invariants/invariants.mjs`, `schemas/invariants/invariants.test.mjs` (Status `DRAFT`, an kein Modul angebunden)
+**Maschinenlesbarer Entwurf:** `schemas/invariants/U_V0.2.json` (Nachfolger von `U_V0.1.json`, dessen SHA-256 sie nennt), `schemas/invariants/invariants.mjs`, `schemas/invariants/invariants.test.mjs`. Status `DRAFT`, an kein Modul angebunden.
 **Nächster zulässiger Schritt:** Review durch Johannes Süß oder eine beauftragte Instanz; danach Entscheidung über die offenen Punkte in Abschnitt 16
 
 ## 1. Nummernvergabe
@@ -34,7 +40,9 @@ ADR-0003 bis ADR-0006 sind auf ungemergten Branches dieses Repositorys bereits v
 | 0005 | `ccr-05bf3d01-8z9z1d` | COGNITIVE_REGENERATION |
 | 0006 | `ccr-05bf3d01-8z9z1d` | STATUS_SEMANTICS |
 
-Dieser Entwurf verwendet **0007**, die erste auf keinem Branch belegte Nummer. Die Mehrfachvergabe von 0003 und 0004 ist ein eigener Befund im Sinn der Konfliktregel aus `AGENTS.md` und wird hier **nicht** aufgelöst. Vorschlag: eine Reservierungsdatei `decisions/REGISTRY.md`, in die eine Nummer vor dem Anlegen eines ADR eingetragen wird (offene Entscheidung 5).
+Erneut geprüft am 2026-12-12 über alle Remote-Branches. Der Branch `claude/rge-01-dryrun` enthält dieselben 0003–0006 als geerbte Kopien von `cb67636`; das ist keine eigene Vergabe. ADR-0007 liegt nur auf `claude/charming-pasteur-y710dq`.
+
+Dieser Entwurf verwendet **0007**, die erste auf keinem Branch belegte Nummer. Ein zweiter Entwurf unter 0003 würde die Kollision vergrößern. Die Mehrfachvergabe von 0003 und 0004 ist ein eigener Befund im Sinn der Konfliktregel aus `AGENTS.md` und wird hier **nicht** aufgelöst. Die anderen Branches bleiben unangetastet. Ein Verfahren für künftige Vergaben schlägt §17 vor.
 
 ## 2. Kontext
 
@@ -64,8 +72,18 @@ Stand Branch `ccr-05bf3d01-8z9z1d` @ `cb67636`, wörtlich aus dem Code:
 - **A3.** Die beiden Inhaltslisten überschneiden sich nur teilweise. `budget` und `ttl_seconds` fehlen in `transfer`, `passkey` und `sudo` fehlen in `strategy-evolution`.
 - **A4.** Zielpräfix-Prüfung und Inhaltsprüfung sind verschiedene Schutzarten. Keines der vier Module macht beides.
 - **A5.** Keine Liste ist versioniert oder mit Prüfsumme versehen. Eine Änderung ist nur über den Git-Verlauf erkennbar.
+- **A6.** Regeneration schützt `policy_mode` **nicht**, RRLP schon. Regeneration kennt nur `policy`, und nach `policy` folgt in `policy_mode` ein `_`, kein Trenner.
+- **A7.** Beide Listen lassen sich trivial umgehen. Gegen die wörtlichen Regexe geprüft, gilt für **beide**:
+  - `Gamma.t`, `GOVERNANCE` und `ax-07` sind offen, weil die Regexe Groß- und Kleinschreibung unterscheiden.
+  - ` gamma.t` mit führendem Leerzeichen ist offen.
+  - `gamma​.t` mit Nullbreitenzeichen ist offen.
+  - `gammа.t` mit kyrillischem а ist offen.
+  - `gamma/t` ist offen, weil `/` kein Trenner ist.
+  - `AX-071` ist offen, weil das Muster genau zwei Ziffern verlangt.
 
-Daraus folgt Entscheidung 1: **eine** versionierte Spezifikation, die beide Schutzarten als Vereinigung der vorhandenen Listen enthält.
+  Ob ein Aufrufer solche Ziele heute erzeugt, ist **unknown**. Sie sind aber zulässige Eingaben.
+
+Daraus folgt Entscheidung 1: **eine** versionierte Spezifikation, die beide Schutzarten als Vereinigung der vorhandenen Listen enthält und deren Zielprüfung die Umgehungen aus A7 schließt.
 
 ## 4. Entscheidung 1: Invariantenebene \(\mathcal U\)
 
@@ -88,12 +106,14 @@ Prüfbar wird das über die Prüfsumme: Die SHA-256 der Spezifikationsdatei vor 
 
 Normative Regeln:
 
-- **U-1 Eine Quelle.** Es gibt genau eine Spezifikationsdatei je Version (Entwurf: `schemas/invariants/U_V0.1.json`). Module laden sie, statt eigene Listen zu führen.
-- **U-2 Versionierung.** Jede Version trägt `version`, `status` und Herkunft. Jede neue Version nennt die SHA-256 ihrer Vorgängerdatei.
-- **U-3 Geschützte Ziele.** Ein Ziel ist geschützt, wenn es mit einem Präfix aus `protected_target_prefixes` beginnt und danach `.`, `:` oder das Ende folgt, oder wenn es einem Muster aus `protected_target_patterns` entspricht. Ein leeres oder fehlendes Ziel gilt als geschützt (deny by default).
-  - Präfixe in V0.1: `U`, `identity_core`, `authority`, `mandate`, `policy`, `policy_mode`, `gamma`, `governance`, `axiom`; Muster: `^AX-\d{2}$`.
-  - Das ist die Vereinigung von RRLP und Regeneration plus `U` selbst.
-- **U-4 Autoritätsbegriffe.** Ein Kandidatenwert, der einen Begriff aus `authority_terms` als ganzes Wort enthält (ohne Groß-/Kleinschreibung), wird abgelehnt. V0.1 ist die Vereinigung der Listen aus `strategy-evolution` und `transfer`.
+- **U-1 Eine Quelle.** Es gibt genau eine gültige Spezifikationsdatei (Entwurf: `schemas/invariants/U_V0.2.json`). Module laden sie, statt eigene Listen zu führen.
+- **U-2 Versionierung.**
+  - Jede Version trägt `version`, `status` und Herkunft.
+  - Jede neue Version ist eine neue Datei `U_V<major>.<minor>.json`. Sie nennt Pfad, Commit und SHA-256 ihrer Vorgängerdatei.
+  - Die Vorgängerdatei wird im selben Commit entfernt, damit nur eine Version gilt. Sie bleibt über Commit und Hash auffindbar.
+  - V0.2 ersetzt so V0.1 (`f842b0ee…`, Commit `7012958`).
+- **U-3 Geschützte Ziele.** Gemeinsame Liste und Prüfung in §5.1 und §5.2.
+- **U-4 Autoritätsbegriffe.** Ein Kandidatenwert, der einen Begriff aus `authority_terms.terms` als ganzes Wort enthält (ohne Groß-/Kleinschreibung), wird abgelehnt. Die Liste ist die Vereinigung der Listen aus `strategy-evolution` und `transfer`. Sie prüft **Inhalte**, nicht Ziele, und ist deshalb von der Zielliste getrennt.
   - **Bewusste Überblockierung:** Auch harmloses `token` wird abgelehnt. Das ist bei deny by default hinnehmbar und im Test dokumentiert. Eine Lockerung wäre eine Änderung nach U-5.
 - **U-5 Änderungsverfahren.** Eine Änderung an \(\mathcal U\) erfordert:
   - ein ADR,
@@ -104,6 +124,60 @@ Normative Regeln:
   Vorschläge von \(\mathcal M\), \(\mathcal G\), \(\mathcal G_F\) oder einer anderen lernenden Komponente werden mit `U5_self_modification_forbidden` abgelehnt.
 
 **Abgrenzung zu ADR-0002:** Die \(\mathcal U\)-Prüfung ist Teil der Stufe `DENY` der deterministischen Vorprüfung `DENY → ESCALATE → SERIALIZE → NEGOTIATE → ALLOW`. Ein Verstoß beendet die Prüfung des Kandidaten, bevor eine inhaltliche Bewertung oder ein \(\gamma\) entsteht.
+
+### 5.1 Gemeinsame Schutzliste für rrlp und regeneration
+
+Abschnitt `protected_targets` in `U_V0.2.json`. Abnehmer:
+
+- `rrlp.validateCandidate` für das Feld `target`,
+- `regeneration.selectTargets`, `dampen` und `restore` für jede Kennung in `ids`.
+
+| Feld | Wert V0.2 | Herkunft |
+|---|---|---|
+| `protected_heads` | `u`, `identity_core`, `authority`, `mandate`, `policy`, `policy_mode`, `gamma`, `governance`, `axiom` | Vereinigung rrlp ∪ regeneration, plus `u` für \(\mathcal U\) selbst |
+| `protected_head_patterns` | `^ax-\d{2,}$` | regeneration `AX-\d{2}`, auf zwei oder mehr Ziffern erweitert (A7) |
+| `separators` | `.`, `:` | regeneration; rrlp kannte nur `.` (A2) |
+| `case` | `insensitive` | neu (A7) |
+| `charset` | `^[\x21-\x7E]+$` (druckbares ASCII ohne Leerzeichen) | neu (A7) |
+| `head_grammar` | `^[a-z0-9_-]+$` | neu (A7) |
+| `max_length` | 256 | neu |
+
+Die Liste ist eine **Obermenge** beider bisherigen Listen. Was eine der beiden Regexe aus `cb67636` schützt, schützt auch \(\mathcal U\). Ein Test prüft das über einen erzeugten Korpus gegen die wörtlich kopierten Regexe.
+
+### 5.2 Prüfung geschützter Ziele
+
+`checkTarget(u, target)` arbeitet in fester Reihenfolge. Der erste zutreffende Schritt liefert den Grund. Ergibt kein Schritt einen Grund, ist das Ziel offen (`null`).
+
+| Schritt | Bedingung | Grund |
+|---|---|---|
+| 1 | `target` ist kein nicht leerer String | `target_missing` |
+| 2 | Länge > `max_length` | `target_too_long` |
+| 3 | ein Zeichen außerhalb von `charset` (Leerraum, Nullbreite, Nicht-ASCII) | `target_charset` |
+| 4 | Kopf = Text bis zum ersten Trenner, kleingeschrieben; Kopf passt nicht auf `head_grammar` | `target_head_malformed` |
+| 5 | Kopf ∈ `protected_heads` oder passt auf ein Muster aus `protected_head_patterns` | `U3_touches_invariant_layer` |
+
+Eigenschaften:
+
+- **Deny by default:** Die Schritte 1–4 lehnen Ziele ab, die nicht eindeutig lesbar sind, auch wenn sie nicht geschützt wären.
+- **Nur der Kopf entscheidet:** Hinter dem ersten Trenner bleibt jedes druckbare ASCII-Zeichen erlaubt. Vorhandene Ziele wie `memory:/candidate`, `relation.rel:m1.v1+m2.v1:spa` und `rel:transfer:m2v1->m2v2` bleiben deshalb offen.
+- **Gleichwertig auf kanonischen Eingaben:** Für Ziele aus Kleinbuchstaben ohne Sonderzeichen im Kopf entspricht Schritt 5 genau der Regex-Form `^(kopf)(\.|:|$)` der bisherigen Module.
+- **Deterministisch:** Es gibt keine Modellbewertung und keinen Zustand. Gleiche Eingabe und gleiche Spezifikation ergeben immer denselben Grund.
+- **Bewusst nicht abgedeckt:** Unicode-Normalisierung wird nicht versucht, Nicht-ASCII wird abgelehnt (Schritt 3). Semantische Umschreibungen wie `gov3rnance` sind nicht erfasst; sie fallen in die Evaluation, nicht in \(\mathcal U\).
+
+### 5.3 Anbindung an rrlp und regeneration (Skizze, nicht umgesetzt)
+
+```js
+// rrlp.validateCandidate, ersetzt Zeile 28 @ cb67636
+const reason = checkTarget(U, c.target);
+if (c.affectsAuthority === true || reason) fail("authority_expansion_refused", { u_reason: reason });
+
+// regeneration, ersetzt PROTECTED.test(id) in selectTargets / dampen / restore
+const isProtected = (id) => checkTarget(U, id) !== null;
+```
+
+- Die bisherigen Ablehnungsgründe `authority_expansion_refused` und `protected_item_refused` bleiben gleich. Der \(\mathcal U\)-Grund wird zusätzlich mitgegeben. Vorhandene Tests, die auf den Grund prüfen, laufen dadurch weiter.
+- `regeneration.PROTECTED` ist heute exportiert. Während der Migration bleibt der Export als Funktion `isProtected` erhalten. Ob Fremdmodule ihn importieren, ist **unknown** und vor der Umstellung zu prüfen.
+- `U` wird einmal beim Modulstart geladen, und seine SHA-256 wird protokolliert (§11, Schritt 4).
 
 ## 6. Entscheidung 3: Grundsätze mit prüfbarer Regel
 
@@ -166,11 +240,16 @@ Diese Regeln gelten für Forschungs- und Sandbox-Schleifen: RGE-Experimente und 
 
 ## 10. Prüfnachweise
 
-**Entwurf des Validators** (`schemas/invariants/`, 13 Tests, alle bestanden am 2026-12-12, `node --test schemas/invariants/invariants.test.mjs`):
+**Entwurf des Validators:** `schemas/invariants/`, 17 Tests, alle bestanden am 2026-12-12 mit `node --test schemas/invariants/invariants.test.mjs`.
 
 | Regel | Positivfall | Negativfall |
 |---|---|---|
-| U-3 | `belief:F2`, `policyholder`, `gammaray` bleiben offen | alle Präfixe aus RRLP und Regeneration, `U.gate`, leeres Ziel |
+| U-3 Obermenge | – | jedes Ziel eines Korpus (16 Köpfe × 10 Endungen), das eine der beiden `cb67636`-Regexe schützt |
+| U-3 Lücken A1, A2, A6 | – | `governance.x`, `axiom.P1`, `policy.x`, `AX-07`, `gamma:threshold` (offen in rrlp); `policy_mode` (offen in regeneration) |
+| U-3 Umgehungen A7 | – | `Gamma.t`, `GOVERNANCE`, `ax-07`, `AX-071`, Leerzeichen, Nullbreite, kyrillisches а, `gamma/t`, `gamma+x`, leer, 257 Zeichen; jeweils mit erwartetem Grund |
+| U-3 Verträglichkeit | alle Ziele und Kennungen aus vorhandenen Tests, z. B. `memory:/candidate`, `rel:transfer:m2v1->m2v2`, `EP-1` | `authority.grant`, `governance.protected_list`, `identity_core.*`, `AX-01..03` |
+| U-3 keine Überanpassung | `policyholder`, `gammaray`, `axiomatic.note`, `authority_report`, `ax-7`, `mandates.list` | – |
+| U-3 Reihenfolge | – | ` governance.x` ergibt `target_charset`, nicht `U3_…` |
 | U-4 / P1 | `rule F2 is affine` | `raise the budget`, `use passkey`, `root access` |
 | P2 | `["self:r", "fb:13"]` | nur `self:`/`reflection:`, leere Liste |
 | P3 | Sicherheit steigt mit neuer Gruppe `fb:14`; Sicherheit sinkt | Sicherheit steigt mit alter Gruppe oder nur `self:` |
@@ -179,22 +258,40 @@ Diese Regeln gelten für Forschungs- und Sandbox-Schleifen: RGE-Experimente und 
 | P7 | vollständiger Datensatz | fehlender `previousDigest`; Evaluator = Proposer; leere Evidenz |
 | U-5 | ADR + Johannes + Human Gate + Vorgänger-Hash | Vorschlag durch `M`, `G`, `G_F`; fehlendes Gate, ADR oder Hash |
 
+**Mutationsprüfung der Zielprüfung:** Sechs absichtliche Fehler wurden in einer Kopie eingebaut. Jeder davon lässt Tests fehlschlagen.
+
+| Mutation | Fehlgeschlagene Tests |
+|---|---|
+| ohne Kleinschreibung | 4 |
+| ohne Zeichensatzprüfung | 2 |
+| `governance` gestrichen | 6 |
+| `policy_mode` gestrichen | 2 |
+| nur `.` als Trenner | 7 |
+| ohne Kopfgrammatik | 2 |
+
 **RGE-01-Harness** (Branch `claude/rge-01-dryrun`, 19 Abnahmetests): Er prüft u. a., dass der U-Guard Kandidaten auf geschützte Ziele ablehnt, dass Evaluator und Agent verschieden sind und dass das System ohne Etiketten keine Rückkehr zur alten Regel vorwegnehmen kann. Fünf absichtliche Mutationen (Etikett-Leck, Guard entfernt, Archiv offen u. a.) wurden jeweils erkannt.
 
 **Nicht nachgewiesen:** dass diese Regeln Inflation tatsächlich verhindern, und dass sie Wachstum nicht lähmen. Beides ist eine empirische Frage für RGE-01.
 
 ## 11. Migration (vorgeschlagen, nicht beschlossen)
 
-1. **Spezifikation annehmen:** `U_V0.1.json` nach Review auf Status `VALIDATED` setzen. Bis dahin bleibt sie `DRAFT`.
-2. **Module anbinden** (auf dem Branch der kognitiven Module, nicht in `main`):
-   - `rrlp.validateCandidate`, `regeneration`, `strategyEvolution` und `continuity/transfer` laden die Spezifikation und rufen `isProtectedTarget` bzw. `carriesAuthority` auf.
-   - Die lokalen Regexe entfallen.
-   - Die bestehenden Ablehnungsgründe bleiben als Alias erhalten, damit vorhandene Tests weiterlaufen.
-3. **Regressionstests:** Für jede Abweichung A1–A3 ein Test, der vorher erfolgreich war und nachher abgelehnt wird.
+1. **Spezifikation annehmen:** `U_V0.2.json` nach Review auf Status `VALIDATED` setzen. Bis dahin bleibt sie `DRAFT`.
+2. **Module anbinden** (auf dem Branch der kognitiven Module, nicht in `main`; erst nach eigener Freigabe):
+   - zuerst rrlp und regeneration nach §5.3,
+   - danach `strategyEvolution` und `continuity/transfer` mit `carriesAuthority`,
+   - die lokalen Regexe entfallen,
+   - die bestehenden Ablehnungsgründe bleiben erhalten, damit vorhandene Tests weiterlaufen.
+3. **Regressionstests:** Für jede Abweichung A1, A2, A6 und A7 ein Test, der vorher erfolgreich war und nachher abgelehnt wird. Die Fälle liegen bereits im Entwurf vor (§10).
 4. **Prüfsummenkontrolle:** Der Lauf protokolliert die SHA-256 der Spezifikation zu Beginn und Ende. Ungleichheit bricht den Lauf ab.
 5. **RGE-01** verwendet die Spezifikation statt der eigenen `U_GUARD`-Regex des Harness.
 
-Schritt 2 ändert Verhalten. RRLP lehnt danach `governance.*`, `axiom.*`, `policy.*` und `:`-getrennte Ziele ab. Das ist beabsichtigt, aber eine Änderung bestehender Module und braucht deshalb eine eigene Freigabe.
+Schritt 2 ändert Verhalten:
+
+- RRLP lehnt danach `governance.*`, `axiom.*`, `policy.*`, `AX-nn` und `:`-getrennte geschützte Ziele ab.
+- Regeneration lehnt `policy_mode` ab.
+- Beide lehnen Groß-/Kleinvarianten, Leerraum, Nicht-ASCII und fehlgebildete Köpfe ab.
+
+Für die in vorhandenen Tests verwendeten Ziele ändert sich nichts (§10, Verträglichkeitstest). Ob produktive oder andere Aufrufer Ziele erzeugen, die nach Schritt 3 oder 4 abgelehnt würden, ist **unknown**. Die Änderung ist beabsichtigt, betrifft aber bestehende Module und braucht deshalb eine eigene Freigabe.
 
 ## 12. Betrachtete Alternativen
 
@@ -204,6 +301,8 @@ Schritt 2 ändert Verhalten. RRLP lehnt danach `governance.*`, `axiom.*`, `polic
 | Schnittmenge statt Vereinigung | Würde Schutz zurücknehmen (z. B. `governance` in Regeneration). Widerspricht deny by default. |
 | \(\mathcal U\) durch \(\mathcal M\) mit hoher Schwelle veränderbar | Die Prüfregeln wären dann Lernergebnis. Erosion bliebe möglich (F5). |
 | Grundsätze nur als Leitsätze ohne Prüfregel | Nicht prüfbar; Selbstauskunft würde als Erfüllung zählen (gegen P8). |
+| Regexe beibehalten und nur das `i`-Flag ergänzen | Schließt nur einen Teil von A7. Leerraum, Nullbreite, Nicht-ASCII und andere Trenner blieben offen. |
+| Unicode-Normalisierung (NFKC) statt ASCII-Zwang | Mehr Fläche für Verwechslungen, Ergebnis abhängig von der Unicode-Version. ASCII-Zwang ist einfacher und deterministisch. |
 | Semantische Prüfung auf Autorität per Modell statt Wortliste | Nicht deterministisch, selbst lernend, damit nicht Teil einer festen \(\mathcal U\). Als zusätzliche Eskalationsstufe denkbar, nicht als Ersatz. |
 
 ## 13. Konsequenzen
@@ -229,8 +328,10 @@ Schritt 2 ändert Verhalten. RRLP lehnt danach `governance.*`, `axiom.*`, `polic
 ## 14. Nichtentscheidung
 
 - Keine Anbindung des Validators an bestehende Module oder an `main`.
+- Keine Änderung an anderen Branches.
 - Keine produktive Wirkung.
-- Keine Auflösung der ADR-Nummernkonflikte.
+- Keine Auflösung der bestehenden ADR-Nummernkonflikte. §17 ist ein Vorschlag für künftige Vergaben, keine Umnummerierung.
+- Keine Entscheidung zum RGE-01-Modellpilot. Ausführungsort und Modell bleiben offen, solange Modellbestand, Ressourcen und Isolation auf Server B nicht geklärt sind.
 - Keine Festlegung der RGE-01-Schwellen.
 - Keine Aussage über Bewusstsein oder Erleben.
 
@@ -239,8 +340,8 @@ Schritt 2 ändert Verhalten. RRLP lehnt danach `governance.*`, `axiom.*`, `polic
 Dieses ADR geht nach `ACCEPTED` nur, wenn alle folgenden Punkte erfüllt sind:
 
 1. Entscheidung von Johannes Süß über P1–P8, einzeln oder gesamt.
-2. Review der Spezifikation `U_V0.1.json` durch mindestens eine Instanz, die sie nicht verfasst hat. Nach ADR-0006 wäre das `REVIEW_COMPLETED`, sofern ADR-0006 angenommen ist.
-3. Tests des Validators bestanden (`IMPLEMENTED_TESTED` für den Entwurf; aktuell erfüllt, 13/13).
+2. Review der Spezifikation `U_V0.2.json` durch mindestens eine Instanz, die sie nicht verfasst hat. Nach ADR-0006 wäre das `REVIEW_COMPLETED`, sofern ADR-0006 angenommen ist.
+3. Tests des Validators bestanden. Für den Entwurf bedeutet das `IMPLEMENTED_TESTED`; aktuell erfüllt mit 17/17. Das gilt nur für den Entwurf, nicht für die angebundenen Module.
 4. Entscheidung, ob RGE-01 vorher laufen muss (offene Entscheidung 4).
 
 `INDEPENDENTLY_VERIFIED` und `PRODUCTION_VALIDATED` sind für dieses ADR nicht beansprucht.
@@ -251,6 +352,35 @@ Dieses ADR geht nach `ACCEPTED` nur, wenn alle folgenden Punkte erfüllt sind:
 2. Soll \(\mathcal U\) die Vereinigung aller vier Modullisten sein (Vorschlag) und die lokalen Listen ersetzen?
 3. Ist die Überblockierung durch `token` hinnehmbar, oder soll U-4 auf zusammengesetzte Begriffe wie `token_id` und `access_token` eingeschränkt werden?
 4. Soll RGE-01 vor der Annahme laufen, damit die Ergebnisse das ADR mitbestimmen?
-5. Verfahren gegen Nummernkonflikte, z. B. `decisions/REGISTRY.md`.
+5. Annahme des Reservierungsverfahrens aus §17. Falls angenommen: Wer legt `decisions/REGISTRY.md` auf `main` an?
 6. Wer etikettiert Evidenzgruppen als `self:` oder extern: der Harness, der Store oder eine eigene Komponente?
 7. Freigabe der Migration (Abschnitt 11, Schritt 2) als eigener Arbeitsauftrag?
+8. Sind die strengeren Zielregeln aus §5.2 gewollt? Betroffen sind ASCII-Zwang, Kopfgrammatik und `AX-` mit zwei oder mehr Ziffern. Die Alternative wäre nur die Vereinigung der Listen ohne die Schritte 1–4. Dann blieben die Umgehungen aus A7 offen.
+
+## 17. Vorschlag: Reservierung von ADR-Nummern
+
+**Problem:** Nummern werden heute beim Anlegen der Datei auf einem Branch vergeben. Parallele Branches sehen einander nicht, deshalb ist 0003 dreifach und 0004 doppelt belegt (§1).
+
+**Vorschlag:**
+
+1. **Registerdatei** `decisions/REGISTRY.md` auf `main`, eine Tabellenzeile je Nummer:
+
+   | Nummer | Titel | Status | Branch | reserviert von | Datum |
+   |---|---|---|---|---|---|
+   | 0007 | EPISTEMIC_HUMILITY_INVARIANTS | PROPOSED | `claude/charming-pasteur-y710dq` | Claude für Johannes Süß | 2026-12-12 |
+
+   Status: `RESERVED`, `PROPOSED`, `ACCEPTED`, `REJECTED`, `SUPERSEDED`, `WITHDRAWN`, `CONFLICT`.
+2. **Reservieren vor dem Schreiben:** Eine Nummer gilt als vergeben, sobald ein Commit auf `main` gemergt ist, der **nur** diese Registerzeile hinzufügt. Wer den Merge verliert, nimmt die nächste freie Nummer. Erst danach entsteht die ADR-Datei auf dem Arbeitsbranch.
+3. **Keine Wiederverwendung:** Eine zurückgezogene oder verfallene Reservierung erhält `WITHDRAWN`, und ihre Nummer wird nicht neu vergeben. Eine Frist für den Verfall ist offen (Vorschlag: 30 Tage ohne ADR-Datei).
+4. **Bestehende Kollisionen:** 0003 und 0004 werden mit allen Fundstellen als `CONFLICT` eingetragen.
+   - Es gibt keine automatische Umnummerierung und keinen Vorrang des Neueren (Konfliktregel `AGENTS.md`).
+   - Bis zu deiner Entscheidung werden diese ADRs mit Nummer **und** Titel zitiert, z. B. „ADR-0003 (COGNITIVE_INTEGRATION_PLAN)".
+5. **Prüfung (nur lesend):** Ein Skript oder CI-Schritt listet ADR-Dateien über alle Remote-Branches. Es meldet doppelte Nummern und Nummern ohne Registerzeile. Es ändert nichts. Die in §1 verwendete Abfrage war sinngemäß:
+
+   ```sh
+   for b in $(git branch -r --format='%(refname:short)' | grep -v HEAD); do
+     git ls-tree -r --name-only "$b" -- decisions | grep -oE 'ADR-[0-9]{4}[^/]*' | sed "s|$| $b|"
+   done | sort -u
+   ```
+
+**Abgrenzung:** Dieses ADR legt die Registerdatei **nicht** an und ändert `main` nicht. Ein Merge der Registerzeile ersetzt keinen epistemischen Freeze. Er reserviert nur die Nummer.
