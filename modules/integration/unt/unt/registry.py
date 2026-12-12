@@ -1,0 +1,57 @@
+"""UNT-01H Model Registry + Learning Ratchet: unveraenderliche Versionen (content-addressed), hash-verkettetes Ledger, Shadow/Promotion/Rollback.
+Produktion bleibt NO-GO: PROMOTED wird verweigert (production_not_enabled). Capability does not imply authority."""
+import json, os, time
+from .contracts import sha, canon
+STATES = ("DEV_ARTEFACT", "NOT_QUALIFIED", "QUALIFIED_CANDIDATE", "SHADOW", "RETIRED")
+class RegistryError(Exception): pass
+class ModelRegistry:
+    def __init__(self, root): self.root = root; os.makedirs(os.path.join(root, "versions"), exist_ok=True); self.ledger = os.path.join(root, "ledger.jsonl"); open(self.ledger, "a").close()
+    def _entries(self): return [json.loads(l) for l in open(self.ledger) if l.strip()]
+    def _append(self, e):
+        es = self._entries(); e = {"seq": len(es) + 1, "prev": es[-1]["entry_sha256"] if es else "0" * 64, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **e}
+        e["entry_sha256"] = sha({k: v for k, v in e.items() if k != "entry_sha256"}); open(self.ledger, "a").write(canon(e) + "\n"); return e
+    def verify_chain(self):
+        prev = "0" * 64
+        for i, e in enumerate(self._entries(), 1):
+            if e["seq"] != i or e["prev"] != prev or sha({k: v for k, v in e.items() if k != "entry_sha256"}) != e["entry_sha256"]: return False
+            prev = e["entry_sha256"]
+        return True
+    def register(self, slot, model_sha, config_sha, data_sha, verdict, passport, metrics, parent=None):
+        state = {"QUALIFIED_CANDIDATE": "QUALIFIED_CANDIDATE", "NOT_QUALIFIED": "NOT_QUALIFIED"}.get(verdict, "DEV_ARTEFACT")
+        vid = sha({"slot": slot, "model": model_sha, "config": config_sha, "data": data_sha})[:20]; path = os.path.join(self.root, "versions", vid + ".json")
+        if os.path.exists(path): raise RegistryError(f"version_exists_immutable:{vid}")
+        rec = {"schema": "unt-model-version-v1", "version_id": vid, "slot": slot, "model_sha256": model_sha, "config_sha256": config_sha, "data_sha256": data_sha, "parent": parent,
+               "initial_state": state, "evidence_passport_sha256": sha(passport), "metrics": metrics, "production": "NO-GO"}
+        open(path, "w").write(canon(rec)); os.chmod(path, 0o444)
+        self._append({"event": "register", "version_id": vid, "slot": slot, "state": state, "evidence_passport_sha256": rec["evidence_passport_sha256"]}); return rec
+    def state(self, vid):
+        st = None
+        for e in self._entries():
+            if e.get("version_id") == vid and "state" in e: st = e["state"]
+        return st
+    def versions(self, slot): return [json.load(open(os.path.join(self.root, "versions", f))) for f in sorted(os.listdir(os.path.join(self.root, "versions"))) if json.load(open(os.path.join(self.root, "versions", f)))["slot"] == slot]
+    def shadow(self, vid, authority_ref, tolerance=0.0):
+        """Shadow nur fuer QUALIFIED_CANDIDATE mit Berechtigungsreferenz und ohne Regression gegen den aktuellen Shadow/Vorgaenger."""
+        if self.state(vid) != "QUALIFIED_CANDIDATE": raise RegistryError(f"not_qualified_candidate:{self.state(vid)}")
+        if not authority_ref: raise RegistryError("authority_ref_required")
+        v = json.load(open(os.path.join(self.root, "versions", vid + ".json"))); cur = self.active(v["slot"])
+        if cur:
+            cm = json.load(open(os.path.join(self.root, "versions", cur + ".json")))["metrics"]
+            worse = [k for k, x in cm.items() if isinstance(x, (int, float)) and k in v["metrics"] and v["metrics"][k] < x - tolerance]
+            if worse: raise RegistryError(f"regression_vs_active:{worse}")
+        return self._append({"event": "shadow", "version_id": vid, "slot": v["slot"], "state": "SHADOW", "authority_ref": authority_ref})
+    def promote(self, vid, authority_ref=None, human_grant_id=None): raise RegistryError("production_not_enabled (NO-GO; kein Promotionspfad ohne Owner-Freigabe)")
+    def active(self, slot):
+        cur = None
+        for e in self._entries():
+            if e.get("slot") == slot:
+                if e["event"] == "shadow": cur = e["version_id"]
+                elif e["event"] == "rollback": cur = e["to_version"]
+        return cur
+    def rollback(self, slot, authority_ref):
+        if not authority_ref: raise RegistryError("authority_ref_required")
+        shadows = [e["version_id"] for e in self._entries() if e.get("slot") == slot and e["event"] == "shadow"]; cur = self.active(slot)
+        if cur is None or len(shadows) < 2 or cur not in shadows: raise RegistryError("no_predecessor")
+        idx = max(i for i, v in enumerate(shadows) if v == cur); prev = shadows[idx - 1] if idx > 0 else None
+        if prev is None: raise RegistryError("no_predecessor")
+        return self._append({"event": "rollback", "slot": slot, "from_version": cur, "to_version": prev, "authority_ref": authority_ref})
