@@ -1,0 +1,31 @@
+{
+ "raw": {
+  "train": 4794,
+  "validation": 747,
+  "test": 1051
+ },
+ "removed": {
+  "train:exact_judgement_vs_train": 242,
+  "validation:exact_judgement_vs_train": 15,
+  "validation:exact_judgement_vs_validation": 111,
+  "test:exact_judgement_vs_test": 37,
+  "test:exact_judgement_vs_train": 3
+ },
+ "kept": {
+  "train": 4552,
+  "validation": 621,
+  "test": 1011
+ },
+ "usable": {
+  "train": 1498,
+  "validation": 620,
+  "test": 1005
+ },
+ "oracle_size_mean": {
+  "train": 4.993324432576769,
+  "validation": 4.995161290322581,
+  "test": 4.988059701492538
+ },
+ "ids_disjoint": true,
+ "elapsed_s": 88.0
+}
