@@ -6,6 +6,8 @@
 **Entwurf:** Claude (Anthropic) via Claude Code, Cloud-Session; Modellkennung im Artefakt bewusst nicht geführt
 **Reviewstatus:** unreviewed
 **Vorgänger:** Revision 3 (Commit `345accf`), Revision 2 (Commit `fc31d6c`), Revision 1 (Commit `7012958`), Revision 0 (Commit `c82fe8e`), gleicher Pfad
+**Nachtrag zu Revision 4:** Bestätigung von Entscheidung 8 durch Johannes Süß (§16a).
+
 **Änderungen in Revision 4:**
 - offener Befund zur Unveränderlichkeit im Speicher mit Absicherung und Grenzen (§4a),
 - reproduzierbare Inventur mit kompaktem Nachweis (§5.5),
@@ -527,7 +529,9 @@ Umsetzung in diesem Entwurf:
 | Schnittstelle `regeneration.PROTECTED` prüfen | §5.4 |
 | keine Freigabe von Migration oder P1–P8 | Status `PROPOSED`, §11 und §14 |
 
-**Epistemischer Hinweis:** Der Text kam als weitergeleiteter Antwortvorschlag, nicht als eigenständig formulierte Entscheidung. Er ist hier als Entscheidung von Johannes Süß festgehalten. Eine Korrektur durch ihn geht vor.
+**Herkunft:** Der Text kam als weitergeleiteter Antwortvorschlag aus einem Review, nicht als eigenständig formulierte Entscheidung.
+
+**Bestätigung:** Johannes Süß hat am 2026-12-12 im Gespräch auf die Rückfrage, ob er den Text bewusst als seine Anweisung weitergegeben hat, geantwortet: „Ja habe ich". Entscheidung 8 gilt damit als seine Entscheidung. Sie gibt weder die Migration noch P1–P8 frei.
 
 ## 17. Vorschlag: Reservierung von ADR-Nummern
 
