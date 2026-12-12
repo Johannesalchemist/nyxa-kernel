@@ -154,7 +154,7 @@ Metakognitives Selbstmonitoring gilt im Indikatorenansatz (Abschnitt 6) als ein 
 |---|---|---|
 | Jung, *Aion*, §§ 44–46: Inflation durch Identifikation des Ichs mit dem Selbst | nicht geprüft. Thema nach Modellwissen in *Aion* behandelt; Paragraphen nicht verifiziert | `UNVERIFIED` |
 | Jung, *Die Beziehungen zwischen dem Ich und dem Unbewussten*: Mana-Persönlichkeit | nicht geprüft. Nach Modellwissen eigenes Kapitel dieser Schrift | `UNVERIFIED` |
-| „Butlin, Chalmers, Bengio und weitere … 2026“ | Websuche: gemeint ist vermutlich *Identifying indicators of consciousness in AI systems* (Butlin, Long, Bayne, Bengio, Chalmers u. a.) in *Trends in Cognitive Sciences*. Die Jahresangaben der Quellen widersprechen sich: eine Sekundärquelle nennt 2026, Bd. 30, H. 6, ein Repositoriumseintrag 2025. Vorläufer ist der Preprint arXiv:2308.08708 (2023). Volltext nicht gelesen | `SOURCE-BOUND` über Sekundärquellen; Jahr und Heft `unverified` |
+| „Butlin, Chalmers, Bengio und weitere … 2026“ | Websuche: *Identifying indicators of consciousness in AI systems* (Butlin, Long, Bayne, Bengio, Chalmers u. a.), *Trends in Cognitive Sciences*. Nachtrag 2026-12-12 (Review V0.3): laut weiterleitendem System online am 10.11.2025, Heft Juni 2026, Bd. 30, S. 488–501. Damit sind beide Jahresangaben erklärt; das deckt sich mit den Funden dieser Sitzung (Repositoriumseintrag 2025, Sekundärquelle 2026 Bd. 30 H. 6). Seitenzahlen und Online-Datum von Claude nicht selbst geprüft. Vorläufer arXiv:2308.08708 (2023). Volltext nicht gelesen | `SOURCE-BOUND` über Sekundärquellen; Widerspruch aufgelöst; Seiten `unverified` |
 
 Gefundene Belege:
 
