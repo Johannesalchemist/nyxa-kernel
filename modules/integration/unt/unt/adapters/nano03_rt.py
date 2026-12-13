@@ -48,12 +48,12 @@ def prepare(job):
     sp = json.load(open(os.path.join(RT, "splits_20261211.json")))
     tr = _load("train", sp["train_sample"][:N_TRAIN]); va = _load("validation", sp["validation"][:N_VAL]); excl = {}
     def clean(rows, k):                                    # PII-aehnliche Treffer (z. B. Telefon-/Kontonummernmuster in Nachrichtentext) werden VOR der Pruefung ausgeschlossen und gezaehlt; der Scan selbst bleibt aktiv
-        keep = [r for r in rows if not any(rx.search(t) for t in datasets.rec_strings(r) for _, rx in datasets.PII)]; excl[k] = len(rows) - len(keep); return keep
+        keep = [r for r in rows if not datasets.pii_hits(r, ("id",))]; excl[k] = len(rows) - len(keep); return keep
     tr, va = clean(tr, "train"), clean(va, "val"); prepare.excluded_pii = excl
     splits = {"train": [{"id": r["id"], "text": r["text"], "summary": r["summary"]} for r in tr], "val": [{"id": r["id"], "text": r["text"], "summary": r["summary"]} for r in va]}      # Volltext + Referenz im Passport gebunden (Re-Review H4)
     pp = datasets.passport("lrsum-eng-subset", f"train{N_TRAIN}-val{N_VAL}-test-consumed", splits, "CLEARED",
                            {"source": "bltlab/lr-sum eng", "licence": "CC BY 4.0 laut Datensatzkarte (Attribution: Palen-Michel & Lignos 2023)", "file_sha256": {k: rt03.SHA[k] for k in ("train", "validation")}, "test_split": "VERBRAUCHT, hier nicht verwendet", "pii_pattern_excluded_records": excl},
-                           False, languages=("en",), sealed=())
+                           False, languages=("en",), sealed=(), id_fields=("id",))
     job_rows = {"train": tr, "val": va}; prepare.rows = job_rows; return splits, pp
 def _XY(docs, kind):
     F = lambda d: d["b"][:, [0, 4, 5]] if kind == "posonly" else (d["b"] if kind == "base" else np.hstack([d["b"], d["sem"]]))
@@ -88,5 +88,5 @@ def evaluate(job, model, splits):
     for a in ARMS: m[f"r1.{a}"] = float(r[a].mean())
     lo, hi = _ci(r["Sem"] - r["PosOnly"]); m["sem_minus_pos"] = float((r["Sem"] - r["PosOnly"]).mean()); m["sem_minus_pos_ci_lo"] = lo; m["sem_minus_pos_ci_hi"] = hi
     ls = np.concatenate([d["sem"][:, 0] for d in va]); m["ls_parse_coverage"] = float(ls.mean()); m["pii_excluded_records"] = sum(prepare.excluded_pii.values()); m["n_val_docs"] = len(va); m["n_train_docs"] = len(D["train"])
-    m["fresh_holdout_available"] = 0; m["pii_findings"] = sum(1 for k, v in splits.items() for x in v for t in datasets.rec_strings(x) for _, rx in datasets.PII if rx.search(t))
+    m["fresh_holdout_available"] = 0; m["pii_findings"] = sum(1 for k, v in splits.items() for x in v if datasets.pii_hits(x, ("id",)))
     return m

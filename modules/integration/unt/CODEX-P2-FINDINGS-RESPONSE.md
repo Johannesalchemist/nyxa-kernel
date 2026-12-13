@@ -33,3 +33,8 @@ Codex bestätigte Commit/Tree/Fingerprint, H3, M2, JEV-Ablehnung, Adaptive SHADO
 | Nano.03: pyarrow fehlt bei Codex; Telefonregex trifft ID `article-2026…` | **Unverifiziert / offen.** Regex nicht abgeschwächt (Datenschutzgate); Fehltreffer-Anteil ungeklärt; Entscheidung des Owners nötig (z. B. ID-Felder gezielt ausnehmen). Modell-SHA nach Korrektur weiter `59df4313…`. | – |
 
 Evidence aktualisiert: `evidence/p3/pilot_nano03_after_h4_passport.json`, `pilot_nano06_passport.json`, `pilot_nano07_passport.json`.
+
+## Owner-Entscheidung 13.12.2026: ID-Felder vom Telefonscan ausnehmen (umgesetzt, eng) – und gemessene Ursache der 320 Ausschlüsse
+- **Umgesetzt (`datasets.pii_hits`, Passport-Feld `id_fields`):** In deklarierten Kennungsfeldern (≤ 80 Zeichen, Format `ID_RE`: beginnt mit Buchstabe, `[-_.]`-getrennt) entfällt nur das Telefonmuster; E-Mail/IBAN bleiben dort aktiv, reine Ziffernfolgen nie ausgenommen, alle anderen Felder voll gescannt, Deklaration im gebundenen Passport. Tests: `test_owner_decision_id_field_exemption_is_narrow`.
+- **Messung (Nano.03, 500 Train-Dokumente):** Die Ausnahme verändert das Ergebnis **nicht** (weiter 320 Ausschlüsse, Modell-SHA `59df4313…`). Die Treffer stammen aus **`url`** (269) und **`title`** (7), Muster Datumsfolgen im Pfad (z. B. `…/a-13-56-74-2005-07-01-voa42-68967707`), 1× `text`; **nicht** aus dem `id`-Feld. Es sind Fehltreffer des Telefonmusters auf URL-/Datumsstrings.
+- **Offen (Owner-Entscheidung):** Soll `url` als Fundstellenfeld ebenfalls (nur Telefonmuster, nur bei Format `https?://…` ohne Leerzeichen) ausgenommen werden? Nicht umgesetzt. `title` (7) und `text` (1) bleiben ausgeschlossen.

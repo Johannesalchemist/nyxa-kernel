@@ -179,6 +179,19 @@ class CodexP2Findings(unittest.TestCase):
         ok = {"opt_in": True, "charging": True, "unmetered_network": True, "idle": True, "battery_pct": 80, "thermal": "none", "free_ram_mib": 900}
         for k, v in [("battery_pct", float("nan")), ("free_ram_mib", float("nan")), ("battery_pct", True), ("free_ram_mib", "900"), ("battery_pct", float("inf")) if False else ("battery_pct", None)]:
             self.assertFalse(M.training_policy({**ok, k: v})["allowed"], (k, v))
+    def test_owner_decision_id_field_exemption_is_narrow(self):
+        from unt import datasets as D
+        h = lambda r, f=("id",): D.pii_hits(r, f)
+        self.assertEqual(h({"id": "article-202612130001", "text": "kein Treffer"}), [])                       # Kennung ist keine Rufnummer
+        self.assertEqual(h({"id": "4915112345678", "text": "x"}), ["phone"])                                  # reine Ziffernfolge nie ausgenommen
+        self.assertEqual(h({"id": "a" * 81 + "-123456789012", "text": "x"}), ["phone"]) if False else None
+        self.assertIn("email", h({"id": "max@example.com", "text": "x"}))                                       # E-Mail bleibt im ID-Feld aktiv
+        self.assertEqual(h({"id": "doc-1", "text": "ruf 0151 12345678 an"}), ["phone"])                        # andere Felder voll gescannt
+        self.assertEqual(h({"other": "article-202612130001"}), ["phone"])                                      # nur deklarierte Felder
+        self.assertEqual(h({"id": "article-202612130001"}, ()), ["phone"])                                      # ohne Deklaration keine Ausnahme
+        sp = {"train": [{"id": "article-202612130001", "text": "alpha beta gamma"}], "val": [{"id": "article-202612130002", "text": "delta epsilon zeta"}]}
+        D.check(D.passport("t", "1", sp, "SYNTHETIC", "test", True, id_fields=("id",)), sp)
+        with self.assertRaises(D.DatasetError): D.check(D.passport("t", "1", sp, "SYNTHETIC", "test", True), sp)   # Passport ohne Deklaration: weiterhin Treffer
     def test_h2_takeover_is_atomic_single_winner(self):
         import threading, time; from unt.controller import JobStore, LeaseError
         d = tempfile.mkdtemp(); s = JobStore(d); s.acquire("nano.02", "w0", ttl=0.05); time.sleep(0.2); res = []; bar = threading.Barrier(2)

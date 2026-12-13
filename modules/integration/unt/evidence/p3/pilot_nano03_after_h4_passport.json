@@ -5,8 +5,8 @@
   "r1.TextRank": 0.21290708362000577,
   "r1.best_baseline": 0.2438003567426821
  },
- "commit": "fb70bf1dc2de0d7ddcae89b86305085c29c0ee5c",
- "dataset_passport_sha256": "54975b4206b3bec1a311d1ae38a2b892f3ffbcbc621dd993a4f07df8dcb233e0",
+ "commit": "2736ea05737b81e4da37b3ffe4395cfb462e6bb7",
+ "dataset_passport_sha256": "4b37db9a8d5b34682ef3c3e431f6dbd73ef4c9b301c8aef6a1c81371e03fdb80",
  "epistemic_status": "ENTWICKLUNGSNACHWEIS (nicht von Codex reproduziert)",
  "gates_digest": "3b3980584611321ad84f3c8d1aa50ddf010a7bb93f75ae154c172309f2f989b0",
  "job_digest": "af59e32a26b2fb005dff07d15e327875c6f3eaa41d00d4a9e8dadb4c0e474f7b",
@@ -33,7 +33,7 @@
  "qualification": "NONE (Pipeline-Test)",
  "resources": {
   "backend": "cpu_local",
-  "cpu_s": 7.38,
+  "cpu_s": 7.45,
   "extra_peak_rss_mib": 159.5,
   "limits": {
    "cost_usd": 0.0,
@@ -44,7 +44,7 @@
    "workers": 1
   },
   "threads": 1,
-  "wall_s": 7.42
+  "wall_s": 7.46
  },
  "schema": "unt-evidence-passport-v1",
  "slot": "nano.03",
@@ -133,5 +133,5 @@
   "missing_gate_classes": [],
   "verdict": "NOT_QUALIFIED"
  },
- "version_id": "f859d0ba7cc887935dae"
+ "version_id": "5278cc9e4d02cc4b8551"
 }

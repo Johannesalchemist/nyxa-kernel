@@ -12,6 +12,22 @@ def rec_strings(r):
         for v in r.values(): yield from rec_strings(v)
     elif isinstance(r, (list, tuple)):
         for v in r: yield from rec_strings(v)
+ID_RE = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*")      # Kennung muss mit Buchstabe beginnen; reine Ziffernfolgen (= moegliche Telefonnummern) sind NIE ausgenommen
+def pii_hits(r, id_fields=()):
+    """PII-Treffer eines Datensatzes (Namen der Muster). Owner-Entscheidung 13.12.2026: in DEKLARIERTEN Kennungsfeldern (id_fields, hoechstens 80 Zeichen, Format ID_RE) wird nur das Telefonmuster
+    ausgenommen (Kennungen wie article-202612130001 sind keine Rufnummern); E-Mail/IBAN bleiben dort aktiv, alle anderen Felder werden voll gescannt. Die Deklaration steht im gebundenen Passport."""
+    hits = []
+    def walk(x, key=None):
+        if isinstance(x, dict):
+            for k, v in x.items(): walk(v, k)
+        elif isinstance(x, (list, tuple)):
+            for v in x: walk(v, key)
+        elif isinstance(x, (str, int, float)) and not isinstance(x, bool):
+            t = str(x); idf = key in id_fields and isinstance(x, str) and len(t) <= 80 and ID_RE.fullmatch(t) is not None
+            for name, rx in PII:
+                if name == "phone" and idf: continue
+                if rx.search(t): hits.append(name)
+    walk(r); return hits
 def full_hash(r): return hashlib.sha256(canon(r).encode()).hexdigest()       # bindet Labels/Referenzen/alle Felder (Codex P2-H4)
 def rec_hash(r): return hashlib.sha256(norm(rec_text(r)).encode()).hexdigest()
 def shingles(t, n=3): w = norm(t).split(); return {" ".join(w[i:i + n]) for i in range(max(1, len(w) - n + 1))}
@@ -26,10 +42,10 @@ def sem_sim(a, b):
     """Formulierungs-/Reihenfolge-/Flexions-robuste Aehnlichkeit (Stamm-Mengen-Jaccard). KEINE echte Paraphrasenerkennung (kein Embedding); Grenze dokumentiert."""
     return jacc(stems(a), stems(b))
 class DatasetError(Exception): pass
-def passport(name, version, splits, license_status, provenance, synthetic, languages=("de",), sealed=("holdout",), notes=""):
+def passport(name, version, splits, license_status, provenance, synthetic, languages=("de",), sealed=("holdout",), notes="", id_fields=()):
     """Dataset-Passport: Pruefsummen je Split, Lizenz, Provenienz. splits: {name: [records]}."""
     return {"schema": "unt-dataset-passport-v1", "name": name, "version": version, "license_status": license_status, "provenance": provenance, "synthetic": synthetic, "languages": list(languages),
-            "sealed_splits": list(sealed), "splits": {k: {"n": len(v), "sha256": sha([rec_hash(r) for r in v]), "records_sha256": sha([full_hash(r) for r in v])} for k, v in splits.items()}, "notes": notes}
+            "sealed_splits": list(sealed), "id_fields": list(id_fields), "splits": {k: {"n": len(v), "sha256": sha([rec_hash(r) for r in v]), "records_sha256": sha([full_hash(r) for r in v])} for k, v in splits.items()}, "notes": notes}
 def check(pp, splits, near=0.8, allow_restricted=False, sem=0.75):
     """Prueft Passport gegen Daten. Rueckgabe: Report; wirft DatasetError bei hartem Verstoss (fail closed)."""
     rep = {"passport_sha256": sha(pp), "findings": [], "ok": True}
@@ -58,8 +74,9 @@ def check(pp, splits, near=0.8, allow_restricted=False, sem=0.75):
             if n and pp["synthetic"]: rep.setdefault("warnings", []).append({"check": "near_duplicates_synthetic_templates", "splits": [a, b], "pairs": n, "note": "Template-Generator: Beinahe-Gleichheit erwartbar; Schutz ueber exakte Dedup + Familien-Holdouts + Shortcut-Audit"})
             elif n: bad("leakage_near", {"splits": [a, b], "pairs": n, "jaccard>=": near})
     for k, v in splits.items():
-        for name, rx in PII:
-            n = sum(1 for r in v if any(rx.search(t) for t in rec_strings(r)))
+        idf = tuple(pp.get("id_fields") or ())
+        for name in [n for n, _ in PII]:
+            n = sum(1 for r in v if name in pii_hits(r, idf))
             if n: bad("pii", {"split": k, "kind": name, "records": n})
     st = {k: [stems(rec_text(r)) for r in v] for k, v in splits.items()}
     for i, a in enumerate(names):
