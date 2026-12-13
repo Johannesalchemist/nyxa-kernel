@@ -14,3 +14,6 @@ Alle Ergebnisse sind **Entwicklungsnachweise des Autors**; nichts ist von Codex 
 
 ## Reproduktion
 `cd modules/integration/unt && OMP_NUM_THREADS=1 python3 -W ignore test_unt.py` (25) · `test_unt_p2.py` (47; LR-Sum-Test wird ohne Datensatz übersprungen) · `test_unt_p3.py` (30; 1 Skip ohne systemd; JEV-Test nur mit `UNT_JEV_SRC`).
+
+## Antragshistorie
+Erster Passkey-Antrag `e72cbfce-49fe-4589-b295-3ad38d0803e2` (Bundle `8ffd27df`, Commit `97f5ec1`) ist nicht freigegeben worden und verfallen; wegen identischem Bundle-Hash wurde dieser Commit mit einer reinen Dokumentationsänderung erneuert. Inhaltlich unverändert zu `97f5ec1`.
