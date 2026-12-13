@@ -14,7 +14,15 @@ def rec_strings(r):
         for v in r: yield from rec_strings(v)
 ID_RE = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*")      # Kennung muss mit Buchstabe beginnen; reine Ziffernfolgen (= moegliche Telefonnummern) sind NIE ausgenommen
 URL_RE = re.compile(r"https?://[^\s]{1,500}")
-DATE_RE = re.compile(r"(?:19|20)\d{2}[-_./]?(?:0[1-9]|1[0-2])[-_./]?(?:0[1-9]|[12]\d|3[01])(?:[T_]?\d{2}[:.]?\d{2}(?:[:.]?\d{2})?)?")      # Datums-/Zeitstempelfolge (Codex R2: Ausnahme nur dafuer, nicht fuer beliebige Ziffern)
+DATE_RE = re.compile(r"(?<!\d)((?:19|20)\d{2})([-_./]?)(\d{2})\2(\d{2})(?:[T_]?(\d{2})[:.]?(\d{2})(?:[:.]?(\d{2}))?)?(?!\d)")      # Datums-/Zeitstempelfolge mit Zifferngrenzen (Codex R2 + Owner-Pruefung: keine eingebetteten Ziffernfolgen)
+def _date_ok(m):
+    import datetime
+    try: datetime.date(int(m.group(1)), int(m.group(3)), int(m.group(4)))
+    except ValueError: return m.group(0)                                  # ungueltiges Datum: nicht ausnehmen
+    for g, hi in ((5, 23), (6, 59), (7, 59)):
+        if m.group(g) is not None and int(m.group(g)) > hi: return m.group(0)
+    return " "
+def strip_dates(t): return DATE_RE.sub(_date_ok, t)
 def _variants(t):
     """Rohtext + prozentdekodierte Fassungen (Codex R2: %40 in URL-Parametern)."""
     from urllib.parse import unquote
@@ -38,7 +46,7 @@ def pii_hits(r, id_fields=(), locator_fields=()):
             t = str(x); idf = isinstance(x, str) and ((key in id_fields and len(t) <= 80 and ID_RE.fullmatch(t) is not None) or (key in locator_fields and URL_RE.fullmatch(t) is not None))
             for name, rx in PII:
                 for tv in _variants(t):
-                    if name == "phone" and idf: tv = DATE_RE.sub(" ", tv)     # Ausnahme nur fuer Datums-/Zeitstempelanteile; uebrige Ziffern werden weiter als Rufnummer geprueft
+                    if name == "phone" and idf: tv = strip_dates(tv)     # Ausnahme nur fuer Datums-/Zeitstempelanteile; uebrige Ziffern werden weiter als Rufnummer geprueft
                     if rx.search(tv): hits.append(name); break
     walk(r); return hits
 def full_hash(r): return hashlib.sha256(canon(r).encode()).hexdigest()       # bindet Labels/Referenzen/alle Felder (Codex P2-H4)

@@ -184,7 +184,6 @@ class CodexP2Findings(unittest.TestCase):
         h = lambda r, f=("id",): D.pii_hits(r, f)
         self.assertEqual(h({"id": "article-202612130001", "text": "kein Treffer"}), [])                       # Kennung ist keine Rufnummer
         self.assertEqual(h({"id": "4915112345678", "text": "x"}), ["phone"])                                  # reine Ziffernfolge nie ausgenommen
-        self.assertEqual(h({"id": "a" * 81 + "-123456789012", "text": "x"}), ["phone"]) if False else None
         self.assertIn("email", h({"id": "max@example.com", "text": "x"}))                                       # E-Mail bleibt im ID-Feld aktiv
         self.assertEqual(h({"id": "doc-1", "text": "ruf 0151 12345678 an"}), ["phone"])                        # andere Felder voll gescannt
         self.assertEqual(h({"other": "article-202612130001"}), ["phone"])                                      # nur deklarierte Felder
@@ -220,6 +219,24 @@ class CodexP2Findings(unittest.TestCase):
         with self.assertRaises(M.ContractError): M.update_manifest("nano.02", a, b, "SHADOW", "x", "sig", b, "auth")        # Passport-SHA kein 64-Hex
         self.assertFalse(M.training_policy({"opt_in": True, "charging": True, "unmetered_network": True, "idle": True, "battery_pct": 10 ** 400, "thermal": "none", "free_ram_mib": 2048})["allowed"] is False and False)
         r = M.training_policy({"opt_in": True, "charging": True, "unmetered_network": True, "idle": True, "battery_pct": 90, "thermal": "none", "free_ram_mib": 10 ** 400}); self.assertIn("free_ram_below_512_or_invalid", r["blocked_by"])
+    def test_r3_invalid_dates_not_exempt(self):
+        from unt import datasets as D
+        self.assertEqual(D.pii_hits({"id": "doc-202602310001"}, ("id",)), ["phone"])          # 31.02. ist kein Datum
+        self.assertEqual(D.pii_hits({"id": "doc-202613010001"}, ("id",)), ["phone"])          # Monat 13
+        self.assertEqual(D.pii_hits({"id": "article-202612130001"}, ("id",)), [])             # gueltiger Zeitstempel bleibt ausgenommen
+    def test_r3_embedded_digit_runs_not_exempt(self):
+        from unt import datasets as D
+        self.assertEqual(D.pii_hits({"id": "doc-49302026121300"}, ("id",)), ["phone"])        # Datum in laengerer Ziffernfolge eingebettet
+        self.assertEqual(D.pii_hits({"id": "doc-20261213-4930123456"}, ("id",)), ["phone"])
+        self.assertEqual(D.pii_hits({"id": "doc-20261213456789012"}, ("id",)), ["phone"])
+    def test_r3_id_length_boundary(self):
+        from unt import datasets as D
+        ok = "a" + "b" * 66 + "-202612130001"; self.assertEqual(len(ok), 80); self.assertEqual(D.pii_hits({"id": ok}, ("id",)), [])
+        self.assertEqual(D.pii_hits({"id": "b" + ok}, ("id",)), ["phone"])                    # 81 Zeichen: keine Ausnahme mehr
+    def test_r3_nano03_minimization_and_code_binding(self):
+        from unt import controller as C
+        st = C.git_state(); self.assertEqual(set(st), {"commit", "tree", "code_dirty"}); self.assertIsInstance(st["code_dirty"], bool)
+        from unt.adapters import nano03_rt as A; self.assertEqual(A.KEY if hasattr(A, "KEY") else A.KEEP, ("id", "text", "summary"))
     def test_h2_takeover_is_atomic_single_winner(self):
         import threading, time; from unt.controller import JobStore, LeaseError
         d = tempfile.mkdtemp(); s = JobStore(d); s.acquire("nano.02", "w0", ttl=0.05); time.sleep(0.2); res = []; bar = threading.Barrier(2)

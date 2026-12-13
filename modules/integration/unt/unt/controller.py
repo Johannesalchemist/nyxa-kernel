@@ -85,6 +85,12 @@ class JobStore:
 def git_commit():
     try: return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=os.path.dirname(__file__)).stdout.strip()
     except Exception: return ""
+def git_state():
+    """Tatsaechlich ausgefuehrter Code: Commit + Tree + Dirty-Flag (nicht committete Aenderungen im Repo). Ein Passport mit code_dirty=True ist KEIN an einen Commit gebundener Nachweis."""
+    d = os.path.dirname(__file__)
+    def g(*a): return subprocess.run(["git", *a], capture_output=True, text=True, cwd=d).stdout.strip()
+    try: return {"commit": g("rev-parse", "HEAD"), "tree": g("rev-parse", "HEAD^{tree}"), "code_dirty": bool(g("status", "--porcelain", "--untracked-files=no"))}
+    except Exception: return {"commit": "", "tree": "", "code_dirty": True}
 class Timeout(Exception): pass
 def run_job(job, adapter, store, registry, holder="claude-unt", allow_restricted_data=False):
     """Fuehrt den Kreislauf aus. Rueckgabe: Passport. Fehler → Zustand FAILED mit Grund; Lease wird immer freigegeben."""
@@ -120,7 +126,7 @@ def run_job(job, adapter, store, registry, holder="claude-unt", allow_restricted
         res = {"wall_s": round(time.time() - t0, 2), "cpu_s": round(resource.getrusage(resource.RUSAGE_SELF).ru_utime + resource.getrusage(resource.RUSAGE_SELF).ru_stime - cpu0, 2),
                "extra_peak_rss_mib": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 - rss0, 1), "limits": L, "threads": 1, "backend": job.backend}
         passport = {"schema": "unt-evidence-passport-v1", "epistemic_status": "ENTWICKLUNGSNACHWEIS (nicht von Codex reproduziert)", "job_id": jid, "job_digest": job.digest(), "slot": job.slot, "method": job.method,
-                    "dataset_passport_sha256": rep["passport_sha256"], "gates_digest": digest, "baseline": base, "metrics": cand, "verdict": ver, "resources": res, "model_sha256": model_sha, "commit": git_commit(),
+                    "dataset_passport_sha256": rep["passport_sha256"], "gates_digest": digest, "baseline": base, "metrics": cand, "verdict": ver, "resources": res, "model_sha256": model_sha, "commit": git_state()["commit"], "code_tree": git_state()["tree"], "code_dirty": git_state()["code_dirty"],
                     "production": "NO-GO", "qualification": "NONE (Pipeline-Test)" if ver["verdict"] != "QUALIFIED_CANDIDATE" else "QUALIFIED_CANDIDATE (nur Kandidat; Promotion erfordert Owner-Freigabe)"}
         v = registry.register(job.slot, model_sha, sha(job.config), rep["passport_sha256"], ver["verdict"], passport, cand, artifact=model)
         store.transition(jid, "REGISTERED", {"version_id": v["version_id"], "passport_sha256": sha(passport)}); passport["version_id"] = v["version_id"]; return passport

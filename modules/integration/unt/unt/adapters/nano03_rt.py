@@ -10,6 +10,8 @@ RT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "
 import rt03
 from rt03 import n03, S
 N_TRAIN, N_VAL, L2, SEED = 500, 300, 1e-2, 31
+KEEP = ("id", "text", "summary")                                      # Datenminimierung (Owner 13.12.): nur diese Felder erreichen Scan, Passport und Training
+def variant(): return os.environ.get("UNT_NANO03_VARIANT", "minimized")      # "minimized" (Standard) | "current" (nur Vergleichslauf: url/title verbleiben im Scan)
 ARMS = {"PosOnly": "posonly", "Base": "base", "Sem": "sem"}
 def gate_spec():
     G = [{"id": "sem_beats_posonly_ci_lo", "class": "baseline", "kind": "min", "metric": "sem_minus_pos_ci_lo", "threshold": 0.0},      # Forschungsfrage: semantischer Mehrwert ueber Positions-/Laengenmerkmale
@@ -47,13 +49,19 @@ def _docs(rows):
 def prepare(job):
     sp = json.load(open(os.path.join(RT, "splits_20261211.json")))
     tr = _load("train", sp["train_sample"][:N_TRAIN]); va = _load("validation", sp["validation"][:N_VAL]); excl = {}
+    minimized = variant() == "minimized"; disc = {}            # statistische Erfassung von Treffern in VERWORFENEN Metadaten (kein Ausschluss, kein Training)
     def clean(rows, k):                                    # PII-aehnliche Treffer (z. B. Telefon-/Kontonummernmuster in Nachrichtentext) werden VOR der Pruefung ausgeschlossen und gezaehlt; der Scan selbst bleibt aktiv
-        keep = [r for r in rows if not datasets.pii_hits(r, ("id",), ("url",))]; excl[k] = len(rows) - len(keep); return keep
-    tr, va = clean(tr, "train"), clean(va, "val"); prepare.excluded_pii = excl
+        if minimized:
+            for r in rows:
+                for f in sorted(set(r) - set(KEEP)):
+                    if datasets.pii_hits({f: r[f]}): disc[f] = disc.get(f, 0) + 1
+            rows = [{f: r[f] for f in KEEP} for r in rows]      # URL/Titel/weitere Metadaten werden VOR jeder Verarbeitung entfernt
+        keep = [r for r in rows if not datasets.pii_hits(r, ("id",), () if minimized else ("url",))]; excl[k] = len(rows) - len(keep); return keep
+    tr, va = clean(tr, "train"), clean(va, "val"); prepare.excluded_pii = excl; prepare.discarded_meta_hits = disc
     splits = {"train": [{"id": r["id"], "text": r["text"], "summary": r["summary"]} for r in tr], "val": [{"id": r["id"], "text": r["text"], "summary": r["summary"]} for r in va]}      # Volltext + Referenz im Passport gebunden (Re-Review H4)
     pp = datasets.passport("lrsum-eng-subset", f"train{N_TRAIN}-val{N_VAL}-test-consumed", splits, "CLEARED",
-                           {"source": "bltlab/lr-sum eng", "licence": "CC BY 4.0 laut Datensatzkarte (Attribution: Palen-Michel & Lignos 2023)", "file_sha256": {k: rt03.SHA[k] for k in ("train", "validation")}, "test_split": "VERBRAUCHT, hier nicht verwendet", "pii_pattern_excluded_records": excl},
-                           False, languages=("en",), sealed=(), id_fields=("id",), locator_fields=("url",))
+                           {"source": "bltlab/lr-sum eng", "licence": "CC BY 4.0 laut Datensatzkarte (Attribution: Palen-Michel & Lignos 2023)", "file_sha256": {k: rt03.SHA[k] for k in ("train", "validation")}, "test_split": "VERBRAUCHT, hier nicht verwendet", "pii_pattern_excluded_records": excl, "variant": variant(), "kept_fields": list(KEEP) if minimized else "alle", "dropped_metadata_pii_hit_records": disc if minimized else "n/a", "record_provenance": "Quelldatei-SHA256 (file_sha256) + Datensatzkennung (id)"},
+                           False, languages=("en",), sealed=(), id_fields=("id",), locator_fields=() if minimized else ("url",))
     job_rows = {"train": tr, "val": va}; prepare.rows = job_rows; return splits, pp
 def _XY(docs, kind):
     F = lambda d: d["b"][:, [0, 4, 5]] if kind == "posonly" else (d["b"] if kind == "base" else np.hstack([d["b"], d["sem"]]))
@@ -87,6 +95,6 @@ def evaluate(job, model, splits):
     r = {a: _r1(model, va, a) for a in ARMS}
     for a in ARMS: m[f"r1.{a}"] = float(r[a].mean())
     lo, hi = _ci(r["Sem"] - r["PosOnly"]); m["sem_minus_pos"] = float((r["Sem"] - r["PosOnly"]).mean()); m["sem_minus_pos_ci_lo"] = lo; m["sem_minus_pos_ci_hi"] = hi
-    ls = np.concatenate([d["sem"][:, 0] for d in va]); m["ls_parse_coverage"] = float(ls.mean()); m["pii_excluded_records"] = sum(prepare.excluded_pii.values()); m["n_val_docs"] = len(va); m["n_train_docs"] = len(D["train"])
-    m["fresh_holdout_available"] = 0; m["pii_findings"] = sum(1 for k, v in splits.items() for x in v if datasets.pii_hits(x, ("id",), ("url",)))
+    ls = np.concatenate([d["sem"][:, 0] for d in va]); m["ls_parse_coverage"] = float(ls.mean()); m["pii_excluded_records"] = sum(prepare.excluded_pii.values()); m["dropped_meta_pii_hit_records"] = sum(prepare.discarded_meta_hits.values()); m["n_val_docs"] = len(va); m["n_train_docs"] = len(D["train"])
+    m["fresh_holdout_available"] = 0; m["pii_findings"] = sum(1 for k, v in splits.items() for x in v if datasets.pii_hits(x, ("id",), () if variant() == "minimized" else ("url",)))
     return m
