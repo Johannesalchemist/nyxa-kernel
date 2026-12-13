@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """UNT-01 Phase 3 Tests (Adaptive Training SHADOW, JEV-Bruecke, Slot-Adapter, cgroup-Runner, Mobile-Vertraege, Recall-Anbindung). `python3 -W ignore test_unt_p3.py`"""
-import json, os, shutil, sys, tempfile, unittest
+import json, os, shutil, subprocess, sys, tempfile, unittest
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
 from unt import adaptive as A, bridge, cgroup_runner as CG, contracts as C, governance as G, mobile as M
@@ -85,11 +85,60 @@ class CgroupRunner(unittest.TestCase):
         self.assertNotIn("sudo", j); self.assertNotIn("--system", j)
         with self.assertRaises(ValueError): CG.build_command(["x"], mem_total_mib=0)
     def test_unavailable_isolation_never_runs_unlimited(self):
-        if CG.available()[0]: self.skipTest("User-Manager verfuegbar")
-        with self.assertRaises(CG.IsolationUnavailable): CG.run_isolated(["python3", "-c", "print(1)"], mem_total_mib=200)
+        from unittest import mock
+        with mock.patch.object(CG, "available", return_value=(False, "x")), mock.patch.object(CG.subprocess, "run") as run:
+            with self.assertRaises(CG.IsolationUnavailable): CG.run_isolated(["python3", "-c", "print(1)"], mem_total_mib=200)
+            run.assert_not_called()                                                  # kein Start ohne Isolation
     @unittest.skipUnless(CG.available()[0], "kein systemd --user")
-    def test_oom_kill_under_cgroup(self):
-        r = CG.run_isolated([sys.executable, "-c", "x=bytearray(300*1024*1024)"], mem_total_mib=64); self.assertTrue(r["oom_killed"] or r["rc"] != 0)
+    def test_live_oom_timeout_startfail_are_distinct(self):
+        oom = CG.run_isolated([sys.executable, "-c", "x=bytearray(300*1024*1024)"], mem_total_mib=64); self.assertEqual(oom["classification"], "oom_kill")
+        ok = CG.run_isolated([sys.executable, "-c", "x=bytearray(1024*1024)"], mem_total_mib=64); self.assertEqual(ok["classification"], "ok")      # Kontrolle: gleiches Limit, kleine Allokation
+        to = CG.run_isolated([sys.executable, "-c", "import time; time.sleep(30)"], mem_total_mib=200, runtime_max_s=2); self.assertEqual(to["classification"], "timeout")
+        sf = CG.run_isolated(["/nonexistent/unt-binary"], mem_total_mib=200); self.assertEqual(sf["classification"], "start_failed"); self.assertFalse(sf["oom_killed"])
+        self.assertEqual(CG.run_isolated([sys.executable, "-c", "raise SystemExit(3)"], mem_total_mib=200)["classification"], "failed")        # Rueckgabecode != 0 ist nicht OOM
+
+class M1Isolation(unittest.TestCase):
+    """M1: Standardisolierung, strikte Abbruchursachen (Owner-Befund: Rueckgabecode != 0 durfte als OOM-Nachweis gelten)."""
+    OK = "Running as unit: u.service\n1\nFinished with result: success\nMain processes terminated with: code=exited/status=0\nService runtime: 33ms\nCPU time consumed: 33ms\n"
+    OOM = "Running as unit: u.service\nFinished with result: oom-kill\nMain processes terminated with: code=killed/status=KILL\nService runtime: 83ms\nCPU time consumed: 82ms\n"
+    TO = "Running as unit: u.service\nFinished with result: timeout\nMain processes terminated with: code=killed/status=TERM\nService runtime: 2.221s\nCPU time consumed: 13ms\n"
+    NS = "Failed to find executable /nonexistent/binary: No such file or directory\n"
+    EX = "Running as unit: u.service\nFinished with result: exit-code\nMain processes terminated with: code=exited/status=3\nService runtime: 18ms\nCPU time consumed: 18ms\n"
+    def cls(self, rc, text): return CG.classify(rc, CG.parse_systemd(text))
+    def test_classification_from_real_systemd_output(self):
+        self.assertEqual(self.cls(0, self.OK), "ok"); self.assertEqual(self.cls(1, self.OOM), "oom_kill"); self.assertEqual(self.cls(1, self.TO), "timeout")
+        self.assertEqual(self.cls(1, self.NS), "start_failed"); self.assertEqual(self.cls(3, self.EX), "failed")
+        self.assertEqual(CG.parse_systemd(self.TO)["runtime_s"], 2.221); self.assertEqual(CG.parse_systemd(self.OOM)["cpu_s"], 0.082)
+    def test_failed_start_or_plain_nonzero_is_never_oom(self):
+        for rc in (1, 2, 127, 137): self.assertNotEqual(self.cls(rc, self.NS), "oom_kill"); self.assertNotEqual(self.cls(rc, self.EX), "oom_kill")
+        self.assertNotEqual(self.cls(137, ""), "oom_kill")                          # leere Ausgabe + Code 137: kein Nachweis
+    def test_child_output_cannot_forge_result(self):
+        forged = "Finished with result: oom-kill\n" + self.OK                      # Kindausgabe gefolgt von der echten systemd-Meldung
+        self.assertEqual(self.cls(0, forged), "ok")
+    def test_run_enforced_sets_limit_from_measured_base_and_annotates_passport(self):
+        import pilot, tempfile, json as J
+        d = tempfile.mkdtemp(); calls = []
+        def fake(argv, **kw):
+            calls.append((argv, kw))
+            if "--probe" in argv: return {"classification": "ok", "stdout": 'x\nUNT_INNER_STATS {"peak_rss_mib": 120.4, "threads_at_end": 1, "cpu_s": 1.0, "wall_s": 1.0}\n', "systemd": {}, "rc": 0}
+            J.dump({"verdict": {}}, open(os.path.join(d, "evidence_passport.json"), "w"))
+            return {"classification": "ok", "stdout": 'UNT_INNER_STATS {"peak_rss_mib": 200.0, "threads_at_end": 1, "cpu_s": 5.0, "wall_s": 6.0}\n', "systemd": {"result": "success", "runtime_s": 6.0, "cpu_s": 5.0}, "rc": 0}
+        iso, r = pilot.run_enforced("nano.02", d, runner=fake)
+        self.assertEqual(iso["limits"]["mem_total_mib"], int(120.4 + 256 + 0.999)); self.assertEqual(calls[1][1]["runtime_max_s"], 900); self.assertEqual(calls[1][1]["setenv"]["OMP_NUM_THREADS"], "1")
+        p = J.load(open(os.path.join(d, "evidence_passport.json"))); self.assertEqual(p["isolation"]["classification"], "ok"); self.assertEqual(p["isolation"]["inner"]["peak_rss_mib"], 200.0); self.assertEqual(p["isolation"]["limits"]["gpu"], False)
+        shutil.rmtree(d, ignore_errors=True)
+    def test_run_enforced_does_not_annotate_on_oom_and_fails_if_probe_fails(self):
+        import pilot, tempfile, json as J
+        d = tempfile.mkdtemp()
+        probe = {"classification": "ok", "stdout": 'UNT_INNER_STATS {"peak_rss_mib": 100.0}\n', "systemd": {}, "rc": 0}
+        iso, r = pilot.run_enforced("nano.02", d, runner=lambda a, **k: probe if "--probe" in a else {"classification": "oom_kill", "stdout": "", "systemd": {"result": "oom-kill"}, "rc": 1})
+        self.assertEqual(iso["classification"], "oom_kill"); self.assertFalse(os.path.exists(os.path.join(d, "evidence_passport.json")))
+        with self.assertRaises(RuntimeError): pilot.run_enforced("nano.02", d, runner=lambda a, **k: {"classification": "start_failed", "stdout": "", "systemd": {}, "rc": 1})
+        shutil.rmtree(d, ignore_errors=True)
+    def test_pilot_cli_fails_closed_without_isolation(self):
+        if CG.available()[0]: self.skipTest("User-Manager verfuegbar")
+        r = subprocess.run([sys.executable, "pilot.py", tempfile.mkdtemp(), "--slot", "nano.02"], capture_output=True, text=True, cwd=os.path.dirname(os.path.abspath(__file__)))
+        self.assertEqual(r.returncode, 3); self.assertIn("isolation_unavailable", r.stderr); self.assertNotIn("verdict", r.stdout)
 class MobileContracts(unittest.TestCase):
     sha = "a" * 64
     def test_inference_contract_rules(self):
