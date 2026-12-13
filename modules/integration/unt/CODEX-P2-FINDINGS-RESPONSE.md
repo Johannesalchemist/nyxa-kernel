@@ -59,3 +59,18 @@ Hinweis: Der im Ergebnistext selbst genannte `result_sha256` (`40951fe1…`) wei
 Tests lokal: p3 39 (1 Skip), p2 47, p1 25, alle grün (neu: `test_r2_*`).
 
 **Folge für Nano.03 (gemessen, 1 Lauf, `repro_match` 1):** PII-Ausschlüsse wieder **316** (statt 16), Train 235 / Val 249, Modell-SHA `b35d62aa…`, weiter NOT_QUALIFIED. Evidence: `evidence/p3/pilot_nano03_after_r2_passport.json`. Ursache: reale URLs enthalten neben dem Datum weitere Ziffernfolgen (z. B. `…-voa42-68967707-12345`), die von einer Rufnummer nicht unterscheidbar sind. Die engere, fail-closed Regel ist damit sicherer, kostet aber Datenbasis. **Offene Owner-Entscheidung:** Ausnahme bewusst weiter eng halten (aktueller Stand) oder ein anderes, belegbar unbedenkliches Kriterium für URL-Fundstellen festlegen (z. B. Telefonscan nur auf den Query-String, Pfad nicht). Keine Lockerung ohne Entscheidung.
+
+## Owner-Entscheidung 13.12. (nach Prüfung von a3e996b) und Umsetzung in `f39f274`
+
+Entscheidung: URL-Ausnahme bleibt eng, **keine** Query-String-Lockerung. Stattdessen **Datenminimierung**: Nano.03 benötigt nur `id`, `text`, `summary`; `url`/`title`/weitere Metadaten werden vor Scan, Passport und Training entfernt (`KEEP` in `nano03_rt.py`). Provenienz bleibt über Quelldatei-SHA256 (`file_sha256`) + Datensatzkennung (`id`). Treffer in verworfenen Metadaten werden nur statistisch gezählt (`dropped_metadata_pii_hit_records`), nie zum Training verwendet. Alle übernommenen Felder werden vollständig gescannt (`id` nur mit der engen Datums-/Zeitstempel-Ausnahme).
+
+Weitere Korrekturen aus der Owner-Prüfung: Die Datumsausnahme (`strip_dates`) verlangt jetzt Zifferngrenzen (keine eingebetteten Folgen) und ein **gültiges** Datum/gültige Uhrzeit. 4 neue Tests (`test_r3_*`: ungültige Daten, eingebettete Ziffernfolgen, 80/81-Zeichen-Grenze (zuvor deaktiviert, jetzt aktiv), Minimierung + Code-Bindung). Passport bindet jetzt den tatsächlich ausgeführten Code: `commit`, `code_tree`, `code_dirty` (ein Lauf mit `code_dirty=true` ist kein commitgebundener Nachweis; der Lauf von a3e996b zeigte fälschlich `e8c1dff`, weil die Änderungen noch nicht committet waren).
+
+**Vergleichslauf (Commit `f39f274`, `code_dirty=false`, je Variante 2 Läufe, jeweils identisch, `repro_match` 1):**
+
+| Variante | Train/Val | PII-Ausschlüsse | Verworfene-Metadaten-Treffer | Modell-SHA | R1 Base / PosOnly / Sem | Verdikt |
+|---|---|---|---|---|---|---|
+| current (url/title im Scan) | 235 / 249 | 316 | – | `b35d62aa…` | 0,2273 / 0,2438 / 0,2390 | NOT_QUALIFIED |
+| minimized (Standard) | 499 / 298 | 3 | 334 Datensätze (url/title) | `2edc1c9a…` | 0,2269 / 0,2358 / 0,2167 | NOT_QUALIFIED |
+
+Die Datenbasis steigt von 235/249 auf 499/298 ohne Lockerung des Scanners; nur Felder, die das Modell nie sieht, entfallen. Sem liegt in der minimierten Variante unter PosOnly (kein semantischer Mehrwert gemessen). Evidence: `evidence/p3/pilot_nano03_minimized_passport.json`, `pilot_nano03_current_variant_passport.json`. Entwicklungsnachweis, nicht von Codex reproduziert. M1 bleibt OFFEN (separat).
