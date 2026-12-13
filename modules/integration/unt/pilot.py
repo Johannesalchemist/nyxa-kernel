@@ -14,7 +14,14 @@ def _adapter(A_):
     return Ad
 def main(out_dir, seed=21, slot="nano.02", limit_extra_mib=None):
     """slot: nano.02 (relational, Referenz) oder nano.03 (statistical, Realtext-Adapter). limit_extra_mib: harte Prozessgrenze (RLIMIT_AS/CPU) nur im aufrufenden Trainingsprozess."""
-    if slot == "nano.03":
+    if slot in ("nano.06", "nano.07", "nano.08", "nano.09"):
+        from unt.adapters import slotprog as SP
+        job = TrainingJob(slot=slot, method={"nano.06": "statistical", "nano.07": "rule_baseline", "nano.08": "statistical", "nano.09": "relational"}[slot], backend="cpu_local", adapter="slotprog", seeds=(SP.TRAIN_SEED,), config={"program": f"slots_dev2.{SP.SLOTS[slot]}", "fresh_seeds": list(SP.FRESH)}, dataset_ref=f"{slot}-slots_dev2-train{SP.TRAIN_SEED}-fresh{'-'.join(map(str, SP.FRESH))}", gates_digest="")
+        gs, digest = SP.gates(job); job = TrainingJob(**{**job.__dict__, "gates_digest": digest}); ad = _adapter(type("A", (), {"prepare": staticmethod(SP.prepare), "gates": staticmethod(SP.gates), "baseline": staticmethod(SP.baseline), "train": staticmethod(SP.train), "evaluate": staticmethod(SP.evaluate)}))
+    elif slot in ("nano.04", "nano.05"):
+        import importlib; AM = importlib.import_module("unt.adapters." + {"nano.04": "nano04_kw", "nano.05": "nano05_lang"}[slot]); gs, digest = AM.gates(None)
+        job = TrainingJob(slot=slot, method="rule_baseline" if slot == "nano.04" else "statistical", backend="cpu_local", adapter=AM.__name__.split(".")[-1], seeds=(3,), config={"program": AM.__name__, "synthetic": True}, dataset_ref=f"{slot}-synthetic-v0", gates_digest=digest); ad = _adapter(AM)
+    elif slot == "nano.03":
         from unt.adapters import nano03_rt as A3
         gates, digest = A3.gates(None); job = TrainingJob(slot="nano.03", method="statistical", backend="cpu_local", adapter="nano03_rt", seeds=(A3.SEED,), config={"model": "LR extraktives Satzranking (realtext03) PosOnly/Base/Sem", "n_train": A3.N_TRAIN, "n_val": A3.N_VAL, "l2": A3.L2}, dataset_ref=f"lrsum-eng-train{A3.N_TRAIN}-val{A3.N_VAL}-test-consumed", gates_digest=digest); ad = _adapter(A3)
     else:

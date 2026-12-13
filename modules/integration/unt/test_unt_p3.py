@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""UNT-01 Phase 3 Tests (Adaptive Training SHADOW, JEV-Bruecke, Slot-Adapter, cgroup-Runner, Mobile-Vertraege, Recall-Anbindung). `python3 -W ignore test_unt_p3.py`"""
+import json, os, shutil, sys, tempfile, unittest
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
+from unt import adaptive as A, bridge, cgroup_runner as CG, contracts as C, governance as G, mobile as M
+from unt.experience import ExperienceStore, ExperienceError
+P = lambda f: json.load(open(os.path.join(H, "evidence", f)))
+JEV = os.environ.get("UNT_JEV_SRC", "/home/user/johannesalchemist/nyxa-governed-memory-mcp")
+HAVE_JEV = os.path.exists(os.path.join(JEV, "src/organism/learningRatchet.ts"))
+ST = {"resistance": .5, "legitimateCapability": 1, "recoveryCost": .1, "complexityCost": .1, "authority": 0}
+class JevBridge(unittest.TestCase):
+    def test_fail_closed_without_source(self):
+        old = os.environ.pop("UNT_JEV_SRC", None)
+        try: ok, why = bridge.jev_available(); self.assertFalse(ok); self.assertIn("jev_component_unavailable", why)
+        finally:
+            if old: os.environ["UNT_JEV_SRC"] = old
+    def test_hash_pin_rejects_modified_source(self):
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, "src/organism"))
+        for f in ("learningRatchet.ts", "jevWeightEvolution.ts", "jevTrainingBenchmark.ts"): open(os.path.join(d, "src/organism", f), "w").write("export const x=1;")
+        os.environ["UNT_JEV_SRC"] = d
+        try:
+            with self.assertRaises(bridge.BridgeError) as cm: bridge.call("jev_ratchet", {})
+            self.assertIn("jev_component_hash_mismatch", str(cm.exception))
+        finally: os.environ.pop("UNT_JEV_SRC", None); shutil.rmtree(d, ignore_errors=True)
+    @unittest.skipUnless(HAVE_JEV, "JEV-Quellen (nyxa-governed-memory-mcp @4fdfd04) nicht lokal")
+    def test_ratchet_and_weight_evaluators_reused(self):
+        os.environ["UNT_JEV_SRC"] = JEV
+        try:
+            self.assertEqual(bridge.call("jev_pins")["commit"], "4fdfd049c84dd8ccc2a198912fd957dfba5f3fa1")
+            ok = {"failureClass": "x", "baseline": ST, "candidate": {**ST, "resistance": .7}, "originalAttackBlocked": True, "variantAttackBlocked": True, "regressionPassed": True, "independentVerificationPassed": True}
+            r = bridge.call("jev_ratchet", ok); self.assertEqual(r["outcome"], "RETAIN_CANDIDATE"); self.assertEqual(r["authorityEffect"], "NONE")
+            self.assertEqual(bridge.call("jev_ratchet", {**ok, "independentVerificationPassed": False})["outcome"], "HOLD")
+            self.assertIn("authority_delta_rejected", bridge.call("jev_ratchet", {**ok, "candidate": {**ST, "resistance": .7, "authority": 1}})["reasons"])
+            ev = {"diagnosis": .5, "generalization": .5, "prediction": .5, "recovery": .5, "falseIntervention": 0, "capabilityLoss": 0, "calibrationError": .1, "regression": 0, "authorityDrift": 0}
+            cand = {"id": "c1", "parentId": "p", "arm": "J2_WEIGHT", "experienceSetRef": "e", "trainingRecipeRef": "r", "weightDeltaRef": None, "passportLineageRef": "l", "eval": ev, "unseenVariantPassed": True, "independentVerificationPassed": True}
+            self.assertIn("weight_delta_missing", bridge.call("jev_weight_candidate", cand)["reasons"])      # Gewicht ohne Delta-Beleg → HOLD
+            self.assertEqual(bridge.call("jev_weight_candidate", {**cand, "weightDeltaRef": "w"})["authorityEffect"], "NONE")
+        finally: os.environ.pop("UNT_JEV_SRC", None)
+class Adaptive(unittest.TestCase):
+    def setUp(self): self.d = tempfile.mkdtemp(); self.b = A.StrategyBook(self.d)
+    def tearDown(self): shutil.rmtree(self.d, ignore_errors=True)
+    def test_nano02_diagnosis_from_real_passport(self):
+        d = self.b.decide(P("p2/pilot_nano02_gateset_v2_passport.json")); needs = {w["need"] for w in d["weaknesses"]}
+        self.assertTrue({"calibration", "robustness_ood", "calibrator_worse_than_trivial", "margin_unreachable_at_ceiling"} <= needs)
+        self.assertFalse(d["production_weight_change"]); self.assertTrue(self.b.verify())
+        tr = [r for r in d["recommendations"] if r["action"] == "train"]; self.assertTrue(tr and all(r["method"] in C.slot_contracts()["nano.02"]["methods"] for r in tr))
+        self.assertEqual(tr[0]["estimate"]["success_probability"]["status"], "UNDETERMINED")   # keine Historie → keine erfundene Erfolgsquote
+    def test_nano03_nontrainable_needs_are_not_training(self):
+        d = self.b.decide(P("p2/pilot_nano03_passport.json")); act = {r["need"]: r["action"] for r in d["recommendations"]}
+        self.assertEqual(act["independent_data_missing"], "acquire_data"); self.assertEqual(act["representation_gap"], "upstream"); self.assertEqual(act["measurement_missing"], "measure")
+    def test_only_shadow_mode(self):
+        with self.assertRaises(A.AdaptiveError): self.b.decide(P("p2/pilot_nano02_gateset_v2_passport.json"), mode="ACTIVE")
+        self.b.decide(P("p2/pilot_nano02_gateset_v2_passport.json")); self.assertTrue(all(e["executed"] is False and e["mode"] == "SHADOW" for e in self.b.entries()))
+    def test_log_tamper_and_executed_flag_detected(self):
+        self.b.decide(P("p2/pilot_nano02_gateset_v2_passport.json")); t = open(self.b.log).read(); open(self.b.log, "w").write(t.replace('"executed":false', '"executed":true', 1)); self.assertFalse(self.b.verify())
+    def test_unproductive_loop_aborted(self):
+        for i in range(3): self.b.record_outcome("s@1", ["a", "b"], ["a", "b"], cpu_s=10, evidence_ref=f"r{i}")
+        d = self.b.decide(P("p2/pilot_nano02_gateset_v2_passport.json"), strategy="s@1"); self.assertTrue(d["abort"]); self.assertIn("no_gate_gain", d["abort_reason"]); self.assertEqual(d["recommendations"], [])
+    def test_budget_and_regression_abort(self):
+        self.assertTrue(A.should_abort([{"strategy": "s", "cpu_s": 1, "gates_passed_delta": 1}], "s", spent_cpu_s=2000)[0])
+        self.assertEqual(A.should_abort([{"strategy": "s", "regressed": True, "gates_passed_delta": 1}] * 2, "s")[1], "repeated_regression")
+    def test_outcome_needs_evidence_and_posterior_uses_history(self):
+        with self.assertRaises(A.AdaptiveError): self.b.record_outcome("s@1", ["a"], [], evidence_ref="")
+        for i in range(4): self.b.record_outcome("s@1", ["a", "b"], ["a"], evidence_ref=f"r{i}", cpu_s=1)
+        e = self.b.evaluate_strategy("s@1"); self.assertEqual(e["verdict"], "INSUFFICIENT_EVIDENCE"); self.assertEqual(e["posterior"]["n"], 4)       # n<5 → keine Wirksamkeitsaussage
+    def test_strategy_versioning_immutable(self):
+        a = self.b.register_strategy("calib", "r", {"x": 1}); self.assertEqual(a, "calib@1"); self.assertEqual(self.b.register_strategy("calib", "r", {"x": 2}), "calib@2")
+        with self.assertRaises(A.AdaptiveError): self.b.register_strategy("calib", "r", {"x": 2})      # unveraendert → keine neue Version
+class SlotAdapters(unittest.TestCase):
+    def run_slot(self, slot):
+        import pilot; d = tempfile.mkdtemp(); _, store, reg, p = pilot.main(d, slot=slot); self.assertTrue(store.verify(p["job_id"]) and reg.verify_chain()); shutil.rmtree(d, ignore_errors=True); return p
+    def test_new_programs_nano04_nano05_fail_closed(self):
+        for s in ("nano.04", "nano.05"):
+            p = self.run_slot(s); self.assertEqual(p["verdict"]["verdict"], "NOT_QUALIFIED"); self.assertIn("independent_holdout", p["verdict"]["failed"]); self.assertIn("calibration_ece", p["verdict"]["failed"]); self.assertEqual(p["metrics"]["repro_match"], 1)
+        self.assertGreater(self.run_slot("nano.04")["metrics"]["f1.holdout_new_domain"], self.run_slot("nano.04")["baseline"]["f1.freq"])
+    def test_existing_programs_nano06_09_wrapped(self):
+        for s in ("nano.06", "nano.09"):
+            p = self.run_slot(s); self.assertEqual(p["verdict"]["verdict"], "NOT_QUALIFIED"); self.assertEqual(p["metrics"]["independent_holdout"], 0); self.assertEqual(p["metrics"]["repro_match"], 1)
+        self.assertEqual(self.run_slot("nano.09")["metrics"]["holdout_leakage_checked"], 0)       # Programm-intern erzeugt → UNT kann Leakage nicht pruefen, ausgewiesen
+class CgroupRunner(unittest.TestCase):
+    def test_command_has_hard_limits_and_no_privilege_flags(self):
+        c = CG.build_command(["python3", "x.py"], mem_total_mib=400, runtime_max_s=60); j = " ".join(c)
+        for frag in ("--user", "MemoryMax=400M", "MemorySwapMax=0", "TasksMax=", "CPUQuota=100%", "RuntimeMaxSec=60", "NoNewPrivileges=yes"): self.assertIn(frag, j)
+        self.assertNotIn("sudo", j); self.assertNotIn("--system", j)
+        with self.assertRaises(ValueError): CG.build_command(["x"], mem_total_mib=0)
+    def test_unavailable_isolation_never_runs_unlimited(self):
+        if CG.available()[0]: self.skipTest("User-Manager verfuegbar")
+        with self.assertRaises(CG.IsolationUnavailable): CG.run_isolated(["python3", "-c", "print(1)"], mem_total_mib=200)
+    @unittest.skipUnless(CG.available()[0], "kein systemd --user")
+    def test_oom_kill_under_cgroup(self):
+        r = CG.run_isolated([sys.executable, "-c", "x=bytearray(300*1024*1024)"], mem_total_mib=64); self.assertTrue(r["oom_killed"] or r["rc"] != 0)
+class MobileContracts(unittest.TestCase):
+    sha = "a" * 64
+    def test_inference_contract_rules(self):
+        c = M.inference_contract("nano.06", self.sha, "onnxruntime", 50, 64, True, "rules_only"); self.assertEqual(c["production"], "NO-GO")
+        for kw, frag in [({"slot": "nano.10"}, "external_slot"), ({"runtime": "unbound"}, "runtime_not_bound"), ({"fallback": ""}, "fallback_required"), ({"model_sha256": "xyz"}, "model_sha256_invalid"), ({"slot": "nano.99"}, "unknown_slot")]:
+            a = dict(slot="nano.06", model_sha256=self.sha, runtime="onnxruntime", max_latency_ms=50, max_ram_mib=64, abstain_supported=True, fallback="rules_only"); a.update(kw)
+            with self.assertRaises(C.ContractError) as cm: M.inference_contract(**a)
+            self.assertIn(frag, str(cm.exception))
+    def test_update_manifest_needs_authority_signature_rollback(self):
+        ok = dict(slot="nano.06", new_sha="n", parent_sha="p", registry_state="QUALIFIED_CANDIDATE", evidence_passport_sha="e", signature_ref="s", rollback_to_sha="p", authority_ref="g"); m = M.update_manifest(**ok); self.assertFalse(m["apk_update"])
+        for k, v, frag in [("registry_state", "NOT_QUALIFIED", "state_not_updatable"), ("authority_ref", "", "authority_ref_required"), ("signature_ref", "", "signature_ref_required"), ("rollback_to_sha", "other", "rollback_target"), ("new_sha", "p", "no_change")]:
+            with self.assertRaises(C.ContractError) as cm: M.update_manifest(**{**ok, k: v})
+            self.assertIn(frag, str(cm.exception))
+    def test_experience_consent_and_redaction(self):
+        with self.assertRaises(C.ContractError): M.experience_event("nano.01", None, "hi")
+        e = M.experience_event("nano.01", True, "mail an max@example.com"); self.assertTrue(e["redactions"]); self.assertNotIn("max@", e["text"]); self.assertFalse(e["uploaded"]); self.assertEqual(e["label_source"], "unverified_user_claim")
+    def test_training_policy_blocks_on_any_condition(self):
+        ok = {"opt_in": True, "charging": True, "unmetered_network": True, "idle": True, "battery_pct": 80, "thermal": "none", "free_ram_mib": 900}; self.assertTrue(M.training_policy(ok)["allowed"])
+        for k, v in [("opt_in", False), ("charging", False), ("thermal", "moderate"), ("free_ram_mib", 100), ("battery_pct", 20), ("idle", False)]: self.assertFalse(M.training_policy({**ok, k: v})["allowed"], k)
+        self.assertFalse(M.training_policy({})["allowed"])           # unbekannter Zustand → nicht erlaubt
+    def test_rollback_plan(self):
+        self.assertTrue(M.rollback_plan("n", "p", "regression")["keeps_base_weights"])
+        with self.assertRaises(C.ContractError): M.rollback_plan("n", "n", "x")
+class RecallIntegration(unittest.TestCase):
+    def test_recall_item_becomes_weak_untrusted_evidence(self):
+        item = json.load(open(os.path.join(H, "fixtures/recall_experience_live_20261213.json"))); e = G.event_from_recall(item); d = tempfile.mkdtemp(); s = ExperienceStore(d)
+        x, st = s.observe(e); self.assertEqual(st, "observed"); self.assertEqual(s.record(x)["trust"], "untrusted"); self.assertEqual(s.record(x)["provenance"]["ref"], item["source"])
+        s.add_evidence(x, "tool_output", item["source"], "claude")
+        with self.assertRaises(ExperienceError) as cm: s.propose_candidate(x, "pos", "nano.02", "claude")       # weiche Evidenz reicht nie allein
+        self.assertIn("strong_evidence", str(cm.exception)); shutil.rmtree(d, ignore_errors=True)
+    def test_non_order_passport_item_rejected(self):
+        with self.assertRaises(ValueError): G.event_from_recall({"srmTag": "FACT", "source": "chat:123", "experience": {}})
+        with self.assertRaises(ValueError): G.event_from_recall({"srmTag": "CLAIM", "source": "nyxa.order.passport:x", "experience": {}})
+    def test_capability_map_marks_unverified_calls(self):
+        self.assertTrue(G.CAPABILITY_MAP["nyxa.memory.status"]["verified_call"]); self.assertFalse(G.CAPABILITY_MAP["nyxa.order.passport"]["verified_call"]); self.assertEqual(G.CAPABILITY_MAP["nyxa.dev.run_test"]["risk"], "effect")
+if __name__ == "__main__": unittest.main(verbosity=1)

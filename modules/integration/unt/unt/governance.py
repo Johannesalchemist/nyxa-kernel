@@ -20,3 +20,17 @@ def assert_no_promotion(env):
     p = env["proposal"]; txt = json.dumps(p).lower()
     if "promot" in p["action"].lower() or p["requestedCapabilityClass"] not in ("I0", "I1") or any(w in p["action"].lower() for w in ("deploy", "activate", "production")): raise ValueError("promotion_or_production_action_in_envelope")
     return True
+# ---- Anbindung an VORHANDENE Faehigkeiten (nur lesend): nyxa.experience.recall → Erfahrungs-Zustandsautomat
+def event_from_recall(item):
+    """Wandelt einen Eintrag aus `nyxa.experience.recall` (server-komponierter FACT aus recomputeten Order-Passports) in ein continuity-Capture-Ereignis.
+    Quelle bleibt `tool_output` (untrusted): `agents.provenByAudit=false` heisst, der Agent ist nicht auditbelegt. Der Eintrag ist WEICHE Evidenz (tool_output) und reicht allein nie fuer einen Lernkandidaten."""
+    if item.get("srmTag") != "FACT" or not str(item.get("source", "")).startswith("nyxa.order.passport:"): raise ValueError("not_a_verified_order_experience")
+    x = item["experience"]; o = x["order"]
+    return {"agent": x["agents"]["declared"], "session": o["taskId"], "event": f"recall-seq{item['seq']}:{item['eventHash'][:12]}", "kind": "observation", "topic": f"order-experience:{o['testTarget']}",
+            "content": f"order {o['taskId']}/{o['runId']} target={o['testTarget']} verdict={x['verdict']} failedStages={','.join(x['failedStages']) or 'none'} verdictDigest={x['verdictDigest'][:16]}", "source": "tool_output", "at": item["occurredAt"], "ref": item["source"]}
+CAPABILITY_MAP = {  # Bestandspruefung 2026-12-13 (toolbox_describe/execute, nur lesend)
+    "nyxa.experience.recall": {"risk": "read", "verified_call": True, "use": "Erfahrungen als weiche Evidenz in den Zustandsautomaten (event_from_recall)"},
+    "nyxa.order.passport": {"risk": "read", "verified_call": False, "use": "Order-Passport; Eingabe exakt {taskId,runId,actor,testTarget,candidateId,startedAt}, Fenster <= 24 h; eigener Aufruf mit alter Order → internal_error (erwartet)"},
+    "nyxa.memory.status": {"risk": "read", "verified_call": True, "use": "Audit-Integritaet/Candidate-Store-Status vor Einreichung pruefen"},
+    "nyxa.gamma.decisions": {"risk": "read", "verified_call": False, "use": "Gamma-Entscheid zu eingereichten Huellen nachvollziehen"},
+    "nyxa.dev.run_test": {"risk": "effect", "verified_call": False, "use": "NUR feste, serverseitig freigegebene Testziele; ein UNT-Testziel existiert nicht → Registrierung waere eine privilegierte Admin-Aenderung (Passkey), nicht ausgefuehrt"}}

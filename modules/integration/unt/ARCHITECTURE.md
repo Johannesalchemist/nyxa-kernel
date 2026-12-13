@@ -48,3 +48,14 @@ Auftrag → Datenprüfung (Generatordaten, SYNTHETIC) → Baseline (Regelarm D3)
 
 **Modellvertraege (12 Slots):** `contracts.slot_lifecycle(slot)` liefert Entwicklung/Evaluation/Version je Slot; Klassen: parametric (Nano.02/03/…), adaptive_configurable (Nano.01/06/…), deterministic, external (Nano.10–12, **nicht trainierbar**).
 **RFI:** HOLD; keine Aktivierung. **Produktion:** NO-GO.
+
+## Phase 3 (Branch `unt01-phase3`, nur Entwicklungsnachweise, Codex hat nichts reproduziert)
+
+- **UNT-01F Adaptive Training** (`unt/adaptive.py`): ausschliesslich SHADOW. `diagnose` (Schwaechen aus gescheiterten Pflicht-Gates des Passports) → `plan` (nur Methoden des Slot-Vertrags; nicht trainierbare Bedarfe wie `independent_data_missing`/`representation_gap`/`measurement_missing` werden nie zu Training) → `estimate` (Erfolgswahrscheinlichkeit nur aus Historie, sonst `UNDETERMINED`) → `should_abort`. `StrategyBook` = hash-verkettetes, versioniertes Strategie-Log; jeder Eintrag `executed=false`; `decide(mode!="SHADOW")` wirft. Keine Gewichtsaenderung.
+- **Adapter:** Nano.04/05 neue Referenzprogramme (synthetisch, hand-geschriebene Daten); Nano.06–09 umhuellen `app-factory/nano-dev/slots_dev2.py` (`adapters/slotprog.py`). Alle 6 Piloten: **NOT_QUALIFIED** (`evidence/p3/`), u.a. weil kein unabhaengiger Holdout und keine Kalibrierung gemessen sind (fail-closed). Nano.01: nur Spezifikation (`NANO01-SPEC.md`).
+- **JEV-Wiederverwendung:** `learningRatchet`, `jevWeightEvolution`, `jevTrainingBenchmark` aus `nyxa-governed-memory-mcp@jev-weight-evolution-v0` (4fdfd04) ueber die Bridge, SHA-256-gepinnt, fail-closed bei fehlender/abweichender Quelle (`UNT_JEV_SRC`). **Offen:** Abbildung UNT-Metriken → `JevEval`/`RatchetState` ist nicht spezifiziert (keine erfundene Semantik).
+- **Governance:** `governance.CAPABILITY_MAP` (experience.recall, order.passport, memory.status, gamma.decisions, dev.run_test). `event_from_recall` macht Recall-FACTs zu schwacher, untrusted Evidenz. Kein UNT-Ziel fuer `nyxa.dev.run_test` registriert (privilegierte Admin-Aenderung, nicht durchgefuehrt).
+- **Ressourcenlimit:** `unt/cgroup_runner.py` (`systemd-run --user`, MemoryMax/MemorySwapMax=0/TasksMax/CPUQuota/RuntimeMaxSec, NoNewPrivileges). Auf Server A unprivilegiert gemessen (64M → oom-kill, 300M/50MiB → ok). Ohne User-Manager `IsolationUnavailable`, kein ungebremster Fallback. MemoryMax zaehlt Gesamtspeicher (Basis + Zusatz).
+- **UNT-01J Mobile** (`unt/mobile.py`): nur Vertraege (Inferenz, Update-Manifest, Erfahrungserfassung, Trainingspolicy, Rollback). Kein APK, kein Update.
+
+Produktion bleibt NO-GO; Nano.02–09 NOT_QUALIFIED; RFI HOLD.
