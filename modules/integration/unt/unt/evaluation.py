@@ -27,7 +27,7 @@ def evaluate(gates, digest, metrics, baseline=None, previous=None):
             else: ok = m >= p - g.get("tolerance", 0.0); why = f"{m:.4g} >= predecessor {p:.4g} - {g.get('tolerance', 0.0)}"
         res.append({"id": g["id"], "class": g.get("class", ""), "ok": bool(ok), "required": g.get("required", True), "detail": why})
     failed = [r["id"] for r in res if r["required"] and not r["ok"]]
-    classes = {g.get("class") for g in gates}
+    classes = {g.get("class") for g in gates if g.get("required", True)}      # optionale Gates decken keine Klasse ab (Codex P2-H3)
     missing_classes = [c for c in REQUIRED_CLASSES if c not in classes]
     verdict = "QUALIFIED_CANDIDATE" if not failed and not missing_classes else "NOT_QUALIFIED"
     return {"verdict": verdict, "failed": failed, "missing_gate_classes": missing_classes, "gates": res, "gates_digest": digest}

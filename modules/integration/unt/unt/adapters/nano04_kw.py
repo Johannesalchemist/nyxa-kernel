@@ -45,4 +45,4 @@ def train(job, splits, ckpt): I = idf(splits["train"]); ckpt("idf", {"idf_sha256
 def evaluate(job, M, splits):
     t = time.process_time(); again = {"idf": idf(splits["train"])}; tcpu = time.process_time() - t; I = M["idf"]; ho = gen(8, DOM_HO, 200); m = {"repro_match": 1 if sha(again) == sha(M) else 0, "train_cpu_s": round(tcpu, 3), "independent_holdout": 0}
     m["f1.holdout_new_domain"] = round(f1(ho, I), 4); m["f1.freq"] = round(f1(ho), 4); m["f1.val"] = round(f1(splits["val"], I), 4)
-    m["f1.min_domain"] = round(min(f1([x for x in gen(8, {d: DOM_HO[d]}, 100)], I) for d in DOM_HO), 4); m["pii_findings"] = sum(1 for v in splits.values() for x in v for _, rx in datasets.PII if rx.search(x["text"])); return m
+    m["f1.min_domain"] = round(min(f1([x for x in gen(8, {d: DOM_HO[d]}, 100)], I) for d in DOM_HO), 4); m["pii_findings"] = sum(1 for v in splits.values() for x in v for t in datasets.rec_strings(x) for _, rx in datasets.PII if rx.search(t)); return m

@@ -23,6 +23,10 @@ class ModelRegistry:
         for i, e in enumerate(self._entries(), 1):
             if e["seq"] != i or e["prev"] != prev or sha({k: v for k, v in e.items() if k != "entry_sha256"}) != e["entry_sha256"]: return False
             prev = e["entry_sha256"]
+            if e.get("event") == "register" and "version_record_sha256" in e:      # Versionsdatei muss dem Ledger entsprechen (Codex P2-H1); aeltere Eintraege ohne Feld = Legacy
+                try:
+                    if sha(json.load(open(os.path.join(self.root, "versions", e["version_id"] + ".json")))) != e["version_record_sha256"]: return False
+                except (OSError, ValueError): return False
         return True
     def register(self, slot, model_sha, config_sha, data_sha, verdict, passport, metrics, parent=None, artifact=None):
         with self._lock(): return self._register(slot, model_sha, config_sha, data_sha, verdict, passport, metrics, parent, artifact)
@@ -37,10 +41,14 @@ class ModelRegistry:
             ap = os.path.join(self.root, "artifacts"); os.makedirs(ap, exist_ok=True); fp = os.path.join(ap, model_sha + ".json")
             if not os.path.exists(fp): open(fp, "w").write(canon(artifact)); os.chmod(fp, 0o444)
         open(path, "w").write(canon(rec)); os.chmod(path, 0o444)
-        self._append_locked({"event": "register", "version_id": vid, "slot": slot, "state": state, "evidence_passport_sha256": rec["evidence_passport_sha256"]}); return rec
+        self._append_locked({"event": "register", "version_id": vid, "slot": slot, "state": state, "evidence_passport_sha256": rec["evidence_passport_sha256"], "version_record_sha256": sha(rec), "model_sha256": model_sha}); return rec
     def load_artifact(self, vid):
         """Liefert das Modellartefakt nur, wenn Hash gegen Versionseintrag UND Datei stimmt (Manipulation → RegistryError)."""
-        v = json.load(open(os.path.join(self.root, "versions", vid + ".json"))); fp = os.path.join(self.root, "artifacts", v["model_sha256"] + ".json")
+        v = json.load(open(os.path.join(self.root, "versions", vid + ".json")))
+        led = [e for e in self._entries() if e.get("event") == "register" and e.get("version_id") == vid]
+        if not led: raise RegistryError("version_not_in_ledger")
+        if "version_record_sha256" in led[0] and sha(v) != led[0]["version_record_sha256"]: raise RegistryError("version_record_tampered")
+        fp = os.path.join(self.root, "artifacts", v["model_sha256"] + ".json")
         if not os.path.exists(fp): raise RegistryError("artifact_missing")
         a = json.load(open(fp))
         if sha(a) != v["model_sha256"]: raise RegistryError("artifact_tampered")

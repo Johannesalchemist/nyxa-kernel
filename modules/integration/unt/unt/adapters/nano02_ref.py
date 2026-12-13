@@ -99,5 +99,5 @@ def evaluate(job, model, splits):
     m["coverage_holdout"] = round(float(keep.mean()), 4); m["sel_acc_holdout"] = round(float(Yy[keep].mean()), 4) if keep.any() else 0.0
     ood = [x for f in OOD for x in splits["hold." + f]]; Po, Yo, _ = _score(r, W1, w, ood); m["ood_abstain_rate"] = round(float((Po < thr).mean()), 4); m["ood_acc_if_answered"] = round(float(Yo[Po >= thr].mean()), 4) if (Po >= thr).any() else None
     m["brier_trivial_baseline"] = round(float(np.mean((Yy.mean() - Yy) ** 2)), 4)
-    m["pii_findings"] = sum(1 for k, v in splits.items() for x in v for _, rx in datasets.PII if rx.search(x["text"]))
+    m["pii_findings"] = sum(1 for k, v in splits.items() for x in v for t in datasets.rec_strings(x) for _, rx in datasets.PII if rx.search(t))
     return m

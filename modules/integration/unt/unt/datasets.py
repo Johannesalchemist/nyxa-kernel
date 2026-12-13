@@ -5,6 +5,13 @@ LICENSE_OK = {"SYNTHETIC", "CLEARED", "INTERNAL_REDACTED"}; LICENSE_RESTRICTED =
 PII = [("email", re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")), ("iban", re.compile(r"\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b")), ("phone", re.compile(r"\b\+?\d[\d /-]{8,}\d\b"))]
 def norm(t): return re.sub(r"\W+", " ", str(t).lower()).strip()
 def rec_text(r): return r["text"] if isinstance(r, dict) and "text" in r else canon(r)
+def rec_strings(r):
+    if isinstance(r, str): yield r
+    elif isinstance(r, dict):
+        for v in r.values(): yield from rec_strings(v)
+    elif isinstance(r, (list, tuple)):
+        for v in r: yield from rec_strings(v)
+def full_hash(r): return hashlib.sha256(canon(r).encode()).hexdigest()       # bindet Labels/Referenzen/alle Felder (Codex P2-H4)
 def rec_hash(r): return hashlib.sha256(norm(rec_text(r)).encode()).hexdigest()
 def shingles(t, n=3): w = norm(t).split(); return {" ".join(w[i:i + n]) for i in range(max(1, len(w) - n + 1))}
 def jacc(a, b): return len(a & b) / len(a | b) if a and b else 0.0
@@ -21,7 +28,7 @@ class DatasetError(Exception): pass
 def passport(name, version, splits, license_status, provenance, synthetic, languages=("de",), sealed=("holdout",), notes=""):
     """Dataset-Passport: Pruefsummen je Split, Lizenz, Provenienz. splits: {name: [records]}."""
     return {"schema": "unt-dataset-passport-v1", "name": name, "version": version, "license_status": license_status, "provenance": provenance, "synthetic": synthetic, "languages": list(languages),
-            "sealed_splits": list(sealed), "splits": {k: {"n": len(v), "sha256": sha([rec_hash(r) for r in v])} for k, v in splits.items()}, "notes": notes}
+            "sealed_splits": list(sealed), "splits": {k: {"n": len(v), "sha256": sha([rec_hash(r) for r in v]), "records_sha256": sha([full_hash(r) for r in v])} for k, v in splits.items()}, "notes": notes}
 def check(pp, splits, near=0.8, allow_restricted=False, sem=0.75):
     """Prueft Passport gegen Daten. Rueckgabe: Report; wirft DatasetError bei hartem Verstoss (fail closed)."""
     rep = {"passport_sha256": sha(pp), "findings": [], "ok": True}
@@ -31,6 +38,7 @@ def check(pp, splits, near=0.8, allow_restricted=False, sem=0.75):
     for k, v in splits.items():
         p = pp["splits"].get(k)
         if not p or p["n"] != len(v) or p["sha256"] != sha([rec_hash(r) for r in v]): bad("checksum", {"split": k})
+        elif "records_sha256" in p and p["records_sha256"] != sha([full_hash(r) for r in v]): bad("checksum_full_record", {"split": k})
     if "train" not in splits or "val" not in splits: bad("splits_required", {"need": ["train", "val"]})
     seen = {}; hs = {k: [rec_hash(r) for r in v] for k, v in splits.items()}
     for k, v in hs.items():
@@ -49,7 +57,7 @@ def check(pp, splits, near=0.8, allow_restricted=False, sem=0.75):
             elif n: bad("leakage_near", {"splits": [a, b], "pairs": n, "jaccard>=": near})
     for k, v in splits.items():
         for name, rx in PII:
-            n = sum(1 for r in v if rx.search(rec_text(r)))
+            n = sum(1 for r in v if any(rx.search(t) for t in rec_strings(r)))
             if n: bad("pii", {"split": k, "kind": name, "records": n})
     st = {k: [stems(rec_text(r)) for r in v] for k, v in splits.items()}
     for i, a in enumerate(names):

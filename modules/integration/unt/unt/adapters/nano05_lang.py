@@ -70,4 +70,4 @@ def evaluate(job, M, splits):
     # Abstention-Schwelle (Margin) wird auf den VALIDIERUNGSdaten bestimmt (kleinster Margin, der gueltige Antworten >= 99 % behaelt) und fix auf Holdout/Gibberish angewandt
     vm = sorted(predict(M, x["text"])[1] for x in splits["val"]); thr = vm[int(0.01 * len(vm))]; m["margin_thr_from_val"] = round(thr, 4)
     m["abstain.gibberish"] = round(sum(predict(M, g, thr)[0] is None for g in gib) / len(gib), 4); m["independent_holdout"] = 0
-    m["pii_findings"] = sum(1 for v in splits.values() for x in v for _, rx in datasets.PII if rx.search(x["text"])); return m
+    m["pii_findings"] = sum(1 for v in splits.values() for x in v for t in datasets.rec_strings(x) for _, rx in datasets.PII if rx.search(t)); return m

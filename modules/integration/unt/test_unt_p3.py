@@ -125,4 +125,43 @@ class RecallIntegration(unittest.TestCase):
         with self.assertRaises(ValueError): G.event_from_recall({"srmTag": "CLAIM", "source": "nyxa.order.passport:x", "experience": {}})
     def test_capability_map_marks_unverified_calls(self):
         self.assertTrue(G.CAPABILITY_MAP["nyxa.memory.status"]["verified_call"]); self.assertFalse(G.CAPABILITY_MAP["nyxa.order.passport"]["verified_call"]); self.assertEqual(G.CAPABILITY_MAP["nyxa.dev.run_test"]["risk"], "effect")
+
+class CodexP2Findings(unittest.TestCase):
+    """Regressionstests zu den Codex-Befunden (Review m-2de7d346, Snapshot e80890a)."""
+    def test_h1_registry_binds_version_file_to_ledger(self):
+        from unt.registry import ModelRegistry, RegistryError; from unt.contracts import sha
+        d = tempfile.mkdtemp(); r = ModelRegistry(d); a1, a2 = {"w": [1]}, {"w": [2]}
+        v1 = r.register("nano.02", sha(a1), "c1", "d1", "NOT_QUALIFIED", {"p": 1}, {}, artifact=a1); v2 = r.register("nano.02", sha(a2), "c2", "d2", "NOT_QUALIFIED", {"p": 2}, {}, artifact=a2)
+        fp = os.path.join(d, "versions", v1["version_id"] + ".json"); os.chmod(fp, 0o644); rec = json.load(open(fp)); rec["model_sha256"] = v2["model_sha256"]; open(fp, "w").write(json.dumps(rec))
+        self.assertFalse(r.verify_chain())
+        with self.assertRaises(RegistryError) as cm: r.load_artifact(v1["version_id"])
+        self.assertIn("version_record_tampered", str(cm.exception)); shutil.rmtree(d, ignore_errors=True)
+    def test_h2_takeover_is_atomic_single_winner(self):
+        import threading, time; from unt.controller import JobStore, LeaseError
+        d = tempfile.mkdtemp(); s = JobStore(d); s.acquire("nano.02", "w0", ttl=0.05); time.sleep(0.2); res = []; bar = threading.Barrier(2)
+        def go(n):
+            bar.wait()
+            try: res.append(s.takeover("nano.02", n, "test"))
+            except LeaseError: res.append(False)
+        ts = [threading.Thread(target=go, args=(f"w{i}",)) for i in (1, 2)]; [t.start() for t in ts]; [t.join() for t in ts]
+        self.assertEqual(sorted(res), [False, True]); self.assertEqual(len(open(os.path.join(d, "leases", "takeover.log")).read().strip().splitlines()), 1)
+        with self.assertRaises(LeaseError): s.heartbeat("nano.02", "w0")       # alter Worker verliert das Lease
+        shutil.rmtree(d, ignore_errors=True)
+    def test_h3_optional_gates_do_not_cover_classes(self):
+        from unt import evaluation as E
+        gates = [{"id": f"g{i}", "class": c, "kind": "min", "metric": "m", "threshold": 1, "required": False} for i, c in enumerate(E.REQUIRED_CLASSES)]
+        g, dg = E.freeze(gates); v = E.evaluate(g, dg, {}); self.assertEqual(v["verdict"], "NOT_QUALIFIED"); self.assertEqual(set(v["missing_gate_classes"]), set(E.REQUIRED_CLASSES))
+    def test_h4_dataset_passport_binds_labels_and_scans_all_fields(self):
+        from unt import datasets as D
+        sp = {"train": [{"text": "alpha beta gamma", "label": "a", "summary": "x"}], "val": [{"text": "delta epsilon zeta", "label": "b", "summary": "y"}]}
+        pp = D.passport("t", "1", sp, "SYNTHETIC", "test", True); D.check(pp, sp)
+        sp2 = json.loads(json.dumps(sp)); sp2["train"][0]["label"] = "zzz"
+        with self.assertRaises(D.DatasetError) as cm: D.check(pp, sp2)
+        self.assertIn("checksum_full_record", str(cm.exception))
+        sp3 = json.loads(json.dumps(sp)); sp3["train"][0]["summary"] = "mail an max@example.com"; pp3 = D.passport("t", "1", sp3, "SYNTHETIC", "test", True)
+        with self.assertRaises(D.DatasetError) as cm: D.check(pp3, sp3)
+        self.assertIn("pii", str(cm.exception))
+    def test_m_bridge_rejects_inherited_commands(self):
+        for c in ("toString", "constructor", "__proto__", "hasOwnProperty"):
+            with self.assertRaises(bridge.BridgeError): bridge.call(c, {})
 if __name__ == "__main__": unittest.main(verbosity=1)

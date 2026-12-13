@@ -39,7 +39,7 @@ process.stdin.on("end", async () => {
   try {
     const req = JSON.parse(buf);
     if (req.schema !== SCHEMA) throw Error(`schema_mismatch:${req.schema}`);
-    if (!CMDS[req.cmd]) throw Error(`unknown_cmd:${req.cmd}`);
+    if (typeof req.cmd !== "string" || !Object.hasOwn(CMDS, req.cmd)) throw Error(`unknown_cmd:${req.cmd}`);
     out = { schema: SCHEMA, ok: true, cmd: req.cmd, output: await CMDS[req.cmd](req.input ?? {}) };
   } catch (e) { out = { schema: SCHEMA, ok: false, error: String(e.message ?? e) }; }
   process.stdout.write(JSON.stringify(out));

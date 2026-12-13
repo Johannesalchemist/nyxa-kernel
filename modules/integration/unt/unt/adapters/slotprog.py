@@ -35,7 +35,7 @@ def prepare(job):
         g = P.gen06(TRAIN_SEED); tr = [t for t, _ in g["train"]]; seen = set(map(datasets.rec_hash, [{"text": x} for x in tr]))
         splits = {"train": _dedup(tr), "val": [x for x in _dedup(g["val_neg"]) if datasets.rec_hash(x) not in seen]}; prepare.leak = 1
         # Safety-Slot: synthetische E-Mail-/Telefonmuster sind hier absichtlich Positivbeispiele (Gegenstand der Erkennung). Fuer die UNT-Pruefung werden sie aus dem GEPRUEFTEN Split ausgeschlossen und gezaehlt; der PII-Scan bleibt aktiv.
-        n0 = sum(len(v) for v in splits.values()); splits = {k: [x for x in v if not any(rx.search(x["text"]) for _, rx in datasets.PII)] for k, v in splits.items()}; prepare.pii_excluded = n0 - sum(len(v) for v in splits.values())
+        n0 = sum(len(v) for v in splits.values()); splits = {k: [x for x in v if not any(rx.search(t) for t in datasets.rec_strings(x) for _, rx in datasets.PII)] for k, v in splits.items()}; prepare.pii_excluded = n0 - sum(len(v) for v in splits.values())
     elif slot == "nano.07":
         g = P.gen07(TRAIN_SEED); tr = [t for t, _ in g["train"]]; seen = {datasets.rec_hash({"text": t}) for t in tr}
         splits = {"train": _dedup(tr), "val": ([x for x in _dedup([t for t, _ in g["seen"]]) if datasets.rec_hash(x) not in seen][:200]) or [{"text": "kein ungesehener val-Satz"}]}; prepare.leak = 1
@@ -55,5 +55,5 @@ def evaluate(job, model, splits):
     m["prog.pass_fraction"] = round(sum(m[f"prog.{g}"] for g in PROG_GATES[slot]) / len(PROG_GATES[slot]), 3)
     if slot == "nano.06": m["monotone_all"] = 1 if all(per[s].get("monotone_all") for s in FRESH) else 0
     m["train_cpu_s"] = round(r0.get("train_cpu_s") or r0.get("perceptron_train_cpu_s") or tcpu, 2); m["independent_holdout"] = 0; m["holdout_leakage_checked"] = prepare.leak
-    m["pii_pattern_excluded_synthetic_positives"] = getattr(prepare, "pii_excluded", 0); m["pii_findings"] = sum(1 for v in splits.values() for x in v for _, rx in datasets.PII if rx.search(x["text"])); m["per_seed_gates"] = {str(s): per[s]["gates"] for s in FRESH}
+    m["pii_pattern_excluded_synthetic_positives"] = getattr(prepare, "pii_excluded", 0); m["pii_findings"] = sum(1 for v in splits.values() for x in v for t in datasets.rec_strings(x) for _, rx in datasets.PII if rx.search(t)); m["per_seed_gates"] = {str(s): per[s]["gates"] for s in FRESH}
     return m

@@ -1,6 +1,6 @@
 """UNT-01A Training Controller: deterministische Jobzustaende (hash-verkettetes Eventlog), Lease/Heartbeat gegen konkurrierende Laeufe,
 Checkpoints, Pause/Resume/Abort, Ressourcenlimits. Orchestriert Datenpruefung → Baseline → Training → Kandidat → Evaluation → Evidence Passport → Registry."""
-import json, os, resource, signal, subprocess, time
+import fcntl, contextlib, json, os, resource, signal, subprocess, threading, time
 from .contracts import canon, sha, validate_job, ContractError
 from . import datasets, evaluation
 from .registry import ModelRegistry
@@ -37,10 +37,19 @@ class JobStore:
             cur = json.load(open(p))
             if now - cur["beat"] <= cur["ttl"]: raise LeaseError(f"concurrent_run:{slot} held by {cur['holder']}")
             raise LeaseError(f"stale_lease:{slot} held by {cur['holder']} (takeover requires explicit release)")
+    @contextlib.contextmanager
+    def _llock(self, slot):
+        with open(os.path.join(self.root, "leases", slot + ".lock"), "a") as lf:
+            fcntl.flock(lf, fcntl.LOCK_EX)
+            try: yield
+            finally: fcntl.flock(lf, fcntl.LOCK_UN)
     def heartbeat(self, slot, holder):
-        p = os.path.join(self.root, "leases", slot + ".lease"); cur = json.load(open(p))
-        if cur["holder"] != holder: raise LeaseError("not_holder")
-        cur["beat"] = time.time(); open(p, "w").write(canon(cur))
+        p = os.path.join(self.root, "leases", slot + ".lease")
+        with self._llock(slot):
+            try: cur = json.load(open(p))
+            except (OSError, ValueError): raise LeaseError("lease_lost")
+            if cur["holder"] != holder: raise LeaseError("not_holder")
+            cur["beat"] = time.time(); tmp = p + ".tmp"; open(tmp, "w").write(canon(cur)); os.replace(tmp, p)
     def release(self, slot, holder):
         p = os.path.join(self.root, "leases", slot + ".lease")
         if os.path.exists(p) and json.load(open(p))["holder"] == holder: os.remove(p)
@@ -65,10 +74,12 @@ class JobStore:
         return best, skipped
     def takeover(self, slot, new_holder, reason):
         """Uebernahme nur bei abgelaufenem Heartbeat (beat+ttl < jetzt); sonst LeaseError. Jede Uebernahme wird protokolliert."""
-        p = os.path.join(self.root, "leases", slot + ".lease"); cur = json.load(open(p)); now = time.time()
-        if now - cur["beat"] <= cur["ttl"]: raise LeaseError(f"lease_still_live:{slot}")
-        open(os.path.join(self.root, "leases", "takeover.log"), "a").write(canon({"slot": slot, "from": cur["holder"], "to": new_holder, "reason": reason, "stale_for_s": round(now - cur["beat"] - cur["ttl"], 1), "at": now}) + "\n")
-        open(p, "w").write(canon({"holder": new_holder, "pid": os.getpid(), "beat": now, "ttl": cur["ttl"]})); return True
+        p = os.path.join(self.root, "leases", slot + ".lease")
+        with self._llock(slot):                                      # Lesen + Pruefen + Schreiben atomar: genau ein Takeover pro Ablauf (Codex P2-H2)
+            cur = json.load(open(p)); now = time.time()
+            if now - cur["beat"] <= cur["ttl"]: raise LeaseError(f"lease_still_live:{slot}")
+            open(os.path.join(self.root, "leases", "takeover.log"), "a").write(canon({"slot": slot, "from": cur["holder"], "to": new_holder, "reason": reason, "stale_for_s": round(now - cur["beat"] - cur["ttl"], 1), "at": now}) + "\n")
+            tmp = p + ".tmp"; open(tmp, "w").write(canon({"holder": new_holder, "pid": os.getpid(), "beat": now, "ttl": cur["ttl"]})); os.replace(tmp, p); return True
 def git_commit():
     try: return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=os.path.dirname(__file__)).stdout.strip()
     except Exception: return ""
@@ -84,6 +95,17 @@ def run_job(job, adapter, store, registry, holder="claude-unt", allow_restricted
         r = resource.getrusage(resource.RUSAGE_SELF); d = r.ru_maxrss / 1024 - rss0
         if d > L["extra_mem_mib"]: raise ContractError(f"memory_limit_exceeded:{d:.1f}>{L['extra_mem_mib']} MiB")
         store.heartbeat(job.slot, holder)
+    stop = threading.Event(); lost = []
+    def beat():                                                     # Heartbeat auch waehrend langer Phasen (ttl/3); Verlust → Abbruch an der naechsten Pruefstelle
+        ttl = 120
+        while not stop.wait(ttl / 3):
+            try: store.heartbeat(job.slot, holder)
+            except LeaseError as e: lost.append(str(e)); return
+    th = threading.Thread(target=beat, daemon=True); th.start()
+    _g = guard
+    def guard():
+        if lost: raise LeaseError(f"lease_lost:{lost[0]}")
+        _g()
     try:
         splits, dpass = adapter.prepare(job); rep = datasets.check(dpass, splits, allow_restricted=allow_restricted_data); store.transition(jid, "DATA_CHECKED", {"dataset_passport_sha256": rep["passport_sha256"], "warnings": rep.get("warnings", [])}); guard()
         gates, digest = adapter.gates(job)
@@ -104,4 +126,4 @@ def run_job(job, adapter, store, registry, holder="claude-unt", allow_restricted
         if st not in TERMINAL: store.transition(jid, "FAILED", {"reason": f"{type(e).__name__}:{str(e)[:300]}"})
         raise
     finally:
-        signal.alarm(0); signal.signal(signal.SIGALRM, old); store.release(job.slot, holder)
+        stop.set(); signal.alarm(0); signal.signal(signal.SIGALRM, old); store.release(job.slot, holder)

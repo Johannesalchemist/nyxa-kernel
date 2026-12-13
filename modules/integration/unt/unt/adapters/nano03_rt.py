@@ -48,7 +48,7 @@ def prepare(job):
     sp = json.load(open(os.path.join(RT, "splits_20261211.json")))
     tr = _load("train", sp["train_sample"][:N_TRAIN]); va = _load("validation", sp["validation"][:N_VAL]); excl = {}
     def clean(rows, k):                                    # PII-aehnliche Treffer (z. B. Telefon-/Kontonummernmuster in Nachrichtentext) werden VOR der Pruefung ausgeschlossen und gezaehlt; der Scan selbst bleibt aktiv
-        keep = [r for r in rows if not any(rx.search(r["text"][:3000]) for _, rx in datasets.PII)]; excl[k] = len(rows) - len(keep); return keep
+        keep = [r for r in rows if not any(rx.search(t[:3000]) for t in datasets.rec_strings(r) for _, rx in datasets.PII)]; excl[k] = len(rows) - len(keep); return keep
     tr, va = clean(tr, "train"), clean(va, "val"); prepare.excluded_pii = excl
     splits = {"train": [{"id": r["id"], "text": r["text"][:3000]} for r in tr], "val": [{"id": r["id"], "text": r["text"][:3000]} for r in va]}
     pp = datasets.passport("lrsum-eng-subset", f"train{N_TRAIN}-val{N_VAL}-test-consumed", splits, "CLEARED",
@@ -88,5 +88,5 @@ def evaluate(job, model, splits):
     for a in ARMS: m[f"r1.{a}"] = float(r[a].mean())
     lo, hi = _ci(r["Sem"] - r["PosOnly"]); m["sem_minus_pos"] = float((r["Sem"] - r["PosOnly"]).mean()); m["sem_minus_pos_ci_lo"] = lo; m["sem_minus_pos_ci_hi"] = hi
     ls = np.concatenate([d["sem"][:, 0] for d in va]); m["ls_parse_coverage"] = float(ls.mean()); m["pii_excluded_records"] = sum(prepare.excluded_pii.values()); m["n_val_docs"] = len(va); m["n_train_docs"] = len(D["train"])
-    m["fresh_holdout_available"] = 0; m["pii_findings"] = sum(1 for k, v in splits.items() for x in v for _, rx in datasets.PII if rx.search(x["text"]))
+    m["fresh_holdout_available"] = 0; m["pii_findings"] = sum(1 for k, v in splits.items() for x in v for t in datasets.rec_strings(x) for _, rx in datasets.PII if rx.search(t))
     return m
