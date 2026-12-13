@@ -14,20 +14,32 @@ def rec_strings(r):
         for v in r: yield from rec_strings(v)
 ID_RE = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*")      # Kennung muss mit Buchstabe beginnen; reine Ziffernfolgen (= moegliche Telefonnummern) sind NIE ausgenommen
 URL_RE = re.compile(r"https?://[^\s]{1,500}")
+DATE_RE = re.compile(r"(?:19|20)\d{2}[-_./]?(?:0[1-9]|1[0-2])[-_./]?(?:0[1-9]|[12]\d|3[01])(?:[T_]?\d{2}[:.]?\d{2}(?:[:.]?\d{2})?)?")      # Datums-/Zeitstempelfolge (Codex R2: Ausnahme nur dafuer, nicht fuer beliebige Ziffern)
+def _variants(t):
+    """Rohtext + prozentdekodierte Fassungen (Codex R2: %40 in URL-Parametern)."""
+    from urllib.parse import unquote
+    out = [t]
+    for _ in range(2):
+        u = unquote(out[-1])
+        if u == out[-1]: break
+        out.append(u)
+    return out
 def pii_hits(r, id_fields=(), locator_fields=()):
     """PII-Treffer eines Datensatzes (Namen der Muster). Owner-Entscheidung 13.12.2026: in DEKLARIERTEN Kennungsfeldern (id_fields, hoechstens 80 Zeichen, Format ID_RE) wird nur das Telefonmuster
     ausgenommen (Kennungen wie article-202612130001 sind keine Rufnummern); E-Mail/IBAN bleiben dort aktiv, alle anderen Felder werden voll gescannt. Gleiches gilt (Owner-Entscheidung, 2. Teil) fuer deklarierte Fundstellenfelder (locator_fields, z. B. url) nur bei Format `https?://` ohne Leerzeichen (hoechstens 500 Zeichen): nur das Telefonmuster entfaellt (Datumsfolgen im Pfad sind keine Rufnummern). Die Deklarationen stehen im gebundenen Passport."""
     hits = []
     def walk(x, key=None):
         if isinstance(x, dict):
-            for k, v in x.items(): walk(v, k)
+            for k, v in x.items():
+                walk(str(k), None); walk(v, k)                      # Schluessel werden mitgescannt (Codex R2)
         elif isinstance(x, (list, tuple)):
             for v in x: walk(v, key)
         elif isinstance(x, (str, int, float)) and not isinstance(x, bool):
             t = str(x); idf = isinstance(x, str) and ((key in id_fields and len(t) <= 80 and ID_RE.fullmatch(t) is not None) or (key in locator_fields and URL_RE.fullmatch(t) is not None))
             for name, rx in PII:
-                if name == "phone" and idf: continue
-                if rx.search(t): hits.append(name)
+                for tv in _variants(t):
+                    if name == "phone" and idf: tv = DATE_RE.sub(" ", tv)     # Ausnahme nur fuer Datums-/Zeitstempelanteile; uebrige Ziffern werden weiter als Rufnummer geprueft
+                    if rx.search(tv): hits.append(name); break
     walk(r); return hits
 def full_hash(r): return hashlib.sha256(canon(r).encode()).hexdigest()       # bindet Labels/Referenzen/alle Felder (Codex P2-H4)
 def rec_hash(r): return hashlib.sha256(norm(rec_text(r)).encode()).hexdigest()

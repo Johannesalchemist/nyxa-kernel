@@ -52,7 +52,8 @@ class JobStore:
             cur["beat"] = time.time(); tmp = p + ".tmp"; open(tmp, "w").write(canon(cur)); os.replace(tmp, p)
     def release(self, slot, holder):
         p = os.path.join(self.root, "leases", slot + ".lease")
-        if os.path.exists(p) and json.load(open(p))["holder"] == holder: os.remove(p)
+        with self._llock(slot):                                      # gleicher Lock wie heartbeat/takeover (Codex R2-H2)
+            if os.path.exists(p) and json.load(open(p))["holder"] == holder: os.remove(p)
     def checkpoint(self, jid, step, state):
         """Atomar (tmp + fsync + rename); Datei traegt ihren eigenen Hash. Ein abgebrochener Schreibvorgang hinterlaesst nie eine gueltig aussehende Datei."""
         body = canon(state); doc = canon({"step": step, "state_sha256": sha(body), "state": state}); final = self._p(jid, f"ckpt.{step}.json"); tmp = final + ".tmp"

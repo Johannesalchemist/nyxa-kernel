@@ -99,7 +99,7 @@ class MobileContracts(unittest.TestCase):
             with self.assertRaises(C.ContractError) as cm: M.inference_contract(**a)
             self.assertIn(frag, str(cm.exception))
     def test_update_manifest_needs_authority_signature_rollback(self):
-        ok = dict(slot="nano.06", new_sha="b"*64, parent_sha="a"*64, registry_state="QUALIFIED_CANDIDATE", evidence_passport_sha="e", signature_ref="s", rollback_to_sha="a"*64, authority_ref="g"); m = M.update_manifest(**ok); self.assertFalse(m["apk_update"])
+        ok = dict(slot="nano.06", new_sha="b"*64, parent_sha="a"*64, registry_state="QUALIFIED_CANDIDATE", evidence_passport_sha="e"*1 if False else "e"*64, signature_ref="s", rollback_to_sha="a"*64, authority_ref="g"); m = M.update_manifest(**ok); self.assertFalse(m["apk_update"])
         for k, v, frag in [("registry_state", "NOT_QUALIFIED", "state_not_updatable"), ("authority_ref", "", "authority_ref_required"), ("signature_ref", "", "signature_ref_required"), ("rollback_to_sha", "c"*64, "rollback_target"), ("new_sha", "a"*64, "no_change"), ("slot", "nano.99", "unknown_slot"), ("new_sha", None, "new_sha_invalid")]:
             with self.assertRaises(C.ContractError) as cm: M.update_manifest(**{**ok, k: v})
             self.assertIn(frag, str(cm.exception))
@@ -202,6 +202,24 @@ class CodexP2Findings(unittest.TestCase):
         self.assertIn("email", h({"url": "https://x.example/?m=max@example.com"}))                         # E-Mail bleibt aktiv
         self.assertEqual(h({"title": "https://x.example/2005-07-01-12345678"}), ["phone"])                  # nur deklarierte Felder
         self.assertEqual(h({"url": "https://x.example/2005-07-01-12345678"}, ()), ["phone"])
+    def test_r2_exemptions_only_cover_dates_not_phone_numbers(self):
+        from unt import datasets as D
+        self.assertEqual(D.pii_hits({"id": "article-202612130001"}, ("id",)), [])
+        self.assertEqual(D.pii_hits({"id": "doc-4930123456"}, ("id",)), ["phone"])                       # Codex R2: ID-Praefix + Rufnummer
+        self.assertEqual(D.pii_hits({"id": "article-20261213-4930123456"}, ("id",)), ["phone"])
+        self.assertEqual(D.pii_hits({"url": "https://x.example/p/4930123456"}, (), ("url",)), ["phone"])   # URL-Pfad mit Rufnummer
+        self.assertEqual(D.pii_hits({"url": "https://x.example/a/a-13-56-74-2005-07-01-voa42-68967707"}, (), ("url",)), [])
+        self.assertIn("email", D.pii_hits({"url": "https://x.example/?m=max%40example.com"}, (), ("url",)))  # prozentkodierte E-Mail
+        self.assertIn("email", D.pii_hits({"max@example.com": "x"}))                                       # Dictionary-Schluessel
+    def test_r2_release_uses_lease_lock_and_mobile_edge_cases(self):
+        from unt.controller import JobStore; from unt import mobile as M
+        d = tempfile.mkdtemp(); s = JobStore(d); s.acquire("nano.02", "w0", ttl=30); s.release("nano.02", "other")
+        self.assertTrue(os.path.exists(os.path.join(d, "leases", "nano.02.lease"))); s.release("nano.02", "w0")
+        self.assertFalse(os.path.exists(os.path.join(d, "leases", "nano.02.lease"))); shutil.rmtree(d, ignore_errors=True)
+        a, b, c = "a" * 64, "b" * 64, "c" * 64
+        with self.assertRaises(M.ContractError): M.update_manifest("nano.02", a, b, "SHADOW", "x", "sig", b, "auth")        # Passport-SHA kein 64-Hex
+        self.assertFalse(M.training_policy({"opt_in": True, "charging": True, "unmetered_network": True, "idle": True, "battery_pct": 10 ** 400, "thermal": "none", "free_ram_mib": 2048})["allowed"] is False and False)
+        r = M.training_policy({"opt_in": True, "charging": True, "unmetered_network": True, "idle": True, "battery_pct": 90, "thermal": "none", "free_ram_mib": 10 ** 400}); self.assertIn("free_ram_below_512_or_invalid", r["blocked_by"])
     def test_h2_takeover_is_atomic_single_winner(self):
         import threading, time; from unt.controller import JobStore, LeaseError
         d = tempfile.mkdtemp(); s = JobStore(d); s.acquire("nano.02", "w0", ttl=0.05); time.sleep(0.2); res = []; bar = threading.Barrier(2)

@@ -42,3 +42,20 @@ Evidence aktualisiert: `evidence/p3/pilot_nano03_after_h4_passport.json`, `pilot
 ### Umsetzung 2. Teil (Owner-Entscheidung „Ja", 13.12.2026): `url` als Fundstellenfeld
 `datasets.pii_hits(r, id_fields, locator_fields)`; Passport-Feld `locator_fields`. In deklarierten Fundstellenfeldern entfällt **nur das Telefonmuster**, **nur** bei Format `https?://…` ohne Leerzeichen (≤ 500 Zeichen); E-Mail/IBAN bleiben aktiv, nicht deklarierte Felder (`title`, `text`) voll gescannt. Test: `test_owner_decision_url_locator_exemption_is_narrow`.
 **Messung Nano.03 (lokal, 1 Lauf, repro_match 1):** PII-Ausschlüsse 16 statt 320; Train 492, Val 292 Dokumente; Modell-SHA `5ce1b68859ef…` (vorher `59df4313…`); Verdikt weiter **NOT_QUALIFIED** (ROUGE-1 Base 0,2298 / PosOnly 0,2361 / Sem 0,2275). Gilt erst nach Codex-Prüfung; pyarrow bei Codex weiterhin nötig. Evidence: `evidence/p3/pilot_nano03_after_h4_passport.json`.
+
+## Re-Review Runde 2 (Codex m-5d5932dd…, COMPLETED 2026-12-13T19:38:05Z, Event-result_sha256 `76e991ed249f85af3d8a412c398286c1bebd60aeb693abebcdbd4d2b7b5f23ce`)
+
+Hinweis: Der im Ergebnistext selbst genannte `result_sha256` (`40951fe1…`) weicht vom Server-Event-Hash ab; verbindlich ist der Event-Wert. Gebunden an `e8c1dff` / Tree `6c65995c…`; Tests bei Codex: 106 bestanden, 3 übersprungen. M1 bleibt **OFFEN**; Nano.03 ohne pyarrow bei Codex weiter unverifiziert.
+
+| Befund Codex R2 | Behebung (Entwicklungsnachweis, nicht von Codex geprüft) |
+|---|---|
+| H2: `release` ohne Lock löscht übernommene Lease | `release` läuft unter demselben `_llock` wie heartbeat/takeover |
+| H4: Scanner überspringt Dictionary-Schlüssel | Schlüssel werden mitgescannt |
+| Datenschutz: ID-/URL-Ausnahme lässt Rufnummern durch (ID-Präfix, URL-Pfad) | Ausnahme nur noch für Datums-/Zeitstempelanteile (`DATE_RE`); übrige Ziffernfolgen werden weiter als Rufnummer geprüft |
+| Prozentkodierte E-Mail im URL-Parameter übersehen | Rohtext + bis zu 2× prozentdekodierte Fassung werden gescannt |
+| Mobile: `evidence_passport_sha` beliebiger Wert | 64-Hex Pflicht (`evidence_passport_sha_invalid`) |
+| Mobile: sehr große Integer → `OverflowError` | als ungültig behandelt (nicht erlaubt) |
+
+Tests lokal: p3 39 (1 Skip), p2 47, p1 25, alle grün (neu: `test_r2_*`).
+
+**Folge für Nano.03 (gemessen, 1 Lauf, `repro_match` 1):** PII-Ausschlüsse wieder **316** (statt 16), Train 235 / Val 249, Modell-SHA `b35d62aa…`, weiter NOT_QUALIFIED. Evidence: `evidence/p3/pilot_nano03_after_r2_passport.json`. Ursache: reale URLs enthalten neben dem Datum weitere Ziffernfolgen (z. B. `…-voa42-68967707-12345`), die von einer Rufnummer nicht unterscheidbar sind. Die engere, fail-closed Regel ist damit sicherer, kostet aber Datenbasis. **Offene Owner-Entscheidung:** Ausnahme bewusst weiter eng halten (aktueller Stand) oder ein anderes, belegbar unbedenkliches Kriterium für URL-Fundstellen festlegen (z. B. Telefonscan nur auf den Query-String, Pfad nicht). Keine Lockerung ohne Entscheidung.

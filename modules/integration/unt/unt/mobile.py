@@ -18,7 +18,8 @@ def update_manifest(slot, new_sha, parent_sha, registry_state, evidence_passport
     for k, v in (("new_sha", new_sha), ("parent_sha", parent_sha), ("rollback_to_sha", rollback_to_sha)):
         if not isinstance(v, str) or not re.fullmatch(r"[0-9a-f]{64}", v): raise ContractError(f"{k}_invalid")
     if registry_state not in ("QUALIFIED_CANDIDATE", "SHADOW"): raise ContractError(f"state_not_updatable:{registry_state}")
-    for k, v in (("authority_ref", authority_ref), ("signature_ref", signature_ref), ("rollback_to_sha", rollback_to_sha), ("evidence_passport_sha", evidence_passport_sha), ("parent_sha", parent_sha)):
+    if not isinstance(evidence_passport_sha, str) or not re.fullmatch(r"[0-9a-f]{64}", evidence_passport_sha): raise ContractError("evidence_passport_sha_invalid")      # Codex R2
+    for k, v in (("authority_ref", authority_ref), ("signature_ref", signature_ref), ("rollback_to_sha", rollback_to_sha), ("parent_sha", parent_sha)):
         if not v: raise ContractError(f"{k}_required")
     if rollback_to_sha != parent_sha: raise ContractError("rollback_target_must_be_parent")
     if new_sha == parent_sha: raise ContractError("no_change")
@@ -34,7 +35,9 @@ def experience_event(slot, consent, text, kind="observation", device_local_only=
 def training_policy(state):
     """Ressourcenabhaengiges Training am Geraet: erlaubt nur bei Laden, WLAN/unmetered, kein Waerme-/Akkustress, genug RAM, Nutzer nicht aktiv, ausdrueckliche Opt-in-Einstellung."""
     need = {"opt_in": True, "charging": True, "unmetered_network": True, "idle": True}; why = [k for k, v in need.items() if state.get(k) is not v]
-    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)       # NaN/inf/bool/fehlend = nicht erlaubt
+    def num(x):
+        try: return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+        except OverflowError: return False                       # sehr grosse Integer (Codex R2)       # NaN/inf/bool/fehlend = nicht erlaubt
     if not num(state.get("battery_pct")) or state["battery_pct"] < 50: why.append("battery_below_50_or_invalid")
     if state.get("thermal", "severe") not in ("none", "light"): why.append("thermal")
     if not num(state.get("free_ram_mib")) or state["free_ram_mib"] < 512: why.append("free_ram_below_512_or_invalid")
