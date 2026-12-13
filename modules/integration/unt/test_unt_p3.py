@@ -136,6 +136,20 @@ class CodexP2Findings(unittest.TestCase):
         self.assertFalse(r.verify_chain())
         with self.assertRaises(RegistryError) as cm: r.load_artifact(v1["version_id"])
         self.assertIn("version_record_tampered", str(cm.exception)); shutil.rmtree(d, ignore_errors=True)
+    def test_legacy_ledger_fails_closed_until_sealed(self):
+        from unt.registry import ModelRegistry, RegistryError; from unt.contracts import sha
+        d = tempfile.mkdtemp(); r = ModelRegistry(d); a = {"w": [1]}; v = r.register("nano.02", sha(a), "c", "d", "NOT_QUALIFIED", {"p": 1}, {}, artifact=a)
+        # Legacy simulieren: Ledger ohne Bindungsfeld (Kette neu berechnen)
+        es = r._entries(); [e.pop("version_record_sha256", None) for e in es]; prev = "0" * 64; out = []
+        for e in es: e["prev"] = prev; e["entry_sha256"] = sha({k: x for k, x in e.items() if k != "entry_sha256"}); prev = e["entry_sha256"]; out.append(json.dumps(e, sort_keys=True, separators=(",", ":")))
+        open(r.ledger, "w").write("\n".join(out) + "\n")
+        self.assertEqual(r.legacy_unbound(), [v["version_id"]]); self.assertFalse(r.verify_chain())
+        with self.assertRaises(RegistryError) as cm: r.load_artifact(v["version_id"])
+        self.assertIn("legacy_version_unbound", str(cm.exception))
+        with self.assertRaises(RegistryError): r.seal_legacy("")
+        self.assertEqual(r.seal_legacy("owner-ref-test"), [v["version_id"]]); self.assertTrue(r.verify_chain()); self.assertEqual(r.load_artifact(v["version_id"]), a)
+        fp = os.path.join(d, "versions", v["version_id"] + ".json"); os.chmod(fp, 0o644); rec = json.load(open(fp)); rec["metrics"] = {"x": 1}; open(fp, "w").write(json.dumps(rec))
+        self.assertFalse(r.verify_chain()); shutil.rmtree(d, ignore_errors=True)
     def test_h2_takeover_is_atomic_single_winner(self):
         import threading, time; from unt.controller import JobStore, LeaseError
         d = tempfile.mkdtemp(); s = JobStore(d); s.acquire("nano.02", "w0", ttl=0.05); time.sleep(0.2); res = []; bar = threading.Barrier(2)

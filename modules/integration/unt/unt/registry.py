@@ -23,11 +23,32 @@ class ModelRegistry:
         for i, e in enumerate(self._entries(), 1):
             if e["seq"] != i or e["prev"] != prev or sha({k: v for k, v in e.items() if k != "entry_sha256"}) != e["entry_sha256"]: return False
             prev = e["entry_sha256"]
-            if e.get("event") == "register" and "version_record_sha256" in e:      # Versionsdatei muss dem Ledger entsprechen (Codex P2-H1); aeltere Eintraege ohne Feld = Legacy
+        return not self.legacy_unbound() and self._records_match()
+    def _bound_hash(self, vid):
+        """Gebundener Hash einer Version: eigener Ledger-Eintrag, sonst ein legacy_seal. None = ungebunden."""
+        h = None
+        for e in self._entries():
+            if e.get("version_id") == vid and e.get("event") == "register" and "version_record_sha256" in e: return e["version_record_sha256"]
+            if e.get("version_id") == vid and e.get("event") == "legacy_seal": h = e["version_record_sha256"]
+        return h
+    def legacy_unbound(self):
+        """Register-Eintraege ohne Bindung der Versionsdatei (vor dem H1-Fix angelegt) und ohne legacy_seal → fail closed."""
+        return [e["version_id"] for e in self._entries() if e.get("event") == "register" and self._bound_hash(e["version_id"]) is None]
+    def _records_match(self):
+        for e in self._entries():
+            if e.get("event") == "register":
                 try:
-                    if sha(json.load(open(os.path.join(self.root, "versions", e["version_id"] + ".json")))) != e["version_record_sha256"]: return False
+                    if sha(json.load(open(os.path.join(self.root, "versions", e["version_id"] + ".json")))) != self._bound_hash(e["version_id"]): return False
                 except (OSError, ValueError): return False
         return True
+    def seal_legacy(self, authority_ref):
+        """Explizite Migration: bindet den AKTUELLEN Inhalt jeder ungebundenen Versionsdatei ans Ledger. Vertraut dem Ist-Zustand (Manipulation VOR dem Siegel wird nicht erkannt) und braucht deshalb eine authority_ref; jedes Siegel ist ein Ledger-Eintrag."""
+        if not authority_ref: raise RegistryError("authority_ref_required")
+        with self._lock():
+            ids = self.legacy_unbound()
+            for vid in ids:
+                self._append_locked({"event": "legacy_seal", "version_id": vid, "version_record_sha256": sha(json.load(open(os.path.join(self.root, "versions", vid + ".json")))), "authority_ref": authority_ref})
+        return ids
     def register(self, slot, model_sha, config_sha, data_sha, verdict, passport, metrics, parent=None, artifact=None):
         with self._lock(): return self._register(slot, model_sha, config_sha, data_sha, verdict, passport, metrics, parent, artifact)
     def _register(self, slot, model_sha, config_sha, data_sha, verdict, passport, metrics, parent, artifact):
@@ -47,7 +68,9 @@ class ModelRegistry:
         v = json.load(open(os.path.join(self.root, "versions", vid + ".json")))
         led = [e for e in self._entries() if e.get("event") == "register" and e.get("version_id") == vid]
         if not led: raise RegistryError("version_not_in_ledger")
-        if "version_record_sha256" in led[0] and sha(v) != led[0]["version_record_sha256"]: raise RegistryError("version_record_tampered")
+        bh = self._bound_hash(vid)
+        if bh is None: raise RegistryError("legacy_version_unbound (seal_legacy mit authority_ref erforderlich)")
+        if sha(v) != bh: raise RegistryError("version_record_tampered")
         fp = os.path.join(self.root, "artifacts", v["model_sha256"] + ".json")
         if not os.path.exists(fp): raise RegistryError("artifact_missing")
         a = json.load(open(fp))
