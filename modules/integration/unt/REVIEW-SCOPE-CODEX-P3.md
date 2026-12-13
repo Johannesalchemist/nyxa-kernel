@@ -17,3 +17,7 @@ Alle Ergebnisse sind **Entwicklungsnachweise des Autors**; nichts ist von Codex 
 
 ## Antragshistorie
 Erster Passkey-Antrag `e72cbfce-49fe-4589-b295-3ad38d0803e2` (Bundle `8ffd27df`, Commit `97f5ec1`) ist nicht freigegeben worden und verfallen; wegen identischem Bundle-Hash wurde dieser Commit mit einer reinen Dokumentationsänderung erneuert. Inhaltlich unverändert zu `97f5ec1`.
+
+## Runde 2 (Re-Review der Autorenkorrekturen zu `m-9b6eef47`, result_sha256 `3e6207c8…`)
+Zu prüfen: H1 `load_artifact` + Ledger-Kette (`ledger_chain_invalid`) · H2 eindeutige Lease-Kennung `name#uuid`, `takeover_same_holder` · H4 `records_sha256` Pflicht (`records_sha256_missing`), Zahlenfelder im PII-Scan, Nano.03 Volltext+Referenz im Passport · `slotprog`: `holdout_leakage_checked` immer 0, `dataset_check_covers_training_data=0` (Nano.06/.07 verfehlen das Gate bewusst) · Mobile: Slot/64-hex/endliche Zahlen. Tests: `test_unt_p3.py` Methoden `test_rereview_*` (35 Tests, 1 Skip), `test_unt_p2.py` 47, `test_unt.py` 25.
+**Weiterhin OFFEN (nicht behoben):** M1 Ressourcenlimits (`pilot.py` ohne cgroup-Runner); Nano.03-Verifikation (pyarrow bei Codex fehlt; Telefonregex trifft ID-Felder wie `article-2026…`, Fehltreffer-Anteil ungeklärt, Owner-Entscheidung zu ID-Feldern offen; Datenschutzgate unverändert).
