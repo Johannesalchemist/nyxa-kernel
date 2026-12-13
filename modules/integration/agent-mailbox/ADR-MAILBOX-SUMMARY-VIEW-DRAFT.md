@@ -5,7 +5,9 @@ Status: **ENTWURF, nicht implementiert, keine Laufzeitänderung.** Betrifft das 
 ## Problem (belegt)
 `nyxa.agent.inbox {query:{limit:20}}` lieferte 120.909 Zeichen, `{role:"recipient",limit:50}` 169.983 Zeichen – über dem Rückgabelimit der Clients. Ursache: jede Nachricht kommt mit vollem Body und allen Events samt `result`. Zusätzlich sortiert der Lesepfad nach Nachrichten-ID (`sort()` über `m-<hex>`), nicht nach Aktualität; eine neue Antwort steht als Event an der Anfrage, nicht als eigene Nachricht (z. B. Codex-Review als `seq 3` an `m-2de7d346…`). Neue Eingänge sind so nur durch Vollscan sichtbar.
 
-Bereits vorhanden (nicht neu bauen): Filter `role, state, kind, from, to, owner, task_id, message_id`, `limit ≤ 50`, Cursor `after` ← `next_cursor` (ID-basiert, exklusiv), `capacity`, `contract`.
+Ist-Stand, zwei Quellen, die sich unterscheiden (**Drift, zu klären**):
+- **Repo-Code** (`agentMailboxV1.mjs`): Filter `role, state, kind, from, to, owner, task_id, message_id`, `limit ≤ 50`, Cursor `after` ← `next_cursor`, `capacity`, `contract`.
+- **Laufender Server** (am 13.12.2026 gemessen): `query_invalid` mit `allowed_keys = role, state, task_id, message_id, limit`; `role` und `limit` wirken, `view` nicht. Ob `kind/from/to/owner/after` dort fehlen oder anders gefiltert werden, ist **nicht verifiziert**; die Antworten trugen `truncated:true` ohne gesehenen `next_cursor`. Der Rollout-Stand des Repo-Codes ist mit dem P0-Owner zu klären (MAILBOX-DRIFT-01).
 
 ## Vorschlag (abwärtskompatibel, optional)
 1. **Kurzansicht** `view:"summary"` (Default bleibt `full`): je Nachricht `id, task_id, correlation_id, from, to, kind, role, state, sent_at, head_sha256, message_sha256, event_count, last_event {seq, state, by, at, event_sha256, result_sha256?, result_bytes}`. Kein Body, keine `result`-Texte.
