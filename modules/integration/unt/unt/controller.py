@@ -1,6 +1,6 @@
 """UNT-01A Training Controller: deterministische Jobzustaende (hash-verkettetes Eventlog), Lease/Heartbeat gegen konkurrierende Laeufe,
 Checkpoints, Pause/Resume/Abort, Ressourcenlimits. Orchestriert Datenpruefung → Baseline → Training → Kandidat → Evaluation → Evidence Passport → Registry."""
-import fcntl, contextlib, json, os, resource, signal, subprocess, threading, time
+import fcntl, contextlib, json, os, uuid, resource, signal, subprocess, threading, time
 from .contracts import canon, sha, validate_job, ContractError
 from . import datasets, evaluation
 from .registry import ModelRegistry
@@ -78,6 +78,7 @@ class JobStore:
         with self._llock(slot):                                      # Lesen + Pruefen + Schreiben atomar: genau ein Takeover pro Ablauf (Codex P2-H2)
             cur = json.load(open(p)); now = time.time()
             if now - cur["beat"] <= cur["ttl"]: raise LeaseError(f"lease_still_live:{slot}")
+            if new_holder == cur["holder"]: raise LeaseError("takeover_same_holder (Besitz haengt an eindeutiger Holder-Kennung)")
             open(os.path.join(self.root, "leases", "takeover.log"), "a").write(canon({"slot": slot, "from": cur["holder"], "to": new_holder, "reason": reason, "stale_for_s": round(now - cur["beat"] - cur["ttl"], 1), "at": now}) + "\n")
             tmp = p + ".tmp"; open(tmp, "w").write(canon({"holder": new_holder, "pid": os.getpid(), "beat": now, "ttl": cur["ttl"]})); os.replace(tmp, p); return True
 def git_commit():
@@ -86,6 +87,7 @@ def git_commit():
 class Timeout(Exception): pass
 def run_job(job, adapter, store, registry, holder="claude-unt", allow_restricted_data=False):
     """Fuehrt den Kreislauf aus. Rueckgabe: Passport. Fehler → Zustand FAILED mit Grund; Lease wird immer freigegeben."""
+    holder = f"{holder}#{uuid.uuid4().hex[:12]}"                      # eindeutige Besitzkennung je Lauf (Re-Review H2): kein Takeover/Heartbeat/Release ueber wiederverwendeten Namen
     validate_job(job); jid = job.job_id(); L = job.limits
     store.transition(jid, "CREATED", {"job_digest": job.digest()}); store.acquire(job.slot, holder); store.transition(jid, "LEASED", {"holder": holder})
     t0 = time.time(); r0 = resource.getrusage(resource.RUSAGE_SELF); rss0 = r0.ru_maxrss / 1024; cpu0 = r0.ru_utime + r0.ru_stime

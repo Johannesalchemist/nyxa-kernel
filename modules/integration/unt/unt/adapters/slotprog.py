@@ -54,6 +54,6 @@ def evaluate(job, model, splits):
     for g in PROG_GATES[slot]: m[f"prog.{g}"] = 1 if all(per[s]["gates"].get(g) for s in FRESH) else 0
     m["prog.pass_fraction"] = round(sum(m[f"prog.{g}"] for g in PROG_GATES[slot]) / len(PROG_GATES[slot]), 3)
     if slot == "nano.06": m["monotone_all"] = 1 if all(per[s].get("monotone_all") for s in FRESH) else 0
-    m["train_cpu_s"] = round(r0.get("train_cpu_s") or r0.get("perceptron_train_cpu_s") or tcpu, 2); m["independent_holdout"] = 0; m["holdout_leakage_checked"] = prepare.leak
+    m["train_cpu_s"] = round(r0.get("train_cpu_s") or r0.get("perceptron_train_cpu_s") or tcpu, 2); m["independent_holdout"] = 0; m["holdout_leakage_checked"] = 0; m["dataset_check_covers_training_data"] = 0   # Re-Review: gepruefte Seed-11-Sicht (nach PII-Ausschluss) ist nicht die trainierte/bewertete Datenmenge (Seeds 51-53) → nicht gemessen
     m["pii_pattern_excluded_synthetic_positives"] = getattr(prepare, "pii_excluded", 0); m["pii_findings"] = sum(1 for v in splits.values() for x in v for t in datasets.rec_strings(x) for _, rx in datasets.PII if rx.search(t)); m["per_seed_gates"] = {str(s): per[s]["gates"] for s in FRESH}
     return m

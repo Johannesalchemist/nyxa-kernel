@@ -48,9 +48,9 @@ def prepare(job):
     sp = json.load(open(os.path.join(RT, "splits_20261211.json")))
     tr = _load("train", sp["train_sample"][:N_TRAIN]); va = _load("validation", sp["validation"][:N_VAL]); excl = {}
     def clean(rows, k):                                    # PII-aehnliche Treffer (z. B. Telefon-/Kontonummernmuster in Nachrichtentext) werden VOR der Pruefung ausgeschlossen und gezaehlt; der Scan selbst bleibt aktiv
-        keep = [r for r in rows if not any(rx.search(t[:3000]) for t in datasets.rec_strings(r) for _, rx in datasets.PII)]; excl[k] = len(rows) - len(keep); return keep
+        keep = [r for r in rows if not any(rx.search(t) for t in datasets.rec_strings(r) for _, rx in datasets.PII)]; excl[k] = len(rows) - len(keep); return keep
     tr, va = clean(tr, "train"), clean(va, "val"); prepare.excluded_pii = excl
-    splits = {"train": [{"id": r["id"], "text": r["text"][:3000]} for r in tr], "val": [{"id": r["id"], "text": r["text"][:3000]} for r in va]}
+    splits = {"train": [{"id": r["id"], "text": r["text"], "summary": r["summary"]} for r in tr], "val": [{"id": r["id"], "text": r["text"], "summary": r["summary"]} for r in va]}      # Volltext + Referenz im Passport gebunden (Re-Review H4)
     pp = datasets.passport("lrsum-eng-subset", f"train{N_TRAIN}-val{N_VAL}-test-consumed", splits, "CLEARED",
                            {"source": "bltlab/lr-sum eng", "licence": "CC BY 4.0 laut Datensatzkarte (Attribution: Palen-Michel & Lignos 2023)", "file_sha256": {k: rt03.SHA[k] for k in ("train", "validation")}, "test_split": "VERBRAUCHT, hier nicht verwendet", "pii_pattern_excluded_records": excl},
                            False, languages=("en",), sealed=())

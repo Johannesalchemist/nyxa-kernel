@@ -7,6 +7,7 @@ def norm(t): return re.sub(r"\W+", " ", str(t).lower()).strip()
 def rec_text(r): return r["text"] if isinstance(r, dict) and "text" in r else canon(r)
 def rec_strings(r):
     if isinstance(r, str): yield r
+    elif isinstance(r, (int, float)) and not isinstance(r, bool): yield str(r)      # Zahlenfelder (z. B. lange Ziffernfolgen) ebenfalls scannen
     elif isinstance(r, dict):
         for v in r.values(): yield from rec_strings(v)
     elif isinstance(r, (list, tuple)):
@@ -38,7 +39,8 @@ def check(pp, splits, near=0.8, allow_restricted=False, sem=0.75):
     for k, v in splits.items():
         p = pp["splits"].get(k)
         if not p or p["n"] != len(v) or p["sha256"] != sha([rec_hash(r) for r in v]): bad("checksum", {"split": k})
-        elif "records_sha256" in p and p["records_sha256"] != sha([full_hash(r) for r in v]): bad("checksum_full_record", {"split": k})
+        elif "records_sha256" not in p: bad("records_sha256_missing", {"split": k})           # fail closed: Passport ohne Voll-Datensatz-Bindung wird nicht akzeptiert
+        elif p["records_sha256"] != sha([full_hash(r) for r in v]): bad("checksum_full_record", {"split": k})
     if "train" not in splits or "val" not in splits: bad("splits_required", {"need": ["train", "val"]})
     seen = {}; hs = {k: [rec_hash(r) for r in v] for k, v in splits.items()}
     for k, v in hs.items():

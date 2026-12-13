@@ -99,8 +99,8 @@ class MobileContracts(unittest.TestCase):
             with self.assertRaises(C.ContractError) as cm: M.inference_contract(**a)
             self.assertIn(frag, str(cm.exception))
     def test_update_manifest_needs_authority_signature_rollback(self):
-        ok = dict(slot="nano.06", new_sha="n", parent_sha="p", registry_state="QUALIFIED_CANDIDATE", evidence_passport_sha="e", signature_ref="s", rollback_to_sha="p", authority_ref="g"); m = M.update_manifest(**ok); self.assertFalse(m["apk_update"])
-        for k, v, frag in [("registry_state", "NOT_QUALIFIED", "state_not_updatable"), ("authority_ref", "", "authority_ref_required"), ("signature_ref", "", "signature_ref_required"), ("rollback_to_sha", "other", "rollback_target"), ("new_sha", "p", "no_change")]:
+        ok = dict(slot="nano.06", new_sha="b"*64, parent_sha="a"*64, registry_state="QUALIFIED_CANDIDATE", evidence_passport_sha="e", signature_ref="s", rollback_to_sha="a"*64, authority_ref="g"); m = M.update_manifest(**ok); self.assertFalse(m["apk_update"])
+        for k, v, frag in [("registry_state", "NOT_QUALIFIED", "state_not_updatable"), ("authority_ref", "", "authority_ref_required"), ("signature_ref", "", "signature_ref_required"), ("rollback_to_sha", "c"*64, "rollback_target"), ("new_sha", "a"*64, "no_change"), ("slot", "nano.99", "unknown_slot"), ("new_sha", None, "new_sha_invalid")]:
             with self.assertRaises(C.ContractError) as cm: M.update_manifest(**{**ok, k: v})
             self.assertIn(frag, str(cm.exception))
     def test_experience_consent_and_redaction(self):
@@ -150,6 +150,35 @@ class CodexP2Findings(unittest.TestCase):
         self.assertEqual(r.seal_legacy("owner-ref-test"), [v["version_id"]]); self.assertTrue(r.verify_chain()); self.assertEqual(r.load_artifact(v["version_id"]), a)
         fp = os.path.join(d, "versions", v["version_id"] + ".json"); os.chmod(fp, 0o644); rec = json.load(open(fp)); rec["metrics"] = {"x": 1}; open(fp, "w").write(json.dumps(rec))
         self.assertFalse(r.verify_chain()); shutil.rmtree(d, ignore_errors=True)
+    def test_rereview_h1_load_artifact_requires_intact_chain(self):
+        from unt.registry import ModelRegistry, RegistryError; from unt.contracts import sha
+        d = tempfile.mkdtemp(); r = ModelRegistry(d); a = {"w": [1]}; v = r.register("nano.02", sha(a), "c", "d", "NOT_QUALIFIED", {"p": 1}, {}, artifact=a)
+        es = [json.loads(l) for l in open(r.ledger)]; es[0]["prev"] = "f" * 64; open(r.ledger, "w").write("\n".join(json.dumps(e, sort_keys=True, separators=(",", ":")) for e in es) + "\n")
+        self.assertFalse(r.verify_chain())
+        with self.assertRaises(RegistryError) as cm: r.load_artifact(v["version_id"])
+        self.assertIn("ledger_chain_invalid", str(cm.exception)); shutil.rmtree(d, ignore_errors=True)
+    def test_rereview_h2_same_holder_name_cannot_take_over(self):
+        import time; from unt.controller import JobStore, LeaseError
+        d = tempfile.mkdtemp(); s = JobStore(d); s.acquire("nano.02", "claude-unt", ttl=0.05); time.sleep(0.2)
+        with self.assertRaises(LeaseError) as cm: s.takeover("nano.02", "claude-unt", "x")
+        self.assertIn("takeover_same_holder", str(cm.exception)); shutil.rmtree(d, ignore_errors=True)
+    def test_rereview_h4_passport_without_full_record_binding_rejected(self):
+        from unt import datasets as D
+        sp = {"train": [{"text": "alpha beta gamma", "label": "a"}], "val": [{"text": "delta epsilon zeta", "label": "b"}]}
+        pp = D.passport("t", "1", sp, "SYNTHETIC", "test", True); [p.pop("records_sha256") for p in pp["splits"].values()]
+        with self.assertRaises(D.DatasetError) as cm: D.check(pp, sp)
+        self.assertIn("records_sha256_missing", str(cm.exception))
+        sp2 = {"train": [{"text": "alpha beta gamma", "ref": 4915112345678}], "val": [{"text": "delta epsilon zeta"}]}
+        with self.assertRaises(D.DatasetError) as cm: D.check(D.passport("t", "1", sp2, "SYNTHETIC", "test", True), sp2)       # Zahlenfeld mit Telefonmuster
+        self.assertIn("pii", str(cm.exception))
+    def test_rereview_slotprog_never_claims_leakage_checked(self):
+        import pilot
+        for s in ("nano.06", "nano.07"):
+            d = tempfile.mkdtemp(); _, _, _, p = pilot.main(d, slot=s); self.assertEqual(p["metrics"]["holdout_leakage_checked"], 0); self.assertIn("holdout_leakage_checked", p["verdict"]["failed"]); shutil.rmtree(d, ignore_errors=True)
+    def test_rereview_mobile_rejects_nan_and_bad_types(self):
+        ok = {"opt_in": True, "charging": True, "unmetered_network": True, "idle": True, "battery_pct": 80, "thermal": "none", "free_ram_mib": 900}
+        for k, v in [("battery_pct", float("nan")), ("free_ram_mib", float("nan")), ("battery_pct", True), ("free_ram_mib", "900"), ("battery_pct", float("inf")) if False else ("battery_pct", None)]:
+            self.assertFalse(M.training_policy({**ok, k: v})["allowed"], (k, v))
     def test_h2_takeover_is_atomic_single_winner(self):
         import threading, time; from unt.controller import JobStore, LeaseError
         d = tempfile.mkdtemp(); s = JobStore(d); s.acquire("nano.02", "w0", ttl=0.05); time.sleep(0.2); res = []; bar = threading.Barrier(2)

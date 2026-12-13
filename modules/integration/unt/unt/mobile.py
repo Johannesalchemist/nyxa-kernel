@@ -1,7 +1,7 @@
 """UNT-01J Mobile-Vertraege (VORBEREITET; keine APK, kein produktives Update, keine Netzaktion). Reine Datenvertraege + Validatoren (stdlib), die Gate-Logik des Trainers wiederverwenden:
 lokale Inferenz, Modellaktualisierung (nur signiert/gehasht, nie ohne Rollback-Ziel), Erfahrungserfassung (lokal, Einwilligung, Redaktion), Rollback, ressourcenabhaengiges Training.
 Signaturpruefung ist HIER nur als Vertragsfeld modelliert (Verfahren/Schluessel kommen aus dem Android-Adapter, nicht erfunden). Alles fail closed."""
-import re
+import math, re
 from .contracts import canon, sha, slot_contracts, ContractError
 INFER_REQUIRED = ("slot", "model_sha256", "runtime", "max_latency_ms", "max_ram_mib", "abstain_supported", "fallback")
 def inference_contract(slot, model_sha256, runtime, max_latency_ms, max_ram_mib, abstain_supported, fallback, min_state="QUALIFIED_CANDIDATE"):
@@ -14,6 +14,9 @@ def inference_contract(slot, model_sha256, runtime, max_latency_ms, max_ram_mib,
     return {"schema": "unt-mobile-inference-v1", "slot": slot, "model_sha256": model_sha256, "runtime": runtime, "max_latency_ms": max_latency_ms, "max_ram_mib": max_ram_mib, "abstain_supported": bool(abstain_supported), "fallback": fallback, "min_registry_state": min_state, "production": "NO-GO"}
 def update_manifest(slot, new_sha, parent_sha, registry_state, evidence_passport_sha, signature_ref, rollback_to_sha, authority_ref):
     """Modellupdate-Manifest. Nur Registry-Zustand QUALIFIED_CANDIDATE/SHADOW; Autoritaet (Owner-Freigabe) und Rollback-Ziel Pflicht; Signatur nur Referenz."""
+    if slot not in slot_contracts(): raise ContractError("unknown_slot")
+    for k, v in (("new_sha", new_sha), ("parent_sha", parent_sha), ("rollback_to_sha", rollback_to_sha)):
+        if not isinstance(v, str) or not re.fullmatch(r"[0-9a-f]{64}", v): raise ContractError(f"{k}_invalid")
     if registry_state not in ("QUALIFIED_CANDIDATE", "SHADOW"): raise ContractError(f"state_not_updatable:{registry_state}")
     for k, v in (("authority_ref", authority_ref), ("signature_ref", signature_ref), ("rollback_to_sha", rollback_to_sha), ("evidence_passport_sha", evidence_passport_sha), ("parent_sha", parent_sha)):
         if not v: raise ContractError(f"{k}_required")
@@ -31,9 +34,10 @@ def experience_event(slot, consent, text, kind="observation", device_local_only=
 def training_policy(state):
     """Ressourcenabhaengiges Training am Geraet: erlaubt nur bei Laden, WLAN/unmetered, kein Waerme-/Akkustress, genug RAM, Nutzer nicht aktiv, ausdrueckliche Opt-in-Einstellung."""
     need = {"opt_in": True, "charging": True, "unmetered_network": True, "idle": True}; why = [k for k, v in need.items() if state.get(k) is not v]
-    if state.get("battery_pct", 0) < 50: why.append("battery_below_50")
+    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)       # NaN/inf/bool/fehlend = nicht erlaubt
+    if not num(state.get("battery_pct")) or state["battery_pct"] < 50: why.append("battery_below_50_or_invalid")
     if state.get("thermal", "severe") not in ("none", "light"): why.append("thermal")
-    if state.get("free_ram_mib", 0) < 512: why.append("free_ram_below_512")
+    if not num(state.get("free_ram_mib")) or state["free_ram_mib"] < 512: why.append("free_ram_below_512_or_invalid")
     return {"allowed": not why, "blocked_by": why, "max_seconds": 300 if not why else 0, "writes_production_weights": False}
 def rollback_plan(active_sha, parent_sha, reason):
     if not parent_sha or active_sha == parent_sha: raise ContractError("no_rollback_target")

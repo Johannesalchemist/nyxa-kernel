@@ -18,12 +18,14 @@ class ModelRegistry:
     def _append_locked(self, e):
         es = self._entries(); e = {"seq": len(es) + 1, "prev": es[-1]["entry_sha256"] if es else "0" * 64, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **e}
         e["entry_sha256"] = sha({k: v for k, v in e.items() if k != "entry_sha256"}); open(self.ledger, "a").write(canon(e) + "\n"); return e
-    def verify_chain(self):
+    def _chain_ok(self):
         prev = "0" * 64
         for i, e in enumerate(self._entries(), 1):
             if e["seq"] != i or e["prev"] != prev or sha({k: v for k, v in e.items() if k != "entry_sha256"}) != e["entry_sha256"]: return False
             prev = e["entry_sha256"]
-        return not self.legacy_unbound() and self._records_match()
+        return True
+    def verify_chain(self):
+        return self._chain_ok() and not self.legacy_unbound() and self._records_match()
     def _bound_hash(self, vid):
         """Gebundener Hash einer Version: eigener Ledger-Eintrag, sonst ein legacy_seal. None = ungebunden."""
         h = None
@@ -65,6 +67,7 @@ class ModelRegistry:
         self._append_locked({"event": "register", "version_id": vid, "slot": slot, "state": state, "evidence_passport_sha256": rec["evidence_passport_sha256"], "version_record_sha256": sha(rec), "model_sha256": model_sha}); return rec
     def load_artifact(self, vid):
         """Liefert das Modellartefakt nur, wenn Hash gegen Versionseintrag UND Datei stimmt (Manipulation → RegistryError)."""
+        if not self._chain_ok(): raise RegistryError("ledger_chain_invalid")             # Re-Review H1: Artefakt nur bei intakter Ledger-Kette
         v = json.load(open(os.path.join(self.root, "versions", vid + ".json")))
         led = [e for e in self._entries() if e.get("event") == "register" and e.get("version_id") == vid]
         if not led: raise RegistryError("version_not_in_ledger")

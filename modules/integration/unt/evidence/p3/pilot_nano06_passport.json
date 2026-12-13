@@ -7,15 +7,16 @@
   },
   "info": "Programm-interne Baselines (Regel/Gazetteer/Muster/Tabelle) in den vorregistrierten Gates enthalten"
  },
- "commit": "e80890afadc0a181023051015a5f581d1aac6e96",
- "dataset_passport_sha256": "e2eea2615a64655ae506665e0ebd5fa2a760eab55614706e8b523b43758d33c5",
+ "commit": "fb70bf1dc2de0d7ddcae89b86305085c29c0ee5c",
+ "dataset_passport_sha256": "083fa9c2fb972dcc7b48e1a3bb138f0cc608b7ce3578e5bce06636d85b5d680e",
  "epistemic_status": "ENTWICKLUNGSNACHWEIS (nicht von Codex reproduziert)",
  "gates_digest": "fcb8f7e40ab086d1ae2bb9d8abac0026fc416c9474a37119be8d759db8277e13",
  "job_digest": "648c9b1dfd042871e98558ee2f3f190f3fe141a50db4b635bd41b69b28ca27cd",
  "job_id": "648c9b1dfd042871",
  "method": "statistical",
  "metrics": {
-  "holdout_leakage_checked": 1,
+  "dataset_check_covers_training_data": 0,
+  "holdout_leakage_checked": 0,
   "independent_holdout": 0,
   "monotone_all": 1,
   "per_seed_gates": {
@@ -49,8 +50,8 @@
  "qualification": "NONE (Pipeline-Test)",
  "resources": {
   "backend": "cpu_local",
-  "cpu_s": 2.56,
-  "extra_peak_rss_mib": 4.7,
+  "cpu_s": 2.07,
+  "extra_peak_rss_mib": 5.2,
   "limits": {
    "cost_usd": 0.0,
    "extra_mem_mib": 256,
@@ -60,7 +61,7 @@
    "workers": 1
   },
   "threads": 1,
-  "wall_s": 2.57
+  "wall_s": 2.08
  },
  "schema": "unt-evidence-passport-v1",
  "slot": "nano.06",
@@ -68,6 +69,7 @@
   "failed": [
    "prog_G3_all_fresh_seeds",
    "independent_holdout",
+   "holdout_leakage_checked",
    "confidence_calibration"
   ],
   "gates": [
@@ -101,9 +103,9 @@
    },
    {
     "class": "holdout_generalization",
-    "detail": "1 >= 1",
+    "detail": "0 >= 1",
     "id": "holdout_leakage_checked",
-    "ok": true,
+    "ok": false,
     "required": true
    },
    {
@@ -153,5 +155,5 @@
   "missing_gate_classes": [],
   "verdict": "NOT_QUALIFIED"
  },
- "version_id": "1d4484952dd29137568a"
+ "version_id": "1a0b165abb410065be39"
 }

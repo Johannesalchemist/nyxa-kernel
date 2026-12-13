@@ -5,8 +5,8 @@
   "r1.TextRank": 0.21290708362000577,
   "r1.best_baseline": 0.2438003567426821
  },
- "commit": "4f7155b468846d45b507b18962191d69029b9d19",
- "dataset_passport_sha256": "dd8247bcd0155fb9b7f355bf59d50ca2ab4b312262432082e4cb303c7adb9e31",
+ "commit": "fb70bf1dc2de0d7ddcae89b86305085c29c0ee5c",
+ "dataset_passport_sha256": "54975b4206b3bec1a311d1ae38a2b892f3ffbcbc621dd993a4f07df8dcb233e0",
  "epistemic_status": "ENTWICKLUNGSNACHWEIS (nicht von Codex reproduziert)",
  "gates_digest": "3b3980584611321ad84f3c8d1aa50ddf010a7bb93f75ae154c172309f2f989b0",
  "job_digest": "af59e32a26b2fb005dff07d15e327875c6f3eaa41d00d4a9e8dadb4c0e474f7b",
@@ -26,15 +26,15 @@
   "sem_minus_pos": -0.004894017908723922,
   "sem_minus_pos_ci_hi": 0.005563415068309865,
   "sem_minus_pos_ci_lo": -0.014537755031104445,
-  "train_cpu_s": 0.04
+  "train_cpu_s": 0.03
  },
  "model_sha256": "59df43134abec84e5369f6def7db220c2542f140e3dd684500a3d4cad621ae49",
  "production": "NO-GO",
  "qualification": "NONE (Pipeline-Test)",
  "resources": {
   "backend": "cpu_local",
-  "cpu_s": 6.55,
-  "extra_peak_rss_mib": 150.6,
+  "cpu_s": 7.38,
+  "extra_peak_rss_mib": 159.5,
   "limits": {
    "cost_usd": 0.0,
    "extra_mem_mib": 256,
@@ -44,7 +44,7 @@
    "workers": 1
   },
   "threads": 1,
-  "wall_s": 6.6
+  "wall_s": 7.42
  },
  "schema": "unt-evidence-passport-v1",
  "slot": "nano.03",
@@ -109,7 +109,7 @@
    },
    {
     "class": "resources",
-    "detail": "0.04 <= 600",
+    "detail": "0.03 <= 600",
     "id": "train_cpu_s",
     "ok": true,
     "required": true
@@ -133,5 +133,5 @@
   "missing_gate_classes": [],
   "verdict": "NOT_QUALIFIED"
  },
- "version_id": "fc51c36a2b05d3f1be3c"
+ "version_id": "f859d0ba7cc887935dae"
 }
