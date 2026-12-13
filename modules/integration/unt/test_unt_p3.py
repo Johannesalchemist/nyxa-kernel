@@ -192,6 +192,16 @@ class CodexP2Findings(unittest.TestCase):
         sp = {"train": [{"id": "article-202612130001", "text": "alpha beta gamma"}], "val": [{"id": "article-202612130002", "text": "delta epsilon zeta"}]}
         D.check(D.passport("t", "1", sp, "SYNTHETIC", "test", True, id_fields=("id",)), sp)
         with self.assertRaises(D.DatasetError): D.check(D.passport("t", "1", sp, "SYNTHETIC", "test", True), sp)   # Passport ohne Deklaration: weiterhin Treffer
+    def test_owner_decision_url_locator_exemption_is_narrow(self):
+        from unt import datasets as D
+        h = lambda r, l=("url",): D.pii_hits(r, (), l)
+        self.assertEqual(h({"url": "https://x.example/a/a-13-56-74-2005-07-01-voa42-68967707"}), [])
+        self.assertEqual(h({"url": "ruf 0151 12345678 an"}), ["phone"])                                  # kein URL-Format
+        self.assertEqual(h({"url": "https://x.example/ 0151 12345678"}), ["phone"])                        # Leerzeichen -> keine Ausnahme
+        self.assertEqual(h({"url": "4915112345678"}), ["phone"])
+        self.assertIn("email", h({"url": "https://x.example/?m=max@example.com"}))                         # E-Mail bleibt aktiv
+        self.assertEqual(h({"title": "https://x.example/2005-07-01-12345678"}), ["phone"])                  # nur deklarierte Felder
+        self.assertEqual(h({"url": "https://x.example/2005-07-01-12345678"}, ()), ["phone"])
     def test_h2_takeover_is_atomic_single_winner(self):
         import threading, time; from unt.controller import JobStore, LeaseError
         d = tempfile.mkdtemp(); s = JobStore(d); s.acquire("nano.02", "w0", ttl=0.05); time.sleep(0.2); res = []; bar = threading.Barrier(2)

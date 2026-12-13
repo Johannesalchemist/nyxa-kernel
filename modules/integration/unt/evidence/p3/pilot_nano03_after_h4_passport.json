@@ -1,12 +1,12 @@
 {
  "baseline": {
-  "r1.Lead2": 0.2438003567426821,
-  "r1.PosOnly": 0.2438003567426821,
-  "r1.TextRank": 0.21290708362000577,
-  "r1.best_baseline": 0.2438003567426821
+  "r1.Lead2": 0.23614890574150946,
+  "r1.PosOnly": 0.23614890574150946,
+  "r1.TextRank": 0.2098394625245541,
+  "r1.best_baseline": 0.23614890574150946
  },
- "commit": "2736ea05737b81e4da37b3ffe4395cfb462e6bb7",
- "dataset_passport_sha256": "4b37db9a8d5b34682ef3c3e431f6dbd73ef4c9b301c8aef6a1c81371e03fdb80",
+ "commit": "937851c0c006aeb67344536b4e0715de578881ea",
+ "dataset_passport_sha256": "06edca08f9838ec85ba7ac0d92b91920b4efaac82024bd041e0793e5b2bc670b",
  "epistemic_status": "ENTWICKLUNGSNACHWEIS (nicht von Codex reproduziert)",
  "gates_digest": "3b3980584611321ad84f3c8d1aa50ddf010a7bb93f75ae154c172309f2f989b0",
  "job_digest": "af59e32a26b2fb005dff07d15e327875c6f3eaa41d00d4a9e8dadb4c0e474f7b",
@@ -14,27 +14,27 @@
  "method": "statistical",
  "metrics": {
   "fresh_holdout_available": 0,
-  "ls_parse_coverage": 0.018805309734513276,
-  "n_train_docs": 231,
-  "n_val_docs": 249,
-  "pii_excluded_records": 320,
+  "ls_parse_coverage": 0.01794172527630257,
+  "n_train_docs": 492,
+  "n_val_docs": 292,
+  "pii_excluded_records": 16,
   "pii_findings": 0,
-  "r1.Base": 0.22961941567260216,
-  "r1.PosOnly": 0.2438003567426821,
-  "r1.Sem": 0.2389063388339582,
+  "r1.Base": 0.22976541401074568,
+  "r1.PosOnly": 0.23614890574150946,
+  "r1.Sem": 0.22746270562752643,
   "repro_match": 1,
-  "sem_minus_pos": -0.004894017908723922,
-  "sem_minus_pos_ci_hi": 0.005563415068309865,
-  "sem_minus_pos_ci_lo": -0.014537755031104445,
-  "train_cpu_s": 0.03
+  "sem_minus_pos": -0.008686200113983002,
+  "sem_minus_pos_ci_hi": -0.0010347183761599914,
+  "sem_minus_pos_ci_lo": -0.016266598301089227,
+  "train_cpu_s": 0.07
  },
- "model_sha256": "59df43134abec84e5369f6def7db220c2542f140e3dd684500a3d4cad621ae49",
+ "model_sha256": "5ce1b68859eff398d068dc5883b4063beb0f404379efd894ce28e7732f111de2",
  "production": "NO-GO",
  "qualification": "NONE (Pipeline-Test)",
  "resources": {
   "backend": "cpu_local",
-  "cpu_s": 7.45,
-  "extra_peak_rss_mib": 159.5,
+  "cpu_s": 12.37,
+  "extra_peak_rss_mib": 179.4,
   "limits": {
    "cost_usd": 0.0,
    "extra_mem_mib": 256,
@@ -44,7 +44,7 @@
    "workers": 1
   },
   "threads": 1,
-  "wall_s": 7.46
+  "wall_s": 12.5
  },
  "schema": "unt-evidence-passport-v1",
  "slot": "nano.03",
@@ -60,21 +60,21 @@
   "gates": [
    {
     "class": "baseline",
-    "detail": "-0.01454 >= 0.0",
+    "detail": "-0.01627 >= 0.0",
     "id": "sem_beats_posonly_ci_lo",
     "ok": false,
     "required": true
    },
    {
     "class": "baseline",
-    "detail": "0.2296 >= baseline 0.2438 + 0.0",
+    "detail": "0.2298 >= baseline 0.2361 + 0.0",
     "id": "base_beats_lead2",
     "ok": false,
     "required": true
    },
    {
     "class": "baseline",
-    "detail": "0.2389 >= baseline 0.2438 + 0.0",
+    "detail": "0.2275 >= baseline 0.2361 + 0.0",
     "id": "sem_beats_best_baseline",
     "ok": false,
     "required": true
@@ -95,7 +95,7 @@
    },
    {
     "class": "robustness",
-    "detail": "0.01881 >= 0.05",
+    "detail": "0.01794 >= 0.05",
     "id": "ls_parse_coverage_min",
     "ok": false,
     "required": true
@@ -109,7 +109,7 @@
    },
    {
     "class": "resources",
-    "detail": "0.03 <= 600",
+    "detail": "0.07 <= 600",
     "id": "train_cpu_s",
     "ok": true,
     "required": true
@@ -133,5 +133,5 @@
   "missing_gate_classes": [],
   "verdict": "NOT_QUALIFIED"
  },
- "version_id": "5278cc9e4d02cc4b8551"
+ "version_id": "0afea1cce644c6132424"
 }
