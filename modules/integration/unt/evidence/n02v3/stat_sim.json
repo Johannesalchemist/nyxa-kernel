@@ -1,0 +1,92 @@
+[
+ {
+  "n": 240,
+  "scenario": "H1 gleich, Baseline 1.0",
+  "p_model": 1.0,
+  "p_base": 1.0,
+  "delta": 0.02,
+  "declare_NI_wilson_vs_point": 1.0,
+  "declare_NI_paired_newcombe": 1.0
+ },
+ {
+  "n": 240,
+  "scenario": "H1 gleich 0.97",
+  "p_model": 0.97,
+  "p_base": 0.97,
+  "delta": 0.02,
+  "declare_NI_wilson_vs_point": 0.45,
+  "declare_NI_paired_newcombe": 0.51
+ },
+ {
+  "n": 240,
+  "scenario": "H0 Grenze (-0.03)",
+  "p_model": 0.94,
+  "p_base": 0.97,
+  "delta": 0.02,
+  "declare_NI_wilson_vs_point": 0.01,
+  "declare_NI_paired_newcombe": 0.0125
+ },
+ {
+  "n": 240,
+  "scenario": "H0 Grenze Baseline 1.0",
+  "p_model": 0.97,
+  "p_base": 1.0,
+  "delta": 0.02,
+  "declare_NI_wilson_vs_point": 0.005,
+  "declare_NI_paired_newcombe": 0.005
+ },
+ {
+  "n": 240,
+  "scenario": "H0 klar schlechter",
+  "p_model": 0.9,
+  "p_base": 0.97,
+  "delta": 0.02,
+  "declare_NI_wilson_vs_point": 0.0,
+  "declare_NI_paired_newcombe": 0.0
+ },
+ {
+  "n": 480,
+  "scenario": "H1 gleich, Baseline 1.0",
+  "p_model": 1.0,
+  "p_base": 1.0,
+  "delta": 0.02,
+  "declare_NI_wilson_vs_point": 1.0,
+  "declare_NI_paired_newcombe": 1.0
+ },
+ {
+  "n": 480,
+  "scenario": "H1 gleich 0.97",
+  "p_model": 0.97,
+  "p_base": 0.97,
+  "delta": 0.02,
+  "declare_NI_wilson_vs_point": 0.6825,
+  "declare_NI_paired_newcombe": 0.7875
+ },
+ {
+  "n": 480,
+  "scenario": "H0 Grenze (-0.03)",
+  "p_model": 0.94,
+  "p_base": 0.97,
+  "delta": 0.02,
+  "declare_NI_wilson_vs_point": 0.0075,
+  "declare_NI_paired_newcombe": 0.0125
+ },
+ {
+  "n": 480,
+  "scenario": "H0 Grenze Baseline 1.0",
+  "p_model": 0.97,
+  "p_base": 1.0,
+  "delta": 0.02,
+  "declare_NI_wilson_vs_point": 0.0,
+  "declare_NI_paired_newcombe": 0.0
+ },
+ {
+  "n": 480,
+  "scenario": "H0 klar schlechter",
+  "p_model": 0.9,
+  "p_base": 0.97,
+  "delta": 0.02,
+  "declare_NI_wilson_vs_point": 0.0,
+  "declare_NI_paired_newcombe": 0.0
+ }
+]

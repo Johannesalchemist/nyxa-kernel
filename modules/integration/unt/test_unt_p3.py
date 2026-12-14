@@ -315,3 +315,14 @@ class CodexP2Findings(unittest.TestCase):
         for c in ("toString", "constructor", "__proto__", "hasOwnProperty"):
             with self.assertRaises(bridge.BridgeError): bridge.call(c, {})
 if __name__ == "__main__": unittest.main(verbosity=1)
+
+
+class GateStats(unittest.TestCase):
+    def test_wilson_and_paired_ni(self):
+        from unt import gate_stats as gs
+        lo, hi = gs.wilson(50, 100); self.assertTrue(0.40 < lo < 0.41 and 0.59 < hi < 0.60)
+        self.assertEqual(gs.paired_ni_lower(0, 0, 0, 0), -1.0)                    # fail closed
+        lo = gs.paired_ni_lower(*gs.paired_counts([True] * 480, [True] * 480))   # beide perfekt: NI belegbar
+        self.assertGreaterEqual(lo, -0.02)
+        lo2 = gs.paired_ni_lower(*gs.paired_counts([True] * 400 + [False] * 80, [True] * 480))   # Modell 83 % vs. 100 %
+        self.assertLess(lo2, -0.02)

@@ -61,7 +61,7 @@ Ziel: zwei reproduzierbare Läufe unter cgroup-Limits auf `ubuntu-4gb-nbg1-1` (P
 
 **Wartet auf Johannes' Freigabe.** Vorher nichts installiert.
 
-## 3. Nano.02: begrenzte Iteration und Gate-Set v2
+## 3. Nano.02: begrenzte Iteration und Gate-Set v3 (vorgeschlagen; im Code heißt das Phase-2-Set bereits v2)
 
 ### 3.1 Iteration (klein, beschränkt)
 Ziel: Abstention, Regelfallback und Kalibrierung, nicht neue Modellfamilien.
@@ -73,8 +73,8 @@ Ziel: Abstention, Regelfallback und Kalibrierung, nicht neue Modellfamilien.
 ### 3.2 Unerreichbares Baseline-Gate (separat)
 `beats_best_baseline_F3a/b/c_margin0.10` verlangt „Modell ≥ Baseline + 0,10", wo die Baseline bereits 1,0 erreicht („1 ≥ 1 + 0,1"). Das Gate ist **mathematisch unerreichbar**, unabhängig von der Modellqualität. Es ist ein Fehler im Gate-Design, kein Modellversagen. Es wird **nicht** nachträglich umgangen: bestehende Passports bleiben unter Gate-Set v1 NOT_QUALIFIED.
 
-### 3.3 Gate-Set v2 (Vorab-Spezifikation, zur unabhängigen Prüfung durch Codex **vor** Verwendung)
-- `gate_set_version: "nano02-gates-v2"`, Digest über die kanonische JSON-Fassung, im Passport mitzuführen. v1 bleibt bestehen; ein Lauf ist immer an genau eine Version gebunden.
+### 3.3 Gate-Set v3 (vorgeschlagen; im Code heißt das Phase-2-Set bereits v2) (Vorab-Spezifikation, zur unabhängigen Prüfung durch Codex **vor** Verwendung)
+- `gate_set_version: "nano02-gates-v3-proposed"`, Digest über die kanonische JSON-Fassung, im Passport mitzuführen. v1 bleibt bestehen; ein Lauf ist immer an genau eine Version gebunden.
 - Ersatz für Margin-Gate: **Nicht-Unterlegenheit** wenn Baseline ≥ 0,95: untere Wilson-95 %-Schranke des Modells ≥ Baseline − 0,02 (δ vorab festgelegt); sonst Margin-Regel wie v1 (nur wenn erreichbar, d. h. Baseline ≤ 1 − margin, sonst automatisch auf Nicht-Unterlegenheit).
 - Zusätzliche Pflichtgates: OOD-Abstention ≥ vorab fixiertem Wert; ECE und Brier nicht schlechter als der triviale Klassifikator; Selective-Accuracy bei Zielabdeckung.
 - Vorab veröffentlichte Parameter (δ, τ-Regel, Zielabdeckung) werden **vor** dem Lauf in der Spezifikation eingefroren; sie werden von Codex unabhängig begutachtet. Keine Anpassung nach Sicht der Ergebnisse. Ein Modell darf nicht qualifiziert werden, weil das Gate geändert wurde, nachdem es gescheitert ist.
@@ -95,7 +95,7 @@ Folgerung ohne Selbst-Neudefinition: Die ursprüngliche Aufgabenbeschreibung der
 Inhalt: `a3e996b`, `f39f274`, `abeeab2`, `7300c52` (M1), `76c2084`, `ed94507` und der Commit dieses Dokuments plus folgender Arbeiten. Prüfaufträge in einem Review:
 1. M1-Isolation (Klassifikation, Negativtests, OOM-Test jetzt streng).
 2. Datenminimierung und Code-Bindung Nano.03.
-3. Gate-Set v2 Nano.02 (Abschnitt 3.3) vor Verwendung.
+3. Gate-Set v3 (vorgeschlagen; im Code heißt das Phase-2-Set bereits v2) Nano.02 (Abschnitt 3.3) vor Verwendung.
 4. Android-Readiness- und Kotlin-Interpreter-Konzept; Holdout-Spezifikation Nano.05 (Codex versiegelt).
 Der Snapshot wird über die vorhandene Admin-Pipeline gebaut. **Passkey-Anfrage erst nach Aris Rückmeldung**; keine Einzelsnapshots.
 
@@ -106,7 +106,7 @@ Der Snapshot wird über die vorhandene Admin-Pipeline gebaut. **Passkey-Anfrage 
 | B | Adapter als systemd-Unit auf `ubuntu-4gb-nbg1-2` installieren (Abschnitt 1.2) | Johannes |
 | C | Schreibzugriff auf `/home/jo/nyxa-android-appfactory-v1` (Interpreter-Patch) und APK-Bau | Johannes (APK-Veröffentlichung nur mit expliziter Freigabe der benannten APK) |
 | D | Scope-Entscheid Nano.10 (Vertragstest) und 11/12 | Johannes/Ari |
-| E | Gate-Set v2: Codex-Review vor Verwendung | Ari beauftragt Codex |
+| E | Gate-Set v3 (vorgeschlagen; im Code heißt das Phase-2-Set bereits v2): Codex-Review vor Verwendung | Ari beauftragt Codex |
 | F | Unabhängige Holdouts (Nano.05, Nano.02) | Codex |
 | G | Passkey für den konsolidierten Snapshot | nach Aris Rückmeldung |
 
