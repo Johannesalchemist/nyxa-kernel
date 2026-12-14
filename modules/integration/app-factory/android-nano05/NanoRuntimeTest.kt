@@ -60,8 +60,8 @@ class NanoRuntimeTest {
         val reg = CapabilityRegistry(); NanoSlots.register(reg, dir)
         val c = reg["nano.05.language"]!!
         assertEquals(CapabilityState.DEGRADED, c.state)   // never AVAILABLE: DEV artefact, not qualified
-        assertTrue(c.note, c.note.contains("DEV artefact") && c.note.contains("NO-GO"))
-        assertEquals("weights present, runtime not yet bound", reg["nano.01.intent"]!!.note)
+        assertTrue(c.detail, c.detail.contains("DEV artefact") && c.detail.contains("NO-GO"))
+        assertEquals("weights present, runtime not yet bound", reg["nano.01.intent"]!!.detail)
         assertEquals("en", NanoSlots.language(dir, "hello world and the good friend")!!.lang)
         File(dir, "nano.05.language.bin").writeBytes(res("bundle.bin").also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() })
         val reg2 = CapabilityRegistry(); NanoSlots.register(reg2, dir)
