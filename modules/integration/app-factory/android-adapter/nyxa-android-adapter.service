@@ -1,8 +1,10 @@
 [Unit]
-Description=NYXA App Factory Android adapter (Server A; packaging only, readiness at /ready)
+Description=NYXA App Factory Android adapter (packaging only, readiness at /ready/native)
 After=network-online.target docker.service tailscaled.service
 Wants=network-online.target
 Requires=docker.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
 
 [Service]
 Type=simple
@@ -14,6 +16,7 @@ Environment=AA_ROOT=/home/deploy/android-build-toolchain
 Environment=AA_HOST=100.82.152.107
 Environment=AA_PORT=7101
 Environment=AA_SDK=/home/deploy/android-build-toolchain/sdk-v2
+ExecStartPre=/bin/sh -c '! ss -ltnH "sport = :7101" | grep -q .'
 ExecStart=/usr/bin/python3 -I /home/deploy/android-build-toolchain/android_adapter.py
 Restart=on-failure
 RestartSec=10

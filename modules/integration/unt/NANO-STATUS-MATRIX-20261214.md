@@ -55,3 +55,13 @@ Spalten: Typ | Implementierung/Training | Qualifikation (Evidenz) | Installation
 - (C) Neues Gate-Set (Marge-Kriterium) – Ari/Johannes.
 - (D) Zugang zum Android-Repo/`Build001.kt` und Laufzeit-Entscheid – Ari/Johannes.
 - (E) Codex: unabhängige Holdouts; neuer Snapshot (`76c2084` + dieser Stand) erst auf Aris Rückmeldung (Passkey-Antrag danach).
+
+## Aktualisierung 2026-12-14 (Fertigstellungsauftrag, Stand nach Commit d2d51db)
+| Slot | Implementierung | Qualifikation | Unabh. Evaluation | Android | Ressourcen | Passport | Produktion |
+|---|---|---|---|---|---|---|---|
+| 05 language | Kotlin-Interpreter + Bündel, 36/36 Parität (JVM) | NOT QUALIFIED (DEV_ARTEFACT, synthetisch) | offen (Codex-Holdout) | Debug-APK 5b1901ad… gebaut/signiert (Debug-Schlüssel), **nicht auf Gerät gelaufen** | JVM: 14–21 ms Laden, +4,5 MiB, 0,05 ms/Inferenz | Entwicklungsnachweis `android-nano05/EVIDENCE-20261214.md` | NO-GO |
+| 03 summary | Adapter vorhanden, Training lokal | NOT_QUALIFIED | offen | – | M1 offen (venv) | Passports lokal | NO-GO; Admin-Bundle eingereicht, wartet auf Passkey |
+| 02 sentiment | Adapter, Kalibrierung gemessen | NOT_QUALIFIED (Gate v1/Phase-2) | Gate-Set `nano02-gates-v3-proposed` zur Codex-Prüfung | – | cgroup gemessen (M1) | Passports unverändert | NO-GO |
+| 10 memory-recall | Spezifikation (`NANO-10-11-12-PROGRAMME`) | nicht begonnen | Fragenset von Codex | – | – | – | NO-GO |
+| 11 planning / 12 reflection | Programmspezifikation | nicht begonnen | Evaluator/Faultset unabhängig | – | – | – | NO-GO |
+Übrige Slots unverändert (siehe Tabelle oben).
