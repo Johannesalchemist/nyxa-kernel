@@ -79,4 +79,21 @@ class NanoRuntimeTest {
         println("NANO05_COST load_ms=%.1f heap_delta_mib=%.1f infer_ms=%.3f".format(tLoad, (h1 - h0) / 1048576.0, per))
         assertTrue("load too slow: $tLoad", tLoad < 5000); assertTrue("infer too slow: $per", per < 50)
     }
+
+    @Test fun describeNeverClaimsQualification() {
+        assertTrue(NanoSlots.describe(null).contains("not bound"))
+        assertTrue(NanoSlots.describe(NanoResult(null, 0.0, "blank")).contains("abstain"))
+        val d = NanoSlots.describe(model().infer("hello world and the good friend"))
+        assertTrue(d, d.startsWith("en") && d.contains("not qualified"))
+    }
+
+    @Test fun debugAssetInstallsVerifiedBundleOnce() {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val dir = Files.createTempDirectory("nano").toFile()
+        NanoSlots.installDevAssets(ctx, dir)                       // debug unit-test variant carries src/debug/assets
+        val f = File(dir, "nano.05.language.bin"); assertTrue(f.isFile)
+        assertTrue(NanoBundle.load(f, NanoSlots.LANGUAGE_ID) is NanoBundle.Load.Ok)
+        f.writeBytes(byteArrayOf(7)); NanoSlots.installDevAssets(ctx, dir)
+        assertEquals(1L, f.length())                                // never overwrites an existing slot file
+    }
 }
