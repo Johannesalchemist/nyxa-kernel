@@ -74,3 +74,12 @@ Weitere Korrekturen aus der Owner-Prüfung: Die Datumsausnahme (`strip_dates`) v
 | minimized (Standard) | 499 / 298 | 3 | 334 Datensätze (url/title) | `2edc1c9a…` | 0,2269 / 0,2358 / 0,2167 | NOT_QUALIFIED |
 
 Die Datenbasis steigt von 235/249 auf 499/298 ohne Lockerung des Scanners; nur Felder, die das Modell nie sieht, entfallen. Sem liegt in der minimierten Variante unter PosOnly (kein semantischer Mehrwert gemessen). Evidence: `evidence/p3/pilot_nano03_minimized_passport.json`, `pilot_nano03_current_variant_passport.json`. Entwicklungsnachweis, nicht von Codex reproduziert. M1 bleibt OFFEN (separat).
+
+## M1 Ressourcenlimits (Commit `7300c52`, Owner-Auftrag 13.12.)
+
+- `pilot.py` startet **standardmäßig isoliert** (`run_enforced`, cgroup v2 über `systemd-run --user`). Ohne Isolation: Abbruch mit Code 3 (`isolation_unavailable`), **kein** ungebremster Lauf. Training läuft nur noch mit `--inner` innerhalb des Runners.
+- Limit = gemessene Basis (Importe ohne Training, Probe) + 256 MiB; 1 Worker, 1 Thread (BLAS/OMP=1), CPUQuota 100 %, `TasksMax` 16, Swap 0, max. 900 s, keine GPU, keine Kosten.
+- Wirkung im Passport (`isolation`): Limits, systemd-Result, Laufzeit, CPU, Spitzen-RSS (Selbstmessung `VmHWM`), Threads, Abbruchklasse. Auf systemd 249 gibt es keinen cgroup-Speicherspitzenwert; der RSS-Wert ist die Selbstmessung des Trainingsprozesses.
+- **OOM-Test korrigiert** (Owner-Befund bestätigt: jeder Code ≠ 0 galt als Erfolg): Klassifikation nur über das systemd-Urteil (`oom-kill`, `timeout`, `success`/`exit-code`, Startfehler = kein Result). Der Live-Test prüft `oom_kill` **mit Kontrolle** (gleiches Limit, kleine Allokation = ok) sowie `timeout`, `start_failed` und `failed` getrennt; Offline-Tests mit realen systemd-Ausgaben, auch Fälschungsversuch durch Kindausgabe (letztes Vorkommen zählt).
+- **Gemessen auf Server A** (`evidence/m1/nano02_enforced_serverA.json`): Nano.02 zweimal erzwungen, Limit 287 MiB (Basis 30,3 + 256), Spitzen-RSS ≈ 50,6 MiB, CPU ≈ 18 s, 1 Thread, Result success; **Modell-SHA in beiden Läufen identisch** (`6a58b752…`), NOT_QUALIFIED. Negativtests live grün.
+- **Nano.03 unter erzwungenen Limits: nicht gemessen.** Server A hat kein pyarrow und keine LR-Sum-Daten (Nachinstallation wäre eine Änderung am Server und braucht eine Freigabe); lokal gibt es kein `systemd --user`. M1 gilt daher nur für Nano.02 als belegt, für Nano.03 bleibt es **OFFEN**.
