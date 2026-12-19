@@ -1,0 +1,22 @@
+{
+ "title": "Hilarious in Hilarion – Beyond the Doors (Arbeitsfassung v1, Akte I–IV)",
+ "width": 1280, "height": 720, "fps": 24, "profile": "web",
+ "source_dir": "/home/jo/nyxa-archive/references/hilarion-20261205",
+ "note": "Reihenfolge nach Szenenliste m-7ebc80ae. Akte I/II gesperrt (unverändert, nur Formatkonform). Lücken sichtbar markiert, kein Ersatzmaterial. Pantheon-Einsturz-Techniktest bewusst NICHT enthalten (kein Kanon).",
+ "items": [
+  {"id": "ACT-I-II", "type": "clip", "file": "/home/jo/nyxa-archive/references/hilarion-20261205/akte-1-2.mp4", "locked": true, "label": "Akte I/II (freigegeben)"},
+  {"id": "S12", "type": "still", "file": "/home/jo/nyxa-archive/references/hilarion-20261205/pantheon.jpg", "dur": 6, "label": "S12 Pantheon – Kuppelöffnung (Standbild, Bewegtbild fehlt)"},
+  {"id": "S15", "type": "gap", "dur": 3, "label": "S15 Aisha – musikalische Welt – Material fehlt"},
+  {"id": "S18", "type": "gap", "dur": 3, "label": "S18 Locking of Doors – Material fehlt"},
+  {"id": "S19", "type": "gap", "dur": 3, "label": "S19 Fracture – Material fehlt"},
+  {"id": "S20", "type": "clip", "file": "/home/jo/nyxa-archive/references/hilarion-20261205/apfel.mp4", "label": "S20–21 Apfel"},
+  {"id": "S21", "type": "clip", "file": "/home/jo/nyxa-archive/references/hilarion-20261205/wurm.mp4", "label": "S20–21 Wurm"},
+  {"id": "S22", "type": "clip", "file": "/home/jo/nyxa-archive/references/hilarion-20261205/raupe.mp4", "label": "S22 Raupe"},
+  {"id": "S23", "type": "clip", "file": "/home/jo/nyxa-archive/references/hilarion-20261205/schmetterling.mp4", "label": "S23 Schmetterling"},
+  {"id": "S24", "type": "gap", "dur": 3, "label": "S24 Drachen-Lebensgeschichte – Material fehlt"},
+  {"id": "POI-1", "type": "clip", "file": "/home/jo/nyxa-archive/references/hilarion-20261205/poimandres-ankunft.mp4", "label": "Poimandres – Ankunft"},
+  {"id": "POI-2", "type": "clip", "file": "/home/jo/nyxa-archive/references/hilarion-20261205/transformation.mp4", "label": "Poimandres – Transformation"},
+  {"id": "S25", "type": "gap", "dur": 3, "label": "S25 Zweiter Drache – Material fehlt"},
+  {"id": "S26", "type": "clip", "file": "/home/jo/nyxa-archive/references/hilarion-20261205/abflug.mp4", "label": "S26 Rückflug"}
+ ]
+}

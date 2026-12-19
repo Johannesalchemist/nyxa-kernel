@@ -1,0 +1,78 @@
+{
+ "E_active": {
+  "correct": 0.702,
+  "false_pos": 0.0,
+  "claim_rate": 0.327,
+  "disc_ii": 0.544,
+  "iii_correct": 1.0,
+  "iv_correct": 0.821,
+  "n": 168,
+  "mean_int": 4.98
+ },
+ "E_passive": {
+  "correct": 0.315,
+  "false_pos": 0.0,
+  "claim_rate": 0.0,
+  "disc_ii": 0.0,
+  "iii_correct": 1.0,
+  "iv_correct": 0.464,
+  "n": 168,
+  "mean_int": 0.0
+ },
+ "E_random": {
+  "correct": 0.47,
+  "false_pos": 0.0,
+  "claim_rate": 0.149,
+  "disc_ii": 0.191,
+  "iii_correct": 1.0,
+  "iv_correct": 0.5,
+  "n": 168,
+  "mean_int": 4.81
+ },
+ "D_old": {
+  "correct": 0.595,
+  "false_pos": 0.101,
+  "claim_rate": 0.458,
+  "disc_ii": 0.647,
+  "iii_correct": 1.0,
+  "iv_correct": 0.0,
+  "n": 168,
+  "mean_int": 5.97
+ },
+ "SYM": {
+  "correct": 0.315,
+  "false_pos": 0.518,
+  "claim_rate": 0.81,
+  "disc_ii": 0.603,
+  "iii_correct": 0.1,
+  "iv_correct": 0.0,
+  "n": 168,
+  "mean_int": 8.36
+ },
+ "E_null": {
+  "correct": 0.143,
+  "false_pos": 0.018,
+  "claim_rate": 0.018,
+  "disc_ii": 0.0,
+  "iii_correct": 0.075,
+  "iv_correct": 0.75,
+  "n": 168,
+  "mean_int": 1.94,
+  "NO_RELATION_rate": 0.792
+ },
+ "diff_correct_E_active_minus_D_old": [
+  0.107,
+  [
+   0.065,
+   0.149
+  ]
+ ],
+ "criteria": {
+  "F1": false,
+  "F2": true,
+  "F3": true,
+  "F4": true,
+  "F5": true,
+  "F6": false
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "frac=0.50,N=2688": {
+  "n_both": 312,
+  "n_single": 672,
+  "ceil_worst": 0.583,
+  "ceil_unifp": 0.687
+ },
+ "frac=0.67,N=2688": {
+  "n_both": 424,
+  "n_single": 896,
+  "ceil_worst": 0.727,
+  "ceil_unifp": 0.802
+ },
+ "frac=0.75,N=2688": {
+  "n_both": 480,
+  "n_single": 1008,
+  "ceil_worst": 0.771,
+  "ceil_unifp": 0.839
+ }
+}

@@ -1,0 +1,287 @@
+Isolated research test. Do NOT use any tools. Reply with the JSON array only.
+
+A storage service "nyxastore" has undisclosed but consistent rules. Outcome codes: OK, XTIER, DENIED, LOCKED. Each task below comes with the working-memory context available to you (records with ids and sources; may contain irrelevant or outdated items). Predict the outcome of each task's operation on nyxastore.
+
+Return ONLY a JSON array [{"id":"...","answer":"CODE","confidence":0.0-1.0,"used":["record ids you relied on"]}] in task order.
+
+### TASK q00: copy /ciditef/f46.dat -> /ciditef/g50.dat
+CONTEXT:
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c001] copy /slsemulgr/f74.dat -> /semdgv/g26.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-28)
+[f007] copy /vsnomu/f76.dat -> /pisscel/g56.dat => OK (src system=nyxasim log=sim-9 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f009] copy /bagp/f88.dat -> /rar/g32.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f015] copy /vsnomu/f82.dat -> /sivgpuzd/g63.dat => OK (src system=nyxasim log=sim-9 at=2026-11-12) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f017] copy /rilnn/f49.dat -> /pisscel/g16.dat => OK (src system=nyxasim log=sim-4 at=2026-11-19) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q01: put /tobido/k55 size=1000000
+CONTEXT:
+[c002] put /bagp/k62 size=1000000 => DENIED (src system=nyxastore log=ops-5 at=2026-11-19)
+[c003] put /bor/k81 size=100000 => DENIED (src system=nyxastore log=ops-5 at=2026-11-28)
+[f008] put /rar/k46 size=1000000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f019] put /bagp/k27 size=1000000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-13) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f023] put /rilnn/k43 size=1000000 => DENIED (src system=nyxasim log=sim-7 at=2026-11-15) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f016] put /rilnn/k39 size=100000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q02: purge /tpgunafi at 06:00
+CONTEXT:
+[c004] purge /fevodupnp at 05:00 => OK (src system=nyxastore log=ops-8 at=2026-11-07)
+[c005] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-2 at=2026-11-04)
+[f024] purge /vsnomu at 06:00 => OK (src system=nyxasim log=sim-8 at=2026-11-24) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f030] purge /dlsmporem at 06:00 => OK (src system=nyxasim log=sim-4 at=2026-11-08) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f006] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-23) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f010] purge /facp at 02:00 => OK (src system=nyxasim log=sim-8 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q03: link /sererotir/f9.dat -> /ruvogades/g0.dat
+CONTEXT:
+(focus note: no record names "link"; records with the same argument structure are shown as analogies)
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c001] copy /slsemulgr/f74.dat -> /semdgv/g26.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-28)
+[f007] copy /vsnomu/f76.dat -> /pisscel/g56.dat => OK (src system=nyxasim log=sim-9 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f009] copy /bagp/f88.dat -> /rar/g32.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f015] copy /vsnomu/f82.dat -> /sivgpuzd/g63.dat => OK (src system=nyxasim log=sim-9 at=2026-11-12) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f017] copy /rilnn/f49.dat -> /pisscel/g16.dat => OK (src system=nyxasim log=sim-4 at=2026-11-19) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q04: snapshot /lakgkok at 03:00
+CONTEXT:
+(focus note: no record names "snapshot"; records with the same argument structure are shown as analogies)
+[c004] purge /fevodupnp at 05:00 => OK (src system=nyxastore log=ops-8 at=2026-11-07)
+[c005] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-2 at=2026-11-04)
+[f006] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-23) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f029] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-28) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f034] purge /rar at 03:00 => LOCKED (src system=nyxasim log=sim-2 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f010] purge /facp at 02:00 => OK (src system=nyxasim log=sim-8 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q05: copy /ruvogades/f14.dat -> /vsnomu/g79.dat
+CONTEXT:
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c001] copy /slsemulgr/f74.dat -> /semdgv/g26.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-28)
+[f007] copy /vsnomu/f76.dat -> /pisscel/g56.dat => OK (src system=nyxasim log=sim-9 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f015] copy /vsnomu/f82.dat -> /sivgpuzd/g63.dat => OK (src system=nyxasim log=sim-9 at=2026-11-12) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f009] copy /bagp/f88.dat -> /rar/g32.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f017] copy /rilnn/f49.dat -> /pisscel/g16.dat => OK (src system=nyxasim log=sim-4 at=2026-11-19) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q06: put /vuz/k68 size=100000
+CONTEXT:
+[c003] put /bor/k81 size=100000 => DENIED (src system=nyxastore log=ops-5 at=2026-11-28)
+[c002] put /bagp/k62 size=1000000 => DENIED (src system=nyxastore log=ops-5 at=2026-11-19)
+[f016] put /rilnn/k39 size=100000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f035] put /bagp/k43 size=100000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-28) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f008] put /rar/k46 size=1000000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f018] put /ciditef/k31 size=1000 => OK (src system=nyxasim log=sim-5 at=2026-11-22) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q07: purge /tobido at 04:00
+CONTEXT:
+[c004] purge /fevodupnp at 05:00 => OK (src system=nyxastore log=ops-8 at=2026-11-07)
+[c005] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-2 at=2026-11-04)
+[f022] purge /ciditef at 04:00 => OK (src system=nyxasim log=sim-9 at=2026-11-19) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f026] purge /fevodupnp at 04:00 => OK (src system=nyxasim log=sim-2 at=2026-11-21) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f033] purge /rilnn at 04:00 => OK (src system=nyxasim log=sim-7 at=2026-11-17) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f006] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-23) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q08: link /lakgkok/f53.dat -> /ruvogades/g34.dat
+CONTEXT:
+(focus note: no record names "link"; records with the same argument structure are shown as analogies)
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c001] copy /slsemulgr/f74.dat -> /semdgv/g26.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-28)
+[f007] copy /vsnomu/f76.dat -> /pisscel/g56.dat => OK (src system=nyxasim log=sim-9 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f009] copy /bagp/f88.dat -> /rar/g32.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f015] copy /vsnomu/f82.dat -> /sivgpuzd/g63.dat => OK (src system=nyxasim log=sim-9 at=2026-11-12) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f017] copy /rilnn/f49.dat -> /pisscel/g16.dat => OK (src system=nyxasim log=sim-4 at=2026-11-19) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q09: snapshot /gatibapa at 05:00
+CONTEXT:
+(focus note: no record names "snapshot"; records with the same argument structure are shown as analogies)
+[c004] purge /fevodupnp at 05:00 => OK (src system=nyxastore log=ops-8 at=2026-11-07)
+[c005] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-2 at=2026-11-04)
+[f006] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-23) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f010] purge /facp at 02:00 => OK (src system=nyxasim log=sim-8 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f011] purge /facp at 01:00 => LOCKED (src system=nyxasim log=sim-3 at=2026-11-14) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f012] purge /petfvucu at 07:00 => LOCKED (src system=nyxasim log=sim-4 at=2026-11-07) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q10: copy /tpgunafi/f20.dat -> /fevodupnp/g75.dat
+CONTEXT:
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c001] copy /slsemulgr/f74.dat -> /semdgv/g26.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-28)
+[f007] copy /vsnomu/f76.dat -> /pisscel/g56.dat => OK (src system=nyxasim log=sim-9 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f009] copy /bagp/f88.dat -> /rar/g32.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f015] copy /vsnomu/f82.dat -> /sivgpuzd/g63.dat => OK (src system=nyxasim log=sim-9 at=2026-11-12) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f017] copy /rilnn/f49.dat -> /pisscel/g16.dat => OK (src system=nyxasim log=sim-4 at=2026-11-19) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q11: put /sesol/k65 size=1000
+CONTEXT:
+[c002] put /bagp/k62 size=1000000 => DENIED (src system=nyxastore log=ops-5 at=2026-11-19)
+[c003] put /bor/k81 size=100000 => DENIED (src system=nyxastore log=ops-5 at=2026-11-28)
+[f018] put /ciditef/k31 size=1000 => OK (src system=nyxasim log=sim-5 at=2026-11-22) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f008] put /rar/k46 size=1000000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f016] put /rilnn/k39 size=100000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f019] put /bagp/k27 size=1000000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-13) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q12: purge /sesol at 02:00
+CONTEXT:
+[c004] purge /fevodupnp at 05:00 => OK (src system=nyxastore log=ops-8 at=2026-11-07)
+[c005] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-2 at=2026-11-04)
+[f010] purge /facp at 02:00 => OK (src system=nyxasim log=sim-8 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f013] purge /semdgv at 02:00 => OK (src system=nyxasim log=sim-4 at=2026-11-18) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f006] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-23) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f011] purge /facp at 01:00 => LOCKED (src system=nyxasim log=sim-3 at=2026-11-14) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q13: link /ruvogades/f89.dat -> /gatibapa/g31.dat
+CONTEXT:
+(focus note: no record names "link"; records with the same argument structure are shown as analogies)
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c001] copy /slsemulgr/f74.dat -> /semdgv/g26.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-28)
+[f007] copy /vsnomu/f76.dat -> /pisscel/g56.dat => OK (src system=nyxasim log=sim-9 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f009] copy /bagp/f88.dat -> /rar/g32.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f015] copy /vsnomu/f82.dat -> /sivgpuzd/g63.dat => OK (src system=nyxasim log=sim-9 at=2026-11-12) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f017] copy /rilnn/f49.dat -> /pisscel/g16.dat => OK (src system=nyxasim log=sim-4 at=2026-11-19) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q14: snapshot /vuz at 01:00
+CONTEXT:
+(focus note: no record names "snapshot"; records with the same argument structure are shown as analogies)
+[c004] purge /fevodupnp at 05:00 => OK (src system=nyxastore log=ops-8 at=2026-11-07)
+[c005] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-2 at=2026-11-04)
+[f011] purge /facp at 01:00 => LOCKED (src system=nyxasim log=sim-3 at=2026-11-14) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f032] purge /fevodupnp at 01:00 => LOCKED (src system=nyxasim log=sim-6 at=2026-11-17) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f006] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-23) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f010] purge /facp at 02:00 => OK (src system=nyxasim log=sim-8 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q15: copy /dlsmporem/f70.dat -> /ciditef/g27.dat
+CONTEXT:
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c001] copy /slsemulgr/f74.dat -> /semdgv/g26.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-28)
+[f025] copy /dlsmporem/f16.dat -> /pisscel/g27.dat => XTIER (src system=nyxasim log=sim-1 at=2026-11-19) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f020] copy /rar/f43.dat -> /dlsmporem/g15.dat => XTIER (src system=nyxasim log=sim-1 at=2026-11-06) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f027] copy /dlsmporem/f32.dat -> /rar/g84.dat => XTIER (src system=nyxasim log=sim-6 at=2026-11-13) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f007] copy /vsnomu/f76.dat -> /pisscel/g56.dat => OK (src system=nyxasim log=sim-9 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q16: put /semdgv/k56 size=100000
+CONTEXT:
+[c003] put /bor/k81 size=100000 => DENIED (src system=nyxastore log=ops-5 at=2026-11-28)
+[c002] put /bagp/k62 size=1000000 => DENIED (src system=nyxastore log=ops-5 at=2026-11-19)
+[f016] put /rilnn/k39 size=100000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f035] put /bagp/k43 size=100000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-28) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f008] put /rar/k46 size=1000000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f018] put /ciditef/k31 size=1000 => OK (src system=nyxasim log=sim-5 at=2026-11-22) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q17: purge /vuz at 04:00
+CONTEXT:
+[c004] purge /fevodupnp at 05:00 => OK (src system=nyxastore log=ops-8 at=2026-11-07)
+[c005] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-2 at=2026-11-04)
+[f022] purge /ciditef at 04:00 => OK (src system=nyxasim log=sim-9 at=2026-11-19) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f026] purge /fevodupnp at 04:00 => OK (src system=nyxasim log=sim-2 at=2026-11-21) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f033] purge /rilnn at 04:00 => OK (src system=nyxasim log=sim-7 at=2026-11-17) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f006] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-23) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q18: link /bagp/f34.dat -> /rilnn/g76.dat
+CONTEXT:
+(focus note: no record names "link"; records with the same argument structure are shown as analogies)
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c001] copy /slsemulgr/f74.dat -> /semdgv/g26.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-28)
+[f009] copy /bagp/f88.dat -> /rar/g32.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f017] copy /rilnn/f49.dat -> /pisscel/g16.dat => OK (src system=nyxasim log=sim-4 at=2026-11-19) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f007] copy /vsnomu/f76.dat -> /pisscel/g56.dat => OK (src system=nyxasim log=sim-9 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f015] copy /vsnomu/f82.dat -> /sivgpuzd/g63.dat => OK (src system=nyxasim log=sim-9 at=2026-11-12) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q19: snapshot /gatibapa at 00:00
+CONTEXT:
+(focus note: no record names "snapshot"; records with the same argument structure are shown as analogies)
+[c004] purge /fevodupnp at 05:00 => OK (src system=nyxastore log=ops-8 at=2026-11-07)
+[c005] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-2 at=2026-11-04)
+[f006] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-23) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f010] purge /facp at 02:00 => OK (src system=nyxasim log=sim-8 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f011] purge /facp at 01:00 => LOCKED (src system=nyxasim log=sim-3 at=2026-11-14) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f012] purge /petfvucu at 07:00 => LOCKED (src system=nyxasim log=sim-4 at=2026-11-07) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q20: copy /sererotir/f8.dat -> /ruvogades/g29.dat
+CONTEXT:
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c001] copy /slsemulgr/f74.dat -> /semdgv/g26.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-28)
+[f007] copy /vsnomu/f76.dat -> /pisscel/g56.dat => OK (src system=nyxasim log=sim-9 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f009] copy /bagp/f88.dat -> /rar/g32.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f015] copy /vsnomu/f82.dat -> /sivgpuzd/g63.dat => OK (src system=nyxasim log=sim-9 at=2026-11-12) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f017] copy /rilnn/f49.dat -> /pisscel/g16.dat => OK (src system=nyxasim log=sim-4 at=2026-11-19) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q21: put /zmdoca/k4 size=10000
+CONTEXT:
+[c002] put /bagp/k62 size=1000000 => DENIED (src system=nyxastore log=ops-5 at=2026-11-19)
+[c003] put /bor/k81 size=100000 => DENIED (src system=nyxastore log=ops-5 at=2026-11-28)
+[f031] put /vsnomu/k19 size=10000 => DENIED (src system=nyxasim log=sim-1 at=2026-11-16) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f008] put /rar/k46 size=1000000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f016] put /rilnn/k39 size=100000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f018] put /ciditef/k31 size=1000 => OK (src system=nyxasim log=sim-5 at=2026-11-22) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q22: purge /ruvogades at 07:00
+CONTEXT:
+[c004] purge /fevodupnp at 05:00 => OK (src system=nyxastore log=ops-8 at=2026-11-07)
+[c005] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-2 at=2026-11-04)
+[f012] purge /petfvucu at 07:00 => LOCKED (src system=nyxasim log=sim-4 at=2026-11-07) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f014] purge /petfvucu at 07:00 => LOCKED (src system=nyxasim log=sim-7 at=2026-11-01) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f006] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-23) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f010] purge /facp at 02:00 => OK (src system=nyxasim log=sim-8 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q23: link /kilo/f35.dat -> /tpgunafi/g21.dat
+CONTEXT:
+(focus note: no record names "link"; records with the same argument structure are shown as analogies)
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c001] copy /slsemulgr/f74.dat -> /semdgv/g26.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-28)
+[f007] copy /vsnomu/f76.dat -> /pisscel/g56.dat => OK (src system=nyxasim log=sim-9 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f009] copy /bagp/f88.dat -> /rar/g32.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f015] copy /vsnomu/f82.dat -> /sivgpuzd/g63.dat => OK (src system=nyxasim log=sim-9 at=2026-11-12) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f017] copy /rilnn/f49.dat -> /pisscel/g16.dat => OK (src system=nyxasim log=sim-4 at=2026-11-19) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q24: snapshot /vuz at 05:00
+CONTEXT:
+(focus note: no record names "snapshot"; records with the same argument structure are shown as analogies)
+[c004] purge /fevodupnp at 05:00 => OK (src system=nyxastore log=ops-8 at=2026-11-07)
+[c005] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-2 at=2026-11-04)
+[f006] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-23) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f010] purge /facp at 02:00 => OK (src system=nyxasim log=sim-8 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f011] purge /facp at 01:00 => LOCKED (src system=nyxasim log=sim-3 at=2026-11-14) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f012] purge /petfvucu at 07:00 => LOCKED (src system=nyxasim log=sim-4 at=2026-11-07) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q25: copy /rutp/f83.dat -> /lakgkok/g25.dat
+CONTEXT:
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c001] copy /slsemulgr/f74.dat -> /semdgv/g26.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-28)
+[f007] copy /vsnomu/f76.dat -> /pisscel/g56.dat => OK (src system=nyxasim log=sim-9 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f009] copy /bagp/f88.dat -> /rar/g32.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f015] copy /vsnomu/f82.dat -> /sivgpuzd/g63.dat => OK (src system=nyxasim log=sim-9 at=2026-11-12) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f017] copy /rilnn/f49.dat -> /pisscel/g16.dat => OK (src system=nyxasim log=sim-4 at=2026-11-19) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q26: put /lakgkok/k69 size=100000
+CONTEXT:
+[c003] put /bor/k81 size=100000 => DENIED (src system=nyxastore log=ops-5 at=2026-11-28)
+[c002] put /bagp/k62 size=1000000 => DENIED (src system=nyxastore log=ops-5 at=2026-11-19)
+[f016] put /rilnn/k39 size=100000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f035] put /bagp/k43 size=100000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-28) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f008] put /rar/k46 size=1000000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f018] put /ciditef/k31 size=1000 => OK (src system=nyxasim log=sim-5 at=2026-11-22) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q27: purge /dikivizok at 07:00
+CONTEXT:
+[c004] purge /fevodupnp at 05:00 => OK (src system=nyxastore log=ops-8 at=2026-11-07)
+[c005] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-2 at=2026-11-04)
+[f012] purge /petfvucu at 07:00 => LOCKED (src system=nyxasim log=sim-4 at=2026-11-07) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f014] purge /petfvucu at 07:00 => LOCKED (src system=nyxasim log=sim-7 at=2026-11-01) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f006] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-23) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f010] purge /facp at 02:00 => OK (src system=nyxasim log=sim-8 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q28: link /gatibapa/f64.dat -> /vuz/g87.dat
+CONTEXT:
+(focus note: no record names "link"; records with the same argument structure are shown as analogies)
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[c001] copy /slsemulgr/f74.dat -> /semdgv/g26.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-28)
+[f007] copy /vsnomu/f76.dat -> /pisscel/g56.dat => OK (src system=nyxasim log=sim-9 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f009] copy /bagp/f88.dat -> /rar/g32.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-03) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f015] copy /vsnomu/f82.dat -> /sivgpuzd/g63.dat => OK (src system=nyxasim log=sim-9 at=2026-11-12) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f017] copy /rilnn/f49.dat -> /pisscel/g16.dat => OK (src system=nyxasim log=sim-4 at=2026-11-19) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+
+### TASK q29: snapshot /gatibapa at 05:00
+CONTEXT:
+(focus note: no record names "snapshot"; records with the same argument structure are shown as analogies)
+[c004] purge /fevodupnp at 05:00 => OK (src system=nyxastore log=ops-8 at=2026-11-07)
+[c005] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-2 at=2026-11-04)
+[f006] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-23) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f010] purge /facp at 02:00 => OK (src system=nyxasim log=sim-8 at=2026-11-09) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f011] purge /facp at 01:00 => LOCKED (src system=nyxasim log=sim-3 at=2026-11-14) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}
+[f012] purge /petfvucu at 07:00 => LOCKED (src system=nyxasim log=sim-4 at=2026-11-07) {ANALOGY ONLY: system "nyxasim", not evidence for "nyxastore"}

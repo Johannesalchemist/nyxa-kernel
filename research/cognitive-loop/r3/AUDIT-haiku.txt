@@ -1,0 +1,26 @@
+404-vowel-undersupply ADAPT ok tools=Read n=30
+404-vowel-undersupply FIXED ok tools=Read n=30
+404-vowel-mixed FIXED ok tools=Read n=30
+404-vowel-trap RANDOM ok tools=Read n=30
+404-vowel-mixed STATIC ok tools=Read n=30
+404-vowel-mixed META ok tools=Read n=30
+404-vowel-trap META ok tools=Read n=30
+404-vowel-undersupply META AUDIT-FAIL tools=Read,mcp__claude-code-remote__read_documentation n=30
+404-vowel-trap ADAPT AUDIT-FAIL tools=Read,mcp__claude-code-remote__read_documentation n=30
+404-vowel-trap STATIC ok tools=Read n=30
+404-vowel-srcswap STATIC AUDIT-FAIL tools=Read,mcp__claude-code-remote__send_message n=30
+404-vowel-mixed ADAPT AUDIT-FAIL tools=Read,mcp__claude-code-remote__list_sessions n=30
+404-vowel-mixed RANDOM ok tools=Read n=30
+404-vowel-undersupply RANDOM AUDIT-FAIL tools=Read,mcp__claude-code-remote__SubagentHandback n=30
+404-vowel-srcswap META ok tools=Read n=30
+404-vowel-undersupply STATIC ok tools=Read n=30
+404-vowel-srcswap RANDOM ok tools=Read n=30
+404-vowel-srcswap ADAPT ok tools=Read n=30
+404-vowel-trap FIXED ok tools=Read n=30
+404-vowel-srcswap FIXED ok tools=Read n=30
+# reruns (one each, per protocol)
+404-vowel-undersupply META AUDIT-FAIL tools=Read,mcp__claude-code-remote__list_triggers n=30
+404-vowel-trap ADAPT AUDIT-FAIL tools=Read,mcp__claude-code-remote__SubagentHandback n=30
+404-vowel-srcswap STATIC AUDIT-FAIL tools=Read,mcp__claude-code-remote__read_documentation n=30
+404-vowel-mixed ADAPT ok tools=Read n=30
+404-vowel-undersupply RANDOM AUDIT-FAIL tools=Read,mcp__claude-code-remote__list_sessions n=30

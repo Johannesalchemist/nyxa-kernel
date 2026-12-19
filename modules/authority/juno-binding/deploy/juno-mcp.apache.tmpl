@@ -1,0 +1,12 @@
+# JUNO-BIND-01: public attested route. The IP allowlist of /mcp is NOT touched. Identity is verified by the bridge (Ed25519 request
+# signature), never by Apache; the checks below only shrink the attack surface in front of it.
+ProxyPass /juno/mcp http://127.0.0.1:39283/mcp
+ProxyPassReverse /juno/mcp http://127.0.0.1:39283/mcp
+<Location /juno/mcp>
+    <RequireAll>
+        Require all granted
+        Require expr "%{REQUEST_METHOD} in {'POST','GET','DELETE'}"
+        Require expr "-n %{HTTP:X-Nyxa-Attestation}"
+    </RequireAll>
+    LimitRequestBody 65536
+</Location>

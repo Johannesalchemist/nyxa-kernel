@@ -1,0 +1,3 @@
+# Two-line hook for src/toolbox/registry.ts (same pattern as registerSocialDeclarations / registerExamDeclarations):
+import { registerDigitalleriaPublishing } from "./digitalleriaPublishingV1.js";
+registerDigitalleriaPublishing(toolbox);

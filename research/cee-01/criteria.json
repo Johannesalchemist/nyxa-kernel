@@ -1,0 +1,23 @@
+{
+  "study": "CEE-01 / ACS - adaptive counterfactual simulation",
+  "registered": "2026-11-28 Europe/Berlin, before the confirmatory run",
+  "data": "SYNTHETIC world (harness.mjs makeWorld); results are research evidence only, never production evidence",
+  "dev_seeds_used_for_debugging": [1, 2, 3],
+  "confirmatory_seeds": [101, 102, 103, 104, 105, 106, 107, 108, 109, 110],
+  "scenarios": ["S0_clean", "S1_sim_model_error", "S2_unknown_perturbation", "S3_distribution_shift", "S4_combined"],
+  "identical_information": "same initial logs, same per-cycle real logs, same work queries, same holdout set, same simulation budget per cycle (calibration simulations count against the budget)",
+  "budget_per_cycle": 30,
+  "budget_sweep_for_H2": [15, 30],
+  "cycles": 5,
+  "primary_metric": "workMAE = mean |answer - truth| over work queries, averaged over cycles 2-5",
+  "secondary_metrics": ["holdoutMAE (model only, never simulated)", "simsUsed per cycle", "compute units"],
+  "baselines": ["R0_reconstruct_only", "B1_sim_first_nofb", "B2_random_sim_fb", "B3_uncert_sim_nofb"],
+  "ablations": ["ABL_acs_no_correction", "ABL_acs_additive_only"],
+  "H1_quality_at_equal_budget": "paired difference ACS - best baseline (per seed x scenario, best baseline = lowest mean workMAE over all seeds in that scenario) has mean < 0 with 95% bootstrap CI upper bound < 0 (10000 resamples), AND ACS beats the best baseline in >= 4 of 5 scenarios",
+  "H2_efficiency_at_equal_quality": "ACS at budget 15 is non-inferior (mean workMAE <= 1.02 x) to the best baseline at budget 30 in >= 4 of 5 scenarios (>= 50 % fewer simulations)",
+  "H3_mutual_improvement": "for ACS: holdoutMAE(cycle 5) < holdoutMAE(cycle 1) AND holdoutMAE(cycle 5, ACS) < holdoutMAE(cycle 5, R0) in >= 4 of 5 scenarios",
+  "no_hurt": "in no scenario is ACS significantly worse than R0 (CI lower bound of ACS - R0 > 0 counts as HURT)",
+  "acceptance": "H1 OR H2 (the order's criterion), each only together with no_hurt; H3 reported; every scenario reported individually",
+  "independent_evaluation": "evaluate.mjs recomputes all metrics from raw per-query logs; it does not import the harness or the model code",
+  "production": "not eligible: synthetic only; an external (non-synthetic) holdout is required before any adoption"
+}

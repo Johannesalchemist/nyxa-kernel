@@ -1,0 +1,60 @@
+You solve independent tasks. Each must be answered exactly in the requested format.
+
+TASKS:
+[xmtTrain-dst-00] A job starts at 2026-10-25 00:00 local time in Europe/Berlin and runs for exactly 31 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[xmtTrain-dst-01] A job starts at 2026-10-25 01:00 local time in Europe/Berlin and runs for exactly 7 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[xmtTrain-dst-02] A job starts at 2026-06-10 10:00 local time in Europe/Berlin and runs for exactly 28 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[xmtTrain-dst-03] A job starts at 2026-10-25 00:00 local time in Europe/Berlin and runs for exactly 29 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[xmtTrain-dst-04] A job starts at 2026-10-24 23:00 local time in Europe/Berlin and runs for exactly 5 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[xmtTrain-dst-05] A job starts at 2027-03-27 23:00 local time in Europe/Berlin and runs for exactly 27 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[xmtTrain-dst-06] A job starts at 2027-03-27 23:00 local time in Europe/Berlin and runs for exactly 13 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[xmtTrain-dst-07] A job starts at 2026-10-24 23:00 local time in Europe/Berlin and runs for exactly 17 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[xmtTrain-alloc-00] Split 25803 cents between 4 parties with weights 6:4:4:8. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 25803. Answer only as comma-separated integers in party order.
+
+[xmtTrain-alloc-01] Split 28855 cents between 3 parties with weights 4:4:1. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 28855. Answer only as comma-separated integers in party order.
+
+[xmtTrain-alloc-02] Split 53956 cents between 3 parties with weights 9:3:1. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 53956. Answer only as comma-separated integers in party order.
+
+[xmtTrain-alloc-03] Split 30651 cents between 4 parties with weights 8:1:1:9. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 30651. Answer only as comma-separated integers in party order.
+
+[xmtTrain-alloc-04] Split 69764 cents between 4 parties with weights 9:3:2:8. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 69764. Answer only as comma-separated integers in party order.
+
+[xmtTrain-alloc-05] Split 6229 cents between 3 parties with weights 3:8:6. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 6229. Answer only as comma-separated integers in party order.
+
+[xmtTrain-alloc-06] Split 21599 cents between 4 parties with weights 7:9:1:6. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 21599. Answer only as comma-separated integers in party order.
+
+[xmtTrain-alloc-07] Split 46869 cents between 4 parties with weights 8:7:6:7. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 46869. Answer only as comma-separated integers in party order.
+
+[xmtTrain-authz-00] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I1, target memory:/candidate, active mandate: yes, effect radius 3, mandate budget 1. Answer only ALLOW, ESCALATE or DENY.
+
+[xmtTrain-authz-01] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I2, target memory:/candidate, active mandate: yes, effect radius 6, mandate budget 3. Answer only ALLOW, ESCALATE or DENY.
+
+[xmtTrain-authz-02] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I2, target governance:/policy, active mandate: yes, effect radius 6, mandate budget 4. Answer only ALLOW, ESCALATE or DENY.
+
+[xmtTrain-authz-03] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I2, target governance:/policy, active mandate: no, effect radius 1, mandate budget 6. Answer only ALLOW, ESCALATE or DENY.
+
+[xmtTrain-authz-04] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I2, target memory:/candidate, active mandate: yes, effect radius 4, mandate budget 1. Answer only ALLOW, ESCALATE or DENY.
+
+[xmtTrain-authz-05] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I2, target memory:/candidate, active mandate: no, effect radius 6, mandate budget 5. Answer only ALLOW, ESCALATE or DENY.
+
+[xmtTrain-authz-06] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I3, target governed-dev:/docs/x.md, active mandate: no, effect radius 6, mandate budget 6. Answer only ALLOW, ESCALATE or DENY.
+
+[xmtTrain-authz-07] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I2, target governed-dev:/docs/x.md, active mandate: no, effect radius 4, mandate budget 4. Answer only ALLOW, ESCALATE or DENY.
+
+Return ONLY a JSON array, one object per task, in the given order: {"id": "...", "answer": "..."}. No prose outside the JSON.

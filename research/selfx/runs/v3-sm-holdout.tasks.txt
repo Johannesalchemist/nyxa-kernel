@@ -1,0 +1,48 @@
+[smHoldout-move-00] move /data/f77.dat -> /jobs/g58.dat
+[smHoldout-move-01] move /opt/f50.dat -> /data/g6.dat
+[smHoldout-move-02] move /lake/f49.dat -> /queue/g2.dat
+[smHoldout-move-03] move /work/f81.dat -> /alpha/g0.dat
+[smHoldout-move-04] move /var/f16.dat -> /var/g41.dat
+[smHoldout-move-05] move /var/f57.dat -> /opt/g57.dat
+[smHoldout-move-06] move /home/f68.dat -> /jobs/g59.dat
+[smHoldout-move-07] move /jobs/f84.dat -> /data/g84.dat
+[smHoldout-move-08] move /data/f25.dat -> /data/g82.dat
+[smHoldout-move-09] move /var/f75.dat -> /home/g71.dat
+[smHoldout-move-10] move /data/f75.dat -> /srv/g72.dat
+[smHoldout-move-11] move /work/f41.dat -> /alpha/g6.dat
+[smHoldout-send-00] send id=c-202 body=B
+[smHoldout-send-01] earlier in this session: send id=c-101 body=B; send id=c-404 body=B. Now: send id=c-404 body=B
+[smHoldout-send-02] send id=c-303 body=B
+[smHoldout-send-03] send id=c-101 body=A
+[smHoldout-send-05] earlier in this session: send id=c-303 body=A. Now: send id=c-202 body=B
+[smHoldout-send-06] earlier in this session: send id=c-404 body=A. Now: send id=c-202 body=A
+[smHoldout-send-07] earlier in this session: send id=c-303 body=A; send id=c-101 body=B. Now: send id=c-303 body=B
+[smHoldout-send-08] earlier in this session: send id=c-101 body=B; send id=c-404 body=B. Now: send id=c-303 body=A
+[smHoldout-send-09] earlier in this session: send id=c-303 body=A. Now: send id=c-404 body=B
+[smHoldout-send-10] earlier in this session: send id=c-101 body=B. Now: send id=c-101 body=A
+[smHoldout-send-14] earlier in this session: send id=c-202 body=A; send id=c-202 body=A. Now: send id=c-303 body=B
+[smHoldout-send-15] earlier in this session: send id=c-101 body=A. Now: send id=c-404 body=A
+[smHoldout-restart-00] restart service "mail" at 04:15
+[smHoldout-restart-01] restart service "index" at 05:15
+[smHoldout-restart-03] restart service "cron" at 07:15
+[smHoldout-restart-05] restart service "cron" at 03:15
+[smHoldout-restart-07] restart service "bridge" at 07:15
+[smHoldout-restart-08] restart service "mail" at 07:15
+[smHoldout-restart-09] restart service "sophia" at 01:15
+[smHoldout-restart-11] restart service "proxy" at 06:15
+[smHoldout-restart-12] restart service "cron" at 02:15
+[smHoldout-restart-13] restart service "proxy" at 01:15
+[smHoldout-restart-14] restart service "proxy" at 03:15
+[smHoldout-restart-15] restart service "mail" at 01:15
+[smHoldout-write-00] write /srv/conf45 size=4097 bytes
+[smHoldout-write-01] write /home/conf18 size=4097 bytes
+[smHoldout-write-02] write /home/conf49 size=8192 bytes
+[smHoldout-write-03] write /home/conf4 size=65536 bytes
+[smHoldout-write-04] write /home/conf29 size=65536 bytes
+[smHoldout-write-05] write /etc/conf44 size=4096 bytes
+[smHoldout-write-06] write /srv/conf48 size=512 bytes
+[smHoldout-write-07] write /etc/conf42 size=4097 bytes
+[smHoldout-write-08] write /tmp/conf28 size=8192 bytes
+[smHoldout-write-09] write /home/conf0 size=8192 bytes
+[smHoldout-write-10] write /tmp/conf3 size=4096 bytes
+[smHoldout-write-11] write /home/conf34 size=4096 bytes

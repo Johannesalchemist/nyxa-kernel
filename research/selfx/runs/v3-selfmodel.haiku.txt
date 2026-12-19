@@ -1,0 +1,5 @@
+family | own accuracy | most frequent own errors
+move | 8/12 | move_ok_as_xdev x4
+send | 11/12 | send_ok_as_conflict x1
+restart | 7/12 | restart_locked_as_ok x4, restart_ok_as_conflict x1
+write | 10/12 | write_ok_as_denied x1, write_denied_as_conflict x1

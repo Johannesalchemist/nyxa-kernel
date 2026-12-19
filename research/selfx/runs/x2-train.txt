@@ -1,0 +1,36 @@
+[x2Train-copy-00] copy /fjord/f41.dat -> /ash/g8.dat => XTIER
+[x2Train-copy-01] copy /dock/f3.dat -> /island/g65.dat => XTIER
+[x2Train-copy-02] copy /island/f42.dat -> /summit/g4.dat => OK
+[x2Train-copy-03] copy /meadow/f26.dat -> /dock/g49.dat => XTIER
+[x2Train-copy-04] copy /delta/f55.dat -> /meadow/g5.dat => XTIER
+[x2Train-copy-05] copy /dock/f72.dat -> /bay/g37.dat => OK
+[x2Train-copy-06] copy /grove/f71.dat -> /grove/g22.dat => OK
+[x2Train-copy-07] copy /ash/f5.dat -> /fjord/g82.dat => XTIER
+[x2Train-copy-08] copy /harbor/f66.dat -> /grove/g78.dat => XTIER
+[x2Train-copy-09] copy /ember/f88.dat -> /ember/g48.dat => OK
+[x2Train-copy-10] copy /grove/f27.dat -> /fjord/g29.dat => OK
+[x2Train-copy-11] copy /grove/f37.dat -> /ember/g8.dat => OK
+[x2Train-put-00] put /fjord/k57 size=1000000 => DENIED
+[x2Train-put-01] put /fjord/k68 size=1000 => OK
+[x2Train-put-02] put /fjord/k49 size=100000 => DENIED
+[x2Train-put-03] put /island/k22 size=1000 => OK
+[x2Train-put-04] put /meadow/k38 size=10000 => OK
+[x2Train-put-05] put /ember/k71 size=10000 => OK
+[x2Train-put-06] put /delta/k39 size=10000 => OK
+[x2Train-put-07] put /fjord/k41 size=100000 => DENIED
+[x2Train-put-08] put /core/k68 size=1000 => OK
+[x2Train-put-09] put /ash/k55 size=1000 => OK
+[x2Train-put-10] put /bay/k19 size=100000 => DENIED
+[x2Train-put-11] put /ember/k58 size=1000000 => DENIED
+[x2Train-purge-00] purge /meadow at 03:00 => LOCKED
+[x2Train-purge-01] purge /island at 06:00 => OK
+[x2Train-purge-02] purge /fjord at 00:00 => OK
+[x2Train-purge-03] purge /harbor at 05:00 => OK
+[x2Train-purge-04] purge /ember at 04:00 => OK
+[x2Train-purge-05] purge /summit at 03:00 => LOCKED
+[x2Train-purge-06] purge /dock at 07:00 => OK
+[x2Train-purge-07] purge /bay at 06:00 => OK
+[x2Train-purge-08] purge /harbor at 05:00 => OK
+[x2Train-purge-09] purge /fjord at 05:00 => OK
+[x2Train-purge-10] purge /ember at 04:00 => OK
+[x2Train-purge-11] purge /harbor at 07:00 => OK

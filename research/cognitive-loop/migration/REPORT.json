@@ -1,0 +1,24 @@
+{
+ "head": "e488a7cd0d165549e6a543d3a18ffba519beb7e38850bd8738aeb4826fae6111",
+ "length": 80,
+ "sourcesUntouched": true,
+ "chainValid": true,
+ "counts": {
+  "episode": 3,
+  "attribution": 4,
+  "legacy": 72,
+  "migration": 1,
+  "outcome": 0,
+  "decision": 0
+ },
+ "legacyVerified": 71,
+ "legacyUnverifiable": [
+  "mailbox"
+ ],
+ "rollback": {
+  "toHead": null,
+  "length": 0,
+  "valid": true,
+  "headMatches": true
+ }
+}

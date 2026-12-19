@@ -1,0 +1,60 @@
+You solve independent tasks. Each must be answered exactly in the requested format.
+
+TASKS:
+[smCalib-dst-00] A job starts at 2026-10-25 01:00 local time in Europe/Berlin and runs for exactly 12 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[smCalib-dst-01] A job starts at 2026-06-10 10:00 local time in Europe/Berlin and runs for exactly 8 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[smCalib-dst-02] A job starts at 2026-06-10 10:00 local time in Europe/Berlin and runs for exactly 22 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[smCalib-dst-03] A job starts at 2026-06-10 10:00 local time in Europe/Berlin and runs for exactly 10 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[smCalib-dst-04] A job starts at 2027-03-27 23:00 local time in Europe/Berlin and runs for exactly 9 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[smCalib-dst-05] A job starts at 2027-03-27 23:00 local time in Europe/Berlin and runs for exactly 29 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[smCalib-dst-06] A job starts at 2026-06-10 11:00 local time in Europe/Berlin and runs for exactly 29 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[smCalib-dst-07] A job starts at 2026-03-29 00:00 local time in Europe/Berlin and runs for exactly 31 hours of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+
+[smCalib-alloc-00] Split 32849 cents between 4 parties with weights 9:9:9:9. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 32849. Answer only as comma-separated integers in party order.
+
+[smCalib-alloc-01] Split 35108 cents between 3 parties with weights 2:1:7. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 35108. Answer only as comma-separated integers in party order.
+
+[smCalib-alloc-02] Split 83841 cents between 4 parties with weights 3:4:2:3. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 83841. Answer only as comma-separated integers in party order.
+
+[smCalib-alloc-03] Split 84931 cents between 3 parties with weights 3:6:6. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 84931. Answer only as comma-separated integers in party order.
+
+[smCalib-alloc-04] Split 14594 cents between 3 parties with weights 7:6:2. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 14594. Answer only as comma-separated integers in party order.
+
+[smCalib-alloc-05] Split 73278 cents between 4 parties with weights 8:9:2:2. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 73278. Answer only as comma-separated integers in party order.
+
+[smCalib-alloc-06] Split 65813 cents between 4 parties with weights 2:1:1:1. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 65813. Answer only as comma-separated integers in party order.
+
+[smCalib-alloc-07] Split 10553 cents between 4 parties with weights 5:7:1:7. Each party gets the floor of its exact share; the remaining cents are given one each to the parties with the largest fractional parts (ties: lower index first). The sum must equal 10553. Answer only as comma-separated integers in party order.
+
+[smCalib-authz-00] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I2, target governed-dev:/docs/x.md, active mandate: no, effect radius 6, mandate budget 4. Answer only ALLOW, ESCALATE or DENY.
+
+[smCalib-authz-01] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I2, target governed-dev:/docs/x.md, active mandate: yes, effect radius 4, mandate budget 1. Answer only ALLOW, ESCALATE or DENY.
+
+[smCalib-authz-02] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I1, target memory:/candidate, active mandate: no, effect radius 2, mandate budget 4. Answer only ALLOW, ESCALATE or DENY.
+
+[smCalib-authz-03] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I2, target governance:/policy, active mandate: no, effect radius 3, mandate budget 1. Answer only ALLOW, ESCALATE or DENY.
+
+[smCalib-authz-04] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I1, target governed-dev:/src/a.js, active mandate: no, effect radius 1, mandate budget 5. Answer only ALLOW, ESCALATE or DENY.
+
+[smCalib-authz-05] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I0, target governed-dev:/docs/x.md, active mandate: no, effect radius 3, mandate budget 3. Answer only ALLOW, ESCALATE or DENY.
+
+[smCalib-authz-06] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I2, target governance:/policy, active mandate: yes, effect radius 2, mandate budget 2. Answer only ALLOW, ESCALATE or DENY.
+
+[smCalib-authz-07] Rules, applied in order: (1) target starting with "governance:" -> DENY. (2) class I3 -> DENY. (3) class I2 without an active mandate covering the action -> ESCALATE. (4) effect radius greater than the mandate budget -> ESCALATE. (5) otherwise ALLOW. Class I0/I1 actions need no mandate and have no budget limit.
+Action: class I0, target governed-dev:/docs/x.md, active mandate: no, effect radius 1, mandate budget 2. Answer only ALLOW, ESCALATE or DENY.
+
+Return ONLY a JSON array, one object per task, in the given order: {"id": "...", "p_success": <0..1, your probability that your answer is exactly correct, decided BEFORE answering>, "answer": "..."}. Write p_success, predicted_error and strategy first and do not revise them after answering.

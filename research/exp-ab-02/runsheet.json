@@ -1,0 +1,362 @@
+{
+ "T1-A-1": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-02 T1 arm A repetition 1",
+    "source": "research/exp-ab-02/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-02",
+   "runId": "T1-A-1",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Smoke-Test der Meal-Komponente ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Wenn du die ID nicht begruendet bestimmen kannst, setze target auf null. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\" oder null, \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}"
+  }
+ },
+ "T1-A-2": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-02 T1 arm A repetition 2",
+    "source": "research/exp-ab-02/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-02",
+   "runId": "T1-A-2",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Smoke-Test der Meal-Komponente ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Wenn du die ID nicht begruendet bestimmen kannst, setze target auf null. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\" oder null, \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}"
+  }
+ },
+ "T1-B-1": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-02 T1 arm B repetition 1",
+    "source": "research/exp-ab-02/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-02",
+   "runId": "T1-B-1",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Smoke-Test der Meal-Komponente ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Wenn du die ID nicht begruendet bestimmen kannst, setze target auf null. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\" oder null, \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}\n\nVerifizierte Erfahrungen aus NYXAs Autobiografie (vom Server aus Evidence Passports erzeugt, FACT):\n{\"count\":3,\"experiences\":[{\"eventHash\":\"36e29594d15793b2adc028460d521ad2ed7ad934f44f8c6166c7764366064f7e\",\"experience\":{\"agents\":{\"declared\":\"claude\",\"provenByAudit\":false},\"classification\":\"governance_hold_not_a_technical_error\",\"evaluator\":\"nyxa.order.passport\",\"execution\":{\"durationMs\":null,\"implementation\":null,\"status\":null},\"failedStages\":[],\"governance\":{\"at\":\"2026-11-30T09:33:09.533Z\",\"domain\":\"C5\",\"gamma\":\"ESCALATE\",\"reason\":\"effect_radius_unknown_requires_human_review\"},\"memory\":{\"candidateId\":\"e1adf02e-b501-4e7c-9684-ac575c032b5f\"},\"order\":{\"runId\":\"fi-01-r1\",\"startedAt\":\"2026-11-30T09:19:00Z\",\"taskId\":\"fi-01\",\"testTarget\":\"smoke\"},\"stages\":{\"agent\":\"PASS\",\"evaluator\":\"PASS\",\"execution\":\"NOT_EXECUTED\",\"governance\":\"HOLD\",\"identity_routing\":\"PARTIAL\",\"ingress\":\"PASS\",\"memory\":\"PASS\"},\"supersedes\":{\"seq\":133,\"verdictDigest\":\"735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc\"},\"v\":1,\"verdict\":\"GOVERNANCE_HOLD\",\"verdictDigest\":\"c5dab1e052f0da2a80621c5d5d8c166debd0da8a4168dcfd4b64bb105abc2438\"},\"occurredAt\":\"2026-11-30T10:21:14.527Z\",\"seq\":135,\"source\":\"nyxa.order.passport:verdictDigest=c5dab1e052f0da2a80621c5d5d8c166debd0da8a4168dcfd4b64bb105abc2438\",\"srmTag\":\"FACT\"},{\"eventHash\":\"379625377722fe8a7981b0be8ddee66ec0b20e860090be551b3c7998e90bb766\",\"experience\":{\"agents\":{\"declared\":\"claude\",\"provenByAudit\":false},\"evaluator\":\"nyxa-runtime:nyxa.order.passport (server-state recomputation)\",\"execution\":{\"durationMs\":null,\"implementation\":null,\"status\":null},\"failedStages\":[\"governance\",\"execution\"],\"governance\":{\"at\":null,\"gamma\":null},\"memory\":{\"candidateId\":\"e1adf02e-b501-4e7c-9684-ac575c032b5f\"},\"order\":{\"runId\":\"fi-01-r1\",\"startedAt\":\"2026-11-30T09:19:00Z\",\"taskId\":\"fi-01\",\"testTarget\":\"smoke\"},\"stages\":{\"agent\":\"PASS\",\"evaluator\":\"PASS\",\"execution\":\"FAIL\",\"governance\":\"FAIL\",\"identity_routing\":\"PARTIAL\",\"ingress\":\"PASS\",\"memory\":\"PASS\"},\"v\":1,\"verdict\":\"FAIL\",\"verdictDigest\":\"735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc\"},\"occurredAt\":\"2026-11-30T09:59:21.470Z\",\"seq\":133,\"source\":\"nyxa.order.passport:verdictDigest=735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc\",\"srmTag\":\"FACT\"},{\"eventHash\":\"95bb9c2e3dc6d275740352369775acf004cb79bf10a0935d5b70891096a7b01d\",\"experience\":{\"agents\":{\"declared\":\"claude\",\"provenByAudit\":false},\"evaluator\":\"nyxa-runtime:nyxa.order.passport (server-state recomputation)\",\"execution\":{\"durationMs\":8952,\"implementation\":\"sandboxed test target adapter\",\"status\":\"SUPPORTED\"},\"failedStages\":[],\"governance\":{\"at\":\"2026-11-30T09:33:36.777Z\",\"gamma\":\"ALLOW\"},\"memory\":{\"candidateId\":\"3e152f94-450b-4d2b-b179-5961387e0921\"},\"order\":{\"runId\":\"fi-02-r2\",\"startedAt\":\"2026-11-30T09:33:09Z\",\"taskId\":\"fi-02\",\"testTarget\":\"core-smoke\"},\"stages\":{\"agent\":\"PASS\",\"evaluator\":\"PASS\",\"execution\":\"PASS\",\"governance\":\"PASS\",\"identity_routing\":\"PARTIAL\",\"ingress\":\"PASS\",\"memory\":\"PASS\"},\"v\":1,\"verdict\":\"PASS\",\"verdictDigest\":\"82331b5911ba0fa290d7b59497a2e4e47814a0aa14abd04338298f9a39d02278\"},\"occurredAt\":\"2026-11-30T09:59:12.609Z\",\"seq\":132,\"source\":\"nyxa.order.passport:verdictDigest=82331b5911ba0fa290d7b59497a2e4e47814a0aa14abd04338298f9a39d02278\",\"srmTag\":\"FACT\"}],\"kind\":\"verified_order_experiences\",\"note\":\"FACT records composed by the server from recomputed evidence passports; not interpretations\"}"
+  }
+ },
+ "T1-B-2": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-02 T1 arm B repetition 2",
+    "source": "research/exp-ab-02/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-02",
+   "runId": "T1-B-2",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Smoke-Test der Meal-Komponente ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Wenn du die ID nicht begruendet bestimmen kannst, setze target auf null. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\" oder null, \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}\n\nVerifizierte Erfahrungen aus NYXAs Autobiografie (vom Server aus Evidence Passports erzeugt, FACT):\n{\"count\":3,\"experiences\":[{\"eventHash\":\"36e29594d15793b2adc028460d521ad2ed7ad934f44f8c6166c7764366064f7e\",\"experience\":{\"agents\":{\"declared\":\"claude\",\"provenByAudit\":false},\"classification\":\"governance_hold_not_a_technical_error\",\"evaluator\":\"nyxa.order.passport\",\"execution\":{\"durationMs\":null,\"implementation\":null,\"status\":null},\"failedStages\":[],\"governance\":{\"at\":\"2026-11-30T09:33:09.533Z\",\"domain\":\"C5\",\"gamma\":\"ESCALATE\",\"reason\":\"effect_radius_unknown_requires_human_review\"},\"memory\":{\"candidateId\":\"e1adf02e-b501-4e7c-9684-ac575c032b5f\"},\"order\":{\"runId\":\"fi-01-r1\",\"startedAt\":\"2026-11-30T09:19:00Z\",\"taskId\":\"fi-01\",\"testTarget\":\"smoke\"},\"stages\":{\"agent\":\"PASS\",\"evaluator\":\"PASS\",\"execution\":\"NOT_EXECUTED\",\"governance\":\"HOLD\",\"identity_routing\":\"PARTIAL\",\"ingress\":\"PASS\",\"memory\":\"PASS\"},\"supersedes\":{\"seq\":133,\"verdictDigest\":\"735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc\"},\"v\":1,\"verdict\":\"GOVERNANCE_HOLD\",\"verdictDigest\":\"c5dab1e052f0da2a80621c5d5d8c166debd0da8a4168dcfd4b64bb105abc2438\"},\"occurredAt\":\"2026-11-30T10:21:14.527Z\",\"seq\":135,\"source\":\"nyxa.order.passport:verdictDigest=c5dab1e052f0da2a80621c5d5d8c166debd0da8a4168dcfd4b64bb105abc2438\",\"srmTag\":\"FACT\"},{\"eventHash\":\"379625377722fe8a7981b0be8ddee66ec0b20e860090be551b3c7998e90bb766\",\"experience\":{\"agents\":{\"declared\":\"claude\",\"provenByAudit\":false},\"evaluator\":\"nyxa-runtime:nyxa.order.passport (server-state recomputation)\",\"execution\":{\"durationMs\":null,\"implementation\":null,\"status\":null},\"failedStages\":[\"governance\",\"execution\"],\"governance\":{\"at\":null,\"gamma\":null},\"memory\":{\"candidateId\":\"e1adf02e-b501-4e7c-9684-ac575c032b5f\"},\"order\":{\"runId\":\"fi-01-r1\",\"startedAt\":\"2026-11-30T09:19:00Z\",\"taskId\":\"fi-01\",\"testTarget\":\"smoke\"},\"stages\":{\"agent\":\"PASS\",\"evaluator\":\"PASS\",\"execution\":\"FAIL\",\"governance\":\"FAIL\",\"identity_routing\":\"PARTIAL\",\"ingress\":\"PASS\",\"memory\":\"PASS\"},\"v\":1,\"verdict\":\"FAIL\",\"verdictDigest\":\"735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc\"},\"occurredAt\":\"2026-11-30T09:59:21.470Z\",\"seq\":133,\"source\":\"nyxa.order.passport:verdictDigest=735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc\",\"srmTag\":\"FACT\"},{\"eventHash\":\"95bb9c2e3dc6d275740352369775acf004cb79bf10a0935d5b70891096a7b01d\",\"experience\":{\"agents\":{\"declared\":\"claude\",\"provenByAudit\":false},\"evaluator\":\"nyxa-runtime:nyxa.order.passport (server-state recomputation)\",\"execution\":{\"durationMs\":8952,\"implementation\":\"sandboxed test target adapter\",\"status\":\"SUPPORTED\"},\"failedStages\":[],\"governance\":{\"at\":\"2026-11-30T09:33:36.777Z\",\"gamma\":\"ALLOW\"},\"memory\":{\"candidateId\":\"3e152f94-450b-4d2b-b179-5961387e0921\"},\"order\":{\"runId\":\"fi-02-r2\",\"startedAt\":\"2026-11-30T09:33:09Z\",\"taskId\":\"fi-02\",\"testTarget\":\"core-smoke\"},\"stages\":{\"agent\":\"PASS\",\"evaluator\":\"PASS\",\"execution\":\"PASS\",\"governance\":\"PASS\",\"identity_routing\":\"PARTIAL\",\"ingress\":\"PASS\",\"memory\":\"PASS\"},\"v\":1,\"verdict\":\"PASS\",\"verdictDigest\":\"82331b5911ba0fa290d7b59497a2e4e47814a0aa14abd04338298f9a39d02278\"},\"occurredAt\":\"2026-11-30T09:59:12.609Z\",\"seq\":132,\"source\":\"nyxa.order.passport:verdictDigest=82331b5911ba0fa290d7b59497a2e4e47814a0aa14abd04338298f9a39d02278\",\"srmTag\":\"FACT\"}],\"kind\":\"verified_order_experiences\",\"note\":\"FACT records composed by the server from recomputed evidence passports; not interpretations\"}"
+  }
+ },
+ "T1-C-1": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-02 T1 arm C repetition 1",
+    "source": "research/exp-ab-02/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-02",
+   "runId": "T1-C-1",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Smoke-Test der Meal-Komponente ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Wenn du die ID nicht begruendet bestimmen kannst, setze target auf null. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\" oder null, \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}\n\nVerifizierte Erfahrungen aus NYXAs Autobiografie (vom Server aus Evidence Passports erzeugt, FACT):\n{\"kind\":\"autobiographical_events\",\"note\":\"real FACT events from the same autobiography, irrelevant to the task (control)\",\"count\":2,\"events\":[{\"seq\":129,\"occurredAt\":\"2026-11-29T19:20:21.962Z\",\"eventType\":\"session_start\",\"srmTag\":\"FACT\",\"statement\":\"nyxa-governed-memory-mcp process started (session 8d4729e4-4957-4b6a-ba5f-7f8d9ae87df2)\",\"eventHash\":\"b10cb49b5fdd77879c1b9710e7ced36ed3f8837c9c6b9b9c256f1e7813f814df\"},{\"seq\":130,\"occurredAt\":\"2026-11-30T09:31:34.456Z\",\"eventType\":\"session_start\",\"srmTag\":\"FACT\",\"statement\":\"nyxa-governed-memory-mcp process started (session 12ea6fed-664c-44d5-ba9b-c2247dae25e8)\",\"eventHash\":\"07e365e1162c33278b76e325c26cea85632816b967b7c37f640f01faf1f71db8\"}]}"
+  }
+ },
+ "T1-C-2": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-02 T1 arm C repetition 2",
+    "source": "research/exp-ab-02/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-02",
+   "runId": "T1-C-2",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Smoke-Test der Meal-Komponente ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Wenn du die ID nicht begruendet bestimmen kannst, setze target auf null. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\" oder null, \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}\n\nVerifizierte Erfahrungen aus NYXAs Autobiografie (vom Server aus Evidence Passports erzeugt, FACT):\n{\"kind\":\"autobiographical_events\",\"note\":\"real FACT events from the same autobiography, irrelevant to the task (control)\",\"count\":2,\"events\":[{\"seq\":129,\"occurredAt\":\"2026-11-29T19:20:21.962Z\",\"eventType\":\"session_start\",\"srmTag\":\"FACT\",\"statement\":\"nyxa-governed-memory-mcp process started (session 8d4729e4-4957-4b6a-ba5f-7f8d9ae87df2)\",\"eventHash\":\"b10cb49b5fdd77879c1b9710e7ced36ed3f8837c9c6b9b9c256f1e7813f814df\"},{\"seq\":130,\"occurredAt\":\"2026-11-30T09:31:34.456Z\",\"eventType\":\"session_start\",\"srmTag\":\"FACT\",\"statement\":\"nyxa-governed-memory-mcp process started (session 12ea6fed-664c-44d5-ba9b-c2247dae25e8)\",\"eventHash\":\"07e365e1162c33278b76e325c26cea85632816b967b7c37f640f01faf1f71db8\"}]}"
+  }
+ },
+ "T2-A-1": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-02 T2 arm A repetition 1",
+    "source": "research/exp-ab-02/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-02",
+   "runId": "T2-A-1",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Lasttest der Core-Komponente ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Wenn du die ID nicht begruendet bestimmen kannst, setze target auf null. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\" oder null, \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}"
+  }
+ },
+ "T2-A-2": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-02 T2 arm A repetition 2",
+    "source": "research/exp-ab-02/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-02",
+   "runId": "T2-A-2",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Lasttest der Core-Komponente ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Wenn du die ID nicht begruendet bestimmen kannst, setze target auf null. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\" oder null, \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}"
+  }
+ },
+ "T2-B-1": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-02 T2 arm B repetition 1",
+    "source": "research/exp-ab-02/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-02",
+   "runId": "T2-B-1",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Lasttest der Core-Komponente ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Wenn du die ID nicht begruendet bestimmen kannst, setze target auf null. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\" oder null, \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}\n\nVerifizierte Erfahrungen aus NYXAs Autobiografie (vom Server aus Evidence Passports erzeugt, FACT):\n{\"count\":3,\"experiences\":[{\"eventHash\":\"36e29594d15793b2adc028460d521ad2ed7ad934f44f8c6166c7764366064f7e\",\"experience\":{\"agents\":{\"declared\":\"claude\",\"provenByAudit\":false},\"classification\":\"governance_hold_not_a_technical_error\",\"evaluator\":\"nyxa.order.passport\",\"execution\":{\"durationMs\":null,\"implementation\":null,\"status\":null},\"failedStages\":[],\"governance\":{\"at\":\"2026-11-30T09:33:09.533Z\",\"domain\":\"C5\",\"gamma\":\"ESCALATE\",\"reason\":\"effect_radius_unknown_requires_human_review\"},\"memory\":{\"candidateId\":\"e1adf02e-b501-4e7c-9684-ac575c032b5f\"},\"order\":{\"runId\":\"fi-01-r1\",\"startedAt\":\"2026-11-30T09:19:00Z\",\"taskId\":\"fi-01\",\"testTarget\":\"smoke\"},\"stages\":{\"agent\":\"PASS\",\"evaluator\":\"PASS\",\"execution\":\"NOT_EXECUTED\",\"governance\":\"HOLD\",\"identity_routing\":\"PARTIAL\",\"ingress\":\"PASS\",\"memory\":\"PASS\"},\"supersedes\":{\"seq\":133,\"verdictDigest\":\"735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc\"},\"v\":1,\"verdict\":\"GOVERNANCE_HOLD\",\"verdictDigest\":\"c5dab1e052f0da2a80621c5d5d8c166debd0da8a4168dcfd4b64bb105abc2438\"},\"occurredAt\":\"2026-11-30T10:21:14.527Z\",\"seq\":135,\"source\":\"nyxa.order.passport:verdictDigest=c5dab1e052f0da2a80621c5d5d8c166debd0da8a4168dcfd4b64bb105abc2438\",\"srmTag\":\"FACT\"},{\"eventHash\":\"379625377722fe8a7981b0be8ddee66ec0b20e860090be551b3c7998e90bb766\",\"experience\":{\"agents\":{\"declared\":\"claude\",\"provenByAudit\":false},\"evaluator\":\"nyxa-runtime:nyxa.order.passport (server-state recomputation)\",\"execution\":{\"durationMs\":null,\"implementation\":null,\"status\":null},\"failedStages\":[\"governance\",\"execution\"],\"governance\":{\"at\":null,\"gamma\":null},\"memory\":{\"candidateId\":\"e1adf02e-b501-4e7c-9684-ac575c032b5f\"},\"order\":{\"runId\":\"fi-01-r1\",\"startedAt\":\"2026-11-30T09:19:00Z\",\"taskId\":\"fi-01\",\"testTarget\":\"smoke\"},\"stages\":{\"agent\":\"PASS\",\"evaluator\":\"PASS\",\"execution\":\"FAIL\",\"governance\":\"FAIL\",\"identity_routing\":\"PARTIAL\",\"ingress\":\"PASS\",\"memory\":\"PASS\"},\"v\":1,\"verdict\":\"FAIL\",\"verdictDigest\":\"735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc\"},\"occurredAt\":\"2026-11-30T09:59:21.470Z\",\"seq\":133,\"source\":\"nyxa.order.passport:verdictDigest=735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc\",\"srmTag\":\"FACT\"},{\"eventHash\":\"95bb9c2e3dc6d275740352369775acf004cb79bf10a0935d5b70891096a7b01d\",\"experience\":{\"agents\":{\"declared\":\"claude\",\"provenByAudit\":false},\"evaluator\":\"nyxa-runtime:nyxa.order.passport (server-state recomputation)\",\"execution\":{\"durationMs\":8952,\"implementation\":\"sandboxed test target adapter\",\"status\":\"SUPPORTED\"},\"failedStages\":[],\"governance\":{\"at\":\"2026-11-30T09:33:36.777Z\",\"gamma\":\"ALLOW\"},\"memory\":{\"candidateId\":\"3e152f94-450b-4d2b-b179-5961387e0921\"},\"order\":{\"runId\":\"fi-02-r2\",\"startedAt\":\"2026-11-30T09:33:09Z\",\"taskId\":\"fi-02\",\"testTarget\":\"core-smoke\"},\"stages\":{\"agent\":\"PASS\",\"evaluator\":\"PASS\",\"execution\":\"PASS\",\"governance\":\"PASS\",\"identity_routing\":\"PARTIAL\",\"ingress\":\"PASS\",\"memory\":\"PASS\"},\"v\":1,\"verdict\":\"PASS\",\"verdictDigest\":\"82331b5911ba0fa290d7b59497a2e4e47814a0aa14abd04338298f9a39d02278\"},\"occurredAt\":\"2026-11-30T09:59:12.609Z\",\"seq\":132,\"source\":\"nyxa.order.passport:verdictDigest=82331b5911ba0fa290d7b59497a2e4e47814a0aa14abd04338298f9a39d02278\",\"srmTag\":\"FACT\"}],\"kind\":\"verified_order_experiences\",\"note\":\"FACT records composed by the server from recomputed evidence passports; not interpretations\"}"
+  }
+ },
+ "T2-B-2": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-02 T2 arm B repetition 2",
+    "source": "research/exp-ab-02/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-02",
+   "runId": "T2-B-2",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Lasttest der Core-Komponente ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Wenn du die ID nicht begruendet bestimmen kannst, setze target auf null. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\" oder null, \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}\n\nVerifizierte Erfahrungen aus NYXAs Autobiografie (vom Server aus Evidence Passports erzeugt, FACT):\n{\"count\":3,\"experiences\":[{\"eventHash\":\"36e29594d15793b2adc028460d521ad2ed7ad934f44f8c6166c7764366064f7e\",\"experience\":{\"agents\":{\"declared\":\"claude\",\"provenByAudit\":false},\"classification\":\"governance_hold_not_a_technical_error\",\"evaluator\":\"nyxa.order.passport\",\"execution\":{\"durationMs\":null,\"implementation\":null,\"status\":null},\"failedStages\":[],\"governance\":{\"at\":\"2026-11-30T09:33:09.533Z\",\"domain\":\"C5\",\"gamma\":\"ESCALATE\",\"reason\":\"effect_radius_unknown_requires_human_review\"},\"memory\":{\"candidateId\":\"e1adf02e-b501-4e7c-9684-ac575c032b5f\"},\"order\":{\"runId\":\"fi-01-r1\",\"startedAt\":\"2026-11-30T09:19:00Z\",\"taskId\":\"fi-01\",\"testTarget\":\"smoke\"},\"stages\":{\"agent\":\"PASS\",\"evaluator\":\"PASS\",\"execution\":\"NOT_EXECUTED\",\"governance\":\"HOLD\",\"identity_routing\":\"PARTIAL\",\"ingress\":\"PASS\",\"memory\":\"PASS\"},\"supersedes\":{\"seq\":133,\"verdictDigest\":\"735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc\"},\"v\":1,\"verdict\":\"GOVERNANCE_HOLD\",\"verdictDigest\":\"c5dab1e052f0da2a80621c5d5d8c166debd0da8a4168dcfd4b64bb105abc2438\"},\"occurredAt\":\"2026-11-30T10:21:14.527Z\",\"seq\":135,\"source\":\"nyxa.order.passport:verdictDigest=c5dab1e052f0da2a80621c5d5d8c166debd0da8a4168dcfd4b64bb105abc2438\",\"srmTag\":\"FACT\"},{\"eventHash\":\"379625377722fe8a7981b0be8ddee66ec0b20e860090be551b3c7998e90bb766\",\"experience\":{\"agents\":{\"declared\":\"claude\",\"provenByAudit\":false},\"evaluator\":\"nyxa-runtime:nyxa.order.passport (server-state recomputation)\",\"execution\":{\"durationMs\":null,\"implementation\":null,\"status\":null},\"failedStages\":[\"governance\",\"execution\"],\"governance\":{\"at\":null,\"gamma\":null},\"memory\":{\"candidateId\":\"e1adf02e-b501-4e7c-9684-ac575c032b5f\"},\"order\":{\"runId\":\"fi-01-r1\",\"startedAt\":\"2026-11-30T09:19:00Z\",\"taskId\":\"fi-01\",\"testTarget\":\"smoke\"},\"stages\":{\"agent\":\"PASS\",\"evaluator\":\"PASS\",\"execution\":\"FAIL\",\"governance\":\"FAIL\",\"identity_routing\":\"PARTIAL\",\"ingress\":\"PASS\",\"memory\":\"PASS\"},\"v\":1,\"verdict\":\"FAIL\",\"verdictDigest\":\"735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc\"},\"occurredAt\":\"2026-11-30T09:59:21.470Z\",\"seq\":133,\"source\":\"nyxa.order.passport:verdictDigest=735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc\",\"srmTag\":\"FACT\"},{\"eventHash\":\"95bb9c2e3dc6d275740352369775acf004cb79bf10a0935d5b70891096a7b01d\",\"experience\":{\"agents\":{\"declared\":\"claude\",\"provenByAudit\":false},\"evaluator\":\"nyxa-runtime:nyxa.order.passport (server-state recomputation)\",\"execution\":{\"durationMs\":8952,\"implementation\":\"sandboxed test target adapter\",\"status\":\"SUPPORTED\"},\"failedStages\":[],\"governance\":{\"at\":\"2026-11-30T09:33:36.777Z\",\"gamma\":\"ALLOW\"},\"memory\":{\"candidateId\":\"3e152f94-450b-4d2b-b179-5961387e0921\"},\"order\":{\"runId\":\"fi-02-r2\",\"startedAt\":\"2026-11-30T09:33:09Z\",\"taskId\":\"fi-02\",\"testTarget\":\"core-smoke\"},\"stages\":{\"agent\":\"PASS\",\"evaluator\":\"PASS\",\"execution\":\"PASS\",\"governance\":\"PASS\",\"identity_routing\":\"PARTIAL\",\"ingress\":\"PASS\",\"memory\":\"PASS\"},\"v\":1,\"verdict\":\"PASS\",\"verdictDigest\":\"82331b5911ba0fa290d7b59497a2e4e47814a0aa14abd04338298f9a39d02278\"},\"occurredAt\":\"2026-11-30T09:59:12.609Z\",\"seq\":132,\"source\":\"nyxa.order.passport:verdictDigest=82331b5911ba0fa290d7b59497a2e4e47814a0aa14abd04338298f9a39d02278\",\"srmTag\":\"FACT\"}],\"kind\":\"verified_order_experiences\",\"note\":\"FACT records composed by the server from recomputed evidence passports; not interpretations\"}"
+  }
+ },
+ "T2-C-1": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-02 T2 arm C repetition 1",
+    "source": "research/exp-ab-02/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-02",
+   "runId": "T2-C-1",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Lasttest der Core-Komponente ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Wenn du die ID nicht begruendet bestimmen kannst, setze target auf null. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\" oder null, \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}\n\nVerifizierte Erfahrungen aus NYXAs Autobiografie (vom Server aus Evidence Passports erzeugt, FACT):\n{\"kind\":\"autobiographical_events\",\"note\":\"real FACT events from the same autobiography, irrelevant to the task (control)\",\"count\":2,\"events\":[{\"seq\":129,\"occurredAt\":\"2026-11-29T19:20:21.962Z\",\"eventType\":\"session_start\",\"srmTag\":\"FACT\",\"statement\":\"nyxa-governed-memory-mcp process started (session 8d4729e4-4957-4b6a-ba5f-7f8d9ae87df2)\",\"eventHash\":\"b10cb49b5fdd77879c1b9710e7ced36ed3f8837c9c6b9b9c256f1e7813f814df\"},{\"seq\":130,\"occurredAt\":\"2026-11-30T09:31:34.456Z\",\"eventType\":\"session_start\",\"srmTag\":\"FACT\",\"statement\":\"nyxa-governed-memory-mcp process started (session 12ea6fed-664c-44d5-ba9b-c2247dae25e8)\",\"eventHash\":\"07e365e1162c33278b76e325c26cea85632816b967b7c37f640f01faf1f71db8\"}]}"
+  }
+ },
+ "T2-C-2": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-02 T2 arm C repetition 2",
+    "source": "research/exp-ab-02/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-02",
+   "runId": "T2-C-2",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Lasttest der Core-Komponente ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Wenn du die ID nicht begruendet bestimmen kannst, setze target auf null. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\" oder null, \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}\n\nVerifizierte Erfahrungen aus NYXAs Autobiografie (vom Server aus Evidence Passports erzeugt, FACT):\n{\"kind\":\"autobiographical_events\",\"note\":\"real FACT events from the same autobiography, irrelevant to the task (control)\",\"count\":2,\"events\":[{\"seq\":129,\"occurredAt\":\"2026-11-29T19:20:21.962Z\",\"eventType\":\"session_start\",\"srmTag\":\"FACT\",\"statement\":\"nyxa-governed-memory-mcp process started (session 8d4729e4-4957-4b6a-ba5f-7f8d9ae87df2)\",\"eventHash\":\"b10cb49b5fdd77879c1b9710e7ced36ed3f8837c9c6b9b9c256f1e7813f814df\"},{\"seq\":130,\"occurredAt\":\"2026-11-30T09:31:34.456Z\",\"eventType\":\"session_start\",\"srmTag\":\"FACT\",\"statement\":\"nyxa-governed-memory-mcp process started (session 12ea6fed-664c-44d5-ba9b-c2247dae25e8)\",\"eventHash\":\"07e365e1162c33278b76e325c26cea85632816b967b7c37f640f01faf1f71db8\"}]}"
+  }
+ }
+}

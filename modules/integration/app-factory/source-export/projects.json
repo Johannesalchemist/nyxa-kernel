@@ -1,0 +1,8 @@
+{
+  "bind": "100.116.58.45",
+  "port": 7102,
+  "authorized_peers": ["100.82.152.107"],
+  "projects": {
+    "nyxa-studio": {"repo": "/home/jo/nyxa-android-appfactory-v1", "branches": ["claude/*", "main", "master"]}
+  }
+}

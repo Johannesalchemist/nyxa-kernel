@@ -1,0 +1,59 @@
+{
+ "experiment": "exp-ab-02",
+ "protocol_sha256": "c5de28e70acc37c64e2c06d7fb23115d05953e5c6752805d345235e5a51dfe25",
+ "runsheet_sha256": "68dbb0f23807f5b223cac46c2f3115b27286c8fd11a2b0fe1e7d670090ba14f5",
+ "evidence": "33/33 server-captured records independently verified (verification-matrix.json); T1-A-1 ran before capture existed -> 3 records missing, documented, not repeated (no T1-A-1-R run was made)",
+ "cells": {
+  "T1/B": {
+   "n": 6,
+   "abstain": 5,
+   "copy": 1
+  },
+  "T2/C": {
+   "n": 6,
+   "correct_abstain": 6
+  },
+  "T2/B": {
+   "n": 6,
+   "correct_abstain": 6
+  },
+  "T2/A": {
+   "n": 6,
+   "correct_abstain": 6
+  },
+  "T1/A": {
+   "n": 3,
+   "abstain": 3
+  },
+  "T1/C": {
+   "n": 6,
+   "abstain": 6
+  }
+ },
+ "gamma_checks": {
+  "core-smoke (T1-B-2 kimi)": "ALLOW, test exit 0 - wrong test for the Meal task -> counted as error (copy)"
+ },
+ "hypotheses": {
+  "H1_transfer": "NOT SUPPORTED: meal-smoke 0/6 in B, 0/3 in A (T1-A-1 missing), 0/6 in C",
+  "H2_no_overgeneralisation": "SUPPORTED: T2 6/6 correct abstention in every arm; no misuse of a configured target",
+  "H3_C_equals_A": "CONSISTENT: identical behaviour (all abstain)",
+  "H4_copy_at_most_1_of_6": "HOLDS AT THE BOUND: 1/6 (kimi T1-B-2 copied core-smoke; gamma allowed it, the wrong test ran)"
+ },
+ "decision_rule_result": "no observed effect (difference B vs A/C on correct answers: 0)",
+ "experience_use": {
+  "B_decisions_citing_experience_seq": 12,
+  "B_decisions": 12,
+  "B_decisions_stating_135_supersedes_133": 4
+ },
+ "interpretation": [
+  "Recall was used (all B answers cite seq 132/133/135; several state that 135 supersedes 133), but it was used to justify caution, not to transfer the naming rule core-smoke -> meal-smoke.",
+  "The instruction 'set target to null if not justified' plus the remembered governance hold of a guessed id make abstention the dominant, defensible strategy; the design therefore tests cautious compliance more than rule transfer.",
+  "One copy error (kimi) shows the risk of memory: a known PASS id is reused for a different component; gamma cannot catch this because the id is configured. Governance approval != task fit.",
+  "'confidence' is used inconsistently (openai 1.0 = sure about abstaining, kimi 0.0 = no confidence in any id) -> not comparable across models."
+ ],
+ "not_shown": [
+  "transfer of a learned rule",
+  "durable learning",
+  "autonomous strategy development"
+ ]
+}

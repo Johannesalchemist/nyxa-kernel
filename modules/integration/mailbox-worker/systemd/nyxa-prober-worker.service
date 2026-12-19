@@ -1,0 +1,16 @@
+[Unit]
+Description=NYXA prober mailbox worker (principal prober, governed transitions only)
+After=network-online.target
+ConditionPathExists=/opt/nyxa-governed-memory-mcp-runtime/data-prober
+[Service]
+Type=oneshot
+User=nyxamcp
+Group=nyxamcp
+WorkingDirectory=/opt/nyxa-mailbox-worker
+ExecStart=/usr/bin/node /opt/nyxa-mailbox-worker/worker-prober.mjs
+TimeoutStartSec=50
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ReadWritePaths=/opt/nyxa-governed-memory-mcp-runtime/data-prober /var/lib/nyxa-agent-mailbox /var/lib/nyxa-prober-spool
