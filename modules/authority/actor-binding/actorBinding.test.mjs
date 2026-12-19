@@ -198,3 +198,64 @@ test("unbound legacy mode unchanged without authority env (regression)", async (
   const who = payload(await rpc(b.port, call(2, "stub_whoami", {}), sid));
   assert.equal(who.backend_actor, null, "no actor without binding -> backend V2 frame mandates stay unusable");
 });
+
+// ---- JUNO-BIND-01: standalone read-only actor "juno" -------------------------------------------------------------------
+const junoBinding = { version: 1, actor: "juno", localApiSocket: SOCK, allowedPeers: [{ nodeStableId: "JUNONODE01" }] };
+test("JUNO-BIND: actor juno binds; read set forwarded with backend actor juno; everything else denied before the backend", async (t) => {
+  const b = startBridge({ BRIDGE_ACTOR_BINDING_FILE: writeBinding("juno.json", junoBinding),
+    NYXA_MANDATE_DATA_DIR: "/opt/nyxa-governed-memory-mcp-runtime/data-authority-v1" });
+  t.after(() => b.child.kill("SIGTERM"));
+  assert.equal(await b.ready, true, b.log());
+  whoisAnswer = "PEERAAAA1";                                   // claude's node is NOT juno's node
+  assert.equal((await rpc(b.port, init)).status, 403, "spoof: a foreign (claude) tailnet node cannot speak as juno");
+  whoisAnswer = "JUNONODE01";
+  const sid = await open(b.port);
+  const ok = payload(await rpc(b.port, call(2, "toolbox_list", {}), sid));
+  assert.deepEqual([ok.forwarded, ok.backend_actor], [true, "juno"], "positive read call carries actor juno");
+  const inbox = payload(await rpc(b.port, call(3, "toolbox_execute", { name: "nyxa.agent.inbox", input: { query: { limit: 1 } } }), sid));
+  assert.equal(inbox.forwarded, true, "own inbox read allowed");
+  const denyCases = [
+    ["nyxa_propose_action", { proposal: { actor: "juno", action: "nyxa_agent_message_send" } }, "read_only_actor_tool_denied"],
+    ["nyxa_apply_patch", {}, "read_only_actor_tool_denied"],
+    ["nyxa_authority_request", { root: "governed-dev", window: "regular", purpose: "x" }, "read_only_actor_tool_denied"],
+    ["nyxa_mandate_issue", {}, "read_only_actor_tool_denied"],
+    ["nyxa_human_grant_issue", {}, "read_only_actor_tool_denied"],
+    ["toolbox_execute", { name: "nyxa.admin.stage", input: {} }, "read_only_actor_capability_denied"],
+    ["toolbox_execute", { name: "nyxa.agent.inbox", input: { proposal: { actor: "juno", action: "nyxa_agent_message_send" } } }, "read_only_actor_proposal_denied"],
+    ["toolbox_execute", { batch: [{ name: "nyxa.agent.inbox" }] }, "read_only_actor_capability_denied"],
+  ];
+  for (const [i, [tool, args, reason]] of denyCases.entries()) {
+    const r = await rpc(b.port, call(10 + i, tool, args), sid);
+    const d = payload(r);
+    assert.equal(r.json.result.isError, true, tool);
+    assert.deepEqual([d.policy_decision, d.reason, d.forwarded], ["DENY", reason, undefined], `${tool} #${i}`);
+  }
+  assert.match(b.log(), /"event":"read_only_actor_denied"/);
+  assert.match(b.log(), /"actor":"juno"/);
+});
+
+test("JUNO-BIND: revocation without restart - peer removed, binding deleted or actor swapped ends existing sessions at once", async (t) => {
+  const file = writeBinding("juno-live.json", { ...junoBinding, allowedPeers: [{ nodeStableId: "JUNONODE01" }, { nodeStableId: "JUNONODE02" }] });
+  const b = startBridge({ BRIDGE_ACTOR_BINDING_FILE: file, NYXA_MANDATE_DATA_DIR: "/opt/nyxa-governed-memory-mcp-runtime/data-authority-v1" });
+  t.after(() => b.child.kill("SIGTERM"));
+  assert.equal(await b.ready, true, b.log());
+  whoisAnswer = "JUNONODE01";
+  const sid = await open(b.port);
+  assert.equal((await rpc(b.port, call(2, "toolbox_list", {}), sid)).status, 200);
+  // 1. revoke this node by shortening the root-owned list
+  writeBinding("juno-live.json", { ...junoBinding, allowedPeers: [{ nodeStableId: "JUNONODE02" }] });
+  assert.equal((await rpc(b.port, call(3, "toolbox_list", {}), sid)).status, 403, "existing session dies with the revoked node");
+  assert.equal((await rpc(b.port, init)).status, 403, "and no new session can be opened from it");
+  // 2. actor swapped in the file (juno -> claude) must NOT re-bind a running bridge
+  writeBinding("juno-live.json", { ...good, actor: "claude", allowedPeers: [{ nodeStableId: "JUNONODE01" }] });
+  assert.equal((await rpc(b.port, call(4, "toolbox_list", {}), sid)).status, 403, "actor change: fail closed");
+  // 3. invalid or deleted binding: deny everything
+  writeBinding("juno-live.json", "{");
+  assert.equal((await rpc(b.port, init)).status, 403, "invalid binding denies");
+  fs.unlinkSync(file);
+  assert.equal((await rpc(b.port, init)).status, 403, "missing binding denies");
+  // 4. re-enrolment restores service only through the operator-owned file
+  writeBinding("juno-live.json", junoBinding);
+  assert.equal((await rpc(b.port, call(5, "toolbox_list", {}), sid)).status, 200, "restored by operator file");
+  assert.match(b.log(), /"event":"binding_revoked_or_invalid"/);
+});

@@ -25,3 +25,20 @@ test("IDC-03 drift is detected: unmapped data dir, principal without frame, shar
   const twin = { name: "u", command: "NYXA_DATA_DIR=/x/data-codex-worker NYXA_DEVELOPMENT_ACTOR=chatgpt" };
   assert.ok(resolveChain({ channels, transports: [ari, twin], families }).problems.includes("authority_principal_shared:chatgpt"));
 });
+
+// JUNO-BIND-01
+const ch2 = { ...channels, "data-juno": "juno" };
+const junoT = { name: "juno-tunnel", command: "env -C /opt/x NYXA_DATA_DIR=/opt/nyxa-governed-memory-mcp-runtime/data-juno NYXA_AGENT_MODE=draft NYXA_DEVELOPMENT_ACTOR=juno node dist/index.js" };
+test("IDC-04 Juno: own mailbox principal, authority 'juno', NO frames and NO mandate history", () => {
+  const r = resolveChain({ channels: ch2, transports: [ari, junoT], families, mandates });
+  assert.ok(r.ok, r.problems.join());
+  const j = r.rows.find((x) => x.transport === "juno-tunnel");
+  assert.deepEqual([j.mailboxPrincipal, j.authorityPrincipal, j.frames.length], ["juno", "juno", 0]);
+});
+test("IDC-05 Juno must not gain authority: frame family listing juno or a past mandate is flagged; shared channel flagged", () => {
+  const fam = [{ root: "governed-dev", actors: ["chatgpt", "claude", "sophia", "juno"] }];
+  assert.ok(resolveChain({ channels: ch2, transports: [junoT], families: fam }).problems.includes("juno-tunnel:read_only_actor_has_authority"));
+  assert.ok(resolveChain({ channels: ch2, transports: [junoT], families, mandates: [{ actor: "juno" }] }).problems.includes("juno-tunnel:read_only_actor_has_authority"));
+  const stolen = { name: "x", command: "NYXA_DATA_DIR=/x/data-juno NYXA_DEVELOPMENT_ACTOR=chatgpt" };
+  assert.ok(resolveChain({ channels: ch2, transports: [ari, stolen], families }).problems.includes("authority_principal_shared:chatgpt"));
+});

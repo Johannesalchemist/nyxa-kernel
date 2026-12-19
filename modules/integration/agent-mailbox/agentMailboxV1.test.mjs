@@ -83,3 +83,26 @@ test("RT M4/L1/L4: open-message cap per sender, decline by recipient, content ma
   const d = mk(); const s = await sendMessage(d, req, ari); await tr(d, s.id, "DECLINED", claude, { note: "out of scope" }); assert.equal((await loadMessage(d, s.id)).state, "DECLINED");
   const ib = await inbox(d, {}, ari); assert.match(ib.messages[0].content_trust, /untrusted/);
 });
+
+// JUNO-BIND-01: read-only principal "juno" (own channel, own isolated inbox, no send / transition)
+const MAPJ = { ...MAP, "data-juno": "juno" };
+const juno = { ...ari, channel: "data-juno", principalMap: MAPJ, proposal: { actor: "juno" } };
+const ariJ = { ...ari, principalMap: MAPJ };
+test("JUNO read-only: send and transition refused, even via proposal-actor spoof, radius escalates", async () => {
+  const d = mk();
+  await assert.rejects(sendMessage(d, { ...req, to: "ari" }, juno), /principal_read_only/);
+  await assert.rejects(sendMessage(d, { ...req, to: "ari" }, { ...juno, proposal: { actor: "claude" } }), /principal_read_only/);
+  const s = await sendMessage(d, { ...req, to: "juno", kind: "notice" }, ariJ);
+  await assert.rejects(tr(d, s.id, "ACKNOWLEDGED", juno), /principal_read_only/);
+  assert.equal(await radius(d, "nyxa_agent_message_send", { ...req, to: "ari" }, juno), undefined);
+  assert.equal((await loadMessage(d, s.id)).events.length, 0);
+});
+test("JUNO isolated read: sees only own messages, not foreign ones; file can only add restrictions", async () => {
+  const d = mk(); const a = await sendMessage(d, req, ariJ); const b = await sendMessage(d, { ...req, to: "juno", correlation_id: "c-2", kind: "notice" }, ariJ);
+  const ib = await inbox(d, { limit: 50 }, juno); assert.equal(ib.me, "juno"); assert.deepEqual(ib.messages.map((m) => m.message.to), ["juno"]);
+  assert.deepEqual(await inbox(d, { message_id: a.id }, juno), { me: "juno", count: 0, truncated: false, next_cursor: null, messages: [] });
+  assert.equal(ib.count, 1);
+  const claudeCtx = { ...claude, principalMap: MAPJ, readOnlyPrincipals: ["claude"] };
+  await assert.rejects(sendMessage(d, { ...req, to: "ari", correlation_id: "c-3" }, claudeCtx), /principal_read_only/);
+  assert.ok(b.created);
+});

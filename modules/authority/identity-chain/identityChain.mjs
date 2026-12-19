@@ -1,6 +1,8 @@
 // Identity chain check (2026-12-06, Claude Code). Read-only: resolves
 // transport channel -> data dir -> mailbox principal (agent-channels) -> authority principal (NYXA_DEVELOPMENT_ACTOR)
 // -> allowed dev frames (frame families). Creates no identity and no authority.
+/** Read-only actors (JUNO-BIND-01): an authority principal that must NEVER have a dev frame / mandate. */
+export const READ_ONLY_ACTORS = Object.freeze(["juno"]);
 export const WINDOWS = Object.freeze(["regular", "extended"]);   // "24h"/"7d" are NOT window values
 
 /** Parse `KEY=value` tokens from a tunnel/channel command line (no secrets are returned). */
@@ -33,8 +35,10 @@ export function resolveChain({ channels, transports, families, mandates = [] }) 
     const row = { transport: t.name, dataDir, mailboxPrincipal: mailbox, authorityPrincipal: authority, executionIdentity: authority, frames, pastMandates };
     if (!dataDir) problems.push(`${t.name}:data_dir_missing`);
     else if (!mailbox) problems.push(`${t.name}:mailbox_principal_unmapped`);
-    if (authority && !frames.length) problems.push(`${t.name}:authority_principal_has_no_frame`);
-    if (authority && mandates.length && !pastMandates) problems.push(`${t.name}:no_mandate_history_for_principal`);
+    const ro = READ_ONLY_ACTORS.includes(authority);
+    if (ro && (frames.length || pastMandates)) problems.push(`${t.name}:read_only_actor_has_authority`);
+    if (authority && !ro && !frames.length) problems.push(`${t.name}:authority_principal_has_no_frame`);
+    if (authority && !ro && mandates.length && !pastMandates) problems.push(`${t.name}:no_mandate_history_for_principal`);
     rows.push(row);
   }
   // one authority principal must never be reachable from two different mailbox principals

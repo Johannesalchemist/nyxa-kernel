@@ -14,7 +14,12 @@ const http = require("node:http");
 const BINDING_KEYS = ["version", "actor", "allowedPeers", "localApiSocket"];
 const PEER_KEYS_REQUIRED = ["nodeStableId"];
 const PEER_KEYS_ALLOWED = ["nodeStableId", "loginName"];
-const ACTORS = new Set(["claude", "chatgpt", "sophia"]);
+const ACTORS = new Set(["claude", "chatgpt", "sophia", "juno"]);
+// JUNO-BIND-01: read-only actors. The bridge is a SECOND layer (the backend mandate/gamma gate stays the first): a read-only actor can
+// call only the explicitly listed tools, and toolbox_execute only the listed read capabilities. Anything else is denied before the backend.
+const READ_ONLY_ACTORS = new Set(["juno"]);
+const READ_ONLY_TOOLS = new Set(["toolbox_list", "toolbox_describe", "toolbox_health", "nyxa_system_status", "policy_mode", "audit_trace", "governance_status", "toolbox_execute"]);
+const READ_ONLY_CAPABILITIES = new Set(["nyxa.agent.inbox", "nyxa.policy.status"]);
 const STABLE_ID = /^[A-Za-z0-9]{8,64}$/;
 const LOGIN = /^[A-Za-z0-9._%+@-]{3,254}$/;
 
@@ -142,4 +147,16 @@ function authorizePeer(binding, peer) {
   return hit ? hit.nodeStableId : null;
 }
 
-module.exports = { loadActorBinding, whois, authorizePeer, normalizeAddr, localSelfStableId, collectProposals, BindingError };
+/** Returns a denial code for a read-only actor's tools/call, or null when the call is within the explicit read set. */
+function readOnlyDenial(actor, params) {
+  if (!READ_ONLY_ACTORS.has(actor)) return null;
+  if (!params || typeof params.name !== "string" || !READ_ONLY_TOOLS.has(params.name)) return "read_only_actor_tool_denied";
+  if (collectProposals(params.arguments).length) return "read_only_actor_proposal_denied";
+  if (params.name === "toolbox_execute") {
+    const a = params.arguments;
+    if (!a || typeof a.name !== "string" || !READ_ONLY_CAPABILITIES.has(a.name)) return "read_only_actor_capability_denied";
+  }
+  return null;
+}
+
+module.exports = { readOnlyDenial, READ_ONLY_ACTORS, loadActorBinding, whois, authorizePeer, normalizeAddr, localSelfStableId, collectProposals, BindingError };

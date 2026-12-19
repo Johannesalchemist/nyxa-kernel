@@ -40,6 +40,9 @@ export async function v2StatesEnabled(dir, opts = {}) {
 
 /** Server-side principal of the serving process (never from the proposal). map: {"<data dir basename>": "<principal>"} */
 export function principalOf(channel, map) { const p = map && typeof map === "object" ? map[channel] : undefined; return typeof p === "string" && ID.test(p) ? p : null; }
+/** Read-only principals (JUNO-BIND-01). Built-in floor: a missing or broken root-owned file can only ADD restrictions, never remove this one. */
+export const BUILTIN_READ_ONLY = Object.freeze(["juno"]);
+export const mayWrite = (principal, ctx) => !BUILTIN_READ_ONLY.includes(principal) && !(Array.isArray(ctx?.readOnlyPrincipals) && ctx.readOnlyPrincipals.includes(principal));
 export function messageId(from, to, taskId, correlationId, kind) { return "m-" + sha(canonical({ from, to, taskId, correlationId, kind })).slice(0, 32); }
 
 function validateSend(p, from, principals, map) {
@@ -89,6 +92,7 @@ export async function loadMessage(dir, id, opts = {}) {
 /** Governed effect: send (idempotent). Returns the message id and whether it was newly created. */
 export async function sendMessage(dir, payload, ctx, opts = {}) {
   const fs = opts.fs ?? fsp; const from = principalOf(ctx.channel, ctx.principalMap); if (!from) throw fail("sender_unauthenticated");
+  if (!mayWrite(from, ctx)) throw fail("principal_read_only");
   validateSend(payload, from, Object.values(ctx.principalMap ?? {}), ctx.principalMap);
   // a dependency must be an existing message the sender is party to (no probing of foreign messages, no dangling ids)
   for (const d of payload.depends_on ?? []) {
@@ -134,6 +138,7 @@ export async function capacityOf(dir, who, fs = fsp) {
 /** All checks of a transition WITHOUT writing (used by radius and by transition) - RT M1. */
 export async function planTransition(dir, payload, ctx, opts = {}) {
   const fs = opts.fs ?? fsp; const actor = principalOf(ctx.channel, ctx.principalMap); if (!actor) throw fail("actor_unauthenticated");
+  if (!mayWrite(actor, ctx)) throw fail("principal_read_only");
   if (!payload || typeof payload !== "object" || Object.keys(payload).some((k) => !["message_id", "state", "note", "result", "expected_head_sha256", "superseded_by"].includes(k))) throw fail("payload_invalid");
   if (typeof payload.expected_head_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(payload.expected_head_sha256)) throw fail("expected_head_required");   // RT M2
   if (!STATES.includes(payload.state) || payload.state === "QUEUED") throw fail("state_invalid");
@@ -266,7 +271,7 @@ export async function inbox(dir, query, ctx, opts = {}) {
 /** Effect radius for gamma (server-owned): 1 for a valid new message/transition, 0 for an idempotent repeat, undefined (=escalate) otherwise. */
 export async function radius(dir, action, payload, ctx, opts = {}) {
   try {
-    const fs = opts.fs ?? fsp; const me = principalOf(ctx.channel, ctx.principalMap); if (!me) return undefined;
+    const fs = opts.fs ?? fsp; const me = principalOf(ctx.channel, ctx.principalMap); if (!me || !mayWrite(me, ctx)) return undefined;
     if (action === "nyxa_agent_message_send") {
       validateSend(payload, me, Object.values(ctx.principalMap ?? {}));
       const id = messageId(me, payload.to, payload.task_id, payload.correlation_id, payload.kind);

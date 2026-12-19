@@ -27,7 +27,7 @@ const { Server } = require("@modelcontextprotocol/sdk/server/index.js");
 const { StreamableHTTPServerTransport } = require("@modelcontextprotocol/sdk/server/streamableHttp.js");
 const { createMcpExpressApp } = require("@modelcontextprotocol/sdk/server/express.js");
 const { ListToolsRequestSchema, CallToolRequestSchema } = require("@modelcontextprotocol/sdk/types.js");
-const { loadActorBinding, whois, authorizePeer, localSelfStableId, collectProposals } = require("./tailscaleIdentity.cjs");
+const { loadActorBinding, whois, authorizePeer, localSelfStableId, collectProposals, readOnlyDenial } = require("./tailscaleIdentity.cjs");
 
 const BIND_HOST = process.env.BRIDGE_BIND_HOST || "127.0.0.1";
 if (BIND_HOST === "0.0.0.0" || BIND_HOST === "::") {
@@ -96,15 +96,23 @@ function audit(event, fields) {
 // R2/WP1: a request that passed through a proxy carries the proxy's tailnet identity, not the
 // originator's. Forwarding markers mean the transport identity is NOT the agent identity.
 const FORWARDING_HEADERS = ["forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip", "via"];
+// JUNO-BIND-01: revocation without restart. The binding file is re-read on every request (it is small and root-owned); a missing,
+// invalid or actor-changed file denies EVERYTHING (fail closed), a shortened peer list takes effect for existing sessions at once.
+function liveBinding() {
+  if (!BINDING) return null;
+  try { const b = loadActorBinding(BINDING_FILE); return b.actor === BINDING.actor ? b : null; } catch { return null; }
+}
 async function authenticate(req) {
   if (!BINDING) return { nodeStableId: null };
+  const LIVE = liveBinding();
+  if (!LIVE) { audit("binding_revoked_or_invalid", {}); return null; }
   const fwd = FORWARDING_HEADERS.find((h) => req.headers[h] !== undefined);
   if (fwd) {
     audit("forwarded_request_rejected", { header: fwd });
     return null;
   }
-  const peer = await whois(BINDING.localApiSocket, req.socket.remoteAddress, req.socket.remotePort);
-  const node = authorizePeer(BINDING, peer);
+  const peer = await whois(LIVE.localApiSocket, req.socket.remoteAddress, req.socket.remotePort);
+  const node = authorizePeer(LIVE, peer);
   if (!node) {
     audit("transport_identity_denied", { peer: peer ? peer.nodeStableId : "unresolved" });
     return null;
@@ -175,6 +183,11 @@ async function createSession(nodeStableId) {
   });
   front.setRequestHandler(CallToolRequestSchema, async (req) => {
     if (!backendReady) throw new Error("governed_backend_unavailable");
+    const ro = BINDING && readOnlyDenial(BINDING.actor, req.params);
+    if (ro) {
+      audit("read_only_actor_denied", { node: nodeStableId, tool: req.params && req.params.name, reason: ro });
+      return { isError: true, content: [{ type: "text", text: JSON.stringify({ policy_decision: "DENY", domain: "TRANSPORT_IDENTITY", reason: ro }) }] };
+    }
     if (proposalActorMismatch(req.params)) {
       audit("proposal_actor_denied", { node: nodeStableId, tool: req.params.name });
       return {
