@@ -166,6 +166,23 @@ export function verifyToolAttestation({ tool, args, attestation, registry, ledge
     claimedActor: undefined, attestation, registry, ledger, nowSeconds, boundActor });
 }
 
+/**
+ * JUNO-BIND-01 transport attestation: authenticates ONE HTTP request (no proposal). Subject = {kind, method, path, session, body_sha256}
+ * (body_sha256 = sha256 of canonicalHumanGate(parsed JSON body), or of "" when there is no JSON object body). The passport must list
+ * action "nyxa_transport_read". Identity only: authorityGranted is always false; the bridge allowlist and the backend still decide.
+ */
+export const TRANSPORT_ACTION = "nyxa_transport_read";
+export const requestSubject = ({ method, path: p, session = "", body }) => ({ kind: "nyxa-transport-request-v1", method: String(method).toUpperCase(), path: p, session,
+  body_sha256: createHash("sha256").update(body && typeof body === "object" ? canonicalHumanGate(body) : "").digest("hex") });
+export function verifyRequestAttestation({ method, path: p, session, body, attestation, registry, ledger, nowSeconds, boundActor }) {
+  if (typeof method !== "string" || typeof p !== "string" || !p.startsWith("/") || (session !== undefined && typeof session !== "string")) return deny("request_shape");
+  return verifyCore({ subject: requestSubject({ method, path: p, session, body }), action: TRANSPORT_ACTION, scopes: [], claimedActor: undefined,
+    attestation, registry, ledger, nowSeconds, boundActor });
+}
+export function signRequestAttestation({ method, path: p, session = "", body, keyId, actor, privateKey, audience, nowSeconds, ttlSeconds = 60, nonce }) {
+  return signActorAttestation({ proposal: null, subject: requestSubject({ method, path: p, session, body }), keyId, actor, privateKey, audience, nowSeconds, ttlSeconds, ...(nonce ? { nonce } : {}) });
+}
+
 /** Agent-side helper: produce an attestation with the passport's private key. */
 export function signActorAttestation({ proposal, subject = proposal, keyId, actor, privateKey, audience, nowSeconds, ttlSeconds = 60, nonce = randomUUID() }) {
   const att = { schema: ATTESTATION_SCHEMA, key_id: keyId, actor, audience,

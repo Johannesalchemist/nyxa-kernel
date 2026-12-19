@@ -27,7 +27,9 @@ const { Server } = require("@modelcontextprotocol/sdk/server/index.js");
 const { StreamableHTTPServerTransport } = require("@modelcontextprotocol/sdk/server/streamableHttp.js");
 const { createMcpExpressApp } = require("@modelcontextprotocol/sdk/server/express.js");
 const { ListToolsRequestSchema, CallToolRequestSchema } = require("@modelcontextprotocol/sdk/types.js");
-const { loadActorBinding, whois, authorizePeer, localSelfStableId, collectProposals, readOnlyDenial } = require("./tailscaleIdentity.cjs");
+const { pathToFileURL } = require("node:url");
+const { createHash } = require("node:crypto");
+const { loadActorBinding, whois, authorizePeer, localSelfStableId, collectProposals, readOnlyDenial, READ_ONLY_ACTORS } = require("./tailscaleIdentity.cjs");
 
 const BIND_HOST = process.env.BRIDGE_BIND_HOST || "127.0.0.1";
 if (BIND_HOST === "0.0.0.0" || BIND_HOST === "::") {
@@ -51,10 +53,24 @@ const AUTHORITY_ENV_PRESENT =
   process.env.NYXA_AUTHORITY_ADAPTER_CONFIG === '/opt/nyxa-authority-v1/adapter.json';
 const BINDING_FILE = process.env.BRIDGE_ACTOR_BINDING_FILE || null;
 // Fail closed at startup: an authority-capable bridge must be actor-bound.
-if (AUTHORITY_ENV_PRESENT && !BINDING_FILE) {
+// JUNO-BIND-01 attested transport: identity = Ed25519 request signature (agent passport) instead of a Tailscale node. Read-only actors only.
+const ATTESTED_ACTOR = process.env.BRIDGE_ATTESTED_ACTOR || null;
+const ATTESTED = ATTESTED_ACTOR ? {
+  passports: process.env.BRIDGE_ATTESTED_PASSPORTS || "", nonceDir: process.env.BRIDGE_ATTESTED_NONCE_DIR || "",
+  module: process.env.BRIDGE_ATTESTATION_MODULE || "", ownerUid: process.env.BRIDGE_ATTESTED_OWNER_UID ? Number(process.env.BRIDGE_ATTESTED_OWNER_UID) : 0,
+} : null;
+if (ATTESTED) {
+  if (process.env.BRIDGE_ACTOR_BINDING_FILE) throw new Error("attested_transport_invalid:binding_file_conflict");
+  if (!READ_ONLY_ACTORS.has(ATTESTED_ACTOR)) throw new Error("attested_transport_invalid:actor_not_read_only");
+  if (![ATTESTED.passports, ATTESTED.nonceDir, ATTESTED.module].every((v) => v.startsWith("/")) || !Number.isInteger(ATTESTED.ownerUid))
+    throw new Error("attested_transport_invalid:config");
+}
+let ATT = null, LEDGER = null;   // loaded in main() (fail closed before listening)
+if (AUTHORITY_ENV_PRESENT && !BINDING_FILE && !ATTESTED) {
   throw new Error("actor_binding_required_for_authority_route");
 }
 const BINDING = BINDING_FILE ? loadActorBinding(BINDING_FILE) : null;
+const ACTOR = BINDING ? BINDING.actor : ATTESTED_ACTOR;
 
 const sessions = new Map();
 let closing = false;
@@ -74,7 +90,7 @@ function childEnv() {
     NYXA_ATTESTATION_OBSERVE_LOG: ['/var/lib/nyxa-attestation/observe.jsonl'], NYXA_PASSPORTS_OWNER_UID: ['0'] };
   for (const [k, allowed] of Object.entries(PINNED)) if (allowed.includes(process.env[k])) env[k] = process.env[k];
   // Process-level authenticated actor: sourced only from the pinned binding.
-  if (BINDING) env.NYXA_DEVELOPMENT_ACTOR = BINDING.actor;
+  if (ACTOR) env.NYXA_DEVELOPMENT_ACTOR = ACTOR;
   return env;
 }
 const backendTransport = new StdioClientTransport({
@@ -89,7 +105,7 @@ const backend = new Client(
 );
 
 function audit(event, fields) {
-  console.log(JSON.stringify({ at: new Date().toISOString(), event, actor: BINDING ? BINDING.actor : null, ...fields }));
+  console.log(JSON.stringify({ at: new Date().toISOString(), event, actor: ACTOR, ...fields }));
 }
 
 /** Transport authentication: returns verified node id, or null when unbound legacy mode. */
@@ -102,7 +118,20 @@ function liveBinding() {
   if (!BINDING) return null;
   try { const b = loadActorBinding(BINDING_FILE); return b.actor === BINDING.actor ? b : null; } catch { return null; }
 }
+// Attested transport: every request carries X-Nyxa-Attestation (base64url JSON, <= 4 KiB), bound to method, path, session id and body hash.
+// The passport registry is re-read per request (revocation / rotation without restart). A failing reload denies everything.
+async function authenticateAttested(req) {
+  const h = req.headers["x-nyxa-attestation"];
+  if (typeof h !== "string" || h.length > 4096) { audit("attestation_missing", {}); return null; }
+  let attestation; try { attestation = JSON.parse(Buffer.from(h, "base64url").toString("utf8")); } catch { audit("attestation_unparseable", {}); return null; }
+  let registry; try { registry = ATT.loadPassports(ATTESTED.passports, { requiredOwnerUid: ATTESTED.ownerUid }); } catch (e) { audit("passport_registry_invalid", { reason: e && e.message }); return null; }
+  const r = ATT.verifyRequestAttestation({ method: req.method, path: String(req.originalUrl || req.url).split("?")[0], session: String(req.headers["mcp-session-id"] || ""),
+    body: req.body, attestation, registry, ledger: LEDGER, nowSeconds: Math.floor(Date.now() / 1000), boundActor: ATTESTED_ACTOR });
+  if (!r.ok) { audit("transport_attestation_denied", { reason: r.reason }); return null; }
+  return { nodeStableId: "key:" + r.keyId };
+}
 async function authenticate(req) {
+  if (ATTESTED) return authenticateAttested(req);
   if (!BINDING) return { nodeStableId: null };
   const LIVE = liveBinding();
   if (!LIVE) { audit("binding_revoked_or_invalid", {}); return null; }
@@ -144,10 +173,10 @@ async function closeAll(reason) {
 // Review fix R2: every proposal reachable in the arguments (direct, toolbox-wrapped or
 // otherwise nested) must name the bound actor; nyxa_propose_action must carry one.
 function proposalActorMismatch(params) {
-  if (!BINDING || !params) return false;
+  if (!ACTOR || !params) return false;
   const found = collectProposals(params.arguments);
   if (params.name === "nyxa_propose_action" && found.length === 0) return true;
-  return found.some((p) => !p || typeof p !== "object" || Array.isArray(p) || p.actor !== BINDING.actor);
+  return found.some((p) => !p || typeof p !== "object" || Array.isArray(p) || p.actor !== ACTOR);
 }
 
 async function createSession(nodeStableId) {
@@ -183,7 +212,7 @@ async function createSession(nodeStableId) {
   });
   front.setRequestHandler(CallToolRequestSchema, async (req) => {
     if (!backendReady) throw new Error("governed_backend_unavailable");
-    const ro = BINDING && readOnlyDenial(BINDING.actor, req.params);
+    const ro = ACTOR && readOnlyDenial(ACTOR, req.params);
     if (ro) {
       audit("read_only_actor_denied", { node: nodeStableId, tool: req.params && req.params.name, reason: ro });
       return { isError: true, content: [{ type: "text", text: JSON.stringify({ policy_decision: "DENY", domain: "TRANSPORT_IDENTITY", reason: ro }) }] };
@@ -291,6 +320,11 @@ async function main() {
       shutdown("backend_disconnected", 1).catch(() => process.exit(1));
     }
   };
+  if (ATTESTED) {
+    ATT = await import(pathToFileURL(ATTESTED.module).href);
+    ATT.loadPassports(ATTESTED.passports, { requiredOwnerUid: ATTESTED.ownerUid });   // fail closed at start
+    LEDGER = ATT.createNonceLedger(ATTESTED.nonceDir);
+  }
   if (BINDING) {
     // Review fix R1: refuse to start if the bridge host itself is an allowed peer, or if
     // the host identity cannot be established (fail closed before the backend starts).
@@ -305,7 +339,7 @@ async function main() {
   backendReady = true;
   app.listen(PORT, BIND_HOST, () => {
     console.log("nyxa_claude_mcp_broker_ready", BIND_HOST, PORT, "tools", discovered.tools.length,
-      "actor", BINDING ? BINDING.actor : "UNBOUND");
+      "actor", ACTOR || "UNBOUND", ATTESTED ? "transport=attested" : "");
   });
 }
 process.on("SIGTERM", () => { shutdown("SIGTERM", 0).catch(() => process.exit(1)); });

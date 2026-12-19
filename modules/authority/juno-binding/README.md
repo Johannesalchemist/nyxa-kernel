@@ -3,7 +3,7 @@
 | Feld | Wert |
 |---|---|
 | Auftrag | JUNO-BIND-01 (Johannes Süß, 19.12.2026) · Koordination Ari · Umsetzung Claude · Red Team Codex (unabhängig) |
-| Status | `IMPLEMENTED_IN_REPO` · `TESTED_LOCALLY` (Entwicklungsnachweis) · **nicht** `DEPLOYED` · **nicht** `VERIFIED` · Produktivfreigabe: NO-GO bis unabhängige Gegenprüfung |
+| Status | `IMPLEMENTED_IN_REPO` · `TESTED_LOCALLY` (Entwicklungsnachweis) · Bundle-Entwurf `SANDBOX_TESTED` · **nicht** `DEPLOYED` · **nicht** `VERIFIED` · Produktivfreigabe: NO-GO bis unabhängige Gegenprüfung |
 | Nicht getan | kein SSH, kein Root, kein Shared Account, keine Kosten, keine Veröffentlichung, keine Live-Änderung, kein Geheimnis angelegt oder gelesen |
 
 ## 1. Inspect — Befund (wiederverwendete Komponenten)
@@ -69,3 +69,17 @@ Folge, die Ari wissen muss: Nachrichten **an** `juno` kann juno nicht quittieren
 | Deployment: Binding-Datei, `/etc/nyxa-agent-channels.json`-Eintrag, Passport-Eintrag, eigene Bridge, neues Mailbox-Modul | Root-Schritte → Human Gate (Admin-Bundle, nur nbg1-1, Passkey auf https://auth.future24.eu, strikt sequentiell). **Kein Bundle eingereicht.** | Johannes bestätigt |
 | Initiale Lese-Allowlist | bewusst minimal; Erweiterung ist eine Entscheidung | Johannes / Ari |
 | Unabhängige Gegenprüfung | Codex wiederholt die Matrix; erst danach Freigabe | Codex |
+
+## 6. Zugangsweg Option A (Entscheidung Johannes, 19.12.2026): Request-Signatur mit Junos eigenem Passport-Schlüssel
+
+Kein Tailscale, kein OAuth, kein Vermittler, kein geteiltes Konto. Siehe `ZUGANGSWEG-VORSCHLAG.md` (Optionen) und `CODEX-REVIEW-PACKAGE.md` (Prüfauftrag, Restrisiken).
+
+| Baustein | Inhalt |
+|---|---|
+| Client (`client/juno_client.mjs`, in Junos Umgebung) | `keygen` erzeugt das Ed25519-Paar lokal (privat → 0600-Datei, nie ausgegeben, nie im Chat); `call` signiert **jeden** Request (≤ 120 s, Nonce, gebunden an Methode, Pfad, Session, Body-Hash) |
+| Bridge (`BRIDGE_ATTESTED_ACTOR=juno`) | Identität = gültige Signatur; Registry wird je Request neu gelesen (Widerruf/Rotation ohne Neustart); nur read-only Akteure erlaubt; Allowlist wie in Abschnitt 2 |
+| Apache | **neuer** Pfad `/juno/mcp` über Include-Datei; `/mcp` und seine IP-Allowlist unverändert; Apache prüft nur Methode, Body-Größe, Header-Vorhandensein |
+| Bundle (`deploy/build_juno_access_bundle.py`) | entsteht erst aus Junos **öffentlichem** Schlüssel (kein Geheimnis); reproduzierbar; `--apply/--verify/--rollback`; Hash-Pins; nur neue Dateien, Kanalkarte +1 Eintrag, vhost +1 Include-Zeile; Rollback exakt (Sandbox belegt) |
+| Eigene Instanz | Unit `nyxa-juno-mcp-bridge`, `127.0.0.1:39283`, eigenes Datenverzeichnis, eigene Nonce-Ablage, Mailbox-Store nur `ReadOnlyPaths` |
+
+**Nächster konkreter Schritt:** Juno führt `node juno_client.mjs keygen --out <datei> --key-id juno-read-2026-12` in seiner Umgebung aus und gibt **nur die JSON-Ausgabe (öffentlicher Schlüssel)** weiter. Daraus baue ich das Bundle mit festem SHA; Johannes bestätigt dieses SHA per Passkey. Vorher: Codex-Review der Prüfgegenstände.

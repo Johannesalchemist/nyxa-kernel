@@ -42,6 +42,8 @@ export async function v2StatesEnabled(dir, opts = {}) {
 export function principalOf(channel, map) { const p = map && typeof map === "object" ? map[channel] : undefined; return typeof p === "string" && ID.test(p) ? p : null; }
 /** Read-only principals (JUNO-BIND-01). Built-in floor: a missing or broken root-owned file can only ADD restrictions, never remove this one. */
 export const BUILTIN_READ_ONLY = Object.freeze(["juno"]);
+/** Principals that must not RECEIVE yet: a read-only recipient cannot acknowledge, so notices would stay open and count against the sender's limit of 100 (open decision of Johannes/Ari). */
+export const BUILTIN_NO_INBOUND = Object.freeze(["juno"]);
 export const mayWrite = (principal, ctx) => !BUILTIN_READ_ONLY.includes(principal) && !(Array.isArray(ctx?.readOnlyPrincipals) && ctx.readOnlyPrincipals.includes(principal));
 export function messageId(from, to, taskId, correlationId, kind) { return "m-" + sha(canonical({ from, to, taskId, correlationId, kind })).slice(0, 32); }
 
@@ -50,6 +52,7 @@ function validateSend(p, from, principals, map) {
   const keys = ["to", "task_id", "correlation_id", "kind", "body", "reply_to", "assignee_instance", "depends_on"]; const extra = Object.keys(p).filter((k) => !keys.includes(k));
   if (extra.length) throw fail("payload_unknown_keys", extra);
   if (!principals.includes(p.to) || p.to === from) throw fail("recipient_invalid");
+  if (BUILTIN_NO_INBOUND.includes(p.to)) throw fail("recipient_not_open");
   for (const k of ["task_id", "correlation_id"]) if (typeof p[k] !== "string" || !ID.test(p[k])) throw fail(`${k}_invalid`);
   if (!["request", "notice"].includes(p.kind)) throw fail("kind_invalid");
   if (typeof p.body !== "string" || p.body.length < 1 || Buffer.byteLength(JSON.stringify(p.body)) > MAX_BODY) throw fail("body_invalid");
