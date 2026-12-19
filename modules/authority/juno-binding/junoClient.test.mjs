@@ -29,3 +29,10 @@ test("client refuses ttl > 120 s; a tampered body or path does not verify", () =
   const b = { a: 1 }; const att = C.attest({ method: "POST", path: "/mcp", body: b, keyId: pub.key_id, privateKey: priv, audience: AUD, nowSeconds: NOW });
   assert.equal(A.verifyRequestAttestation({ method: "POST", path: "/mcp", body: { a: 2 }, attestation: att, registry, ledger, nowSeconds: NOW }).reason, "proposal_digest_mismatch");
 });
+
+test("fingerprint prints only public information and matches the public key of keygen", () => {
+  const r = spawnSync(process.execPath, [path.join(HERE, "client", "juno_client.mjs"), "fingerprint", "--key", keyFile], { encoding: "utf8" });
+  assert.doesNotMatch(r.stdout, /PRIVATE/); const f = JSON.parse(r.stdout);
+  const spki = Buffer.from(pub.public_key_pem.split("\n").filter((l) => !l.startsWith("-----")).join(""), "base64");
+  assert.equal(f.raw_public_key_base64, spki.subarray(-32).toString("base64"));
+});

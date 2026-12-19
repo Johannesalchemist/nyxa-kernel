@@ -9,7 +9,7 @@
 //   attestation = {schema, key_id, actor:"juno", audience, proposal_sha256: sha256(canonical(subject)), nonce(uuid v4), issued_at, expires_at (<=120 s), signature}
 //   signature   = Ed25519 over canonical(attestation without signature), base64url; header X-Nyxa-Attestation = base64url(JSON attestation)
 // "path" is the path the BRIDGE sees ("/mcp"), not the public path ("/juno/mcp") that Apache maps onto it.
-import { createHash, generateKeyPairSync, createPrivateKey, sign as edSign, randomUUID } from "node:crypto";
+import { createHash, generateKeyPairSync, createPrivateKey, createPublicKey, sign as edSign, randomUUID } from "node:crypto";
 import fs from "node:fs";
 
 export const canonical = (v) => {
@@ -36,6 +36,10 @@ function keygen(out, keyId) {
   console.log(JSON.stringify({ key_id: keyId, actor: "juno", public_key_pem: publicKey.export({ type: "spki", format: "pem" }) }, null, 2));
   console.error(`private key written to ${out} (0600). It never leaves this environment and is not printed.`);
 }
+function fingerprint(file) { // public information only: SHA-256 of the raw 32-byte Ed25519 public key + its base64 form
+  const raw = createPublicKey(createPrivateKey(fs.readFileSync(file))).export({ type: "spki", format: "der" }).subarray(-32);
+  console.log(JSON.stringify({ raw_public_key_base64: raw.toString("base64"), raw_public_key_sha256: createHash("sha256").update(raw).digest("hex") }, null, 2));
+}
 async function post(url, keyId, privateKey, audience, session, body, method = "POST") {
   const att = attest({ method, path: new URL(url).pathname.replace(/^\/juno/, ""), session, body, keyId, privateKey, audience });
   const h = { "content-type": "application/json", accept: "application/json, text/event-stream", "x-nyxa-attestation": header(att) };
@@ -59,6 +63,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const a = Object.fromEntries(process.argv.slice(3).reduce((p, v, i, all) => (v.startsWith("--") ? [...p, [v.slice(2), all[i + 1]]] : p), []));
   try {
     if (process.argv[2] === "keygen") keygen(a.out, a["key-id"]);
+    else if (process.argv[2] === "fingerprint") fingerprint(a.key);
     else if (process.argv[2] === "call") console.log(JSON.stringify(await call({ url: a.url ?? "https://mcp.future24.eu/juno/mcp", keyFile: a.key, keyId: a["key-id"],
       audience: a.audience ?? "nyxa-juno-mcp:server-b", tool: a.tool ?? "toolbox_list", args: JSON.parse(a.args ?? "{}") }), null, 2));
     else console.error("usage: juno_client.mjs keygen --out F --key-id ID | call --key F --key-id ID [--tool T --args JSON --url U --audience A]");
