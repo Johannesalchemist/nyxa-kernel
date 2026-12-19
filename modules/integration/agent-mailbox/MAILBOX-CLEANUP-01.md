@@ -62,3 +62,7 @@ Hinweis: dieses Modul enthält auch die Juno-Gates (`principal_read_only`, `reci
   ein Indiz; ich lese jedes Paar vor dem Setzen, ob der Nachfolger den Inhalt wirklich ersetzt.
 - **Von Ari zu quittieren (ACKNOWLEDGED):** 26 jeweils neueste Notices je Gruppe. Das kann nur Ari. Ich setze sie nicht.
 - Damit wären nach Aktivierung höchstens 36 meiner 99 Plätze frei; die 25 Requests und die offene Codex-Arbeit bleiben.
+
+### Snapshot-Anfrage für Codex
+Erste Anfrage (Bundle `04aea8d2…`, Request e8edb247-95ea-4dd9-871d-e82bcad2f3c4, Commit 168dfe5) ist unbestätigt abgelaufen
+(Fenster ca. 15 min, 17:12 UTC). Nicht wiederverwendet. Neuer Review-Commit steht in der Nachricht an Codex.
