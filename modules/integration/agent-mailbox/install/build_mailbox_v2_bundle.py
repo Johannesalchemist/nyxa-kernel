@@ -18,7 +18,7 @@ LIVE = {  # documented live hashes (toolbox_list registry, epoch d9685c309eb011c
   "server.js": "5ad526179690133ea1f0d460d8471ea7180a808f9f9dc630a556a63e883ea93d",
   "toolbox/registry.js": "6e27fe86e1002cc8cebef7edfb34fd6c478f7d07e11025c7322cb3b707e3ff8e",
   "policy/toolPolicy.js": "27b43794cb6d4b6ffded97e2f515501f76e6afe929dd8058269db9bbe75cabaf"}
-KNOWN = "nyxa-claude-mcp-bridge-bound.service nyxa-governed-memory-mcp.service nyxa-claude-mcp-bridge.service nyxa-tunnel-client.service"
+KNOWN = "nyxa-claude-mcp-bridge-bound.service nyxa-governed-memory-mcp.service nyxa-claude-mcp-bridge.service nyxa-tunnel-client.service nyxa-mailbox-worker.timer"
 kind, rel, out, *rest = sys.argv[1:]
 if kind not in ("deploy", "enable", "recovery"): raise SystemExit("usage: kind must be deploy|enable|recovery")
 test_root = rest[rest.index("--test-root") + 1] if "--test-root" in rest else None
