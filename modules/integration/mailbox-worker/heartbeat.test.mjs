@@ -10,7 +10,10 @@ test("heartbeat keeps refreshing while the runner's event loop is blocked (the C
   const stop = startHeartbeat({ file: f, nonce: "N1", intervalMs: 40, maxMs: 10_000 });
   try {
     assert.equal(fs.readFileSync(f, "utf8"), "N1");                      // immediate beat, content = job nonce
-    const m0 = fs.statSync(f).mtimeMs;
+    let m0 = fs.statSync(f).mtimeMs;
+    for (const end = Date.now() + 5000; Date.now() < end && fs.statSync(f).mtimeMs === m0;) sleepSync(20);   // child is up (node start-up can be slow under load)
+    assert.ok(fs.statSync(f).mtimeMs > m0, "child must have started beating");
+    m0 = fs.statSync(f).mtimeMs; sleepSync(5);
     const r = spawnSync(process.execPath, ["-e", "setTimeout(()=>{},600)"]);   // parent blocked ~600 ms in spawnSync
     assert.equal(r.status, 0);
     assert.ok(fs.statSync(f).mtimeMs > m0, "mtime must advance although the parent was blocked");
