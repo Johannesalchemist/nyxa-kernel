@@ -4,7 +4,7 @@ PREPARED, NOT INSTALLED. One passkey decision. Scope: dist/toolbox/agentMailboxV
 The target is the live generation (commit 8621327, sha256 98be5810...) with that single token replaced - NOT the V2 release (which stays HOLD).
 Nothing else changes: not the state machine, identity derivation, gates, trio (server.js/registry.js/toolPolicy.js, pinned as preconditions), store or consumers' config.
 No mailbox cleanup, no store write by the bundle (a full verified snapshot is taken first). Rollback restores the old file byte-exact.
-usage: build_mailbox_limit_bundle.py <out.sh> [--test-root DIR]"""
+usage: build_mailbox_limit_bundle.py <out.sh> [--test-root DIR] [--attempt N]   (N only adds a comment line: a renewed approval needs a NEW bundle sha, never a reused one)"""
 import base64, hashlib, subprocess, sys
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[2]
@@ -15,6 +15,7 @@ LIVE = {"toolbox/agentMailboxV1.js": "98be58105239d68f30924d5b82ba2f249b70c2ddec
   "policy/toolPolicy.js": "27b43794cb6d4b6ffded97e2f515501f76e6afe929dd8058269db9bbe75cabaf"}
 out, *rest = sys.argv[1:]
 test_root = rest[rest.index("--test-root") + 1] if "--test-root" in rest else None
+attempt = int(rest[rest.index("--attempt") + 1]) if "--attempt" in rest else 1
 old = subprocess.run(["git", "-C", str(ROOT.parent), "show", f"{LIVE_COMMIT}:modules/integration/agent-mailbox/agentMailboxV1.mjs"], capture_output=True, check=True).stdout
 if sha(old) != LIVE["toolbox/agentMailboxV1.js"]: raise SystemExit("BUNDLE_REFUSED: commit file != documented live hash")
 if old.count(OLD_TOKEN) != 1: raise SystemExit("BUNDLE_REFUSED: constant not found exactly once")
@@ -50,6 +51,7 @@ const ok = n === 500 && /too_many_open_messages/.test(err ?? "") && again.create
 console.log(JSON.stringify({ sent: n, limit_error: err, idempotent: again.created === false, unauth, foreign, ok })); process.exit(ok ? 0 : 1);
 '''
 head = f"""#!/bin/bash
+# approval attempt {attempt}
 # MAILBOX-LIMIT-500: MAX_OPEN_PER_SENDER 100 -> 500, live generation {LIVE_COMMIT}, ONE constant in dist/toolbox/agentMailboxV1.js. Reversible (--rollback restores the old file byte-exact).
 set -u; RT={RT}; D=$RT/dist; T=$D/toolbox/agentMailboxV1.js; STORE={STORE}; W=$(mktemp -d); QUIET=0; BK={BK}
 cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then echo "MBL_RESUME (consumers were stopped by this bundle)"; restart_all; fi; }}; trap cleanup EXIT
