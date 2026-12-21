@@ -45,5 +45,9 @@ export function resolveChain({ channels, transports, families, mandates = [] }) 
   const by = new Map();
   for (const r of rows.filter((r) => r.authorityPrincipal)) { const s = by.get(r.authorityPrincipal) ?? new Set(); s.add(r.mailboxPrincipal); by.set(r.authorityPrincipal, s); }
   for (const [a, s] of by) if (s.size > 1) problems.push(`authority_principal_shared:${a}`);
+  // and the converse (Codex review Q1/MEDIUM): one mailbox principal must be bound to exactly one authority principal
+  const byMailbox = new Map();
+  for (const r of rows.filter((r) => r.mailboxPrincipal)) { const s = byMailbox.get(r.mailboxPrincipal) ?? new Set(); s.add(r.authorityPrincipal ?? null); byMailbox.set(r.mailboxPrincipal, s); }
+  for (const [m, s] of byMailbox) if (s.size > 1) problems.push(`mailbox_principal_multiple_authorities:${m}`);
   return { ok: problems.length === 0, rows, problems };
 }

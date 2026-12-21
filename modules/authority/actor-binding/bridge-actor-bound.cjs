@@ -175,6 +175,7 @@ async function closeAll(reason) {
 function proposalActorMismatch(params) {
   if (!ACTOR || !params) return false;
   const found = collectProposals(params.arguments);
+  if (found.truncated) return true; // fail-closed: nesting too deep to prove every proposal names the bound actor
   if (params.name === "nyxa_propose_action" && found.length === 0) return true;
   return found.some((p) => !p || typeof p !== "object" || Array.isArray(p) || p.actor !== ACTOR);
 }

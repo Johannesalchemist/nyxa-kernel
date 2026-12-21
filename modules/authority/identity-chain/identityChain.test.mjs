@@ -42,3 +42,15 @@ test("IDC-05 Juno must not gain authority: frame family listing juno or a past m
   const stolen = { name: "x", command: "NYXA_DATA_DIR=/x/data-juno NYXA_DEVELOPMENT_ACTOR=chatgpt" };
   assert.ok(resolveChain({ channels: ch2, transports: [ari, stolen], families }).problems.includes("authority_principal_shared:chatgpt"));
 });
+
+// Codex review Q1 (MEDIUM): several authorities behind one mailbox principal must be flagged (fail-closed)
+test("IDC-06 one mailbox principal bound to two authorities is flagged", () => {
+  const a = { name: "j1", command: "NYXA_DATA_DIR=/x/data-juno NYXA_DEVELOPMENT_ACTOR=juno" };
+  const b = { name: "j2", command: "NYXA_DATA_DIR=/x/data-juno NYXA_DEVELOPMENT_ACTOR=chatgpt" };
+  const r = resolveChain({ channels: ch2, transports: [a, b], families });
+  assert.equal(r.ok, false);
+  assert.ok(r.problems.includes("mailbox_principal_multiple_authorities:juno"), r.problems.join());
+});
+test("IDC-07 regression: unique mailbox->authority mapping stays ok", () => {
+  assert.ok(resolveChain({ channels: ch2, transports: [ari, junoT], families, mandates }).ok);
+});

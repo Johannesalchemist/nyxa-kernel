@@ -129,9 +129,14 @@ function localSelfStableId(socketPath, timeoutMs = 2000) {
   });
 }
 
+const MAX_PROPOSAL_DEPTH = 6;
+
 /** Review fix R2: collect every `proposal` object nested in tool arguments (bounded depth). */
 function collectProposals(value, depth = 0, out = []) {
-  if (depth > 6 || !value || typeof value !== "object") return out;
+  if (!value || typeof value !== "object") return out;
+  // Fail-closed (Codex review Q1/LOW): beyond the depth limit we cannot prove the absence of a
+  // nested proposal, so mark the result truncated; callers must deny instead of passing.
+  if (depth > MAX_PROPOSAL_DEPTH) { out.truncated = true; return out; }
   for (const [k, v] of Object.entries(value)) {
     if (k === "proposal") out.push(v);
     collectProposals(v, depth + 1, out);
@@ -151,7 +156,9 @@ function authorizePeer(binding, peer) {
 function readOnlyDenial(actor, params) {
   if (!READ_ONLY_ACTORS.has(actor)) return null;
   if (!params || typeof params.name !== "string" || !READ_ONLY_TOOLS.has(params.name)) return "read_only_actor_tool_denied";
-  if (collectProposals(params.arguments).length) return "read_only_actor_proposal_denied";
+  const found = collectProposals(params.arguments);
+  if (found.truncated) return "read_only_actor_depth_exceeded";
+  if (found.length) return "read_only_actor_proposal_denied";
   if (params.name === "toolbox_execute") {
     const a = params.arguments;
     if (!a || typeof a.name !== "string" || !READ_ONLY_CAPABILITIES.has(a.name)) return "read_only_actor_capability_denied";
