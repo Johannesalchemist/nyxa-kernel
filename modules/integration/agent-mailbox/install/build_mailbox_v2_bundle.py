@@ -36,8 +36,8 @@ trio_pre = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{
 trio_ok = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || exit 1' for k, v in LIVE.items() if k != 'toolbox/agentMailboxV1.js')
 restart = ('stop_all() { echo "STOP (test variant: skipped)"; }; restart_all() { echo "RESTART (test variant: skipped)"; }' if test_root else f"""SELF=$(sed -n 's#^0::.*/\\([^/]*\\.service\\)$#\\1#p' /proc/self/cgroup)
 units() {{ {{ printf '%s\\n' {KNOWN}; runtime_consumers; }} | sort -u | grep -vx -- "${{SELF:-none}}" | while read -r u; do systemctl cat "$u" >/dev/null 2>&1 && echo "$u"; done; }}
-stop_all() {{ U=$(units | tr '\\n' ' '); echo "STOP $U"; systemctl stop $U; }}
-restart_all() {{ U=$(units | tr '\\n' ' '); echo "RESTART $U"; systemctl restart $U || return 1; sleep 5; for u in $U; do systemctl is-active --quiet $u || {{ echo "DOWN $u"; return 1; }}; done; }}""")
+stop_all() {{ U=$(units | sort -u | tr '\\n' ' '); SL="${{BK:-/var/lib/nyxa-admin}}/consumers.stoplist"; mkdir -p "$(dirname "$SL")"; printf '%s\\n' $U > "$SL.tmp" && mv -f "$SL.tmp" "$SL" || return 1; echo "STOP $U (recorded in $SL)"; systemctl stop $U; }}
+restart_all() {{ SL="${{BK:-/var/lib/nyxa-admin}}/consumers.stoplist"; U=$( {{ [ -s "$SL" ] && cat "$SL"; units; }} | sort -u | while read -r u; do systemctl cat "$u" >/dev/null 2>&1 && echo "$u"; done | tr '\\n' ' '); echo "RESTART $U"; systemctl restart $U || return 1; sleep 5; for u in $U; do systemctl is-active --quiet $u || {{ echo "DOWN $u"; return 1; }}; done; }}""")
 units_check = "true" if test_root else 'for u in $(units); do systemctl is-active --quiet $u || exit 1; done'
 head = f"""#!/bin/bash
 # MAILBOX-DRIFT-01 [{kind}]: mailbox core release {man['source_commit'][:12]} (sha256 {f['sha256'][:16]}). Pinned, reversible where stated. Scope: dist/toolbox/agentMailboxV1.js.
