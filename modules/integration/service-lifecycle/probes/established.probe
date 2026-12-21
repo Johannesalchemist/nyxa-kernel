@@ -1,0 +1,8 @@
+#!/bin/bash
+# Functional probe for outbound-connecting agents (tunnel client, Remote Desktop Commander): a process of the unit holds an ESTABLISHED TCP connection and the journal of the last 60 s shows no disconnect/error pattern.
+U=$(basename "$0" .probe); CG=$(systemctl show -p ControlGroup --value "$U" 2>/dev/null); P=${CG_ROOT:-/sys/fs/cgroup}$CG/cgroup.procs
+[ -s "$P" ] || exit 1; ok=1
+for pid in $(cat "$P"); do ss -H -tnp state established 2>/dev/null | grep -q "pid=$pid," && ok=0; done
+[ $ok = 0 ] || exit 1
+journalctl -u "$U" --since "-60s" --no-pager 2>/dev/null | grep -Eiq "disconnect|ECONNREFUSED|ETIMEDOUT|unauthori[sz]ed|auth.*(fail|expired)" && exit 1
+exit 0

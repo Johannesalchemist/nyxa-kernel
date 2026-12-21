@@ -1,0 +1,3 @@
+#!/bin/bash
+# Functional probe for the mailbox worker: the timer is active AND the poller completed a run (JSON status line with "principal") within the last 3 minutes.
+journalctl -u nyxa-mailbox-worker.service --since "-3min" --no-pager 2>/dev/null | grep -q '"principal":"codex"'

@@ -36,7 +36,16 @@ trio_pre = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{
 trio_ok = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || exit 1' for k, v in LIVE.items() if k != 'toolbox/agentMailboxV1.js')
 restart = ('stop_all() { echo "STOP (test variant: skipped)"; }; restart_all() { echo "RESTART (test variant: skipped)"; }' if test_root else f"""SELF=$(sed -n 's#^0::.*/\\([^/]*\\.service\\)$#\\1#p' /proc/self/cgroup)
 units() {{ {{ printf '%s\\n' {KNOWN}; runtime_consumers; }} | sort -u | grep -vx -- "${{SELF:-none}}" | while read -r u; do systemctl cat "$u" >/dev/null 2>&1 && echo "$u"; done; }}""")
-if not test_root: restart += "\n" + (Path(__file__).parent / "lib_consumer_lifecycle.sh").read_text()
+if not test_root: restart += "\nBUNDLE_ID=%s\n" % "mailbox-v2" + (Path(__file__).resolve().parents[2] / "service-lifecycle" / "lifecycle.sh").read_text()
+PROBES = {"nyxa-claude-mcp-bridge.service": "listen", "nyxa-claude-mcp-bridge-bound.service": "listen", "nyxa-governed-memory-mcp.service": "listen",
+          "nyxa-tunnel-client.service": "established", "desktop-commander-remote.service": "established", "nyxa-mailbox-worker.timer": "worker-timer"}
+if not test_root:
+    import base64 as _b64
+    _pd = Path(__file__).resolve().parents[2] / "service-lifecycle" / "probes"
+    restart += '\nLC_PROBE_DIR="${LC_DIR:-/var/lib/nyxa-admin/lifecycle}/probes"; install -d -m 0700 "${LC_DIR:-/var/lib/nyxa-admin/lifecycle}" && install -d -m 0700 "$LC_PROBE_DIR" || exit 7\n'
+    for _u, _k in PROBES.items():
+        restart += 'printf %s ' + _b64.b64encode((_pd / (_k + ".probe")).read_bytes()).decode() + ' | base64 -d > "$LC_PROBE_DIR/' + _u + '.probe" && chmod 700 "$LC_PROBE_DIR/' + _u + '.probe" || exit 7\n'
+    restart += 'LC_REQUIRE_PROBES="' + " ".join(PROBES) + '"\n'
 units_check = "true" if test_root else 'for u in $(units); do systemctl is-active --quiet $u || exit 1; done'
 head = f"""#!/bin/bash
 # MAILBOX-DRIFT-01 [{kind}]: mailbox core release {man['source_commit'][:12]} (sha256 {f['sha256'][:16]}). Pinned, reversible where stated. Scope: dist/toolbox/agentMailboxV1.js.
@@ -73,6 +82,8 @@ snapshot_store() {{
 """
 if kind == "deploy":
     body = f"""case "${{1:-}}" in
+--recover-services) lc_recover; exit $?;;
+--abandon-tx) lc_abandon; exit $?;;
 --apply)
   [ -e "$BK" ] && {{ echo MBV2_ALREADY_APPLIED; exit 3; }}
 {precheck}

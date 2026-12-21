@@ -27,11 +27,20 @@ if test_root:
 lib = (ROOT / "integration/order-chain/install/lib_runtime_consumers.sh").read_text()
 P = (lambda p: f"{test_root}{p}") if test_root else (lambda p: p)
 RT, STORE, BK = P("/opt/nyxa-governed-memory-mcp-runtime"), P("/var/lib/nyxa-agent-mailbox"), P("/var/lib/nyxa-admin/backup-mailbox-limit500")
-KNOWN = "nyxa-claude-mcp-bridge.service nyxa-claude-mcp-bridge-bound.service nyxa-governed-memory-mcp.service nyxa-tunnel-client.service"
+KNOWN = "nyxa-claude-mcp-bridge.service nyxa-claude-mcp-bridge-bound.service nyxa-governed-memory-mcp.service nyxa-tunnel-client.service nyxa-mailbox-worker.timer"
 trio = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "MBL_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items() if k != "toolbox/agentMailboxV1.js")
 restart = ('stop_all() { echo "STOP (test variant: skipped)"; }; restart_all() { echo "RESTART (test variant: skipped)"; }; units() { :; }' if test_root else f"""SELF=$(sed -n 's#^0::.*/\\([^/]*\\.service\\)$#\\1#p' /proc/self/cgroup)
 units() {{ {{ printf '%s\\n' {KNOWN}; runtime_consumers; }} | sort -u | grep -vx -- "${{SELF:-none}}" | while read -r u; do systemctl cat "$u" >/dev/null 2>&1 && echo "$u"; done; }}""")
-if not test_root: restart += "\n" + (Path(__file__).parent / "lib_consumer_lifecycle.sh").read_text()
+if not test_root: restart += "\nBUNDLE_ID=%s\n" % "mailbox-limit500" + (Path(__file__).resolve().parents[2] / "service-lifecycle" / "lifecycle.sh").read_text()
+PROBES = {"nyxa-claude-mcp-bridge.service": "listen", "nyxa-claude-mcp-bridge-bound.service": "listen", "nyxa-governed-memory-mcp.service": "listen",
+          "nyxa-tunnel-client.service": "established", "desktop-commander-remote.service": "established", "nyxa-mailbox-worker.timer": "worker-timer"}
+if not test_root:
+    import base64 as _b64
+    _pd = Path(__file__).resolve().parents[2] / "service-lifecycle" / "probes"
+    restart += '\nLC_PROBE_DIR="${LC_DIR:-/var/lib/nyxa-admin/lifecycle}/probes"; install -d -m 0700 "${LC_DIR:-/var/lib/nyxa-admin/lifecycle}" && install -d -m 0700 "$LC_PROBE_DIR" || exit 7\n'
+    for _u, _k in PROBES.items():
+        restart += 'printf %s ' + _b64.b64encode((_pd / (_k + ".probe")).read_bytes()).decode() + ' | base64 -d > "$LC_PROBE_DIR/' + _u + '.probe" && chmod 700 "$LC_PROBE_DIR/' + _u + '.probe" || exit 7\n'
+    restart += 'LC_REQUIRE_PROBES="' + " ".join(PROBES) + '"\n'
 units_check = "true" if test_root else 'for u in $(units); do systemctl is-active --quiet $u || exit 1; done'
 # Behavioural proof of the EFFECTIVE limit on a module file, in a throw-away store (never the live store): 500 open messages succeed, the 501st is refused,
 # an existing message is still idempotent, unauthenticated/foreign recipients are still refused. Same test runs before install (payload) and after (installed file).
@@ -70,6 +79,8 @@ EOSMOKE
 smoke() {{ node $W/smoke.mjs "$1"; }}
 """
 body = f"""case "${{1:-}}" in
+--recover-services) lc_recover; exit $?;;
+--abandon-tx) lc_abandon; exit $?;;
 --apply)
   [ -e "$BK" ] && {{ echo MBL_ALREADY_APPLIED; exit 3; }}
   [ "$(sha256sum $T | cut -d' ' -f1)" = "$OLD" ] || {{ echo "MBL_INPUT_DRIFT toolbox/agentMailboxV1.js"; exit 4; }}
