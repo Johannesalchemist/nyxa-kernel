@@ -11,14 +11,14 @@ instead of reviewing the wrong code. Authority: unchanged (owner passkey per bun
 
 Run on Server A as jo:  build_codex_snapshot_bundle.py <git-dir> <commit> <out.sh>
 It creates /home/jo/codex-snapshot/nyxa-kernel-<commit>.tar with `git archive --prefix=repo/` and pins its SHA-256."""
-import hashlib, io, re, subprocess, sys, tarfile
+import hashlib, io, os, re, subprocess, sys, tarfile
 from pathlib import Path
 
 
 def main(git_dir, commit, out):
     commit = subprocess.run(['git', '-C', git_dir, 'rev-parse', '--verify', commit + '^{commit}'], capture_output=True, text=True, check=True).stdout.strip()
     if not re.fullmatch(r'[0-9a-f]{40}', commit): raise SystemExit('bad_commit')
-    tar = Path('/home/jo/codex-snapshot') / f'nyxa-kernel-{commit}.tar'
+    tar = Path(os.environ.get('NYXA_SNAPSHOT_DIR', '/home/jo/codex-snapshot')) / f'nyxa-kernel-{commit}.tar'   # override only for building off-host; the bundle still reads /home/jo/codex-snapshot on the executing server
     data = subprocess.run(['git', '-C', git_dir, 'archive', '--format=tar', '--prefix=repo/', commit], capture_output=True, check=True).stdout
     # P0 variant A (2026-12-09): the reviewer may run git-dependent tests; ship the commit's history as a git bundle inside the
     # read-only snapshot (repo/.nyxa-git.bundle). Built from a temporary ref that is removed again; covered by tar/files hashes.
