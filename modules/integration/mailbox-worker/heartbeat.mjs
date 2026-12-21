@@ -10,7 +10,9 @@ const CHILD = `
 const fs = require("node:fs");
 const [file, nonce, every, cap, ppid] = [process.argv[1], process.argv[2], +process.argv[3], +process.argv[4], +process.argv[5]];
 const t0 = Date.now();
-const beat = () => { try { fs.writeFileSync(file, nonce, { mode: 0o640 }); } catch (e) { /* poller decides on staleness */ } };
+// P2: never revive or hijack another attempt's job: if the file now carries a DIFFERENT nonce, a newer attempt owns it -> this child ends.
+const foreign = () => { try { const cur = fs.readFileSync(file, "utf8"); return cur !== "" && cur !== nonce; } catch (e) { return false; } };
+const beat = () => { if (foreign()) process.exit(0); try { fs.writeFileSync(file, nonce, { mode: 0o640 }); } catch (e) { /* poller decides on staleness */ } };
 const alive = () => { try { process.kill(ppid, 0); return true; } catch (e) { return false; } };
 beat();
 const iv = setInterval(() => { if (Date.now() - t0 > cap || !alive()) { clearInterval(iv); process.exit(0); } beat(); }, every);

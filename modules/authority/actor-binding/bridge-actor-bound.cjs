@@ -127,7 +127,8 @@ async function authenticateAttested(req) {
   let registry; try { registry = ATT.loadPassports(ATTESTED.passports, { requiredOwnerUid: ATTESTED.ownerUid }); } catch (e) { audit("passport_registry_invalid", { reason: e && e.message }); return null; }
   const r = ATT.verifyRequestAttestation({ method: req.method, path: String(req.originalUrl || req.url).split("?")[0], session: String(req.headers["mcp-session-id"] || ""),
     body: req.body, attestation, registry, ledger: LEDGER, nowSeconds: Math.floor(Date.now() / 1000), boundActor: ATTESTED_ACTOR });
-  if (!r.ok) { audit("transport_attestation_denied", { reason: r.reason }); return null; }
+  if (!r.ok) { audit("transport_attestation_denied", { reason: r.reason, caller_authenticated: false, claimed_key_id: typeof attestation?.key_id === "string" ? attestation.key_id.slice(0, 80) : null }); return null; }
+  audit("transport_attestation_ok", { caller: "key:" + r.keyId, method: req.method });
   return { nodeStableId: "key:" + r.keyId };
 }
 async function authenticate(req) {
@@ -224,7 +225,20 @@ async function createSession(nodeStableId) {
           policy_decision: "DENY", domain: "TRANSPORT_IDENTITY", reason: "authenticated_actor_mismatch" }) }],
       };
     }
-    return await backend.callTool(req.params);
+    // Q3 (Audit): every forwarded call is auditable with the AUTHENTICATED caller (node/key id of the verified transport identity), tool and
+    // capability name, plus the outcome - including rejections that happen below the bridge (mailbox gates). No arguments/bodies are logged.
+    const cap = req.params && req.params.name === "toolbox_execute" && req.params.arguments && typeof req.params.arguments.name === "string" ? req.params.arguments.name.slice(0, 80) : undefined;
+    const base = { caller: nodeStableId, tool: req.params && req.params.name, capability: cap };
+    audit("tool_call_forwarded", base);
+    try {
+      const out = await backend.callTool(req.params);
+      let reason; if (out && out.isError === true) { try { reason = String(JSON.parse(out.content?.[0]?.text ?? "{}").reason ?? "backend_error").slice(0, 80); } catch { reason = "backend_error"; } }
+      audit("tool_call_result", { ...base, outcome: out && out.isError === true ? "error_or_denied" : "ok", reason });
+      return out;
+    } catch (err) {
+      audit("tool_call_result", { ...base, outcome: "exception", reason: String(err && err.message).slice(0, 80) });
+      throw err;
+    }
   });
   await front.connect(transport);
   return { front, transport };

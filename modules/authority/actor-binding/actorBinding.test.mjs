@@ -292,3 +292,19 @@ test("Q2: a foreign peer hitting someone else's session id does NOT refresh that
   whoisAnswer = "JUNONODE01";
   assert.equal((await rpc(b.port, call(40, "toolbox_list", {}), sid)).status, 404, "owner's session expired by idle although the foreign peer kept knocking");
 });
+
+// Codex review Q3: allowed AND rejected calls are audited with the authenticated caller, tool and capability (no bodies).
+test("Q3: audit records caller, tool, capability and outcome for allowed and for rejected calls; no arguments are logged", async (t) => {
+  const b = startBridge({ BRIDGE_ACTOR_BINDING_FILE: writeBinding("juno-audit.json", junoBinding), NYXA_MANDATE_DATA_DIR: "/opt/nyxa-governed-memory-mcp-runtime/data-authority-v1" });
+  t.after(() => b.child.kill("SIGTERM"));
+  assert.equal(await b.ready, true, b.log());
+  whoisAnswer = "JUNONODE01"; const sid = await open(b.port);
+  await rpc(b.port, call(2, "toolbox_execute", { name: "nyxa.agent.inbox", input: { query: { limit: 1 }, secretmarker: "NOT-IN-AUDIT" } }), sid);
+  await rpc(b.port, call(3, "toolbox_execute", { name: "nyxa.admin.stage", input: {} }), sid);       // rejected before the backend
+  const lines = b.log().split("\n").filter((l) => l.startsWith("{")).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  const fwd = lines.find((l) => l.event === "tool_call_forwarded" && l.capability === "nyxa.agent.inbox");
+  assert.ok(fwd && fwd.caller === "JUNONODE01" && fwd.tool === "toolbox_execute" && fwd.actor === "juno", "allowed call audited with authenticated caller");
+  assert.ok(lines.find((l) => l.event === "tool_call_result" && l.capability === "nyxa.agent.inbox" && l.outcome), "outcome audited");
+  assert.ok(lines.find((l) => l.event === "read_only_actor_denied" && l.node === "JUNONODE01" && l.reason === "read_only_actor_capability_denied"), "rejection audited with caller and reason");
+  assert.ok(!b.log().includes("NOT-IN-AUDIT"), "request bodies never reach the audit log");
+});
