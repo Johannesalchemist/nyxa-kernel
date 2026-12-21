@@ -12,7 +12,7 @@ test("Codex scratch (variant A): workspace = per-job scratch, network off, no ex
 test("Codex scratch (variant A): scratch lives under the unit's PrivateTmp, is TMPDIR, and is removed after every job even on failure", () => {
   const src = fs.readFileSync(new URL("./runner.mjs", import.meta.url), "utf8");
   assert.match(src, /fs\.mkdtempSync\(path\.join\(os\.tmpdir\(\), "codex-job-"\)\)/);
-  assert.match(src, /TMPDIR: scratch/); assert.match(src, /finally \{ fs\.rmSync\(scratch, \{ recursive: true, force: true \}\); \}/);
+  assert.match(src, /TMPDIR: scratch/); assert.match(src, /finally \{ stopHb\(\); fs\.rmSync\(scratch, \{ recursive: true, force: true \}\); \}/);
   const unit = fs.readFileSync(new URL("./systemd/nyxa-codex-runner.service", import.meta.url), "utf8");
   assert.match(unit, /^PrivateTmp=yes$/m, "scratch is private to the run"); assert.match(unit, /^ProtectSystem=strict$/m);
 });
