@@ -152,11 +152,9 @@ function denyIdentity(res, code) {
   res.status(403).json({ jsonrpc: "2.0", error: { code: -32003, message: code }, id: null });
 }
 
-function sessionEntry(sid) {
-  const s = sessions.get(sid);
-  if (s) s.lastActivityAt = Date.now();
-  return s;
-}
+// Q2 (MEDIUM): looking a session up must NOT refresh its idle clock; only a request whose identity matches the session owner does (touchSession).
+function sessionEntry(sid) { return sessions.get(sid); }
+function touchSession(s) { if (s) s.lastActivityAt = Date.now(); }
 async function cleanupSession(sid, reason) {
   const entry = sessions.get(sid);
   if (!entry || entry.cleanedUp) return;
@@ -255,6 +253,7 @@ app.post("/mcp", async (req, res) => {
     audit("session_peer_mismatch", { session: sid, node: ident.nodeStableId });
     return denyIdentity(res, "session_peer_mismatch");
   }
+  touchSession(existing);
   if (!sid && (req.body?.method !== "initialize" || req.body?.jsonrpc !== "2.0")) {
     res.status(400).json({ jsonrpc: "2.0", error: { code: -32600, message: "Initialize first" }, id: null });
     return;
@@ -284,6 +283,7 @@ async function sessionScoped(req, res, missingStatus, label) {
     return;
   }
   if (s.nodeStableId !== ident.nodeStableId) return denyIdentity(res, "session_peer_mismatch");
+  touchSession(s);
   try { await s.transport.handleRequest(req, res); }
   catch (e) {
     console.error(label, e && e.message);
@@ -303,10 +303,33 @@ const sweepTimer = setInterval(() => {
 }, IDLE_SWEEP_INTERVAL_MS);
 sweepTimer.unref();
 
+// Q2 (MEDIUM): an open SSE stream authenticated once must not outlive the identity. Every REVALIDATE_INTERVAL_MS (default 15 s = the
+// defined revocation deadline) every session's identity is checked against the live registry/binding; revoked, expired, unknown,
+// registry unreadable or binding invalid/actor-changed -> the session (and its stream) is closed. Fail closed.
+const REVALIDATE_INTERVAL_MS = Number(process.env.BRIDGE_REVALIDATE_INTERVAL_MS || 15000);
+if (!(REVALIDATE_INTERVAL_MS >= 50 && REVALIDATE_INTERVAL_MS <= 300000)) throw new Error("Invalid BRIDGE_REVALIDATE_INTERVAL_MS");
+function sessionIdentityStillValid(s) {
+  if (ATTESTED) {
+    let registry; try { registry = ATT.loadPassports(ATTESTED.passports, { requiredOwnerUid: ATTESTED.ownerUid }); } catch { return false; }
+    const keyId = String(s.nodeStableId || "").startsWith("key:") ? s.nodeStableId.slice(4) : null;
+    const pp = keyId && registry.byKey.get(keyId); const now = Math.floor(Date.now() / 1000);
+    return !!pp && !pp.revoked && pp.actor === ATTESTED_ACTOR && now >= pp.notBefore && now < pp.notAfter;
+  }
+  if (BINDING) { const live = liveBinding(); return !!live && live.allowedPeers.some((p) => p.nodeStableId === s.nodeStableId); }
+  return true;
+}
+const revalidateTimer = setInterval(() => {
+  for (const [sid, s] of sessions) {
+    let ok = false; try { ok = sessionIdentityStillValid(s); } catch { ok = false; }
+    if (!ok) { audit("session_identity_revoked", { session: sid, node: s.nodeStableId }); cleanupSession(sid, "identity_revoked").catch(() => {}); }
+  }
+}, REVALIDATE_INTERVAL_MS);
+revalidateTimer.unref();
+
 async function shutdown(reason, code) {
   if (closing) return;
   closing = true;
-  clearInterval(sweepTimer);
+  clearInterval(sweepTimer); clearInterval(revalidateTimer);
   backendReady = false;
   console.log("bridge_shutdown", reason);
   await closeAll(reason);

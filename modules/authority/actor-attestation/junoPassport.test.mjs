@@ -78,3 +78,19 @@ test("JUNO-ATT-08 no self-registration: registry that is not operator-owned or i
   const s = setup(); fs.chmodSync(s.file, 0o666); assert.throws(() => A.loadPassports(s.file, { requiredOwnerUid: UID }), /group_or_world_writable/);
   fs.chmodSync(s.file, 0o600); assert.throws(() => A.loadPassports(s.file, { requiredOwnerUid: UID + 1 }), /owner/);
 });
+
+// Codex review Q2 (MEDIUM): a passport is a bounded grant; a registry entry with a malformed type is refused as a whole.
+test("JUNO-ATT-Q2a passport lifetime > 200 days refuses the registry (was accepted: not_before=1, not_after=9e9)", () => {
+  const f = path.join(tmp, "long.json");
+  fs.writeFileSync(f, JSON.stringify({ version: 1, audience: AUD, revoked_key_ids: [], passports: [passport("juno-read-2026-12", juno, "juno", { not_before: 1790000000, not_after: 1790000000 + 201 * 86400 })] })); fs.chmodSync(f, 0o640);
+  assert.throws(() => A.loadPassports(f, { requiredOwnerUid: UID }), /passports_invalid:passport/);
+  fs.writeFileSync(f, JSON.stringify({ version: 1, audience: AUD, revoked_key_ids: [], passports: [passport("juno-read-2026-12", juno, "juno", { not_before: 1790000000, not_after: 1790000000 + 200 * 86400 })] })); fs.chmodSync(f, 0o640);
+  assert.ok(A.loadPassports(f, { requiredOwnerUid: UID }), "exactly 200 days still loads");
+});
+test("JUNO-ATT-Q2b a defective extra entry (numeric key_id / actor) refuses the WHOLE registry, a valid Juno passport next to it is not accepted", () => {
+  for (const bad of [{ key_id: 123 }, { actor: 42 }, { public_key_pem: 7 }]) {
+    const f = path.join(tmp, `bad-${Math.random().toString(16).slice(2)}.json`);
+    fs.writeFileSync(f, JSON.stringify({ version: 1, audience: AUD, revoked_key_ids: [], passports: [passport("juno-read-2026-12", juno, "juno"), { ...passport("other-key-2026", rogue, "rogue"), ...bad }] })); fs.chmodSync(f, 0o640);
+    assert.throws(() => A.loadPassports(f, { requiredOwnerUid: UID }), /passports_invalid/, JSON.stringify(Object.keys(bad)));
+  }
+});

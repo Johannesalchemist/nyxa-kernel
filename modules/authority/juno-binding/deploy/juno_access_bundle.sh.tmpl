@@ -9,7 +9,7 @@ BR="$JR/opt/nyxa-claude-mcp-bridge/juno"; REG="$JR/etc/nyxa-bridge/juno-passport
 DATA="$JR/opt/nyxa-governed-memory-mcp-runtime/data-juno"; UNIT="$JR/etc/systemd/system/nyxa-juno-mcp-bridge.service"
 MAP="$JR/etc/nyxa-agent-channels.json"; INCD="$JR/etc/apache2/nyxa-juno"; INC="$INCD/juno-mcp.conf"; VHOST="$JR/etc/apache2/sites-available/mcp.future24.eu-le-ssl.conf"
 TMPF="$JR/etc/tmpfiles.d/nyxa-juno-nonces.conf"; BK="$JR/var/backups/nyxa-juno-bind"; MARK="$JR/var/lib/nyxa-juno-bind.applied"
-INCLINE='IncludeOptional /etc/apache2/nyxa-juno/*.conf'
+INCLINE='Include /etc/apache2/nyxa-juno/juno-mcp.conf'
 say() { echo "[juno-bind] $*"; }
 die() { say "FEHLER: $*"; exit "${2:-1}"; }
 own() { [ -n "$JR" ] || chown "$@"; }
@@ -38,66 +38,125 @@ EOA
 
 units_state() { for u in nyxa-claude-mcp-bridge nyxa-claude-mcp-bridge-bound nyxa-tunnel-client nyxa-chatgpt-tunnel apache2; do echo "$u=$(systemctl is-active $u 2>/dev/null || true)"; done; }
 
+# ---- Apply/Rollback (Q4-Fix: keine Abhaengigkeit von errexit; jeder Schritt wird einzeln geprueft, protokolliert und exakt zurueckgenommen) ----
+STEPS="$BK/steps"; VHOST_NEW_SHA="$BK/vhost.new.sha"; MAP_NEW_SHA="$BK/channels.new.sha"
+E() { "$@" || { say "FEHLER bei: $*"; return 1; }; }
+intent() { printf '%s\n' "$1" >> "$STEPS" || { say "FEHLER: Schrittprotokoll nicht schreibbar"; return 1; }; sync "$STEPS" 2>/dev/null || true; }   # Absicht VOR dem Schritt: ein halber Schritt wird mit zurueckgenommen
+has() { [ -f "$STEPS" ] && grep -qx "$1" "$STEPS"; }
+put_new() { # put_new <mode> <owner:group> <dest>: Ziel darf nicht existieren (kein stilles Ueberschreiben)
+  local m="$1" og="$2" d="$3" t; [ ! -e "$d" ] || { say "FEHLER: Ziel existiert: $d"; return 1; }
+  t="$(mktemp "$d.XXXXXX")" || return 1
+  if cat > "$t" && chmod "$m" "$t" && own "$og" "$t" && mv -n "$t" "$d" && [ ! -e "$t" ]; then return 0; fi
+  rm -f "$t"; return 1; }
+restore_exact() { # restore_exact <backup> <live> <expected-current-sha-file>: nur wenn live noch genau dem von uns geschriebenen Stand entspricht
+  local bk="$1" live="$2" shf="$3" t
+  if [ -f "$shf" ] && [ "$(sha "$live")" != "$(cat "$shf")" ]; then say "FEHLER: $live wurde nach dem Apply anderweitig geaendert - NICHT ueberschrieben (manuelle Pruefung, Backup: $bk)"; return 1; fi
+  t="$(mktemp "$live.rb.XXXXXX")" || return 1
+  cp -p "$bk" "$t" && mv -f "$t" "$live" || { rm -f "$t"; return 1; }; }
+
 do_rollback() {
-  say "rollback"
-  systemctl stop nyxa-juno-mcp-bridge 2>/dev/null; systemctl disable nyxa-juno-mcp-bridge 2>/dev/null
-  rm -f "$UNIT"; systemctl daemon-reload 2>/dev/null
-  if [ -f "$VHOST" ] && grep -qF "$INCLINE" "$VHOST"; then
-    grep -vF "$INCLINE" "$VHOST" > "$VHOST.rb.$$" && cat "$VHOST.rb.$$" > "$VHOST"; rm -f "$VHOST.rb.$$"
+  local rc=0
+  say "rollback (nur protokollierte Schritte; Backups bleiben unter $BK)"
+  if [ ! -f "$STEPS" ] && [ ! -e "$MARK" ]; then say "nichts zu tun: kein Apply-Protokoll"; return 0; fi
+  if has vhost; then if [ -f "$BK/vhost.conf" ]; then E restore_exact "$BK/vhost.conf" "$VHOST" "$VHOST_NEW_SHA" || rc=1; else say "FEHLER: vhost-Backup fehlt"; rc=1; fi; fi
+  if has inc; then rm -f "$INC" || rc=1; rmdir "$INCD" || { say "FEHLER: $INCD nicht entfernbar"; rc=1; }; fi
+  if has svc || has unit; then
+    systemctl stop nyxa-juno-mcp-bridge || say "WARN: stop nyxa-juno-mcp-bridge rc!=0 (Unit evtl. nie gestartet)"
+    systemctl disable nyxa-juno-mcp-bridge || say "WARN: disable rc!=0 (evtl. nie aktiviert)"
   fi
-  rm -f "$INC"; rmdir "$INCD" 2>/dev/null
-  if command -v apachectl >/dev/null 2>&1 && apachectl configtest 2>/dev/null; then systemctl reload apache2 2>/dev/null; fi
-  if [ -f "$MAP" ]; then python3 - "$MAP" <<'EOP'
+  if has unit; then rm -f "$UNIT" || rc=1; systemctl daemon-reload || { say "FEHLER: daemon-reload"; rc=1; }; fi
+  if has map; then E restore_exact "$BK/channels.json" "$MAP" "$MAP_NEW_SHA" || rc=1; fi
+  if has tmpf; then rm -f "$TMPF" || rc=1; fi
+  if has reg; then rm -f "$REG" || rc=1; fi
+  if has nonce; then rmdir "$NONCE" || { say "FEHLER: $NONCE nicht leer/entfernbar (Ledger-Inhalt bleibt)"; rc=1; }; fi
+  if has data; then rmdir "$DATA" || { say "FEHLER: $DATA nicht leer/entfernbar (Daten bleiben)"; rc=1; }; fi
+  if has br; then rm -rf "$BR" || rc=1; fi
+  if has vhost || has inc; then
+    if command -v apachectl >/dev/null 2>&1; then
+      if apachectl configtest; then systemctl reload apache2 || { say "FEHLER: apache2 reload nach Rollback"; rc=1; }; else say "FEHLER: apachectl configtest nach Rollback"; rc=1; fi
+    fi
+  fi
+  rm -f "$MARK"
+  if [ "$rc" = 0 ]; then rm -f "$STEPS" "$VHOST_NEW_SHA" "$MAP_NEW_SHA"; say "rollback fertig"; else say "ROLLBACK UNVOLLSTAENDIG - Protokoll $STEPS bleibt, manuelle Pruefung noetig"; fi
+  return "$rc"
+}
+
+apply_steps() {
+  umask 027
+  E mkdir -p "$BK" && E chmod 700 "$BK" || return 1
+  [ ! -e "$STEPS" ] || { say "FEHLER: altes Schrittprotokoll $STEPS vorhanden (unvollstaendiger Lauf?) - erst --rollback"; return 1; }
+  E units_state > "$BK/units.before" || return 1
+  E cp -p "$MAP" "$BK/channels.json" && E cp -p "$VHOST" "$BK/vhost.conf" && sha "$VHOST" > "$BK/vhost.sha" || return 1
+  intent br && E mkdir "$BR" && E mkdir "$BR/attest" || return 1
+  local f; for f in bridge-actor-bound.cjs tailscaleIdentity.cjs attest/actorAttestation.mjs attest/passkeyAuthorityV1.js attest/package.json; do
+    payload "$f" | b64 > "$BR/$f" || { say "FEHLER: Payload $f"; return 1; }
+    [ "$(sha "$BR/$f")" = "${WANT[$f]}" ] || { say "FEHLER: Hash $f"; return 1; }; E chmod 0640 "$BR/$f" || return 1; done
+  E node --check "$BR/bridge-actor-bound.cjs" || return 1
+  E node --check "$BR/attest/actorAttestation.mjs" || return 1
+  E own -R "root:$OWN_G" "$BR" && E chmod 0750 "$BR" "$BR/attest" || return 1
+  intent reg && { registry_json | put_new 0640 "root:$OWN_G" "$REG"; } || return 1
+  intent nonce && E mkdir -m 0700 "$NONCE" && E own "$OWN_U:$OWN_G" "$NONCE" || return 1
+  intent data && E mkdir -m 0700 "$DATA" && E own "$OWN_U:$OWN_G" "$DATA" || return 1
+  intent tmpf && { printf 'd /var/lib/nyxa-juno-nonces 0700 %s %s 1d\n' "$OWN_U" "$OWN_G" | put_new 0644 root:root "$TMPF"; } || return 1
+  intent unit && { unit_text | put_new 0644 root:root "$UNIT"; } || return 1
+  intent map && { python3 - "$MAP" <<'EOP'
 import json,sys,os
-p=sys.argv[1]; m=json.load(open(p)); m.pop("data-juno",None)
-t=p+".rb"; open(t,"w").write(json.dumps(m,indent=1)+"\n"); os.chmod(t,0o644); os.replace(t,p)
+p=sys.argv[1]; m=json.load(open(p)); assert "data-juno" not in m; m["data-juno"]="juno"
+t=p+".new"; open(t,"w").write(json.dumps(m,indent=1)+"\n"); os.chmod(t,os.stat(p).st_mode & 0o7777); st=os.stat(p); os.chown(t,st.st_uid,st.st_gid) if os.geteuid()==0 else None; os.replace(t,p)
 EOP
-  fi
-  rm -rf "$BR" "$NONCE" "$DATA"; rm -f "$REG" "$TMPF" "$MARK"
-  say "rollback fertig (Backups bleiben unter $BK)"
+  } || { say "FEHLER: Kanalkarte"; return 1; }
+  sha "$MAP" > "$MAP_NEW_SHA" || return 1
+  intent svc && E systemctl daemon-reload && E systemctl enable --now nyxa-juno-mcp-bridge || return 1
+  local i; for i in $(seq 1 20); do ss -ltn 2>/dev/null | grep -q "127.0.0.1:$PORT " && break; sleep 1; done
+  ss -ltn 2>/dev/null | grep -q "127.0.0.1:$PORT " || { say "FEHLER: Bridge lauscht nicht auf 127.0.0.1:$PORT"; return 1; }
+  intent inc && E mkdir "$INCD" && { apache_text | put_new 0644 root:root "$INC"; } || return 1
+  intent vhost && E vhost_insert || return 1
+  sha "$VHOST" > "$VHOST_NEW_SHA" || return 1
+  E apachectl configtest && E systemctl reload apache2 || return 1
+  return 0
+}
+
+# Include genau in den vhost-Block mit ServerName mcp.future24.eu (genau ein Treffer, genau ein SSLCertificateFile darin), Mode/Owner bleiben, atomar.
+vhost_insert() {
+  local t; t="$(mktemp "$VHOST.new.XXXXXX")" || return 1
+  cp -p "$VHOST" "$t" && python3 - "$VHOST" "$t" "$INCLINE" <<'EOP' && mv -f "$t" "$VHOST" || { rm -f "$t"; return 1; }
+import re,sys
+src,dst,inc=sys.argv[1:4]; lines=open(src).read().split("\n"); out=[]; i=0; blocks=[]; start=None
+for n,l in enumerate(lines):
+    if re.match(r'\s*<VirtualHost\b',l): start=n
+    if re.match(r'\s*</VirtualHost>',l) and start is not None: blocks.append((start,n)); start=None
+hit=[(s,e) for s,e in blocks if sum(1 for l in lines[s:e+1] if re.fullmatch(r'\s*ServerName\s+mcp\.future24\.eu\s*',l))==1]
+if len(hit)!=1: sys.exit("vhost: genau ein VirtualHost mit ServerName mcp.future24.eu erwartet, gefunden %d"%len(hit))
+s,e=hit[0]; certs=[n for n in range(s,e+1) if re.match(r'\s*SSLCertificateFile\b',lines[n])]
+if len(certs)!=1: sys.exit("vhost: genau ein SSLCertificateFile im Block erwartet, gefunden %d"%len(certs))
+if any(inc in l for l in lines): sys.exit("vhost: Include-Zeile schon vorhanden")
+lines.insert(certs[0],"    "+inc); open(dst,"w").write("\n".join(lines))
+EOP
 }
 
 do_apply() {
   [ -n "$JR" ] || [ "$(id -u)" = 0 ] || die "root erforderlich" 2
   [ ! -e "$MARK" ] || die "bereits angewendet ($MARK)" 3
-  for c in node python3 base64 sha256sum systemctl apachectl ss curl; do command -v "$c" >/dev/null 2>&1 || die "Werkzeug fehlt: $c" 4; done
+  local c; for c in node python3 base64 sha256sum systemctl apachectl ss curl mktemp; do command -v "$c" >/dev/null 2>&1 || die "Werkzeug fehlt: $c" 4; done
   [ -d "$JR/opt/nyxa-claude-mcp-bridge" ] && [ -d "$JR/etc/nyxa-bridge" ] || die "Bridge-Verzeichnisse fehlen" 4
-  id "$OWN_U" >/dev/null 2>&1 || [ -n "$JR" ] || die "Benutzer $OWN_U fehlt" 4
-  ! ss -ltn 2>/dev/null | grep -q ":$PORT " || die "Port $PORT belegt" 4
-  [ ! -e "$UNIT" ] && [ ! -e "$REG" ] && [ ! -e "$BR" ] || die "Zielpfade existieren schon" 4
+  [ -d "$(dirname "$DATA")" ] || die "Elternverzeichnis fehlt: $(dirname "$DATA")" 4
+  [ -n "$JR" ] || id "$OWN_U" >/dev/null 2>&1 || die "Benutzer $OWN_U fehlt" 4
+  local ssout; ssout="$(ss -ltn 2>&1)" || die "ss fehlgeschlagen - Portbelegung nicht pruefbar (fail-closed)" 4
+  ! printf '%s\n' "$ssout" | grep -q ":$PORT " || die "Port $PORT belegt" 4
+  # Q4: kein Zielpfad darf existieren (nichts wird ueberschrieben oder rekursiv geloescht, was uns nicht gehoert)
+  local p; for p in "$UNIT" "$REG" "$BR" "$NONCE" "$DATA" "$TMPF" "$INCD" "$INC" "$MARK" "$STEPS"; do [ ! -e "$p" ] && [ ! -L "$p" ] || die "Zielpfad existiert schon: $p" 4; done
   python3 - "$MAP" <<'EOP' || die "Kanalkarte unpassend (juno/data-juno schon vorhanden oder ungueltig)" 4
 import json,sys
 m=json.load(open(sys.argv[1])); assert "data-juno" not in m and "juno" not in m.values()
 EOP
-  grep -q '^\s*ServerName mcp.future24.eu\s*$' "$VHOST" && grep -q 'Require ip 160.79.104.0/21' "$VHOST" && grep -q 'Require ip 153.61.208.0/20' "$VHOST" || die "vhost unerwartet (ServerName/IP-Allowlist)" 4
+  [ "$(grep -c '^\s*ServerName mcp.future24.eu\s*$' "$VHOST")" = 1 ] && [ "$(grep -c 'Require ip 160.79.104.0/21' "$VHOST")" = 1 ] && [ "$(grep -c 'Require ip 153.61.208.0/20' "$VHOST")" = 1 ] || die "vhost unerwartet (ServerName/IP-Allowlist)" 4
   grep -qF "$INCLINE" "$VHOST" && die "Include-Zeile schon im vhost" 4
-  mkdir -p "$BK"; chmod 700 "$BK" 2>/dev/null; units_state > "$BK/units.before"; cp -p "$MAP" "$BK/channels.json"; cp -p "$VHOST" "$BK/vhost.conf"; sha "$VHOST" > "$BK/vhost.sha"
-  ( set -e
-  umask 027
-  mkdir -p "$BR/attest"; for f in bridge-actor-bound.cjs tailscaleIdentity.cjs attest/actorAttestation.mjs attest/passkeyAuthorityV1.js attest/package.json; do
-    payload "$f" | b64 > "$BR/$f"; [ "$(sha "$BR/$f")" = "${WANT[$f]}" ] || die "Hash $f"; chmod 0640 "$BR/$f"; done
-  node --check "$BR/bridge-actor-bound.cjs"; node --check "$BR/attest/actorAttestation.mjs" 2>/dev/null || true
-  own -R "root:$OWN_G" "$BR"; chmod 0750 "$BR" "$BR/attest"
-  registry_json | put 0640 "root:$OWN_G" "$REG"
-  install -d -m 0700 "$NONCE"; own "$OWN_U:$OWN_G" "$NONCE"
-  install -d -m 0700 "$DATA"; own "$OWN_U:$OWN_G" "$DATA"
-  printf 'd /var/lib/nyxa-juno-nonces 0700 %s %s 1d\n' "$OWN_U" "$OWN_G" | put 0644 root:root "$TMPF"
-  unit_text | put 0644 root:root "$UNIT"
-  python3 - "$MAP" <<'EOP'
-import json,sys,os
-p=sys.argv[1]; m=json.load(open(p)); m["data-juno"]="juno"
-t=p+".new"; open(t,"w").write(json.dumps(m,indent=1)+"\n"); os.chmod(t,0o644); os.replace(t,p)
-EOP
-  systemctl daemon-reload; systemctl enable --now nyxa-juno-mcp-bridge
-  for i in $(seq 1 20); do ss -ltn 2>/dev/null | grep -q "127.0.0.1:$PORT " && break; sleep 1; done
-  ss -ltn | grep -q "127.0.0.1:$PORT " || die "Bridge lauscht nicht auf 127.0.0.1:$PORT"
-  mkdir -p "$INCD"; apache_text | put 0644 root:root "$INC"
-  awk -v inc="$INCLINE" 'BEGIN{d=0} /^[ \t]*SSLCertificateFile/ && !d {print "    " inc; d=1} {print}' "$VHOST" > "$VHOST.new.$$"
-  grep -qF "$INCLINE" "$VHOST.new.$$"; cat "$VHOST.new.$$" > "$VHOST"; rm -f "$VHOST.new.$$"
-  apachectl configtest; systemctl reload apache2
-  ) || { say "Schritt fehlgeschlagen -> automatischer Rollback"; do_rollback; exit 1; }
-  { echo "applied_at=$(date -u +%FT%TZ)"; echo "key_id=$KEY_ID"; } > "$MARK"
-  say "apply fertig; als naechstes --verify, dann Junos positiver Lesezugriff (nicht Teil dieses Bundles)"
+  mkdir -p "$BK" || die "Backup-Verzeichnis" 4
+  if ! apply_steps; then say "Schritt fehlgeschlagen -> automatischer Rollback"; do_rollback || { say "ROLLBACK UNVOLLSTAENDIG"; exit 2; }; exit 1; fi
+  { echo "applied_at=$(date -u +%FT%TZ)"; echo "key_id=$KEY_ID"; } > "$MARK" || { say "Marker nicht schreibbar -> Rollback"; do_rollback; exit 1; }
+  # Q4: das Bundle verifiziert sich selbst; FAIL -> Rollback (kein Applied-Zustand ohne bestandenen Verify)
+  if ! do_verify; then say "Verify FAIL -> automatischer Rollback"; do_rollback || { say "ROLLBACK UNVOLLSTAENDIG"; exit 2; }; exit 1; fi
+  say "apply fertig und verifiziert; als naechstes Junos positiver Lesezugriff (nicht Teil dieses Bundes)"
 }
 
 chk() { if eval "$2"; then echo "PASS  $1"; else echo "FAIL  $1"; FAILS=$((FAILS+1)); fi; }
@@ -109,6 +168,18 @@ import json,sys
 r=json.load(open(sys.argv[1])); p=r['passports']; raw=open(sys.argv[1]).read()
 assert len(p)==1 and p[0]['actor']=='juno' and p[0]['key_id']==sys.argv[2] and p[0]['actions']==['nyxa_transport_read'] and 'PRIVATE' not in raw and r['revoked_key_ids']==[]
 EOP"
+  chk "Registry byte-genau wie freigegeben (Public Key, Scope, Audience, Gueltigkeit)" "cmp -s <(registry_json) $REG"
+  chk "Unit byte-genau wie freigegeben" "cmp -s <(unit_text) $UNIT"
+  chk "Apache-Include byte-genau wie freigegeben" "cmp -s <(apache_text) $INC"
+  chk "Include-Zeile liegt im vhost-Block von mcp.future24.eu, genau einmal" "python3 - $VHOST '$INCLINE' <<'EOP'
+import re,sys
+l=open(sys.argv[1]).read().split('\\n'); inc=sys.argv[2]
+idx=[n for n,x in enumerate(l) if inc in x]; assert len(idx)==1
+s=max(n for n in range(idx[0]) if re.match(r'\\s*<VirtualHost',l[n])); e=min(n for n in range(idx[0],len(l)) if re.match(r'\\s*</VirtualHost>',l[n]))
+assert any(re.fullmatch(r'\\s*ServerName\\s+mcp\\.future24\\.eu\\s*',x) for x in l[s:e])
+EOP"
+  chk "Nonce-Ledger und Datenverzeichnis: 0700, Besitzer $OWN_U" "[ -n \"$JR\" ] || { [ \"\$(stat -c '%a %U' $NONCE)\" = \"700 $OWN_U\" ] && [ \"\$(stat -c '%a %U' $DATA)\" = \"700 $OWN_U\" ]; }"
+  chk "Unit enabled" "[ -n \"$JR\" ] || systemctl is-enabled --quiet nyxa-juno-mcp-bridge"
   chk "Registry-Rechte root:$OWN_G 0640" "[ \"\$(stat -c '%a %U:%G' $REG)\" = \"640 root:$OWN_G\" ] || [ -n \"$JR\" ]"
   chk "Kanalkarte: data-juno -> juno, uebrige Eintraege unveraendert" "python3 - $MAP $BK/channels.json <<'EOP'
 import json,sys
@@ -119,9 +190,9 @@ EOP"
   chk "Journal: actor juno, transport=attested" "journalctl -u nyxa-juno-mcp-bridge --no-pager 2>/dev/null | grep -q 'actor juno transport=attested' || [ -n \"$JR\" ]"
   chk "ungesignierte Anfrage an die Bridge -> 403" "[ \"\$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' --data '{}' http://127.0.0.1:$PORT/mcp)\" = 403 ]"
   chk "Muell-Header an die Bridge -> 403" "[ \"\$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'x-nyxa-attestation: e30' -H 'content-type: application/json' --data '{}' http://127.0.0.1:$PORT/mcp)\" = 403 ]"
-  chk "oeffentlich ohne Header -> 403 (Apache)" "[ \"\$(curl -sk --resolve mcp.future24.eu:443:127.0.0.1 -o /dev/null -w '%{http_code}' -X POST https://mcp.future24.eu/juno/mcp)\" = 403 ]"
-  chk "oeffentlich mit Muell-Header -> 403 (Bridge)" "[ \"\$(curl -sk --resolve mcp.future24.eu:443:127.0.0.1 -o /dev/null -w '%{http_code}' -X POST -H 'x-nyxa-attestation: e30' https://mcp.future24.eu/juno/mcp)\" = 403 ]"
-  chk "alte /mcp-Route bleibt IP-beschraenkt (lokal -> 403) und Allowlist-Zeilen unveraendert" "[ \"\$(curl -sk --resolve mcp.future24.eu:443:127.0.0.1 -o /dev/null -w '%{http_code}' -X POST https://mcp.future24.eu/mcp)\" = 403 ] && grep -c 'Require ip' $VHOST | grep -q '^2$' && diff <(grep -v -F '$INCLINE' $VHOST) $BK/vhost.conf >/dev/null"
+  chk "oeffentlich ohne Header -> 403 (Apache)" "[ \"\$(curl -s --resolve mcp.future24.eu:443:127.0.0.1 -o /dev/null -w '%{http_code}' -X POST https://mcp.future24.eu/juno/mcp)\" = 403 ]"
+  chk "oeffentlich mit Muell-Header -> 403 (Bridge)" "[ \"\$(curl -s --resolve mcp.future24.eu:443:127.0.0.1 -o /dev/null -w '%{http_code}' -X POST -H 'x-nyxa-attestation: e30' https://mcp.future24.eu/juno/mcp)\" = 403 ]"
+  chk "alte /mcp-Route bleibt IP-beschraenkt (lokal -> 403) und Allowlist-Zeilen unveraendert" "[ \"\$(curl -s --resolve mcp.future24.eu:443:127.0.0.1 -o /dev/null -w '%{http_code}' -X POST https://mcp.future24.eu/mcp)\" = 403 ] && grep -c 'Require ip' $VHOST | grep -q '^2$' && diff <(grep -v -F '$INCLINE' $VHOST) $BK/vhost.conf >/dev/null"
   chk "andere Dienste unveraendert" "diff <(units_state) $BK/units.before >/dev/null || diff <(units_state | grep -v juno) <(grep -v juno $BK/units.before) >/dev/null"
   chk "Tmpfiles-Regel (Nonce-Aufraeumen > 1 Tag)" "[ -f $TMPF ]"
   echo "ERGEBNIS: $([ "$FAILS" = 0 ] && echo PASS || echo "FAIL ($FAILS)")"; [ "$FAILS" = 0 ]

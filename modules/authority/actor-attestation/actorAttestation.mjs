@@ -27,6 +27,8 @@ const ATT_KEYS = ["schema", "key_id", "actor", "audience", "proposal_sha256", "n
 const PASSPORT_FILE_KEYS = ["version", "audience", "passports", "revoked_key_ids"];
 const PASSPORT_KEYS = ["key_id", "actor", "public_key_pem", "actions", "scope_prefixes", "not_before", "not_after"];
 const MAX_TTL_SECONDS = 120;
+// Q2 (MEDIUM): a passport is a bounded grant; the registry is refused when any passport lives longer than this (Juno builder: <= 200 days).
+const MAX_PASSPORT_SECONDS = 200 * 86400;
 const CLOCK_SKEW_SECONDS = 30;
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const SHA = /^[a-f0-9]{64}$/;
@@ -67,11 +69,11 @@ export function loadPassports(file, { requiredOwnerUid = 0 } = {}) {
   const revoked = new Set(cfg.revoked_key_ids);
   const byKey = new Map();
   for (const p of cfg.passports) {
-    if (!exact(p, PASSPORT_KEYS) || !KEY_ID.test(p.key_id) || !ACTOR.test(p.actor) ||
+    if (!exact(p, PASSPORT_KEYS) || typeof p.key_id !== "string" || typeof p.actor !== "string" || typeof p.public_key_pem !== "string" || !KEY_ID.test(p.key_id) || !ACTOR.test(p.actor) ||
         !Array.isArray(p.actions) || p.actions.length < 1 || !p.actions.every((a) => typeof a === "string" && a.length > 0) ||
         !Array.isArray(p.scope_prefixes) || p.scope_prefixes.length < 1 ||
         !p.scope_prefixes.every((s) => typeof s === "string" && /^[a-z0-9-]+:\/[^\s]*\/$|^[a-z0-9-]+:\/$/.test(s)) ||
-        !Number.isSafeInteger(p.not_before) || !Number.isSafeInteger(p.not_after) || p.not_after <= p.not_before)
+        !Number.isSafeInteger(p.not_before) || !Number.isSafeInteger(p.not_after) || p.not_after <= p.not_before || p.not_after - p.not_before > MAX_PASSPORT_SECONDS)
       throw Error("passports_invalid:passport");
     let key;
     try { key = createPublicKey(p.public_key_pem); } catch { throw Error("passports_invalid:key"); }

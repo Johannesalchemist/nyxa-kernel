@@ -17,6 +17,7 @@ if not der.startswith(bytes.fromhex("302a300506032b6570032100")) or len(der) != 
 nb = int(opt.get("not-before", 0)); na = int(opt.get("not-after", 0))
 if not (nb > 1_700_000_000 and na > nb and na - nb <= 200 * 86400): die("--not-before/--not-after required (epoch seconds, validity <= 200 days)")
 aud = opt.get("audience", "nyxa-juno-mcp:server-b")
+if not re.fullmatch(r"[a-z0-9][a-z0-9:._-]{2,79}", aud): die("--audience: only [a-z0-9:._-], 3-80 chars (value is embedded in shell source)")
 files = {"bridge-actor-bound.cjs": MOD / "actor-binding/bridge-actor-bound.cjs", "tailscaleIdentity.cjs": MOD / "actor-binding/tailscaleIdentity.cjs",
          "attest/actorAttestation.mjs": MOD / "actor-attestation/actorAttestation.mjs", "attest/passkeyAuthorityV1.js": MOD / "actor-attestation/passkeyAuthorityV1.excerpt.js"}
 blobs = {n: p.read_bytes() for n, p in files.items()}; blobs["attest/package.json"] = b'{"type":"module","private":true}\n'

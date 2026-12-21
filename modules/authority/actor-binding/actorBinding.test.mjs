@@ -259,3 +259,36 @@ test("JUNO-BIND: revocation without restart - peer removed, binding deleted or a
   assert.equal((await rpc(b.port, call(5, "toolbox_list", {}), sid)).status, 200, "restored by operator file");
   assert.match(b.log(), /"event":"binding_revoked_or_invalid"/);
 });
+
+// Codex review Q2 (MEDIUM): an open SSE stream must end when its identity is revoked (defined deadline = BRIDGE_REVALIDATE_INTERVAL_MS).
+test("Q2: an OPEN SSE stream is closed within the revalidation deadline after the peer is revoked", async (t) => {
+  const file = writeBinding("juno-sse.json", { ...junoBinding, allowedPeers: [{ nodeStableId: "JUNONODE01" }, { nodeStableId: "JUNONODE02" }] });
+  const b = startBridge({ BRIDGE_ACTOR_BINDING_FILE: file, BRIDGE_REVALIDATE_INTERVAL_MS: "100", NYXA_MANDATE_DATA_DIR: "/opt/nyxa-governed-memory-mcp-runtime/data-authority-v1" });
+  t.after(() => b.child.kill("SIGTERM"));
+  assert.equal(await b.ready, true, b.log());
+  whoisAnswer = "JUNONODE01";
+  const sid = await open(b.port);
+  const ac = new AbortController();
+  const r = await fetch(`http://127.0.0.1:${b.port}/mcp`, { method: "GET", headers: { accept: "text/event-stream", "mcp-session-id": sid }, signal: ac.signal });
+  assert.equal(r.status, 200, "stream opened while the node is valid");
+  const reader = r.body.getReader();
+  const ended = reader.read().then(() => "ended", () => "ended");
+  writeBinding("juno-sse.json", { ...junoBinding, allowedPeers: [{ nodeStableId: "JUNONODE02" }] });      // revoke JUNONODE01
+  const outcome = await Promise.race([ended, new Promise((res) => setTimeout(() => res("still-open"), 3000))]);
+  ac.abort();
+  assert.equal(outcome, "ended", "open stream must be terminated by the bridge, not left to the 300 s idle timeout");
+  assert.match(b.log(), /"event":"session_identity_revoked"/);
+});
+
+test("Q2: a foreign peer hitting someone else's session id does NOT refresh that session's idle clock", async (t) => {
+  const file = writeBinding("juno-idle.json", { ...junoBinding, allowedPeers: [{ nodeStableId: "JUNONODE01" }, { nodeStableId: "JUNONODE02" }] });
+  const b = startBridge({ BRIDGE_ACTOR_BINDING_FILE: file, BRIDGE_SESSION_IDLE_TIMEOUT_MS: "600", BRIDGE_IDLE_SWEEP_INTERVAL_MS: "100", BRIDGE_REVALIDATE_INTERVAL_MS: "60000",
+    NYXA_MANDATE_DATA_DIR: "/opt/nyxa-governed-memory-mcp-runtime/data-authority-v1" });
+  t.after(() => b.child.kill("SIGTERM"));
+  assert.equal(await b.ready, true, b.log());
+  whoisAnswer = "JUNONODE01"; const sid = await open(b.port);
+  whoisAnswer = "JUNONODE02";                                              // allowed node, but not the session owner
+  for (let i = 0; i < 8; i++) { assert.ok([403, 404].includes((await rpc(b.port, call(20 + i, "toolbox_list", {}), sid)).status)); await new Promise((r) => setTimeout(r, 120)); }
+  whoisAnswer = "JUNONODE01";
+  assert.equal((await rpc(b.port, call(40, "toolbox_list", {}), sid)).status, 404, "owner's session expired by idle although the foreign peer kept knocking");
+});
