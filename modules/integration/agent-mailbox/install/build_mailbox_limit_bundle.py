@@ -41,7 +41,7 @@ if not test_root:
     for _u, _k in PROBES.items():
         restart += 'printf %s ' + _b64.b64encode((_pd / (_k + ".probe")).read_bytes()).decode() + ' | base64 -d > "$LC_PROBE_DIR/' + _u + '.probe" && chmod 700 "$LC_PROBE_DIR/' + _u + '.probe" || exit 7\n'
     restart += 'LC_REQUIRE_PROBES="' + " ".join(PROBES) + '"\n'
-units_check = "true" if test_root else 'for u in $(units); do systemctl is-active --quiet $u || exit 1; done'
+units_check = "true" if test_root else 'lc_verify_active || exit 1'
 # Behavioural proof of the EFFECTIVE limit on a module file, in a throw-away store (never the live store): 500 open messages succeed, the 501st is refused,
 # an existing message is still idempotent, unauthenticated/foreign recipients are still refused. Same test runs before install (payload) and after (installed file).
 smoke = r'''
@@ -71,6 +71,7 @@ quiesce() {{ stop_all || die "could not stop the consumers"; QUIET=1; }}
 resume() {{ if restart_all; then QUIET=0; return 0; fi; return 1; }}
 restore_file() {{ install -o "$(stat -c %U $BK/agentMailboxV1.js)" -g "$(stat -c %G $BK/agentMailboxV1.js)" -m "$(stat -c %a $BK/agentMailboxV1.js)" $BK/agentMailboxV1.js $T; }}
 restore() {{ lc_requiesce && restore_file && restart_all && QUIET=0; }}   # Codex m-7074afd8 HIGH: consumers started by a failed resume are stopped again BEFORE the file is replaced
+rollback_die() {{ if restore; then die "$1 (restored)"; else echo MBL_ROLLBACK_FAILED; exit 8; fi; }}   # never claims "restored" when the restore itself failed (Codex m-c853b3bb)
 live_manifest() {{ (cd "$STORE" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum); }}
 snap_ok() {{ [ -f $BK/store.tar ] && [ "$(sha256sum $BK/store.tar | cut -d' ' -f1)" = "$(cat $BK/store.tar.sha256 2>/dev/null)" ]; }}
 cat > $W/smoke.mjs <<'EOSMOKE'
@@ -98,8 +99,8 @@ body = f"""case "${{1:-}}" in
   sha256sum $BK/store.tar | cut -d' ' -f1 > $BK/store.tar.sha256
   live_manifest > $BK/store.before.manifest || {{ rm -rf $BK; die "manifest"; }}
   echo "SNAPSHOT_OK files=$(wc -l < $BK/store.before.manifest) tar_sha256=$(cat $BK/store.tar.sha256)"
-  install -o "$(stat -c %U $T)" -g "$(stat -c %G $T)" -m "$(stat -c %a $T)" $W/new.mjs $T || {{ restore; die "install (restored)"; }}
-  [ "$(sha256sum $T | cut -d' ' -f1)" = "$NEW" ] || {{ restore; die "installed hash (restored)"; }}
+  install -o "$(stat -c %U $T)" -g "$(stat -c %G $T)" -m "$(stat -c %a $T)" $W/new.mjs $T || {{ rollback_die "install"; }}
+  [ "$(sha256sum $T | cut -d' ' -f1)" = "$NEW" ] || {{ rollback_die "installed hash"; }}
   resume || {{ echo MBL_ROLLING_BACK; if restore; then mv $BK $BK.auto-rolled-back-$(date -u +%s); exit 6; else echo MBL_ROLLBACK_FAILED; exit 8; fi; }}
   echo MBL_APPLIED;;
 --verify)

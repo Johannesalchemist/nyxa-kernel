@@ -1,13 +1,16 @@
 #!/bin/bash
-# Functional probe for outbound agents (tunnel client, Remote Desktop Commander): a process of the unit holds an ESTABLISHED connection to (at least one of) the remote ports it used BEFORE the change
-# (baseline from lc_begin), and the journal since the restore began shows no disconnect/auth-error pattern. No baseline => fail closed. Virtual cgroup files are read, never tested with -s.
+# Functional probe for outbound agents (tunnel client, Remote Desktop Commander): a process of the unit holds an ESTABLISHED connection to (at least one of) the exact peers (remote address:port) it used BEFORE the change
+# (baseline from lc_begin; a different host on the same port is NOT accepted), and the journal since the restore began (exact cursor, else --since) shows no disconnect/auth-error pattern.
+# No baseline => fail closed. A journal that cannot be read => fail closed. Virtual cgroup files are read, never tested with -s.
 U=$(basename "$0" .probe); CG=$(systemctl show -p ControlGroup --value "$U" 2>/dev/null); P=${CG_ROOT:-/sys/fs/cgroup}$CG/cgroup.procs
 pids() { [ -n "$CG" ] && [ -r "$P" ] && cat "$P"; }
-rports() { local pid; for pid in $(pids); do ss -H -tnp state established 2>/dev/null | grep "pid=$pid," | awk '{for(i=1;i<=NF;i++) if($i ~ /^users:/){print $(i-1)}}' | sed 's/.*://'; done | sort -un; }
-if [ "${1:-}" = baseline ]; then rports; exit 0; fi
+peers() { local pid; for pid in $(pids); do ss -H -tnp state established 2>/dev/null | grep "pid=$pid," | awk '{for(i=1;i<=NF;i++) if($i ~ /^users:/){print $(i-1)}}'; done | sort -u; }
+if [ "${1:-}" = baseline ]; then peers; exit 0; fi
 [ -n "$(pids)" ] || { echo NO_PROCESS >&2; exit 1; }
 [ -n "${LC_BASELINE:-}" ] || { echo NO_BASELINE >&2; exit 1; }
-cur=$(rports); hit=1; for want in $LC_BASELINE; do echo "$cur" | grep -qx "$want" && hit=0; done
-[ $hit = 0 ] || { echo "BASELINE_PEER_PORT_NOT_ESTABLISHED" >&2; exit 1; }
-journalctl -u "$U" --since "${LC_RESTORE_SINCE:--60s}" --no-pager 2>/dev/null | grep -Eiq "disconnect|ECONNREFUSED|ETIMEDOUT|unauthori[sz]ed|auth.*(fail|expired)" && { echo ERROR_IN_JOURNAL >&2; exit 1; }
+cur=$(peers); hit=1; for want in $LC_BASELINE; do echo "$cur" | grep -qxF -- "$want" && hit=0; done
+[ $hit = 0 ] || { echo "BASELINE_PEER_NOT_ESTABLISHED" >&2; exit 1; }
+if [ -n "${LC_RESTORE_CURSOR:-}" ]; then J=$(journalctl -u "$U" --after-cursor="$LC_RESTORE_CURSOR" --no-pager -o cat 2>/dev/null) || { echo JOURNAL_UNAVAILABLE >&2; exit 1; }
+else J=$(journalctl -u "$U" --since "${LC_RESTORE_SINCE:--60s}" --no-pager -o cat 2>/dev/null) || { echo JOURNAL_UNAVAILABLE >&2; exit 1; }; fi
+echo "$J" | grep -Eiq "disconnect|ECONNREFUSED|ETIMEDOUT|unauthori[sz]ed|auth.*(fail|expired)" && { echo ERROR_IN_JOURNAL >&2; exit 1; }
 exit 0

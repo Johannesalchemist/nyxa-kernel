@@ -36,7 +36,7 @@ trio_pre = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{
 trio_ok = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || exit 1' for k, v in LIVE.items() if k != 'toolbox/agentMailboxV1.js')
 restart = ('stop_all() { echo "STOP (test variant: skipped)"; }; restart_all() { echo "RESTART (test variant: skipped)"; }; lc_requiesce() { :; }' if test_root else f"""SELF=$(sed -n 's#^0::.*/\\([^/]*\\.service\\)$#\\1#p' /proc/self/cgroup)
 units() {{ {{ printf '%s\\n' {KNOWN}; runtime_consumers; }} | sort -u | grep -vx -- "${{SELF:-none}}"; }}""")   # NO existence filter here: a missing unit must abort at lc_begin (Codex m-7074afd8 CRITICAL: silent drop => "0 units VERIFIED"))
-if not test_root: restart += "\nBUNDLE_ID=%s\n" % "mailbox-v2" + (Path(__file__).resolve().parents[2] / "service-lifecycle" / "lifecycle.sh").read_text()
+if not test_root: restart += "\nBUNDLE_ID=%s\n" % ("mailbox-v2-" + kind) + (Path(__file__).resolve().parents[2] / "service-lifecycle" / "lifecycle.sh").read_text()
 PROBES = {"nyxa-claude-mcp-bridge.service": "listen", "nyxa-claude-mcp-bridge-bound.service": "listen", "nyxa-governed-memory-mcp.service": "listen",
           "nyxa-tunnel-client.service": "established", "desktop-commander-remote.service": "established", "nyxa-mailbox-worker.timer": "worker-timer"}
 if not test_root:
@@ -46,7 +46,7 @@ if not test_root:
     for _u, _k in PROBES.items():
         restart += 'printf %s ' + _b64.b64encode((_pd / (_k + ".probe")).read_bytes()).decode() + ' | base64 -d > "$LC_PROBE_DIR/' + _u + '.probe" && chmod 700 "$LC_PROBE_DIR/' + _u + '.probe" || exit 7\n'
     restart += 'LC_REQUIRE_PROBES="' + " ".join(PROBES) + '"\n'
-units_check = "true" if test_root else 'for u in $(units); do systemctl is-active --quiet $u || exit 1; done'
+units_check = "true" if test_root else 'lc_verify_active || exit 1'
 head = f"""#!/bin/bash
 # MAILBOX-DRIFT-01 [{kind}]: mailbox core release {man['source_commit'][:12]} (sha256 {f['sha256'][:16]}). Pinned, reversible where stated. Scope: dist/toolbox/agentMailboxV1.js.
 set -u; RT={RT}; D=$RT/dist; T=$D/toolbox/agentMailboxV1.js; STORE={STORE}; MARK=$STORE/.v2-states-enabled; W=$(mktemp -d); QUIET=0; BK={BK}
@@ -59,6 +59,7 @@ quiesce() {{ stop_all || die "could not stop the consumers"; QUIET=1; }}   # Cod
 resume() {{ if restart_all; then QUIET=0; return 0; fi; return 1; }}
 restore_file() {{ install -o "$(stat -c %U $BK/agentMailboxV1.js)" -g "$(stat -c %G $BK/agentMailboxV1.js)" -m "$(stat -c %a $BK/agentMailboxV1.js)" $BK/agentMailboxV1.js $T; }}
 restore() {{ lc_requiesce && restore_file && restart_all && QUIET=0; }}   # Codex m-7074afd8 HIGH: consumers started by a failed resume are stopped again BEFORE the file is replaced
+rollback_die() {{ if restore; then die "$1 (restored)"; else echo MBV2_ROLLBACK_FAILED; exit 8; fi; }}   # never claims "restored" when the restore itself failed (Codex m-c853b3bb)
 # v2 event scan, fail CLOSED: a read error is not "zero events". Prints a number, or ERR (which no caller accepts as 0). Files listed in $W/v2.list.
 v2_list() {{ : > $W/v2.list; find "$STORE" -type f -name 'e-*.json' -print0 > $W/ev.all 2>/dev/null || return 2
   while IFS= read -r -d '' f; do grep -qE '"state":"(ACKNOWLEDGED|SUPERSEDED)"' "$f" 2>/dev/null; r=$?; [ $r = 0 ] && printf '%s\\n' "$f" >> $W/v2.list; [ $r -ge 2 ] && return 2; done < $W/ev.all; return 0; }}
@@ -98,8 +99,8 @@ if kind == "deploy":
   cp -a $T $BK/agentMailboxV1.js && printf '%s %s\\n' "$OLD" "agentMailboxV1.js" > $BK/expected-old-hash || die backup
   [ "$(sha256sum $BK/agentMailboxV1.js | cut -d' ' -f1)" = "$OLD" ] || {{ rm -rf $BK; die "backup hash"; }}
   snapshot_store before-deploy || {{ rm -rf $BK; exit 7; }}
-  install -o "$(stat -c %U $T)" -g "$(stat -c %G $T)" -m "$(stat -c %a $T)" $W/new.mjs $T || {{ restore; die "install (restored)"; }}
-  [ "$(sha256sum $T | cut -d' ' -f1)" = "$NEW" ] || {{ restore; die "installed hash (restored)"; }}
+  install -o "$(stat -c %U $T)" -g "$(stat -c %G $T)" -m "$(stat -c %a $T)" $W/new.mjs $T || {{ rollback_die "install"; }}
+  [ "$(sha256sum $T | cut -d' ' -f1)" = "$NEW" ] || {{ rollback_die "installed hash"; }}
   resume || {{ echo MBV2_ROLLING_BACK; if restore; then mv $BK $BK.auto-rolled-back-$(date -u +%s); exit 6; else echo MBV2_ROLLBACK_FAILED; exit 8; fi; }}
   echo MBV2_APPLIED;;
 --verify)
