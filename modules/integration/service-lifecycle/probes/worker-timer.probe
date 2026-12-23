@@ -1,3 +1,10 @@
 #!/bin/bash
-# Functional probe for the mailbox worker: the timer is active AND the poller completed a run (JSON status line with "principal") within the last 3 minutes.
-journalctl -u nyxa-mailbox-worker.service --since "-3min" --no-pager 2>/dev/null | grep -q '"principal":"codex"'
+# Functional probe for the mailbox worker: a poller status line with "principal":"codex" exists that was written AFTER the restore began (LC_RESTORE_SINCE; fallback last 3 min), and that line reports no error.
+# Waits up to LC_WORKER_WAIT seconds (the poller runs about once a minute). Old journal entries cannot satisfy it; an error line is a failure.
+S=${LC_RESTORE_SINCE:--3min}; end=$((SECONDS+${LC_WORKER_WAIT:-100}))
+while :; do
+  L=$(journalctl -u nyxa-mailbox-worker.service --since "$S" --no-pager -o cat 2>/dev/null | grep '"principal":"codex"' | tail -1)
+  if [ -n "$L" ]; then echo "$L" | grep -Eq '"error":(true|"[^"]+")|"ok":false|"status":"(error|failed)"' && { echo "WORKER_REPORTS_ERROR" >&2; exit 1; }; exit 0; fi
+  [ $SECONDS -ge $end ] && { echo "NO_FRESH_WORKER_RUN" >&2; exit 1; }
+  /bin/sleep "${LC_WORKER_POLL:-5}"
+done

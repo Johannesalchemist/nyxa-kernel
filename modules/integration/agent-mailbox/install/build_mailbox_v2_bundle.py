@@ -34,8 +34,8 @@ RT, STORE, BK = P("/opt/nyxa-governed-memory-mcp-runtime"), P("/var/lib/nyxa-age
 precheck = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "MBV2_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items())
 trio_pre = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "MBV2_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items() if k != 'toolbox/agentMailboxV1.js')
 trio_ok = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || exit 1' for k, v in LIVE.items() if k != 'toolbox/agentMailboxV1.js')
-restart = ('stop_all() { echo "STOP (test variant: skipped)"; }; restart_all() { echo "RESTART (test variant: skipped)"; }' if test_root else f"""SELF=$(sed -n 's#^0::.*/\\([^/]*\\.service\\)$#\\1#p' /proc/self/cgroup)
-units() {{ {{ printf '%s\\n' {KNOWN}; runtime_consumers; }} | sort -u | grep -vx -- "${{SELF:-none}}" | while read -r u; do systemctl cat "$u" >/dev/null 2>&1 && echo "$u"; done; }}""")
+restart = ('stop_all() { echo "STOP (test variant: skipped)"; }; restart_all() { echo "RESTART (test variant: skipped)"; }; lc_requiesce() { :; }' if test_root else f"""SELF=$(sed -n 's#^0::.*/\\([^/]*\\.service\\)$#\\1#p' /proc/self/cgroup)
+units() {{ {{ printf '%s\\n' {KNOWN}; runtime_consumers; }} | sort -u | grep -vx -- "${{SELF:-none}}"; }}""")   # NO existence filter here: a missing unit must abort at lc_begin (Codex m-7074afd8 CRITICAL: silent drop => "0 units VERIFIED"))
 if not test_root: restart += "\nBUNDLE_ID=%s\n" % "mailbox-v2" + (Path(__file__).resolve().parents[2] / "service-lifecycle" / "lifecycle.sh").read_text()
 PROBES = {"nyxa-claude-mcp-bridge.service": "listen", "nyxa-claude-mcp-bridge-bound.service": "listen", "nyxa-governed-memory-mcp.service": "listen",
           "nyxa-tunnel-client.service": "established", "desktop-commander-remote.service": "established", "nyxa-mailbox-worker.timer": "worker-timer"}
@@ -58,7 +58,7 @@ die() {{ echo "MBV2_ABORT $*"; exit 7; }}
 quiesce() {{ stop_all || die "could not stop the consumers"; QUIET=1; }}   # Codex HIGH (races): no consumer may write while this bundle inventories, snapshots or swaps
 resume() {{ if restart_all; then QUIET=0; return 0; fi; return 1; }}
 restore_file() {{ install -o "$(stat -c %U $BK/agentMailboxV1.js)" -g "$(stat -c %G $BK/agentMailboxV1.js)" -m "$(stat -c %a $BK/agentMailboxV1.js)" $BK/agentMailboxV1.js $T; }}
-restore() {{ restore_file && restart_all && QUIET=0; }}
+restore() {{ lc_requiesce && restore_file && restart_all && QUIET=0; }}   # Codex m-7074afd8 HIGH: consumers started by a failed resume are stopped again BEFORE the file is replaced
 # v2 event scan, fail CLOSED: a read error is not "zero events". Prints a number, or ERR (which no caller accepts as 0). Files listed in $W/v2.list.
 v2_list() {{ : > $W/v2.list; find "$STORE" -type f -name 'e-*.json' -print0 > $W/ev.all 2>/dev/null || return 2
   while IFS= read -r -d '' f; do grep -qE '"state":"(ACKNOWLEDGED|SUPERSEDED)"' "$f" 2>/dev/null; r=$?; [ $r = 0 ] && printf '%s\\n' "$f" >> $W/v2.list; [ $r -ge 2 ] && return 2; done < $W/ev.all; return 0; }}

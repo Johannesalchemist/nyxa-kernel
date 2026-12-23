@@ -1,8 +1,13 @@
 #!/bin/bash
-# Functional probe for outbound-connecting agents (tunnel client, Remote Desktop Commander): a process of the unit holds an ESTABLISHED TCP connection and the journal of the last 60 s shows no disconnect/error pattern.
+# Functional probe for outbound agents (tunnel client, Remote Desktop Commander): a process of the unit holds an ESTABLISHED connection to (at least one of) the remote ports it used BEFORE the change
+# (baseline from lc_begin), and the journal since the restore began shows no disconnect/auth-error pattern. No baseline => fail closed. Virtual cgroup files are read, never tested with -s.
 U=$(basename "$0" .probe); CG=$(systemctl show -p ControlGroup --value "$U" 2>/dev/null); P=${CG_ROOT:-/sys/fs/cgroup}$CG/cgroup.procs
-[ -s "$P" ] || exit 1; ok=1
-for pid in $(cat "$P"); do ss -H -tnp state established 2>/dev/null | grep -q "pid=$pid," && ok=0; done
-[ $ok = 0 ] || exit 1
-journalctl -u "$U" --since "-60s" --no-pager 2>/dev/null | grep -Eiq "disconnect|ECONNREFUSED|ETIMEDOUT|unauthori[sz]ed|auth.*(fail|expired)" && exit 1
+pids() { [ -n "$CG" ] && [ -r "$P" ] && cat "$P"; }
+rports() { local pid; for pid in $(pids); do ss -H -tnp state established 2>/dev/null | grep "pid=$pid," | awk '{for(i=1;i<=NF;i++) if($i ~ /^users:/){print $(i-1)}}' | sed 's/.*://'; done | sort -un; }
+if [ "${1:-}" = baseline ]; then rports; exit 0; fi
+[ -n "$(pids)" ] || { echo NO_PROCESS >&2; exit 1; }
+[ -n "${LC_BASELINE:-}" ] || { echo NO_BASELINE >&2; exit 1; }
+cur=$(rports); hit=1; for want in $LC_BASELINE; do echo "$cur" | grep -qx "$want" && hit=0; done
+[ $hit = 0 ] || { echo "BASELINE_PEER_PORT_NOT_ESTABLISHED" >&2; exit 1; }
+journalctl -u "$U" --since "${LC_RESTORE_SINCE:--60s}" --no-pager 2>/dev/null | grep -Eiq "disconnect|ECONNREFUSED|ETIMEDOUT|unauthori[sz]ed|auth.*(fail|expired)" && { echo ERROR_IN_JOURNAL >&2; exit 1; }
 exit 0

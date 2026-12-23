@@ -86,32 +86,94 @@ has "$O" "rc2=0" && ok "after a verified restore the next transaction starts cle
 O=$(run 'printf "#!/bin/sh\nexit 1\n" > $LC_PROBE_DIR/dc.service.probe; chmod +x $LC_PROBE_DIR/dc.service.probe; stop_all >/dev/null; restart_all >/dev/null; rm $LC_PROBE_DIR/dc.service.probe; stop_all; echo rc=$?; restart_all; echo rc2=$?')
 has "$O" "LC_ADOPT_OPEN_TX" && has "$O" "rc2=0" && ok "same bundle continues its own failed transaction (adoption), then verifies" || bad "adopt" "$O"
 # 13 shipped probes against fake system tools (logic only; real function proof happens on the server in the same mandate)
-PB=$W/pb; mkdir -p $PB/bin $PB/cg/system.slice/x.service; echo 4242 > $PB/cg/system.slice/x.service/cgroup.procs
+PB=$W/pb; mkdir -p $PB/bin $PB/cg/system.slice/x.service $PB/cg/system.slice/y.service; echo 4242 > $PB/cg/system.slice/x.service/cgroup.procs; echo 4242 > $PB/cg/system.slice/y.service/cgroup.procs
 cat > $PB/bin/systemctl <<'EOS'
 #!/bin/bash
-[ "$1" = show ] && echo /system.slice/x.service
+[ "$1" = show ] && echo /system.slice/${FAKE_UNIT:-x}.service
 EOS
 cat > $PB/bin/ss <<'EOS'
 #!/bin/bash
-case "$*" in *-tlnp*) echo "LISTEN 0 4096 127.0.0.1:${FAKE_PORT:-1} 0.0.0.0:* users:((\"node\",pid=4242,fd=3))";; *established*) [ -n "${FAKE_EST:-}" ] && echo "ESTAB 0 0 10.0.0.1:5 1.2.3.4:443 users:((\"node\",pid=4242,fd=3))";; esac
+case "$*" in *-tlnp*) echo "LISTEN 0 4096 127.0.0.1:${FAKE_PORT:-1} 0.0.0.0:* users:((\"node\",pid=4242,fd=3))";; *established*) [ -n "${FAKE_EST:-}" ] && echo "0 0 10.0.0.1:5 1.2.3.4:${FAKE_EST} users:((\"node\",pid=4242,fd=3))";; esac
 EOS
 cat > $PB/bin/journalctl <<'EOS'
 #!/bin/bash
-echo "${FAKE_LOG:-all fine}"
+echo "${FAKE_LOG:-}"
 EOS
-chmod +x $PB/bin/*; cp $HERE/probes/listen.probe $PB/x.service.probe; cp $HERE/probes/established.probe $PB/y.service.probe
-( exec 3>&-; python3 -c "import socket,time;s=socket.socket();s.bind(('127.0.0.1',0));s.listen(1);open('$PB/port','w').write(str(s.getsockname()[1]));time.sleep(6)" ) &
+chmod +x $PB/bin/*; cp $HERE/probes/listen.probe $PB/x.service.probe; cp $HERE/probes/established.probe $PB/y.service.probe; cp $HERE/probes/worker-timer.probe $PB/w.probe
+( exec 3>&-; python3 -c "import socket,time;s=socket.socket();s.bind(('127.0.0.1',0));s.listen(1);open('$PB/port','w').write(str(s.getsockname()[1]));time.sleep(12)" ) &
 for i in 1 2 3 4 5 6 7 8 9 10; do [ -s $PB/port ] && break; /bin/sleep 0.2; done
-mkdir -p $PB/cg/system.slice/y.service
-O=$(PATH=$PB/bin:$PATH CG_ROOT=$PB/cg FAKE_PORT=$(cat $PB/port) bash $PB/x.service.probe; echo rc=$?)
-has "$O" rc=0 && ok "listen probe: accepts when the unit's process listens and port answers" || bad "listen probe" "$O"
-O=$(PATH=$PB/bin:$PATH CG_ROOT=$PB/cg FAKE_PORT=1 bash $PB/x.service.probe; echo rc=$?)
-has "$O" rc=1 && ok "listen probe: fails when nothing answers" || bad "listen probe neg" "$O"
-mkdir -p $PB/cg/system.slice/x.service; cp $PB/cg/system.slice/x.service/cgroup.procs $PB/cg/system.slice/x.service/cgroup.procs 2>/dev/null
-O=$(PATH=$PB/bin:$PATH CG_ROOT=$PB/cg FAKE_EST=1 bash $PB/y.service.probe; echo rc=$?)
-has "$O" rc=0 && ok "established probe: connection + clean journal accepted" || bad "est ok" "$O"
-O=$(PATH=$PB/bin:$PATH CG_ROOT=$PB/cg FAKE_EST=1 FAKE_LOG="auth failed" bash $PB/y.service.probe; echo rc=$?)
+PX="PATH=$PB/bin:$PATH CG_ROOT=$PB/cg"
+O=$(env $PX FAKE_PORT=$(cat $PB/port) bash $PB/x.service.probe baseline 2>&1; echo rc=$?)
+has "$O" "$(cat $PB/port)" && ok "listen probe: baseline mode reports the unit's own listening ports" || bad "listen baseline" "$O"
+O=$(env $PX FAKE_PORT=$(cat $PB/port) LC_BASELINE=$(cat $PB/port) bash $PB/x.service.probe 2>&1; echo rc=$?)
+has "$O" rc=0 && ok "listen probe: baseline port listens again and accepts" || bad "listen probe" "$O"
+O=$(env $PX FAKE_PORT=$(cat $PB/port) bash $PB/x.service.probe 2>&1; echo rc=$?)
+has "$O" "NO_BASELINE" && has "$O" rc=1 && ok "listen probe: no baseline => fail closed (an arbitrary listener is not proof)" || bad "listen nobaseline" "$O"
+O=$(env $PX FAKE_PORT=$(cat $PB/port) LC_BASELINE="$(cat $PB/port) 9" bash $PB/x.service.probe 2>&1; echo rc=$?)
+has "$O" "BASELINE_PORT_MISSING 9" && has "$O" rc=1 && ok "listen probe: a different/other listener than before is refused" || bad "listen other" "$O"
+O=$(env $PX FAKE_PORT=1 LC_BASELINE=1 bash $PB/x.service.probe 2>&1; echo rc=$?)
+has "$O" rc=1 && ok "listen probe: listener that does not answer fails" || bad "listen probe neg" "$O"
+O=$(env $PX FAKE_UNIT=y FAKE_EST=443 bash $PB/y.service.probe baseline 2>&1; echo rc=$?)
+has "$O" "^443" && ok "established probe: baseline reports the remote ports of the unit" || bad "est baseline" "$O"
+O=$(env $PX FAKE_UNIT=y FAKE_EST=443 LC_BASELINE=443 bash $PB/y.service.probe 2>&1; echo rc=$?)
+has "$O" rc=0 && ok "established probe: baseline peer port established + clean journal accepted" || bad "est ok" "$O"
+O=$(env $PX FAKE_UNIT=y FAKE_EST=22 LC_BASELINE=443 bash $PB/y.service.probe 2>&1; echo rc=$?)
+has "$O" rc=1 && ok "established probe: any other established connection is not accepted" || bad "est other" "$O"
+O=$(env $PX FAKE_UNIT=y FAKE_EST=443 LC_BASELINE=443 FAKE_LOG="auth failed" bash $PB/y.service.probe 2>&1; echo rc=$?)
 has "$O" rc=1 && ok "established probe: auth error in journal fails" || bad "est log" "$O"
-O=$(PATH=$PB/bin:$PATH CG_ROOT=$PB/cg bash $PB/y.service.probe; echo rc=$?)
+O=$(env $PX FAKE_UNIT=y LC_BASELINE=443 bash $PB/y.service.probe 2>&1; echo rc=$?)
 has "$O" rc=1 && ok "established probe: no connection fails" || bad "est none" "$O"
+O=$(env $PX FAKE_UNIT=y FAKE_EST=443 bash $PB/y.service.probe 2>&1; echo rc=$?)
+has "$O" "NO_BASELINE" && ok "established probe: no baseline => fail closed" || bad "est nobase" "$O"
+! grep -n -- '-s "\$P"' $HERE/probes/*.probe >/dev/null && ok "probes never test virtual cgroup.procs with -s (size is always 0)" || bad "-s cgroup"
+O=$(env $PX FAKE_LOG='{"principal":"codex","polled":1}' LC_WORKER_WAIT=0 bash $PB/w.probe 2>&1; echo rc=$?)
+has "$O" rc=0 && ok "worker probe: fresh poller line without error accepted" || bad "worker ok" "$O"
+O=$(env $PX FAKE_LOG='{"principal":"codex","error":true}' LC_WORKER_WAIT=0 bash $PB/w.probe 2>&1; echo rc=$?)
+has "$O" "WORKER_REPORTS_ERROR" && has "$O" rc=1 && ok "worker probe: poller line with error:true fails" || bad "worker err" "$O"
+O=$(env $PX FAKE_LOG='' LC_WORKER_WAIT=0 bash $PB/w.probe 2>&1; echo rc=$?)
+has "$O" "NO_FRESH_WORKER_RUN" && has "$O" rc=1 && ok "worker probe: nothing since restore began => fails (old journal lines cannot satisfy it)" || bad "worker none" "$O"
+grep -q 'LC_RESTORE_SINCE' $HERE/probes/worker-timer.probe && grep -q -- '--since "\$S"' $HERE/probes/worker-timer.probe && ok "worker probe is bound to the restore start time" || bad "worker since"
+# 14 persistence failures abort BEFORE any consumer is stopped (Codex HIGH)
+O=$(run 'sync() { return 1; }; stop_all; echo rc=$?; cat $ST | grep "active" | cut -d" " -f1,2 | tr "\n" ";"')
+! has "$O" "rc=0" && has "$O" "LC_SYNC_FAILED" && has "$O" "k1.service active" && has "$O" "dc.service active" && ok "failing fsync at begin: operation fails, no consumer stopped" || bad "sync begin" "$O"
+O=$(run 'stop_all >/dev/null; sync() { return 1; }; restart_all; echo rc=$?')
+! has "$O" "rc=0" && has "$O" "LC_SYNC_FAILED\|LC_STATE_NOT_PERSISTED" && ok "failing fsync during restore state change: no success" || bad "sync restore" "$O"
+O=$(run 'lc__begin_state() { :; }; stop_all >/dev/null; sync() { [ "${1:-}" = "$LC_DIR/tx.open/state.tmp.$$" ] && return 1; return 0; }; lc__put() { return 1; }; stop_all; echo rc=$?')
+! has "$O" "rc=0" && ok "state not persisted at STOPPING => lc_stop returns failure without stopping" || bad "state put" "$O"
+# 15 recovery validates state value and bundle membership (Codex HIGH)
+O=$(run 'stop_all >/dev/null; printf "INVALID %s\n" $(cat $LC_DIR/tx.open/units $LC_DIR/tx.open/baseline | sha256sum | cut -d" " -f1) > $LC_DIR/tx.open/state; restart_all; echo rc=$?; cat $ST | grep "^k1"')
+has "$O" "LC_TX_STATE_INVALID" && has "$O" "rc=22" && has "$O" "k1.service inactive" && ok "invalid transaction state refused, nothing started" || bad "state invalid" "$O"
+O=$(run 'stop_all >/dev/null; BUNDLE_ID=b2; restart_all; echo rc=$?; cat $ST | grep "^k1"')
+has "$O" "LC_TX_FOREIGN_BUNDLE" && has "$O" "rc=22" && has "$O" "k1.service inactive" && ok "transaction of a foreign bundle is not restored by another bundle" || bad "foreign bundle" "$O"
+O=$(run 'stop_all >/dev/null; BUNDLE_ID=b2; LC_ALLOW_FOREIGN_BUNDLE=wrong restart_all >/dev/null; echo rc=$?; LC_ALLOW_FOREIGN_BUNDLE=b1 restart_all >/dev/null; echo rc2=$?')
+has "$O" "rc=22" && has "$O" "rc2=0" && ok "administrator can recover a foreign transaction only with the exact bundle id" || bad "foreign override" "$O"
+# 16 missing units abort at begin; empty list is no success (Codex CRITICAL)
+O=$(run 'units() { echo k1.service; echo ghost.service; }; stop_all; echo rc=$?; cat $ST | grep "^k1"; ls $LC_DIR | grep -c tx.open')
+has "$O" "LC_UNIT_MISSING ghost.service" && has "$O" "rc=22" && has "$O" "k1.service active" && ok "missing known unit aborts at begin: nothing stopped, no transaction" || bad "missing begin" "$O"
+O=$(run 'units() { :; }; stop_all; echo rc=$?')
+has "$O" "LC_NO_UNITS" && has "$O" "rc=22" && ok "empty consumer list is refused (never '0 units VERIFIED')" || bad "empty" "$O"
+for B in build_mailbox_limit_bundle.py build_mailbox_v2_bundle.py; do
+  U=$(grep -m1 '^units() ' $HERE/../agent-mailbox/install/$B | head -1); [ -z "$U" ] && U=$(grep -m1 'units() {{' $HERE/../agent-mailbox/install/$B)
+  echo "$U" | grep -q 'systemctl cat' && bad "builder $B filters missing units before the lifecycle check" || ok "builder $B: units() does not drop missing units"; done
+# 17 re-quiesce before an automatic rollback
+O=$(run 'stop_all >/dev/null; setf k1.service 2 active; setf dc.service 2 active; lc_requiesce; echo rc=$?; cat $ST | grep "^k1\|^dc" | cut -d" " -f1,2 | tr "\n" ";"')
+has "$O" "rc=0" && has "$O" "k1.service inactive" && has "$O" "dc.service inactive" && ok "re-quiesce stops consumers a failed resume had already started" || bad "requiesce" "$O"
+# 18 oneshot that is running at begin: not stopped, not restarted, never "VERIFIED" without a trigger timer
+O=$(run 'printf "job.service active oneshot no static\n" >> $ST; units() { echo k1.service; echo job.service; }; stop_all; echo rc=$?; restart_all; echo rc2=$?; cat $ST | grep "^job"; ls $LC_DIR | tr "\n" ";"')
+has "$O" "LEAVE_RUNNING_ONESHOT job.service" && has "$O" "ONESHOT_NOT_PROVEN job.service" && has "$O" "rc2=4" && has "$O" "tx.open" && ! has "$O" "verified" && ok "running oneshot without trigger timer: left alone, result NOT verified (rc 4)" || bad "oneshot" "$O"
+O=$(run 'printf "job.service active oneshot no static\njob.timer active timer no enabled\n" >> $ST; units() { echo k1.service; echo job.service; echo job.timer; }; stop_all >/dev/null; restart_all; echo rc=$?')
+has "$O" "ONESHOT_VIA_TIMER job.service" && has "$O" "rc=0" && ok "running oneshot with active trigger timer: accepted via the timer" || bad "oneshot timer" "$O"
+# 19 baseline is recorded at begin, handed to the probe, and sealed
+O=$(run 'printf "#!/bin/sh\n[ \"\$1\" = baseline ] && { echo 4711; exit 0; }\n[ \"\$LC_BASELINE\" = 4711 ] && exit 0; exit 1\n" > $LC_PROBE_DIR/k1.service.probe; chmod +x $LC_PROBE_DIR/k1.service.probe; stop_all >/dev/null; cat $LC_DIR/tx.open/baseline; restart_all; echo rc=$?')
+has "$O" "k1.service.4711" && has "$O" "PROBE_OK k1.service" && has "$O" "rc=0" && ok "baseline recorded at begin and passed to the probe at restore" || bad "baseline flow" "$O"
+O=$(run 'printf "#!/bin/sh\n[ \"\$1\" = baseline ] && { echo 4711; exit 0; }\nexit 0\n" > $LC_PROBE_DIR/k1.service.probe; chmod +x $LC_PROBE_DIR/k1.service.probe; stop_all >/dev/null; echo "k1.service	9999" >> $LC_DIR/tx.open/baseline; restart_all; echo rc=$?')
+has "$O" "SEAL_MISMATCH" && has "$O" "rc=22" && ok "tampering with the baseline is refused (sealed)" || bad "baseline seal" "$O"
+# 20 production variant of the limit bundle (built without --test-root; only static properties, nothing is executed)
+PROD=$W/prod-limit.sh
+if python3 -I $HERE/../agent-mailbox/install/build_mailbox_limit_bundle.py $PROD >/dev/null 2>&1; then
+  bash -n $PROD && ok "production limit bundle: shell syntax valid" || bad "prod syntax"
+  grep -q '^restore() {.*lc_requiesce && restore_file' $PROD && ok "production bundle re-quiesces consumers before an automatic rollback replaces the file" || bad "prod requiesce"
+  ! grep -q 'systemctl cat "\$u" >/dev/null 2>&1 && echo "\$u"' $PROD && grep -q '^units() ' $PROD && ok "production bundle does not drop missing units from the consumer list" || bad "prod units filter"
+  [ "$(grep -c '\.probe"' $PROD)" -ge 6 ] && grep -q 'LC_REQUIRE_PROBES=' $PROD && grep -q 'lc_requiesce()' $PROD && grep -q 'lc__bundle_ok()' $PROD && ok "production bundle embeds lifecycle.sh (recovery checks), all six probes and requires them" || bad "prod embed"
+else bad "production limit bundle could not be built"; fi
 echo "$N checks"; [ $FAIL = 0 ] && echo "LIFECYCLE PASS" || { echo "LIFECYCLE FAIL"; exit 1; }
