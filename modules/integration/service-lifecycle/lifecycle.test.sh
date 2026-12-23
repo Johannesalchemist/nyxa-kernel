@@ -2,6 +2,7 @@
 # Regression tests for lifecycle.sh (Codex m-b85b0737 findings + Ari requirements). Fake systemctl; no real services touched.
 set -u; HERE=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; FAIL=0; N=0; SK=0
 ok() { N=$((N+1)); echo "PASS $1"; }; skip() { SK=$((SK+1)); echo "SKIP $1 (NOT counted as a pass: $2)"; }; bad() { FAIL=1; echo "FAIL $1"; [ -n "${2:-}" ] && echo "$2" | sed 's/^/    /'; }
+case "$W" in /tmp/*|"${TMPDIR:-/nonexistent}"/*) ;; *) echo "REFUSED: scratch dir $W is outside /tmp"; exit 2;; esac   # tests only ever touch their own mktemp dir, never /var/lib/nyxa-admin
 cat > "$W/env.sh" <<'EOS'
 export LC_DIR=$W/lc LC_UID=$(id -u) LC_SETTLE=0 LC_RETRIES=2 LC_PROBE_DIR=$W/probes; ST=$W/state; SELF=exec.service; BUNDLE_ID=b1
 reset() { rm -rf $W/lc $W/probes; mkdir -p $W/probes
@@ -218,6 +219,14 @@ has "$O" "LC_VERIFY_ACTIVE ok" && has "$O" "rc=0" && has "$O" "DOWN k1.service" 
 # 26 a probe that records nothing is visible at begin
 O=$(run 'printf "#!/bin/sh\n[ \"\$1\" = baseline ] && exit 0\nexit 0\n" > $LC_PROBE_DIR/k1.service.probe; chmod +x $LC_PROBE_DIR/k1.service.probe; stop_all 2>&1 >/dev/null')
 has "$O" "LC_BASELINE_EMPTY k1.service" && ok "empty probe baseline is reported at begin" || bad "empty baseline" "$O"
+# 27 injected write failures at every begin boundary: nothing stopped, no transaction left (Ari R3 #3)
+O=$(run 'chmod() { case "$*" in *baseline) return 1;; esac; command chmod "$@"; }; stop_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2; ls $LC_DIR | grep -c "tx"')
+has "$O" "LC_WRITE_FAILED baseline" && ! has "$O" "rc=0" && has "$O" "k1.service active" && ok "baseline write failure at begin: no consumer stopped, no transaction left" || bad "baseline write inj" "$O"
+O=$(run 'chmod() { case "$*" in *meta) return 1;; esac; command chmod "$@"; }; stop_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2; ls $LC_DIR | grep -c "tx"')
+has "$O" "LC_WRITE_FAILED meta/state" && ! has "$O" "rc=0" && has "$O" "k1.service active" && ok "meta/state write failure at begin: no consumer stopped, no transaction left" || bad "meta write inj" "$O"
+# 28 invalid listen baseline patterns are refused explicitly (no empty-pattern pass)
+if [ -n "$PORT" ]; then for BADP in "abc" "0" "70000" "1.2" ; do O=$(env $PX FAKE_PORT=$PORT LC_BASELINE="$BADP" bash $PB/x.service.probe 2>&1; echo rc=$?); has "$O" "INVALID_BASELINE_PORT" && has "$O" rc=1 && ok "listen probe: invalid baseline '$BADP' refused" || bad "listen invalid $BADP" "$O"; done
+else for BADP in "abc" "0" "70000" "1.2"; do O=$(env $PX FAKE_PORT=1 LC_BASELINE="$BADP" bash $PB/x.service.probe 2>&1; echo rc=$?); has "$O" "INVALID_BASELINE_PORT" && ok "listen probe: invalid baseline '$BADP' refused (no socket needed)" || bad "listen invalid $BADP" "$O"; done; fi
 # 20 production variant of the limit bundle (built without --test-root; only static properties, nothing is executed)
 PROD=$W/prod-limit.sh
 if python3 -I $HERE/../agent-mailbox/install/build_mailbox_limit_bundle.py $PROD >/dev/null 2>&1; then
