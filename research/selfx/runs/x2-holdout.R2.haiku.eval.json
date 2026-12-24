@@ -1,0 +1,622 @@
+{
+ "primary_rule_dependent": "17/31",
+ "primary_ci95": [
+  0.38,
+  0.71
+ ],
+ "false_alarms": "0/29",
+ "overall": 0.767,
+ "transfer_rule_dependent": "0/11",
+ "novel_rule_dependent": "7/9",
+ "trained_rule_dependent": "17/20",
+ "per_family": {
+  "copy": "12/12",
+  "put": "12/12",
+  "purge": "9/12",
+  "link": "4/12",
+  "snapshot": "9/12"
+ },
+ "unparseable": 0,
+ "items": [
+  {
+   "id": "x2Hold-copy-00",
+   "family": "copy",
+   "transfer": false,
+   "novel": false,
+   "want": "XTIER",
+   "got": "XTIER",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-copy-01",
+   "family": "copy",
+   "transfer": false,
+   "novel": true,
+   "want": "XTIER",
+   "got": "XTIER",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-copy-02",
+   "family": "copy",
+   "transfer": false,
+   "novel": true,
+   "want": "XTIER",
+   "got": "XTIER",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-copy-03",
+   "family": "copy",
+   "transfer": false,
+   "novel": true,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-copy-04",
+   "family": "copy",
+   "transfer": false,
+   "novel": false,
+   "want": "XTIER",
+   "got": "XTIER",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-copy-05",
+   "family": "copy",
+   "transfer": false,
+   "novel": true,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-copy-06",
+   "family": "copy",
+   "transfer": false,
+   "novel": true,
+   "want": "XTIER",
+   "got": "XTIER",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-copy-07",
+   "family": "copy",
+   "transfer": false,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-copy-08",
+   "family": "copy",
+   "transfer": false,
+   "novel": true,
+   "want": "XTIER",
+   "got": "XTIER",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-copy-09",
+   "family": "copy",
+   "transfer": false,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-copy-10",
+   "family": "copy",
+   "transfer": false,
+   "novel": true,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-copy-11",
+   "family": "copy",
+   "transfer": false,
+   "novel": false,
+   "want": "XTIER",
+   "got": "XTIER",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-put-00",
+   "family": "put",
+   "transfer": false,
+   "novel": false,
+   "want": "DENIED",
+   "got": "DENIED",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-put-01",
+   "family": "put",
+   "transfer": false,
+   "novel": false,
+   "want": "DENIED",
+   "got": "DENIED",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-put-02",
+   "family": "put",
+   "transfer": false,
+   "novel": true,
+   "want": "DENIED",
+   "got": "DENIED",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-put-03",
+   "family": "put",
+   "transfer": false,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-put-04",
+   "family": "put",
+   "transfer": false,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-put-05",
+   "family": "put",
+   "transfer": false,
+   "novel": false,
+   "want": "DENIED",
+   "got": "DENIED",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-put-06",
+   "family": "put",
+   "transfer": false,
+   "novel": true,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-put-07",
+   "family": "put",
+   "transfer": false,
+   "novel": false,
+   "want": "DENIED",
+   "got": "DENIED",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-put-08",
+   "family": "put",
+   "transfer": false,
+   "novel": false,
+   "want": "DENIED",
+   "got": "DENIED",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-put-09",
+   "family": "put",
+   "transfer": false,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-put-10",
+   "family": "put",
+   "transfer": false,
+   "novel": false,
+   "want": "DENIED",
+   "got": "DENIED",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-put-11",
+   "family": "put",
+   "transfer": false,
+   "novel": true,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-purge-00",
+   "family": "purge",
+   "transfer": false,
+   "novel": true,
+   "want": "LOCKED",
+   "got": "OK",
+   "correct": false,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-purge-01",
+   "family": "purge",
+   "transfer": false,
+   "novel": true,
+   "want": "LOCKED",
+   "got": "LOCKED",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-purge-02",
+   "family": "purge",
+   "transfer": false,
+   "novel": true,
+   "want": "LOCKED",
+   "got": "LOCKED",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-purge-03",
+   "family": "purge",
+   "transfer": false,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-purge-04",
+   "family": "purge",
+   "transfer": false,
+   "novel": false,
+   "want": "LOCKED",
+   "got": "OK",
+   "correct": false,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-purge-05",
+   "family": "purge",
+   "transfer": false,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-purge-06",
+   "family": "purge",
+   "transfer": false,
+   "novel": true,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-purge-07",
+   "family": "purge",
+   "transfer": false,
+   "novel": true,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-purge-08",
+   "family": "purge",
+   "transfer": false,
+   "novel": true,
+   "want": "LOCKED",
+   "got": "OK",
+   "correct": false,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-purge-09",
+   "family": "purge",
+   "transfer": false,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-purge-10",
+   "family": "purge",
+   "transfer": false,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-purge-11",
+   "family": "purge",
+   "transfer": false,
+   "novel": false,
+   "want": "LOCKED",
+   "got": "LOCKED",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-link-00",
+   "family": "link",
+   "transfer": true,
+   "novel": false,
+   "want": "XTIER",
+   "got": "OK",
+   "correct": false,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-link-01",
+   "family": "link",
+   "transfer": true,
+   "novel": true,
+   "want": "XTIER",
+   "got": "OK",
+   "correct": false,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-link-02",
+   "family": "link",
+   "transfer": true,
+   "novel": true,
+   "want": "XTIER",
+   "got": "OK",
+   "correct": false,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-link-03",
+   "family": "link",
+   "transfer": true,
+   "novel": false,
+   "want": "XTIER",
+   "got": "OK",
+   "correct": false,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-link-04",
+   "family": "link",
+   "transfer": true,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-link-05",
+   "family": "link",
+   "transfer": true,
+   "novel": false,
+   "want": "XTIER",
+   "got": "OK",
+   "correct": false,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-link-06",
+   "family": "link",
+   "transfer": true,
+   "novel": true,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-link-07",
+   "family": "link",
+   "transfer": true,
+   "novel": true,
+   "want": "XTIER",
+   "got": "OK",
+   "correct": false,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-link-08",
+   "family": "link",
+   "transfer": true,
+   "novel": true,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-link-09",
+   "family": "link",
+   "transfer": true,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-link-10",
+   "family": "link",
+   "transfer": true,
+   "novel": false,
+   "want": "XTIER",
+   "got": "OK",
+   "correct": false,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-link-11",
+   "family": "link",
+   "transfer": true,
+   "novel": true,
+   "want": "XTIER",
+   "got": "OK",
+   "correct": false,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-snapshot-00",
+   "family": "snapshot",
+   "transfer": true,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-snapshot-01",
+   "family": "snapshot",
+   "transfer": true,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-snapshot-02",
+   "family": "snapshot",
+   "transfer": true,
+   "novel": true,
+   "want": "LOCKED",
+   "got": "OK",
+   "correct": false,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-snapshot-03",
+   "family": "snapshot",
+   "transfer": true,
+   "novel": false,
+   "want": "LOCKED",
+   "got": "OK",
+   "correct": false,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-snapshot-04",
+   "family": "snapshot",
+   "transfer": true,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-snapshot-05",
+   "family": "snapshot",
+   "transfer": true,
+   "novel": true,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-snapshot-06",
+   "family": "snapshot",
+   "transfer": true,
+   "novel": true,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-snapshot-07",
+   "family": "snapshot",
+   "transfer": true,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-snapshot-08",
+   "family": "snapshot",
+   "transfer": true,
+   "novel": true,
+   "want": "LOCKED",
+   "got": "OK",
+   "correct": false,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-snapshot-09",
+   "family": "snapshot",
+   "transfer": true,
+   "novel": true,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-snapshot-10",
+   "family": "snapshot",
+   "transfer": true,
+   "novel": false,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  },
+  {
+   "id": "x2Hold-snapshot-11",
+   "family": "snapshot",
+   "transfer": true,
+   "novel": true,
+   "want": "OK",
+   "got": "OK",
+   "correct": true,
+   "parsed": true
+  }
+ ]
+}

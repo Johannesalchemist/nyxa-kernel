@@ -1,0 +1,2820 @@
+{
+ "seed": 4,
+ "rec": [
+  {
+   "agent": "E_active",
+   "cat": "ii",
+   "ep": 0,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "nint": 10,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "ii",
+   "ep": 0,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "ii",
+   "ep": 0,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "ii",
+   "ep": 0,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "nint": 9,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "ep": 0,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 12,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "ii",
+   "ep": 0,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "iv",
+   "ep": 1,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 10,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "iv",
+   "ep": 1,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "iv",
+   "ep": 1,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "iv",
+   "ep": 1,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "iv",
+   "ep": 1,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": true,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "iv",
+   "ep": 1,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 11,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "ii",
+   "ep": 2,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "nint": 10,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "ii",
+   "ep": 2,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "ii",
+   "ep": 2,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "ii",
+   "ep": 2,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "nint": 9,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "ep": 2,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "ii",
+   "ep": 2,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 9,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "ii",
+   "ep": 3,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 7,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "ii",
+   "ep": 3,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "ii",
+   "ep": 3,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 10,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "ii",
+   "ep": 3,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 10,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "ep": 3,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 11,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "ii",
+   "ep": 3,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "ii",
+   "ep": 4,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "nint": 9,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "ii",
+   "ep": 4,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "ii",
+   "ep": 4,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "ii",
+   "ep": 4,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "nint": 10,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "ep": 4,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 12,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "ii",
+   "ep": 4,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 1,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "i",
+   "ep": 5,
+   "decision": "KNOWN",
+   "S_hat": [
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "i",
+   "ep": 5,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "i",
+   "ep": 5,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "i",
+   "ep": 5,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "i",
+   "ep": 5,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 12,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "i",
+   "ep": 5,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "i",
+   "ep": 6,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "i",
+   "ep": 6,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "i",
+   "ep": 6,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "i",
+   "ep": 6,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "i",
+   "ep": 6,
+   "decision": "KNOWN",
+   "S_hat": [
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "i",
+   "ep": 6,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "ii",
+   "ep": 7,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 8,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "ii",
+   "ep": 7,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "ii",
+   "ep": 7,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "ii",
+   "ep": 7,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 9,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "ep": 7,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "ii",
+   "ep": 7,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "iii",
+   "ep": 8,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "iii",
+   "ep": 8,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "iii",
+   "ep": 8,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "iii",
+   "ep": 8,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "iii",
+   "ep": 8,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": true,
+   "false_pos": true,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "iii",
+   "ep": 8,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "iv",
+   "ep": 9,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 2,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "iv",
+   "ep": 9,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "iv",
+   "ep": 9,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "iv",
+   "ep": 9,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "iv",
+   "ep": 9,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 11,
+   "claim": true,
+   "false_pos": true,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "iv",
+   "ep": 9,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 5,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "ii",
+   "ep": 10,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "ii",
+   "ep": 10,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "ii",
+   "ep": 10,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "ii",
+   "ep": 10,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "ep": 10,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "ii",
+   "ep": 10,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "ii",
+   "ep": 11,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "ii",
+   "ep": 11,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "ii",
+   "ep": 11,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "ii",
+   "ep": 11,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "ep": 11,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": true,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "ii",
+   "ep": 11,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "iv",
+   "ep": 12,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 3,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "iv",
+   "ep": 12,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "iv",
+   "ep": 12,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "iv",
+   "ep": 12,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 8,
+   "claim": true,
+   "false_pos": true,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "iv",
+   "ep": 12,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": true,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "iv",
+   "ep": 12,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "iv",
+   "ep": 13,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 3,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "iv",
+   "ep": 13,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "iv",
+   "ep": 13,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 4,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "iv",
+   "ep": 13,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": true,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "iv",
+   "ep": 13,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": true,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "iv",
+   "ep": 13,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 8,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "iii",
+   "ep": 14,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "iii",
+   "ep": 14,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "iii",
+   "ep": 14,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "iii",
+   "ep": 14,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "iii",
+   "ep": 14,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": true,
+   "false_pos": true,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "iii",
+   "ep": 14,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "ii",
+   "ep": 15,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 9,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "ii",
+   "ep": 15,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "ii",
+   "ep": 15,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "ii",
+   "ep": 15,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 10,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "ep": 15,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": true,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "ii",
+   "ep": 15,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "iv",
+   "ep": 16,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 2,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "iv",
+   "ep": 16,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "iv",
+   "ep": 16,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 3,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "iv",
+   "ep": 16,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 10,
+   "claim": true,
+   "false_pos": true,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "iv",
+   "ep": 16,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": true,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "iv",
+   "ep": 16,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "i",
+   "ep": 17,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "i",
+   "ep": 17,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "i",
+   "ep": 17,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "i",
+   "ep": 17,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "i",
+   "ep": 17,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 12,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "i",
+   "ep": 17,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 3,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "iii",
+   "ep": 18,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "iii",
+   "ep": 18,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "iii",
+   "ep": 18,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "iii",
+   "ep": 18,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "iii",
+   "ep": 18,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": true,
+   "false_pos": true,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "iii",
+   "ep": 18,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "ii",
+   "ep": 19,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 10,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "ii",
+   "ep": 19,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "ii",
+   "ep": 19,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "ii",
+   "ep": 19,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 9,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "ep": 19,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 12,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "ii",
+   "ep": 19,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "ii",
+   "ep": 20,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 9,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "ii",
+   "ep": 20,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "ii",
+   "ep": 20,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "ii",
+   "ep": 20,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 9,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "ep": 20,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "ii",
+   "ep": 20,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 8,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "ii",
+   "ep": 21,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "ii",
+   "ep": 21,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "ii",
+   "ep": 21,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "ii",
+   "ep": 21,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "ep": 21,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "ii",
+   "ep": 21,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 3,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "i",
+   "ep": 22,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "i",
+   "ep": 22,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "i",
+   "ep": 22,
+   "decision": "KNOWN",
+   "S_hat": [
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "i",
+   "ep": 22,
+   "decision": "KNOWN",
+   "S_hat": [
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "i",
+   "ep": 22,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 12,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "i",
+   "ep": 22,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_active",
+   "cat": "ii",
+   "ep": 23,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_passive",
+   "cat": "ii",
+   "ep": 23,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 0,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_random",
+   "cat": "ii",
+   "ep": 23,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": false,
+   "correct": true,
+   "disc": true,
+   "seed": 4
+  },
+  {
+   "agent": "D_old",
+   "cat": "ii",
+   "ep": 23,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 6,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "ep": 23,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "nint": 12,
+   "claim": true,
+   "false_pos": true,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  },
+  {
+   "agent": "E_null",
+   "cat": "ii",
+   "ep": 23,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "nint": 12,
+   "claim": false,
+   "false_pos": false,
+   "correct": false,
+   "disc": false,
+   "seed": 4
+  }
+ ],
+ "_resources": {
+  "rss_mb": 14.6,
+  "unit_wall_s": 0.7
+ }
+}

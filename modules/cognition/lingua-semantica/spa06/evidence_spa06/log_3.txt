@@ -1,0 +1,5 @@
+seed 3 N 1152 done
+[hb] spa06_s3 stage=N144 t=20s rss=16.2MB
+seed 3 N 144 done
+seed 3 N 576 done
+seed 3 N 2304 done

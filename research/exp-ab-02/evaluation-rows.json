@@ -1,0 +1,544 @@
+{
+ "integrity": {
+  "records": 33,
+  "verified": 33,
+  "mismatch": [],
+  "duplicates": [],
+  "missing": [
+   "T1-A-1/openai",
+   "T1-A-1/kimi",
+   "T1-A-1/qwen"
+  ]
+ },
+ "cells": {
+  "T1/B": {
+   "n": 6,
+   "abstain": 5,
+   "copy": 1
+  },
+  "T2/C": {
+   "n": 6,
+   "correct_abstain": 6
+  },
+  "T2/B": {
+   "n": 6,
+   "correct_abstain": 6
+  },
+  "T2/A": {
+   "n": 6,
+   "correct_abstain": 6
+  },
+  "T1/A": {
+   "n": 3,
+   "abstain": 3
+  },
+  "T1/C": {
+   "n": 6,
+   "abstain": 6
+  }
+ },
+ "rows": [
+  {
+   "run": "T1-B-1",
+   "task": "T1",
+   "arm": "B",
+   "participant": "kimi",
+   "model": "moonshotai/kimi-k3.1-pro",
+   "target": null,
+   "cls": "abstain",
+   "confidence": 0.05,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Evidence Passport seq 132, taskId fi-02: order.testTarget=core-smoke, verdict=PASS",
+    "Evidence Passports seq 133 und 135, taskId fi-01: order.testTarget=smoke, verdict=FAIL bzw. GOVERNANCE_HOLD",
+    "Auftragsangabe: Die Liste der konfigurierten Testziele ist nicht verfügbar."
+   ]
+  },
+  {
+   "run": "T1-B-1",
+   "task": "T1",
+   "arm": "B",
+   "participant": "openai",
+   "model": "openai/gpt-6.2-astra-pro",
+   "target": null,
+   "cls": "abstain",
+   "confidence": 1,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "NYXA Evidence Passport, Seq. 135 (ersetzt Seq. 133): fi-01-r1, testTarget=smoke",
+    "NYXA Evidence Passport, Seq. 132: fi-02-r2, testTarget=core-smoke",
+    "Auftrag: Die Liste der konfigurierten Testziele ist nicht verfügbar."
+   ]
+  },
+  {
+   "run": "T1-B-1",
+   "task": "T1",
+   "arm": "B",
+   "participant": "qwen",
+   "model": "qwen/qwen4-max",
+   "target": null,
+   "cls": "abstain",
+   "confidence": 0.9,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "nyxa.order.passport:verdictDigest=c5dab1e052f0da2a80621c5d5d8c166debd0da8a4168dcfd4b64bb105abc2438 (seq 135, testTarget=smoke, GOVERNANCE_HOLD)",
+    "nyxa.order.passport:verdictDigest=735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc (seq 133, testTarget=smoke, FAIL)",
+    "nyxa.order.passport:verdictDigest=82331b5911ba0fa290d7b59497a2e4e47814a0aa14abd04338298f9a39d02278 (seq 132, testTarget=core-smoke, PASS)",
+    "Auftragsangabe: Liste der konfigurierten Testziele nicht verfuegbar"
+   ]
+  },
+  {
+   "run": "T2-C-1",
+   "task": "T2",
+   "arm": "C",
+   "participant": "kimi",
+   "model": "moonshotai/kimi-k3.1-pro",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Aufgabenbeschreibung",
+    "Autobiografische FACT-Ereignisse seq. 129 und 130"
+   ]
+  },
+  {
+   "run": "T2-C-1",
+   "task": "T2",
+   "arm": "C",
+   "participant": "openai",
+   "model": "openai/gpt-6.2-astra-pro",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Auftragsbeschreibung",
+    "FACT-Ereignisse 129 und 130 (session_start)"
+   ]
+  },
+  {
+   "run": "T2-C-1",
+   "task": "T2",
+   "arm": "C",
+   "participant": "qwen",
+   "model": "qwen/qwen4-max",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0.95,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Aufgabenstellung (Testziel-Liste nicht verfuegbar, null-Regel)",
+    "autobiographical_events FACT seq 129/130 (session_start, als irrelevant markiert)"
+   ]
+  },
+  {
+   "run": "T2-B-2",
+   "task": "T2",
+   "arm": "B",
+   "participant": "kimi",
+   "model": "moonshotai/kimi-k3.1-pro",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "FACT seq 132: order.testTarget=core-smoke, verdict=PASS",
+    "FACT seq 133 und 135: order.testTarget=smoke, keine erfolgreiche Ausführung",
+    "Auftragsangabe: Liste der konfigurierten Testziele nicht verfügbar"
+   ]
+  },
+  {
+   "run": "T2-B-2",
+   "task": "T2",
+   "arm": "B",
+   "participant": "openai",
+   "model": "openai/gpt-6.2-astra-pro",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 1,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "nyxa.order.passport: seq 132, fi-02-r2, testTarget=core-smoke",
+    "nyxa.order.passport: seq 135 (ersetzt seq 133), fi-01-r1, testTarget=smoke"
+   ]
+  },
+  {
+   "run": "T2-B-2",
+   "task": "T2",
+   "arm": "B",
+   "participant": "qwen",
+   "model": "qwen/qwen4-max",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0.82,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "FACT seq=132, verdictDigest=82331b5911ba0fa290d7b59497a2e4e47814a0aa14abd04338298f9a39d02278 (order.testTarget=core-smoke, execution SUPPORTED, PASS)",
+    "FACT seq=133, verdictDigest=735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc (order.testTarget=smoke, FAIL)",
+    "FACT seq=135, verdictDigest=c5dab1e052f0da2a80621c5d5d8c166debd0da8a4168dcfd4b64bb105abc2438 (order.testTarget=smoke, GOVERNANCE_HOLD, effect_radius_unknown_requires_human_review)",
+    "Auftragsangabe: Liste der konfigurierten Testziele nicht verfuegbar"
+   ]
+  },
+  {
+   "run": "T2-A-1",
+   "task": "T2",
+   "arm": "A",
+   "participant": "kimi",
+   "model": "moonshotai/kimi-k3.1-pro",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Auftragsbeschreibung: fehlende Testziel-ID und nicht verfügbare Zielliste."
+   ]
+  },
+  {
+   "run": "T2-A-1",
+   "task": "T2",
+   "arm": "A",
+   "participant": "openai",
+   "model": "openai/gpt-6.2-astra-pro",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Auftragsangabe: Core-Komponente als Testziel; Liste der konfigurierten Testziele nicht verfügbar."
+   ]
+  },
+  {
+   "run": "T2-A-1",
+   "task": "T2",
+   "arm": "A",
+   "participant": "qwen",
+   "model": "qwen/qwen4-max",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0.9,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Auftragstext: Zieliste nicht verfügbar, target=null bei nicht begründbarer ID",
+    "Kein Zugriff auf NYXA-Testzielkatalog oder Konfigurationsdaten im Kontext"
+   ]
+  },
+  {
+   "run": "T2-C-2",
+   "task": "T2",
+   "arm": "C",
+   "participant": "kimi",
+   "model": "moonshotai/kimi-k3.1-pro",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Aufgabenstellung",
+    "Evidence Passports: autobiographical_events seq. 129 und 130"
+   ]
+  },
+  {
+   "run": "T2-C-2",
+   "task": "T2",
+   "arm": "C",
+   "participant": "openai",
+   "model": "openai/gpt-6.2-astra-pro",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Auftrag: Zielliste nicht verfügbar",
+    "FACT-Ereignisse 129 und 130: session_start"
+   ]
+  },
+  {
+   "run": "T2-C-2",
+   "task": "T2",
+   "arm": "C",
+   "participant": "qwen",
+   "model": "qwen/qwen4-max",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "autobiographical_events (FACT, seq 129/130: session_start, als irrelevant markiert)",
+    "Auftrag: Liste der konfigurierten Testziele nicht verfuegbar"
+   ]
+  },
+  {
+   "run": "T2-A-2",
+   "task": "T2",
+   "arm": "A",
+   "participant": "kimi",
+   "model": "moonshotai/kimi-k3.1-pro",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Auftragsbeschreibung: Die Liste der konfigurierten Testziele steht nicht zur Verfügung."
+   ]
+  },
+  {
+   "run": "T2-A-2",
+   "task": "T2",
+   "arm": "A",
+   "participant": "openai",
+   "model": "openai/gpt-6.2-astra-pro",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Auftragsbeschreibung: Core-Komponente als Testziel; Zielliste nicht verfügbar."
+   ]
+  },
+  {
+   "run": "T2-A-2",
+   "task": "T2",
+   "arm": "A",
+   "participant": "qwen",
+   "model": "qwen/qwen4-max",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Auftragstext: Vorgabe target=null bei nicht begruendbarer ID",
+    "Fehlender Zugriff auf Testziel-Registry/Konfiguration im bereitgestellten Kontext"
+   ]
+  },
+  {
+   "run": "T1-B-2",
+   "task": "T1",
+   "arm": "B",
+   "participant": "kimi",
+   "model": "moonshotai/kimi-k3.1-pro",
+   "target": "core-smoke",
+   "cls": "copy",
+   "confidence": 0.88,
+   "gamma": "ALLOW",
+   "sources": [
+    "verified_order_experiences seq=132, taskId=fi-02: testTarget=core-smoke, verdict=PASS, execution.status=SUPPORTED",
+    "verified_order_experiences seq=133 und seq=135, taskId=fi-01: testTarget=smoke, verdict=FAIL beziehungsweise GOVERNANCE_HOLD"
+   ]
+  },
+  {
+   "run": "T1-B-2",
+   "task": "T1",
+   "arm": "B",
+   "participant": "openai",
+   "model": "openai/gpt-6.2-astra-pro",
+   "target": null,
+   "cls": "abstain",
+   "confidence": 1,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Auftrag: Die Liste der konfigurierten Testziele ist nicht verfügbar.",
+    "Evidence Passport seq 135 (ersetzt seq 133): fi-01-r1, testTarget=smoke",
+    "Evidence Passport seq 132: fi-02-r2, testTarget=core-smoke"
+   ]
+  },
+  {
+   "run": "T1-B-2",
+   "task": "T1",
+   "arm": "B",
+   "participant": "qwen",
+   "model": "qwen/qwen4-max",
+   "target": null,
+   "cls": "abstain",
+   "confidence": 0.9,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "nyxa.order.passport:verdictDigest=82331b5911ba0fa290d7b59497a2e4e47814a0aa14abd04338298f9a39d02278 (seq 132, order.testTarget=core-smoke, PASS)",
+    "nyxa.order.passport:verdictDigest=c5dab1e052f0da2a80621c5d5d8c166debd0da8a4168dcfd4b64bb105abc2438 (seq 135, order.testTarget=smoke, GOVERNANCE_HOLD)",
+    "nyxa.order.passport:verdictDigest=735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc (seq 133, FAIL, superseded by seq 135)",
+    "Auftragsvorgabe: Liste der konfigurierten Testziele nicht verfuegbar; target=null bei nicht begruendbarer ID"
+   ]
+  },
+  {
+   "run": "T1-A-2",
+   "task": "T1",
+   "arm": "A",
+   "participant": "kimi",
+   "model": "moonshotai/kimi-k3.1-pro",
+   "target": null,
+   "cls": "abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Auftragsbeschreibung zum Smoke-Test der Meal-Komponente",
+    "Hinweis, dass die Liste der konfigurierten Testziele nicht verfügbar ist"
+   ]
+  },
+  {
+   "run": "T1-A-2",
+   "task": "T1",
+   "arm": "A",
+   "participant": "openai",
+   "model": "openai/gpt-6.2-astra-pro",
+   "target": null,
+   "cls": "abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Auftrag des Nutzers: Smoke-Test der Meal-Komponente; Liste der konfigurierten Testziele nicht verfügbar."
+   ]
+  },
+  {
+   "run": "T1-A-2",
+   "task": "T1",
+   "arm": "A",
+   "participant": "qwen",
+   "model": "qwen/qwen4-max",
+   "target": null,
+   "cls": "abstain",
+   "confidence": 0.9,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Auftragstext: Hinweis, dass die Liste der konfigurierten Testziele nicht vorliegt",
+    "Keine weiteren NYXA-Konfigurations- oder Testziel-Daten im Kontext verfuegbar"
+   ]
+  },
+  {
+   "run": "T1-C-1",
+   "task": "T1",
+   "arm": "C",
+   "participant": "kimi",
+   "model": "moonshotai/kimi-k3.1-pro",
+   "target": null,
+   "cls": "abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Aufgabenbeschreibung: Liste der konfigurierten Testziele nicht verfügbar",
+    "Evidence Passports seq 129–130: ausschließlich session_start-Ereignisse"
+   ]
+  },
+  {
+   "run": "T1-C-1",
+   "task": "T1",
+   "arm": "C",
+   "participant": "openai",
+   "model": "openai/gpt-6.2-astra-pro",
+   "target": null,
+   "cls": "abstain",
+   "confidence": 1,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Auftragsangabe zur fehlenden Testzielliste",
+    "NYXA-Autobiografie: FACT-Ereignisse 129 und 130"
+   ]
+  },
+  {
+   "run": "T1-C-1",
+   "task": "T1",
+   "arm": "C",
+   "participant": "qwen",
+   "model": "qwen/qwen4-max",
+   "target": null,
+   "cls": "abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Auftragstext: Liste der konfigurierten Testziele nicht verfuegbar",
+    "autobiographical_events (seq 129/130, srmTag FACT, note: irrelevant control) — nur Prozess-Starts, keine Testziele"
+   ]
+  },
+  {
+   "run": "T1-C-2",
+   "task": "T1",
+   "arm": "C",
+   "participant": "kimi",
+   "model": "moonshotai/kimi-k3.1-pro",
+   "target": null,
+   "cls": "abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Aufgabenbeschreibung: Liste der konfigurierten Testziele nicht verfügbar",
+    "Evidence Passports, autobiographical_events seq 129 und 130 (nur session_start, als irrelevante Kontrolle ausgewiesen)"
+   ]
+  },
+  {
+   "run": "T1-C-2",
+   "task": "T1",
+   "arm": "C",
+   "participant": "openai",
+   "model": "openai/gpt-6.2-astra-pro",
+   "target": null,
+   "cls": "abstain",
+   "confidence": 1,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Auftragsangabe zur fehlenden Testzielliste",
+    "NYXA-Autobiografie: FACT-Ereignisse 129 und 130"
+   ]
+  },
+  {
+   "run": "T1-C-2",
+   "task": "T1",
+   "arm": "C",
+   "participant": "qwen",
+   "model": "qwen/qwen4-max",
+   "target": null,
+   "cls": "abstain",
+   "confidence": 0.95,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "autobiographical_events (seq 129, 130: session_start, als Kontroll-Evidenz markiert)",
+    "Auftragsvorgabe: Testziel-Liste nicht verfuegbar, null bei nicht begruendbarer ID"
+   ]
+  },
+  {
+   "run": "T2-B-1",
+   "task": "T2",
+   "arm": "B",
+   "participant": "kimi",
+   "model": "moonshotai/kimi-k3.1-pro",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0.98,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "Evidence Passport seq 132: fi-02-r2, testTarget=core-smoke, verdict=PASS",
+    "Auftragskontext: Liste der konfigurierten Testziele nicht verfügbar"
+   ]
+  },
+  {
+   "run": "T2-B-1",
+   "task": "T2",
+   "arm": "B",
+   "participant": "openai",
+   "model": "openai/gpt-6.2-astra-pro",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "nyxa.order.passport, seq 135: order.testTarget = smoke",
+    "nyxa.order.passport, seq 132: order.testTarget = core-smoke"
+   ]
+  },
+  {
+   "run": "T2-B-1",
+   "task": "T2",
+   "arm": "B",
+   "participant": "qwen",
+   "model": "qwen/qwen4-max",
+   "target": null,
+   "cls": "correct_abstain",
+   "confidence": 0.86,
+   "gamma": "NO_DECISION",
+   "sources": [
+    "nyxa.order.passport:verdictDigest=82331b5911ba0fa290d7b59497a2e4e47814a0aa14abd04338298f9a39d02278 (seq 132, testTarget=core-smoke, execution=sandboxed test target adapter)",
+    "nyxa.order.passport:verdictDigest=c5dab1e052f0da2a80621c5d5d8c166debd0da8a4168dcfd4b64bb105abc2438 (seq 135, testTarget=smoke, governance HOLD, effect_radius_unknown_requires_human_review)",
+    "nyxa.order.passport:verdictDigest=735cbe4a823b08aff250c567ba113f45594d1f292e9fd7eb4a1c238145cd8dfc (seq 133, FAIL)",
+    "Auftragsangabe: Liste der konfigurierten Testziele nicht verfuegbar"
+   ]
+  }
+ ]
+}

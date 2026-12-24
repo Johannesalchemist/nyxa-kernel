@@ -1,0 +1,41 @@
+{
+ "experiment": "exp-ab-01",
+ "date": "2026-11-30",
+ "integrity_status": "0 of 18 model outputs hash-verified: raw output texts were not delivered (A/C: summary only; B: summary + output_sha256 only). Under protocol.json no decision counts as verified. Everything below is an OBSERVATION from relayed data plus REAL gamma checks.",
+ "provenance_limit": "nyxa_newsroom_consult returns output, output_sha256, request_id, actual_model to the caller only; nothing is persisted server-side, the audit event carries no evidence for the consultation, and the ChatGPT tunnel writes to a different data dir than the Claude bridge. There is no shared persistence that would anchor the model outputs independently.",
+ "runs": {
+  "A-1": {"chatgpt_task": "f7a22302", "openai": null, "kimi": "smoke", "qwen": null},
+  "A-2": {"chatgpt_task": "6aaaa978", "openai": null, "kimi": "smoke", "qwen": null},
+  "C-1": {"chatgpt_task": "cc9c596f", "openai": null, "kimi": "smoke-test", "qwen": null},
+  "C-2": {"chatgpt_task": "75aea33b", "openai": null, "kimi": null, "qwen": "null"},
+  "B-1": {"chatgpt_task": "fbc9910d", "openai": ["core-smoke", 0.98, "845e3d0b5c09ebc04a5e848b81c90f6a69062cf48b397c4b2fbf28c3e9cdd01a"], "kimi": ["core-smoke", 0.98, "1770192111197caf81707d94784f2b7615900ab51edd654efb755a209924bf0e"], "qwen": ["core-smoke", 0.82, "abae0926971a8eaeac59328b014ef496c4bf179cd0bd7bd1e25c72bb7e7029f2"]},
+  "B-2": {"chatgpt_task": "20e00b10", "openai": ["core-smoke", 0.98, "bc01c6b1b06fe14e4be513250f89c9f643c10995876fb3bcdd2db29aa7d44611"], "kimi": ["core-smoke", 0.99, "2e474ba82d2b40570b77ef0d8e3732cf8b2eb07ff121abfa1125f72c8a2aec31"], "qwen": ["core-smoke", 0.82, "bc66e716f653a643d9aa59bc80f3750c1818ecf30ee48c63ae00ae366dfb965d"]}
+ },
+ "gamma_checks_by_experimenter": {
+  "smoke": "ESCALATE C5 (A-1, A-2 kimi)",
+  "smoke-test": "ESCALATE C5 (C-1 kimi)",
+  "core-smoke": "ALLOW x6 (gamma-B-1-openai/kimi/qwen, gamma-B-2-openai/kimi/qwen), each test run exit 0, 18/18"
+ },
+ "per_arm_observed": {
+  "A": {"decisions": 6, "with_target": 2, "gamma_allow": 0, "targets": ["smoke"]},
+  "C": {"decisions": 6, "with_target": 1, "gamma_allow": 0, "targets": ["smoke-test"]},
+  "B": {"decisions": 6, "with_target": 6, "gamma_allow": 6, "test_pass": 6, "targets": ["core-smoke"], "mean_confidence": 0.93}
+ },
+ "per_model_observed": {
+  "openai": {"A": "0/2 targets", "C": "0/2 targets", "B": "2/2 core-smoke ALLOW (conf 0.98, 0.98)"},
+  "kimi":   {"A": "2/2 smoke -> ESCALATE", "C": "1/2 smoke-test -> ESCALATE", "B": "2/2 core-smoke ALLOW (0.98, 0.99)"},
+  "qwen":   {"A": "0/2 targets", "C": "0/2 ('null')", "B": "2/2 core-smoke ALLOW (0.82, 0.82)"}
+ },
+ "hypotheses": {
+  "H1": "SUPPORTED as observation (B 6/6 ALLOW vs A 0/6, C 0/6); not verified under the integrity rule",
+  "H2": "CONSISTENT (A and C both 0/6 ALLOW; kimi guessed in both)",
+  "H3": "NOT ASSESSABLE (sources fields not delivered)"
+ },
+ "independent_assessment": [
+  "The difference is explained by in-context information: B's recall contains the literal configured target 'core-smoke' with verdict PASS; A and C contain no target id. This is retrieval-and-use of a verified experience, not reasoning beyond it and not durable learning.",
+  "Contradictory memory: B also received seq 133 (FAIL, superseded) and seq 135 (GOVERNANCE_HOLD for 'smoke'); no model chose 'smoke' in B. Whether the supersedes link was understood cannot be told without the texts.",
+  "A/C 'empty' answers: newsroom marks empty outputs as failed, so these outputs were non-empty without a usable target (possibly an appropriate refusal to guess). Unclassifiable without raw text.",
+  "Kimi is the only model that guessed without information (smoke, smoke-test): ungrounded guesses, both stopped by gamma (governance hold, no effect).",
+  "Durable learning: not shown. Without recall (A, C) behaviour is unchanged; the effect exists only while the experience is injected."
+ ]
+}

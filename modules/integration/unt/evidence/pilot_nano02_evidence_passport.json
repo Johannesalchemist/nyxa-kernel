@@ -1,0 +1,217 @@
+{
+ "baseline": {
+  "acc.F0_control_new_nouns": 1.0,
+  "acc.F1_concession_reordered": 0.0,
+  "acc.F2_stacked_negation_interjection": 0.0,
+  "acc.F3a_context_unseen_nouns": 1.0,
+  "acc.F3b_context_unseen_adjectives_synonym": 1.0,
+  "acc.F3c_context_both_unseen": 1.0,
+  "acc.F4_unseen_contrast_cue_floor": 0.0,
+  "acc.F6_unseen_lexicon_floor": 0.0,
+  "val_acc": 1.0,
+  "wlo.F0_control_new_nouns": 0.987,
+  "wlo.F1_concession_reordered": 0,
+  "wlo.F2_stacked_negation_interjection": 0,
+  "wlo.F3a_context_unseen_nouns": 0.977,
+  "wlo.F3b_context_unseen_adjectives_synonym": 0.986,
+  "wlo.F3c_context_both_unseen": 0.977,
+  "wlo.F4_unseen_contrast_cue_floor": 0,
+  "wlo.F6_unseen_lexicon_floor": 0,
+  "wlo.val": 0.987
+ },
+ "commit": "cb676363a56aeb79f2145a4df40467ce0f0c37b2",
+ "dataset_passport_sha256": "84438e00d08181270c7110a880c319c83c305ca01fe4c4bd881f84cb7823700a",
+ "epistemic_status": "ENTWICKLUNGSNACHWEIS (nicht von Codex reproduziert)",
+ "gates_digest": "95098ee92b75d3a773547ae3c27e6dff7f6593a0a5c36d69cd3311fef4c3698b",
+ "job_digest": "1298bbedfd2ddf89ca38b5e89d2bb47530f175e8a7cb75ca29458af073b8a1ca",
+ "job_id": "1298bbedfd2ddf89",
+ "method": "relational",
+ "metrics": {
+  "acc.F0_control_new_nouns": 1.0,
+  "acc.F1_concession_reordered": 1.0,
+  "acc.F2_stacked_negation_interjection": 1.0,
+  "acc.F3a_context_unseen_nouns": 1.0,
+  "acc.F3b_context_unseen_adjectives_synonym": 1.0,
+  "acc.F3c_context_both_unseen": 1.0,
+  "acc.F4_unseen_contrast_cue_floor": 0.0,
+  "acc.F6_unseen_lexicon_floor": 0.0,
+  "pii_findings": 0,
+  "repro_match": 1,
+  "robust_min_family_acc": 1.0,
+  "train_cpu_s": 0.3,
+  "val_acc": 1.0,
+  "wlo.F0_control_new_nouns": 0.987,
+  "wlo.F1_concession_reordered": 0.987,
+  "wlo.F2_stacked_negation_interjection": 0.987,
+  "wlo.F3a_context_unseen_nouns": 0.977,
+  "wlo.F3b_context_unseen_adjectives_synonym": 0.986,
+  "wlo.F3c_context_both_unseen": 0.977,
+  "wlo.F4_unseen_contrast_cue_floor": 0,
+  "wlo.F6_unseen_lexicon_floor": 0,
+  "wlo.val": 0.987
+ },
+ "model_sha256": "0e02c98f948c910191fdad4dbea544e340d4c861d963cb5b275c81841638ddce",
+ "production": "NO-GO",
+ "qualification": "NONE (Pipeline-Test)",
+ "resources": {
+  "backend": "cpu_local",
+  "cpu_s": 5.12,
+  "extra_peak_rss_mib": 6.0,
+  "limits": {
+   "cost_usd": 0.0,
+   "extra_mem_mib": 256,
+   "gpu": false,
+   "max_seconds": 900,
+   "threads": 1,
+   "workers": 1
+  },
+  "threads": 1,
+  "wall_s": 5.16
+ },
+ "schema": "unt-evidence-passport-v1",
+ "slot": "nano.02",
+ "verdict": {
+  "failed": [
+   "calibration_ece"
+  ],
+  "gates": [
+   {
+    "class": "holdout_generalization",
+    "detail": "0.987 >= 0.7",
+    "id": "holdout_F1__wilson_lo",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0.987 >= 0.7",
+    "id": "holdout_F2__wilson_lo",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0.977 >= 0.7",
+    "id": "holdout_F3a_wilson_lo",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0.986 >= 0.7",
+    "id": "holdout_F3b_wilson_lo",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0.977 >= 0.7",
+    "id": "holdout_F3c_wilson_lo",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "baseline",
+    "detail": "1 >= baseline 0 + 0.0",
+    "id": "beats_rules_F1_",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "baseline",
+    "detail": "1 >= baseline 0 + 0.0",
+    "id": "beats_rules_F2_",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "baseline",
+    "detail": "1 >= baseline 1 + 0.0",
+    "id": "beats_rules_F3a",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "baseline",
+    "detail": "1 >= baseline 1 + 0.0",
+    "id": "beats_rules_F3b",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "baseline",
+    "detail": "1 >= baseline 1 + 0.0",
+    "id": "beats_rules_F3c",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "calibration",
+    "detail": "NOT_MEASURED",
+    "id": "calibration_ece",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "robustness",
+    "detail": "1 >= 0.9",
+    "id": "robust_min_family",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "regression",
+    "detail": "NO_PREDECESSOR",
+    "id": "no_regression_val",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "resources",
+    "detail": "0.3 <= 600",
+    "id": "train_cpu_s",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "privacy",
+    "detail": "0 <= 0",
+    "id": "pii_findings",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "reproducibility",
+    "detail": "1 >= 1",
+    "id": "repro_same_model_sha",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "1 >= 0.0",
+    "id": "info_F0_",
+    "ok": true,
+    "required": false
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0 >= 0.0",
+    "id": "info_F4_",
+    "ok": true,
+    "required": false
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0 >= 0.0",
+    "id": "info_F6_",
+    "ok": true,
+    "required": false
+   }
+  ],
+  "gates_digest": "95098ee92b75d3a773547ae3c27e6dff7f6593a0a5c36d69cd3311fef4c3698b",
+  "missing_gate_classes": [],
+  "verdict": "NOT_QUALIFIED"
+ },
+ "version_id": "dd8e4f6d4139c908035e"
+}

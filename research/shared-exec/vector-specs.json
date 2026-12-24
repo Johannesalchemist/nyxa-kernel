@@ -1,0 +1,45 @@
+{
+ "schema": "nyxa-test-vector-spec-v1",
+ "note": "Canonical test vectors are GENERATED from this spec at a given commit by build_test_vector.py (file bytes via git show <commit>:<path>, never the working tree). The vector document's sha256 is its identity; the reviewer runs exactly that document's command on the snapshot of exactly that commit.",
+ "subjects": {
+  "H6": {
+   "version": 1,
+   "command": "node --test --test-concurrency=1 modules/integration/mailbox-worker/installH6v3.test.mjs",
+   "requires": ["node", "git (repo clone of the snapshot; tests read committed bytes with git show)", "python3"],
+   "files": ["modules/integration/mailbox-worker/installH6v3.test.mjs", "modules/integration/mailbox-worker/install/build_claude_worker_h6v3_bundle.py",
+             "modules/integration/mailbox-worker/cliSandbox.mjs", "modules/integration/mailbox-worker/credProxy.mjs",
+             "modules/integration/mailbox-worker/runner-claude.mjs", "modules/integration/mailbox-worker/runner.mjs"],
+   "deployed": {
+    "opt/nyxa-mailbox-worker/cliSandbox.mjs": "modules/integration/mailbox-worker/cliSandbox.mjs",
+    "opt/nyxa-mailbox-worker/credProxy.mjs": "modules/integration/mailbox-worker/credProxy.mjs",
+    "opt/nyxa-mailbox-worker/runner-claude.mjs": "modules/integration/mailbox-worker/runner-claude.mjs",
+    "opt/nyxa-mailbox-worker/runner.mjs": "modules/integration/mailbox-worker/runner.mjs",
+    "etc/systemd/system/nyxa-claude-proxy.service": "modules/integration/mailbox-worker/systemd/nyxa-claude-proxy.service",
+    "etc/systemd/system/nyxa-claude-cli.socket": "modules/integration/mailbox-worker/systemd/nyxa-claude-cli.socket",
+    "etc/systemd/system/nyxa-claude-cli@.service": "modules/integration/mailbox-worker/systemd/nyxa-claude-cli@.service",
+    "etc/systemd/system/nyxa-claude-runner.service": "modules/integration/mailbox-worker/systemd/nyxa-claude-runner.service"
+   },
+   "expected": { "exit": 0, "pass": 5, "fail": 0, "skipped": 0 }
+  },
+  "ADR-0006": {
+   "version": 1,
+   "command": "node --test --test-concurrency=1 modules/governance/status-ledger/evidenceVerifiers.test.mjs",
+   "requires": ["node"],
+   "files": ["modules/governance/status-ledger/evidenceVerifiers.mjs", "modules/governance/status-ledger/evidenceVerifiers.test.mjs",
+             "modules/governance/status-ledger/statusLedger.mjs", "modules/governance/status-ledger/releaseGate.mjs",
+             "modules/integration/agent-mailbox/agentMailboxV1.mjs"],
+   "deployed": {},
+   "expected": { "exit": 0, "pass": 14, "fail": 0, "skipped": 0 }
+  },
+  "H8": {
+   "version": 1,
+   "command": "node --test --test-concurrency=1 modules/cognition/regeneration/regeneration.test.mjs modules/cognition/regeneration/freehandIsolated.test.mjs modules/cognition/regeneration/freehandTree.test.mjs",
+   "requires": ["node", "prlimit (util-linux)", "LIVE part: systemd user manager with cgroup v2 delegation (FREEHAND_TREE_BACKEND)"],
+   "files": ["modules/cognition/regeneration/regeneration.mjs", "modules/cognition/regeneration/freehand.mjs", "modules/cognition/regeneration/regeneration.test.mjs",
+             "modules/cognition/loop/store.mjs", "modules/cognition/rrlp/rrlp.mjs", "modules/cognition/regeneration/freehandIsolated.mjs",
+             "modules/cognition/regeneration/freehandIsolated.test.mjs", "modules/cognition/regeneration/freehandTree.test.mjs"],
+   "deployed": {},
+   "expected": { "exit": 0, "pass": 25, "fail": 0, "skipped": 4 }
+  }
+ }
+}

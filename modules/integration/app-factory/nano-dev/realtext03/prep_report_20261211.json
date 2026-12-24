@@ -1,0 +1,41 @@
+{
+ "exact": {
+  "train->test:t": 7,
+  "train->train:t": 33,
+  "train->validation:t": 11,
+  "validation->test:t": 2
+ },
+ "files_sha256": {
+  "test": "28ecfe90eea70859e7e2de387580f5a39722a2ec2f1952252c1ce2a4b52dd18e",
+  "train": "2df16925911f6c0df1e39091509fcc1881cf7f810165a65ba83921ee30f447f2",
+  "validation": "a1952d57879f7e22d0fd986cbf52aedb7d68ff3fb542b8012a5702864a3e3e0c"
+ },
+ "ids_disjoint": {
+  "train&test": 0,
+  "train&validation": 0,
+  "validation&test": 0
+ },
+ "kept": {
+  "test": 2555,
+  "train": 20809,
+  "validation": 2552
+ },
+ "near": {
+  "test->test": 2,
+  "train->test": 59,
+  "train->validation": 69,
+  "validation->test": 5
+ },
+ "removed": {
+  "test": 67,
+  "train": 162,
+  "validation": 69
+ },
+ "rows": {
+  "test": 2622,
+  "train": 20976,
+  "validation": 2621
+ },
+ "splits_sha256": "d44c9244bd3cc496f192dbf91363011b96d36be8662716634ef744e2e7218eba",
+ "train_sample": 4000
+}

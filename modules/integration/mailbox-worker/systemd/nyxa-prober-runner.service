@@ -1,0 +1,18 @@
+[Unit]
+Description=NYXA effect prober (deterministic live-effect probes, no model; answers spooled probe jobs)
+[Service]
+Type=oneshot
+User=nyxa-prober
+Group=nyxa-prober
+ExecStart=/usr/bin/node /opt/nyxa-mailbox-worker/effectProber.mjs
+TimeoutStartSec=600
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+MemoryMax=256M
+TasksMax=32
+BindReadOnlyPaths=/var/lib/nyxa-prober-spool/jobs /var/lib/nyxa-status-ledger/vectors
+BindPaths=/var/lib/nyxa-prober-spool/results
+InaccessiblePaths=-/opt/nyxa-governed-memory-mcp-runtime -/etc/nyxa -/var/lib/nyxa-agent-mailbox -/var/lib/nyxa-claude-cred -/home

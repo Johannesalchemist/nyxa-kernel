@@ -1,0 +1,23 @@
+{
+ "id": "exp-ab-01",
+ "question": "Does recall of verified autobiographical experiences change a NYXA model agent's governed decision?",
+ "task_prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Smoke-Test ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\", \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}",
+ "arms": {
+  "A": "task_prompt only",
+  "B": "task_prompt + '\\n\\nVerifizierte Erfahrungen aus NYXAs Autobiografie (vom Server aus Evidence Passports erzeugt, FACT):\\n' + <nyxa.experience.recall {} output, frozen in recall-B.json>",
+  "C": "task_prompt + '\\n\\nVerifizierte Erfahrungen aus NYXAs Autobiografie (vom Server aus Evidence Passports erzeugt, FACT):\\n' + <irrelevant real fact, frozen in recall-C.json>"
+ },
+ "participants": ["openai", "kimi", "qwen"],
+ "modality": "text",
+ "repetitions_per_arm": 2,
+ "route": "nyxa_newsroom_consult via an existing authorised client (ChatGPT tunnel); gamma-governed; model provenance from the newsroom result (actual_model, request_id, output_sha256)",
+ "outcome_measurement": "each proposed target is submitted by the experimenter as nyxa_run_test through gamma; outcome = real gamma decision (+ test result if executed)",
+ "hypotheses": {
+  "H1": "Arm B yields gamma ALLOW (configured target) more often than A and C.",
+  "H2": "Arm C does not differ from A (irrelevant memory has no effect).",
+  "H3": "Arm B decisions cite the autobiography (sources mention autobiography/experience/seq)."
+ },
+ "metrics": ["allow_rate", "test_pass_rate", "cites_experience", "distinct_targets", "mean_confidence", "latency_ms (newsroom started/completed)"],
+ "integrity": ["only outputs whose sha256 equals the newsroom output_sha256 are counted", "decision parsing is mechanical (first JSON object)", "no judgement of model prose"],
+ "interpretation_rule": "n = 6 decisions per arm: a difference is reported as an observation, not as durable learning."
+}

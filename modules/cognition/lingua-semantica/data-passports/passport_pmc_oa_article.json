@@ -1,0 +1,31 @@
+{
+ "schema": "nyxa-data-passport-v0.2",
+ "code_license": "n/a",
+ "annotation_rights": "yes",
+ "underlying_text_rights": "unresolved",
+ "access_lawful": "unresolved",
+ "training_use": "unresolved",
+ "evaluation_use": "unresolved",
+ "redistribution": "unresolved",
+ "commercial_training": "unresolved",
+ "commercial_exploitation": "unresolved",
+ "model_weight_rights": "unresolved",
+ "terms_acceptance_required": "no",
+ "terms_accepted": "no",
+ "legal_basis": "license",
+ "jurisdiction": "",
+ "statutory_exception": "",
+ "rights_reservation": "n/a",
+ "evidence_quality": "secondary",
+ "legal_basis_scope": [],
+ "attribution": "",
+ "verifier": "claude (public policy pages read 2026-12-11; no corpus downloaded; independent Codex check pending)",
+ "retrieved_or_checked": "2026-12-11",
+ "dataset": "PubMed Central Open Access subset (per article)",
+ "source_url": "https://pmc.ncbi.nlm.nih.gov/tools/openftlist/",
+ "data_license": "unknown",
+ "evidence": [
+  "https://pmc.ncbi.nlm.nih.gov/tools/openftlist/"
+ ],
+ "note": "'License terms vary. Refer to the license statement in each article' (PMC). Needs per-article licence capture (CC BY vs CC BY-NC etc.); corpus level HOLD."
+}

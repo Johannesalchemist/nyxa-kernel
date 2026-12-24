@@ -1,0 +1,33 @@
+[Unit]
+Description=NYXA isolated post-patch test runner (one approved target per connection)
+
+[Service]
+Type=simple
+User=nyxamcp
+Group=nyxamcp
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+ExecStart=/usr/bin/node /opt/nyxa-test-runner/test_runner.mjs /opt/nyxa-governed-memory-mcp-runtime/config/connector.chatgpt-dev.json /opt/nyxa-governed-memory-mcp-runtime/dist/connector/processRunner.js /var/lib/nyxa-test-runner
+StateDirectory=nyxa-test-runner
+StateDirectoryMode=0700
+TimeoutStopSec=10
+RuntimeMaxSec=200
+# The only difference to the agent units: the sandbox script may create user/mount/pid/net namespaces.
+RestrictNamespaces=user mnt pid net
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX
+UMask=0077

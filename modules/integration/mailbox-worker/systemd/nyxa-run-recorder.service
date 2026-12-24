@@ -1,0 +1,19 @@
+[Unit]
+Description=NYXA run-record recorder (content-addressed, write-once ingest of Codex runner run records)
+[Service]
+Type=oneshot
+User=nyxa-runrec
+Group=nyxa-runrec
+SupplementaryGroups=nyxa-codex
+ExecStart=/usr/bin/node /opt/nyxa-mailbox-worker/runRecorder.mjs
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+MemoryMax=256M
+TasksMax=16
+TemporaryFileSystem=/var/lib:ro
+BindReadOnlyPaths=/var/lib/nyxa-codex-spool/results/runs
+BindPaths=/var/lib/nyxa-status-ledger/runs

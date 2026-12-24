@@ -1,0 +1,6 @@
+[Unit]
+Description=Start the effect prober when the prober worker spools a probe job
+[Path]
+PathChanged=/var/lib/nyxa-prober-spool/jobs
+[Install]
+WantedBy=paths.target

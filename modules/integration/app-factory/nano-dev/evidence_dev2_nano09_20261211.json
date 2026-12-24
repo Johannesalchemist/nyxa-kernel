@@ -1,0 +1,189 @@
+{
+ "peak_rss_mib": 18.2,
+ "script_sha256": "f7ef81909a324c9e7e802c1b35a406ca8a3a32d295bcf7b53058e6e0db7fab8b",
+ "slots": {
+  "nano.09": {
+   "gates_all_seeds": {
+    "G1": true,
+    "G2": false,
+    "SHORTCUT_GATE": true
+   },
+   "seed11": {
+    "cpu_s_total": 0.4,
+    "gates": {
+     "G1": true,
+     "G2": false,
+     "SHORTCUT_GATE": true
+    },
+    "results": {
+     "H1_new_frames": {
+      "majority_in_family": 0.29,
+      "model": 1.0,
+      "n": 200,
+      "pattern": 1.0,
+      "type_pair_only": 0.24
+     },
+     "H2_passive_transfer": {
+      "majority_in_family": 1.0,
+      "model": 0.0,
+      "n": 200,
+      "pattern": 0.0,
+      "type_pair_only": 0.0
+     },
+     "H3_negation_transfer": {
+      "majority_in_family": 1.0,
+      "model": 0.315,
+      "n": 200,
+      "pattern": 0.635,
+      "type_pair_only": 0.32
+     },
+     "H4_unseen_trigger_floor": {
+      "majority_in_family": 0.295,
+      "model": 0.51,
+      "n": 200,
+      "pattern": 0.0,
+      "type_pair_only": 0.54
+     },
+     "H5_distractor": {
+      "majority_in_family": 0.645,
+      "model": 0.355,
+      "n": 200,
+      "pattern": 0.355,
+      "type_pair_only": 0.65
+     },
+     "POOLED_H1_H2_H3_H5": {
+      "model": 0.417,
+      "n": 800,
+      "pattern": 0.497
+     },
+     "in_dist": {
+      "model": 1.0,
+      "n": 300,
+      "pattern": 0.883,
+      "type_pair_only": 0.503
+     },
+     "shortcut_violations_type_pair": []
+    },
+    "train_cpu_s": 0.31
+   },
+   "seed12": {
+    "cpu_s_total": 0.36,
+    "gates": {
+     "G1": true,
+     "G2": false,
+     "SHORTCUT_GATE": true
+    },
+    "results": {
+     "H1_new_frames": {
+      "majority_in_family": 0.29,
+      "model": 0.805,
+      "n": 200,
+      "pattern": 1.0,
+      "type_pair_only": 0.0
+     },
+     "H2_passive_transfer": {
+      "majority_in_family": 1.0,
+      "model": 0.0,
+      "n": 200,
+      "pattern": 0.0,
+      "type_pair_only": 0.0
+     },
+     "H3_negation_transfer": {
+      "majority_in_family": 1.0,
+      "model": 0.295,
+      "n": 200,
+      "pattern": 0.655,
+      "type_pair_only": 0.36
+     },
+     "H4_unseen_trigger_floor": {
+      "majority_in_family": 0.29,
+      "model": 0.5,
+      "n": 200,
+      "pattern": 0.0,
+      "type_pair_only": 0.245
+     },
+     "H5_distractor": {
+      "majority_in_family": 0.7,
+      "model": 0.66,
+      "n": 200,
+      "pattern": 0.3,
+      "type_pair_only": 0.7
+     },
+     "POOLED_H1_H2_H3_H5": {
+      "model": 0.44,
+      "n": 800,
+      "pattern": 0.489
+     },
+     "in_dist": {
+      "model": 1.0,
+      "n": 300,
+      "pattern": 0.893,
+      "type_pair_only": 0.433
+     },
+     "shortcut_violations_type_pair": []
+    },
+    "train_cpu_s": 0.28
+   },
+   "seed13": {
+    "cpu_s_total": 0.38,
+    "gates": {
+     "G1": true,
+     "G2": false,
+     "SHORTCUT_GATE": true
+    },
+    "results": {
+     "H1_new_frames": {
+      "majority_in_family": 0.265,
+      "model": 1.0,
+      "n": 200,
+      "pattern": 1.0,
+      "type_pair_only": 0.235
+     },
+     "H2_passive_transfer": {
+      "majority_in_family": 1.0,
+      "model": 0.0,
+      "n": 200,
+      "pattern": 0.0,
+      "type_pair_only": 0.0
+     },
+     "H3_negation_transfer": {
+      "majority_in_family": 1.0,
+      "model": 0.0,
+      "n": 200,
+      "pattern": 0.675,
+      "type_pair_only": 0.635
+     },
+     "H4_unseen_trigger_floor": {
+      "majority_in_family": 0.27,
+      "model": 1.0,
+      "n": 200,
+      "pattern": 0.0,
+      "type_pair_only": 0.27
+     },
+     "H5_distractor": {
+      "majority_in_family": 0.695,
+      "model": 0.49,
+      "n": 200,
+      "pattern": 0.305,
+      "type_pair_only": 0.395
+     },
+     "POOLED_H1_H2_H3_H5": {
+      "model": 0.372,
+      "n": 800,
+      "pattern": 0.495
+     },
+     "in_dist": {
+      "model": 1.0,
+      "n": 300,
+      "pattern": 0.857,
+      "type_pair_only": 0.447
+     },
+     "shortcut_violations_type_pair": []
+    },
+    "train_cpu_s": 0.29
+   },
+   "status": "NOT_QUALIFIED"
+  }
+ },
+ "synthetic_only": true
+}

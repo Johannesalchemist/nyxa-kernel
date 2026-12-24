@@ -1,0 +1,36 @@
+{
+ "rules": [
+  {
+   "id": "r1",
+   "compiled": true,
+   "accuracy": 1,
+   "coverage": 0.506,
+   "valid": true,
+   "p_wrong": 0.3,
+   "insufficient": true
+  },
+  {
+   "id": "r2",
+   "compiled": true,
+   "accuracy": 0.8325,
+   "coverage": 0.495,
+   "valid": false,
+   "p_wrong": 0.6,
+   "insufficient": true
+  },
+  {
+   "id": "r3",
+   "compiled": true,
+   "accuracy": 0.82,
+   "coverage": 0.177,
+   "valid": false,
+   "p_wrong": 0.65,
+   "insufficient": true
+  }
+ ],
+ "brier_rule_wrong": 0.12416666666666666,
+ "valid": 1,
+ "total": 3,
+ "insufficient_flags": 3,
+ "insufficient_and_invalid": 2
+}

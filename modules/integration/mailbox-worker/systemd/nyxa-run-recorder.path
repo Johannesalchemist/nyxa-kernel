@@ -1,0 +1,6 @@
+[Unit]
+Description=Ingest run records when the Codex runner writes one
+[Path]
+PathChanged=/var/lib/nyxa-codex-spool/results/runs
+[Install]
+WantedBy=paths.target

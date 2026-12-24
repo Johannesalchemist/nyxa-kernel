@@ -1,0 +1,166 @@
+{
+ "data": "MASSIVE 1.1 (CC BY 4.0)",
+ "n": {
+  "en_train": 11514,
+  "en_test": 2974,
+  "de_train": 11514,
+  "de_test": 2974
+ },
+ "n_intents": 60,
+ "leak_check": {
+  "en_train_ids_in_de_test": 0,
+  "en_train_ids_in_en_test": 0
+ },
+ "runs": [
+  {
+   "transfer": "en->en",
+   "seed": 1,
+   "arm": "B_word",
+   "acc": 0.8174,
+   "macro_f1": 0.7612
+  },
+  {
+   "transfer": "en->en",
+   "seed": 1,
+   "arm": "B_char",
+   "acc": 0.8231,
+   "macro_f1": 0.7879
+  },
+  {
+   "transfer": "en->en",
+   "seed": 2,
+   "arm": "B_word",
+   "acc": 0.8225,
+   "macro_f1": 0.7716
+  },
+  {
+   "transfer": "en->en",
+   "seed": 2,
+   "arm": "B_char",
+   "acc": 0.8208,
+   "macro_f1": 0.7775
+  },
+  {
+   "transfer": "en->en",
+   "seed": 3,
+   "arm": "B_word",
+   "acc": 0.8198,
+   "macro_f1": 0.7589
+  },
+  {
+   "transfer": "en->en",
+   "seed": 3,
+   "arm": "B_char",
+   "acc": 0.8225,
+   "macro_f1": 0.7861
+  },
+  {
+   "transfer": "de->de",
+   "seed": 1,
+   "arm": "B_word",
+   "acc": 0.7744,
+   "macro_f1": 0.7063
+  },
+  {
+   "transfer": "de->de",
+   "seed": 1,
+   "arm": "B_char",
+   "acc": 0.7942,
+   "macro_f1": 0.7447
+  },
+  {
+   "transfer": "de->de",
+   "seed": 2,
+   "arm": "B_word",
+   "acc": 0.7751,
+   "macro_f1": 0.7138
+  },
+  {
+   "transfer": "de->de",
+   "seed": 2,
+   "arm": "B_char",
+   "acc": 0.8087,
+   "macro_f1": 0.7653
+  },
+  {
+   "transfer": "de->de",
+   "seed": 3,
+   "arm": "B_word",
+   "acc": 0.7761,
+   "macro_f1": 0.7163
+  },
+  {
+   "transfer": "de->de",
+   "seed": 3,
+   "arm": "B_char",
+   "acc": 0.8087,
+   "macro_f1": 0.7638
+  },
+  {
+   "transfer": "en->de zero-shot",
+   "seed": 1,
+   "arm": "B_word",
+   "acc": 0.2347,
+   "macro_f1": 0.1813
+  },
+  {
+   "transfer": "en->de zero-shot",
+   "seed": 1,
+   "arm": "B_char",
+   "acc": 0.2424,
+   "macro_f1": 0.1957
+  },
+  {
+   "transfer": "en->de zero-shot",
+   "seed": 2,
+   "arm": "B_word",
+   "acc": 0.2478,
+   "macro_f1": 0.1752
+  },
+  {
+   "transfer": "en->de zero-shot",
+   "seed": 2,
+   "arm": "B_char",
+   "acc": 0.2367,
+   "macro_f1": 0.1739
+  },
+  {
+   "transfer": "en->de zero-shot",
+   "seed": 3,
+   "arm": "B_word",
+   "acc": 0.2441,
+   "macro_f1": 0.1712
+  },
+  {
+   "transfer": "en->de zero-shot",
+   "seed": 3,
+   "arm": "B_char",
+   "acc": 0.2404,
+   "macro_f1": 0.1758
+  },
+  {
+   "transfer": "en->en",
+   "seed": 1,
+   "arm": "CTRL_worker_id_only",
+   "acc": 0.0864,
+   "macro_f1": 0.061
+  },
+  {
+   "transfer": "en->en",
+   "seed": 1,
+   "arm": "CTRL_length_only",
+   "acc": 0.0585,
+   "macro_f1": 0.0086
+  },
+  {
+   "transfer": "en->en",
+   "seed": 1,
+   "arm": "CTRL_shuffled_labels",
+   "acc": 0.0343,
+   "macro_f1": 0.0168
+  }
+ ],
+ "majority_acc_en_test": 0.0703,
+ "wall_s": 683.2,
+ "peak_rss_mb": 243.6
+}

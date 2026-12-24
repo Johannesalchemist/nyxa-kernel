@@ -1,0 +1,31 @@
+{
+ "schema": "nyxa-data-passport-v0.2",
+ "code_license": "n/a",
+ "annotation_rights": "unresolved",
+ "underlying_text_rights": "unresolved",
+ "training_use": "unresolved",
+ "redistribution": "unresolved",
+ "model_weight_rights": "unresolved",
+ "terms_acceptance_required": "no",
+ "terms_accepted": "no",
+ "attribution": "Wojatzki et al., Universität Hamburg, CC BY",
+ "verifier": "claude (public metadata read, no data downloaded for HOLD items; independent Codex check pending)",
+ "retrieved_or_checked": "2026-12-11",
+ "dataset": "GermEval 2017 (sentiment)",
+ "source_url": "https://ltdata1.informatik.uni-hamburg.de/germeval2017/",
+ "data_license": "CC-BY",
+ "evidence": [
+  "https://ltdata1.informatik.uni-hamburg.de/germeval2017/"
+ ],
+ "note": "PRECAUTIONARY HOLD (owner/Ari review 2026-12-11): CC BY stated on the dataset page, but the rights chain of the contained social-media/news texts is unresolved. Local results already produced from this data (commit 4595001) stay as dev evidence but are not to be extended, redistributed or used for weights until cleared. Data was already retrieved on 2026-12-11 before this HOLD (local copy outside git, files hashed in germeval/SOURCE-MANIFEST-GERMEVAL2017.json); acquire is held for any further retrieval.",
+ "legal_basis": "license",
+ "jurisdiction": "",
+ "statutory_exception": "",
+ "rights_reservation": "unresolved",
+ "evidence_quality": "secondary",
+ "access_lawful": "unresolved",
+ "evaluation_use": "unresolved",
+ "commercial_training": "unresolved",
+ "commercial_exploitation": "unresolved",
+ "legal_basis_scope": []
+}
