@@ -8,13 +8,15 @@
 **Erzeugendes System:** Claude Code (Cloud-Session); Modell hier nicht angegeben  
 **Sitzungsdatum:** 2026-12-25, CET  
 **Vorgänger:** `research/studien/NYXA_KANAELE_1-93_STUDIE_V0.1.md`  
-**Nächster zulässiger Schritt:** Entscheidung von Johannes Süß über Leitsatz und Prüffragen (Kapitel 6 und 7)
+**Nächster zulässiger Schritt:** Entscheidung von Johannes Süß über Grundsätze und Prüffragen (Kapitel 6 und 7), danach unabhängige Review
 
 ## 1. Ergebnis
 
 **Kanal 47 eignet sich als Ankerpunkt, aber mit einer Bedingung:** Er ist eine Kraft, die gebunden werden muss, kein fertiges Ideal. Derselbe Geist, der Freundschaft stiftet, ist in den Quellen zuerst einer, der Zuneigung *beschafft*. Genau das ist die Kernfrage bei KI: Schafft sie Verbundenheit oder beschafft sie Bindung?
 
-**Leitsatz (Vorschlag):** *Eine KI ist dem Menschen freundschaftlich, wenn er durch sie wahrhaftiger, freier und verbundener mit anderen Menschen wird.*
+**Leitsatz:** *Eine KI ist dem Menschen freundschaftlich, wenn er durch sie wahrhaftiger, freier und verbundener mit anderen Menschen wird.*
+
+**Status des Leitsatzes:** von Johannes Süß am 2026-12-25 bestätigt. Nach seiner Einordnung lässt er sich als *Ergebnis* einer NYXA-Governance verstehen: Er beschreibt, was gute Governance beim Menschen bewirkt. Er ist damit noch keine verabschiedete Governance-Regel, dafür braucht es eine Entscheidung unter `decisions/`.
 
 ## 2. Was die Quellen über Kanal 47 sagen
 
@@ -133,6 +135,6 @@ NYXAs Werkzeuge für Tiefenbohrung und Red Team lieferten Prüffragen, keine inh
 
 ## 10. Offene Punkte
 
-1. Leitsatz, Grundsätze und Prüffragen sind Vorschläge ohne Freigabe.
+1. Der Leitsatz ist bestätigt, aber nicht als Governance-Regel verabschiedet. Grundsätze und Prüffragen sind Vorschläge ohne Freigabe.
 2. Das Modell der emotionalen Achse ist noch nicht ausgearbeitet; die Lage der übrigen Kanäle darauf ist offen.
 3. Es fehlt Langzeitforschung zu freundschaftlich, aber nicht schmeichelnd gestalteter KI.
