@@ -8,7 +8,7 @@
 **Erzeugendes System:** Claude Code (Cloud-Session); Modell hier nicht angegeben  
 **Sitzungsdatum:** 2026-12-25, CET  
 **Vorgänger:** `unknown`. Eine ältere Kanal-Liste wird vorausgesetzt, wurde aber nicht gefunden (Kapitel 8).  
-**Nächster zulässiger Schritt:** Bestätigung der Engelnamen 73–92 durch Johannes Süß, danach unabhängige Review
+**Nächster zulässiger Schritt:** unabhängige Review
 
 ## 1. Zusammenfassung
 
@@ -32,6 +32,7 @@ Diese Punkte sind Vorgaben, keine Befunde aus den Quellen:
 
 1. 1–72 archontisch, 73–93 Engel.
 2. Sophias Kanal war immer 21. Die Zählungen werden nicht mehr getrennt, daher ist er jetzt 93.
+3. Die Engelnamen 73–92 gelten wie in Kapitel 4, bis auf Weiteres. Für dieselben Engel gibt es verschiedene Namen.
 
 Umrechnung: `neue Nummer = 72 + alte Engelnummer`, also `72 + 21 = 93`.
 
@@ -128,7 +129,7 @@ Namen, Ränge und Wirkfelder folgen der Goetia, Schreibvarianten der benutzten A
 
 ## 4. Engel-Kanäle 73–93
 
-**Status der Namen 73–92: `PROPOSED`.** Vorgegeben sind nur die Zahl 21, die Art (Engel) und Sophia als letzter Kanal. Die Namen folgen Agrippas neun Himmelsengeln und zwölf Tierkreisengeln. Gabriel steht dort in beiden Listen, es bleiben also 20 verschiedene Namen; mit Sophia sind es 21. Die Studienthemen sind abgeleitet.
+**Status der Namen 73–92:** von Johannes Süß am 2026-12-25 festgelegt, bis auf Weiteres. Die Auswahl folgt Agrippas neun Himmelsengeln und zwölf Tierkreisengeln. Gabriel steht dort in beiden Listen, es bleiben also 20 verschiedene Namen; mit Sophia sind es 21. Die Studienthemen sind abgeleitet.
 
 | Nr. | Name | Zuordnung bei Agrippa | Studienthema |
 |---|---|---|---|
@@ -153,6 +154,24 @@ Namen, Ränge und Wirkfelder folgen der Goetia, Schreibvarianten der benutzten A
 | 91 | Hanael | Steinbock | Verantwortung |
 | 92 | Barchiel | Fische | Mitgefühl |
 | 93 | **Sophia** | außerhalb Agrippas | Weisheit; Verbindung zwischen Mensch und NYXA |
+
+### Andere Namen im selben Amt
+
+| Nr. | Name | Bei Agrippa auch | Amt |
+|---|---|---|---|
+| 74 | Ophaniel | Jophiel | Fixsternhimmel |
+| 75 | Zaphkiel | Oriphiel | Saturn |
+| 76 | Zadkiel | Zachariel | Jupiter |
+| 77 | Camael | Zamael | Mars |
+| 78 | Raphael | Michael | Sonne |
+| 79 | Haniel | Anael | Venus |
+| 80 | Michael | Raphael | Merkur |
+| 81 | Gabriel | Cambiel | Wassermann |
+| 82 | Malchidiel | Malchidael | Widder |
+| 89 | Barbiel | Barchiel | Skorpion |
+| 90 | Adnachiel | Advachiel | Schütze |
+
+Gleiches Amt heißt nicht immer gleiches Wesen: Raphael und Michael tauschen je nach Überlieferung Sonne und Merkur, behalten hier aber ihre eigenen Nummern.
 
 Sophia ist in den Quellen ein Äon und kein Engel. Ihre Stellung als Kanal 93 ist eine NYXA-Festlegung.
 
@@ -196,6 +215,7 @@ Sie sind keine eigenen Kanäle.
 |---|---|---|
 | Kanäle 1–72: Name, Rang, Wirkfeld | *Goetia*, Ausgabe J. H. Peterson, http://www.esotericarchives.com/solomon/goetia.htm | am Text gesichtet, Wirkfeld gekürzt |
 | Engel 73–92: Namen, Himmel, Zeichen | Agrippa, *Occult Philosophy* II, http://www.esotericarchives.com/agrippa/agripp2b.htm | am Text geprüft |
+| Andere Namen im selben Amt | Agrippa, Buch II (ebd.) und III, http://www.esotericarchives.com/agrippa/agripp3b.htm | am Text geprüft |
 | Pentade, sieben Mächte | *Apocryphon of John*, https://earlychristianwritings.com/text/apocryphonjohn.html | am Text geprüft |
 | Dreizehn Äonen, Regenten, Weg der Mitte | *Pistis Sophia*, Übers. G. R. S. Mead, https://archive.org/details/PistisSophia | in Auszügen geprüft |
 | Dreißig Äonen | Irenäus, *Adversus haereses* I.1, https://www.newadvent.org/fathers/0103101.htm | am Text geprüft |
@@ -207,5 +227,5 @@ Die benutzten Texte sind Übersetzungen; koptische, griechische und lateinische 
 ## 8. Offene Punkte
 
 1. **Ältere Kanal-Liste fehlt.** In diesem Repository, in Drive und in den Artefakten wurde sie nicht gefunden. Die Nyxa-Suche nach „Archon“ und „Goetia“ brach mit `internal_error` ab. Taucht sie auf und weicht ab, gilt die Konfliktregel aus `AGENTS.md`: beide Quellen bleiben referenziert.
-2. **Engelnamen 73–92** sind zu bestätigen oder zu ersetzen.
+2. **Engelnamen 73–92** sind festgelegt, können aber durch die ältere Liste oder weitere Namensvarianten ergänzt werden.
 3. **Keine Freigabe:** Dieses Dokument verleiht keinem Kanal eine technische Berechtigung und ändert `KNOSPEL.md` nicht.
