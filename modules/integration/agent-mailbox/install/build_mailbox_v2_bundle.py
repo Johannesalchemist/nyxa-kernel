@@ -33,7 +33,7 @@ precheck = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{
 trio_pre = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "MBV2_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items() if k != 'toolbox/agentMailboxV1.js')
 trio_ok = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || exit 1' for k, v in LIVE.items() if k != 'toolbox/agentMailboxV1.js')
 sys.path.insert(0, str(ROOT / "integration/service-lifecycle")); from bundle_lib import shell_block
-restart = 'stop_all() { echo "STOP (test variant: skipped)"; }; restart_all() { echo "RESTART (test variant: skipped)"; }; lc_requiesce() { :; }' if test_root else shell_block("mailbox-v2-" + kind)
+restart = 'stop_all() { echo "STOP (test variant: skipped)"; }; gated_stop() { stop_all; }; restart_all() { echo "RESTART (test variant: skipped)"; }; lc_requiesce() { :; }' if test_root else shell_block("mailbox-v2-" + kind)
 units_check = "true" if test_root else 'lc_verify_active || exit 1'
 head = f"""#!/bin/bash
 # MAILBOX-DRIFT-01 [{kind}]: mailbox core release {man['source_commit'][:12]} (sha256 {f['sha256'][:16]}). Pinned, reversible where stated. Scope: dist/toolbox/agentMailboxV1.js.
@@ -42,7 +42,7 @@ cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then echo "MBV2_RESUME (consumers
 NEW={f['sha256']}; OLD={LIVE['toolbox/agentMailboxV1.js']}
 die() {{ echo "MBV2_ABORT $*"; exit 7; }}
 {restart}
-quiesce() {{ stop_all || die "could not stop the consumers"; QUIET=1; }}   # Codex HIGH (races): no consumer may write while this bundle inventories, snapshots or swaps
+quiesce() {{ gated_stop || die "could not stop the consumers"; QUIET=1; }}   # Codex HIGH (races): no consumer may write while this bundle inventories, snapshots or swaps
 resume() {{ if restart_all; then QUIET=0; return 0; fi; return 1; }}
 restore_file() {{ install -o "$(stat -c %U $BK/agentMailboxV1.js)" -g "$(stat -c %G $BK/agentMailboxV1.js)" -m "$(stat -c %a $BK/agentMailboxV1.js)" $BK/agentMailboxV1.js $T; }}
 restore() {{ lc_requiesce && restore_file && restart_all && QUIET=0; }}   # Codex m-7074afd8 HIGH: consumers started by a failed resume are stopped again BEFORE the file is replaced

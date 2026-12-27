@@ -16,8 +16,9 @@ def shell_block(bundle_id: str) -> str:
     skip = "".join(f" -e {u}" for u in NOT_CONSUMERS)
     out += f"units() {{ {{ printf '%s\\n' {KNOWN}; runtime_consumers; }} | sort -u | grep -vxF -e \"${{SELF:-none}}\"{skip}; }}\n"
     out += f"BUNDLE_ID={bundle_id}\n" + (HERE / "lifecycle.sh").read_text()
-    out += '\nLC_PROBE_DIR="$LC_DIR/probes"; install -d -m 0700 "$LC_DIR" && install -d -m 0700 "$LC_PROBE_DIR" || exit 7\n'
-    put = lambda data, name, mode: f"printf %s {base64.b64encode(data).decode()} | base64 -d > \"$LC_PROBE_DIR/{name}\" && chmod {mode} \"$LC_PROBE_DIR/{name}\" || exit 7\n"
+    out += '\nLC_PROBE_DIR="$LC_DIR/probes"; lc__lock || exit $?; install -d -m 0700 "$LC_PROBE_DIR" || exit 7\n'
+    put = lambda data, name, mode: f"printf %s {base64.b64encode(data).decode()} | base64 -d | lc_put_probe {name} {mode} || exit 7\n"
     for u, k in PROBES.items(): out += put((HERE / "probes" / f"{k}.probe").read_bytes(), f"{u}.probe", 700)
     for u, h in HOSTS.items(): out += put(("\n".join(h) + "\n").encode(), f"{u}.hosts", 600)
+    out += 'gated_stop() { local r; stop_all; r=$?; [ $r = 9 ] && { echo "LC_STOP_AND_RESTART_FAILED: consumers may be down, run --recover-services"; exit 8; }; return $r; }\n'
     return out + f'LC_REQUIRE_PROBES="{" ".join(PROBES)}"\n'

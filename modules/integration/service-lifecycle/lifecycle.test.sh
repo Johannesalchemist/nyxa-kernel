@@ -62,7 +62,11 @@ if [ "$(id -u)" = 0 ]; then O=$(run 'stop_all >/dev/null; chown nobody $LC_DIR/t
 O=$(run 'stop_all >/dev/null; grep -v "^k1.service\|^dc.service\|^tm.timer\|^rem.service" $ST > $ST.n; mv $ST.n $ST; restart_all; echo rc=$?; ls $LC_DIR')
 has "$O" "LC_UNIT_MISSING" && has "$O" "rc=1" && has "$O" "tx.open" && ! has "$O" "verified" && ok "missing units => failure, transaction kept (never archived as success)" || bad "missing" "$O"
 # 8 probes / function proof
-O=$(run 'LC_REQUIRE_PROBES="k1.service dc.service"; stop_all >/dev/null; restart_all; echo rc=$?')
+O=$(run 'LC_REQUIRE_PROBES="k1.service"; stop_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2; ls $LC_DIR | grep -c tx'; run 'LC_REQUIRE_PROBES="k1.service"; echo x > $LC_PROBE_DIR/k1.service.probe; stop_all; echo rc=$?')
+[ "$(echo "$O" | grep -c "LC_PROBE_MISSING k1.service")" = 2 ] && [ "$(echo "$O" | grep -c "rc=22")" = 2 ] && has "$O" "k1.service active" && ok "required probe missing or not executable: refused before any stop" || bad "probe preflight" "$O"
+O=$(run 'LC_REQUIRE_PROBES="k1.service"; printf "#!/bin/sh\necho x; exit 3\n" > $LC_PROBE_DIR/k1.service.probe; chmod +x $LC_PROBE_DIR/k1.service.probe; stop_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2')
+has "$O" "LC_BASELINE_EMPTY k1.service (required" && has "$O" "rc=22" && has "$O" "k1.service active" && ok "required probe whose baseline call fails: refused before any stop" || bad "probe preflight rc" "$O"
+O=$(run 'stop_all >/dev/null; LC_REQUIRE_PROBES="k1.service dc.service"; restart_all; echo rc=$?')
 has "$O" "PROBE_MISSING_FAIL_CLOSED" && has "$O" "rc=1" && ok "required unit without probe fails closed (active unit is not enough)" || bad "probe missing" "$O"
 O=$(run 'LC_REQUIRE_PROBES="k1.service"; printf "#!/bin/sh\necho seen; exit 0\n" > $LC_PROBE_DIR/k1.service.probe; chmod +x $LC_PROBE_DIR/k1.service.probe; stop_all >/dev/null; restart_all; echo rc=$?')
 has "$O" "PROBE_OK k1.service" && has "$O" "rc=0" && ok "passing probe accepted" || bad "probe ok" "$O"
@@ -199,7 +203,7 @@ O=$(run 'stop_all >/dev/null; sync() { [ "${1:-}" = "$LC_DIR/done" ] && return 1
 has "$O" "LC_SYNC_FAILED" && ! has "$O" "rc=0" && ok "fsync of the archive directory is checked (no success if the archive entry is not durable)" || bad "done sync" "$O"
 # 23 requiesce covers every listed consumer and treats unknown status as failure (Codex #5)
 O=$(run 'stop_all >/dev/null; setf off.service 2 active; lc_requiesce; echo rc=$?; cat $ST | grep "^off" | cut -d" " -f1,2')
-has "$O" "off.service (re-quiesce)" && has "$O" "off.service inactive" && has "$O" "rc=0" && ok "re-quiesce also stops a consumer that was inactive at begin but runs now" || bad "requiesce inactive" "$O"
+has "$O" "STOP off.service" && has "$O" "off.service inactive" && has "$O" "rc=0" && ok "re-quiesce also stops a consumer that was inactive at begin but runs now" || bad "requiesce inactive" "$O"
 O=$(run 'stop_all >/dev/null; setf k1.service 2 weird; lc_requiesce; echo rc=$?')
 has "$O" "LC_STATUS_UNKNOWN k1.service" && has "$O" "rc=1" && ok "re-quiesce: unknown unit status is a failure, not 'stopped'" || bad "requiesce unknown" "$O"
 O=$(run 'stop_all >/dev/null; setf k1.service 2 active; eval "__orig_$(declare -f systemctl)"; systemctl() { if [ "$1" = stop ] && [ "$2" = k1.service ]; then return 0; fi; __orig_systemctl "$@"; }; lc_requiesce; echo rc=$?')
@@ -234,7 +238,7 @@ has "$O" "LC_STOP_FAILED rem.service" && has "$O" "LC_STOP_REVERTED" && has "$O"
 O=$(run "$SF"'; SRC=0; stop_all; echo rc=$?; cat $ST | cut -d" " -f1,2')
 has "$O" "LC_STILL_RUNNING rem.service" && has "$O" "rc=1" && has "$O" "^k1.service active" && ok "a unit that ignores the stop is noticed before anything is changed" || bad "stop ignored" "$O"
 O=$(run "$SF"'; printf "#!/bin/sh\nexit 1\n" > $LC_PROBE_DIR/dc.service.probe; chmod +x $LC_PROBE_DIR/dc.service.probe; stop_all; echo rc=$?; ls $LC_DIR')
-has "$O" "LC_STOP_REVERT_FAILED" && has "$O" "rc=1" && has "$O" "tx.open" && ok "failed stop + failed restart: transaction kept for lc_recover, nothing claimed" || bad "stop revert fail" "$O"
+has "$O" "LC_STOP_REVERT_FAILED" && has "$O" "rc=9" && has "$O" "tx.open" && ok "failed stop + failed restart: transaction kept for lc_recover, nothing claimed" || bad "stop revert fail" "$O"
 O=$(run 'stop_all >/dev/null; BUNDLE_ID=b2; stop_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2')
 has "$O" "rc=20" && ! has "$O" "LC_STOP_INCOMPLETE" && has "$O" "k1.service inactive" && ok "a refused begin never starts units of a foreign transaction" || bad "refused begin" "$O"
 # 30 a unit that is just stopping (half of a restart) is not recorded as inactive
@@ -254,14 +258,25 @@ O=$(env $PX FAKE_UNIT=y FAKE_EST=443 bash $PB/y.service.probe baseline 2>&1)
 [ "$(echo "$O" | tr '\n' ' ')" = "1.2.3.4:443 1.2.3.5:443 [2001:db8::1]:443 " ] && ok "established probe: baseline holds all addresses of the connected host, none of other hosts" || bad "siblings" "$O"
 SIB=$O; O=$(env $PX FAKE_UNIT=y FAKE_EST=443 FAKE_PEER=1.2.3.5 LC_BASELINE="$SIB" bash $PB/y.service.probe 2>&1; echo rc=$?); has "$O" rc=0 && ok "established probe: reconnect to a sibling address accepted" || bad "sibling ok" "$O"
 for q in "9.9.9.9 443" "1.2.3.5 22"; do set -- $q; O=$(env $PX FAKE_UNIT=y FAKE_EST=$2 FAKE_PEER=$1 LC_BASELINE="$SIB" bash $PB/y.service.probe 2>&1; echo rc=$?); has "$O" rc=1 && ok "established probe: $1:$2 is not accepted" || bad "sibling neg $q" "$O"; done
-O=$(env $PX FAKE_UNIT=y FAKE_EST=443 FAKE_PEER=7.7.7.7 bash $PB/y.service.probe baseline 2>&1); [ "$O" = "7.7.7.7:443" ] && ok "established probe: a peer outside the named hosts adds nothing" || bad "sibling foreign" "$O"
+O=$(env $PX FAKE_UNIT=y FAKE_EST=443 FAKE_PEER=7.7.7.7 bash $PB/y.service.probe baseline 2>&1); [ -z "$O" ] && ok "established probe: a connection to another host is no baseline when the hosts are named" || bad "sibling foreign" "$O"
+# 33 Codex m-cbfe6b7f: unchecked inventory write, unsafe retry, exit code
+O=$(run 'printf() { case "$*" in *k1.service*active*) return 1;; esac; builtin printf "$@"; }; stop_all; echo rc=$?; cat $ST | grep "^dc\|^k1" | cut -d" " -f1,2; ls $LC_DIR | grep -c tx')
+has "$O" "LC_WRITE_FAILED units" && ! has "$O" "rc=0" && has "$O" "dc.service active" && has "$O" "k1.service active" && ok "unit record that cannot be written: refused, nothing stopped, no transaction" || bad "units write" "$O"
+O=$(run 'stop_all >/dev/null; setf off.service 2 active; setf dc.service 2 active; stop_all; echo rc=$?; cat $ST | cut -d" " -f1,2 | tr "\n" ";"; restart_all; echo rc2=$?; cat $ST | cut -d" " -f1,2 | tail -7')
+has "$O" "LC_ADOPT_OPEN_TX" && has "$O" "rc=0" && has "$O" "off.service inactive;" && has "$O" "dc.service inactive;" && has "$O" "rc2=0" && ok "retry stops every listed consumer again, also one that was inactive at begin" || bad "retry" "$O"
+O=$(run 'stop_all >/dev/null; echo "new.service active service no enabled" >> $ST; eval "__u_$(declare -f units)"; units() { __u_units; echo new.service; }; stop_all; echo rc=$?; ls $LC_DIR')
+has "$O" "LC_CONSUMER_SET_CHANGED new.service" && has "$O" "rc=22" && has "$O" "tx.open" && ok "retry with a consumer the transaction does not know: refused" || bad "retry set" "$O"
+O=$(run 'LC_PROBE_DIR=$W/pp; mkdir -p $LC_PROBE_DIR; echo x | lc_put_probe a.probe 700; echo rc=$?; lc__lock; echo x | lc_put_probe a.probe 700; echo rc2=$?; stat -c %a $LC_PROBE_DIR/a.probe; ls $LC_PROBE_DIR | grep -c tmp')
+has "$O" "LC_NOT_LOCKED" && has "$O" "rc=1" && has "$O" "rc2=0" && has "$O" "^700" && ok "probes are only installed under the lock, atomically" || bad "put probe" "$O"
+O=$(run 'eval "$(python3 -I -c "import sys; sys.path.insert(0, \"$HERE\"); import bundle_lib; print([l for l in bundle_lib.shell_block(\"t\").splitlines() if l.startswith(\"gated_stop\")][0])")"; stop_all() { return 9; }; (gated_stop); echo rc=$?; stop_all() { return 1; }; (gated_stop); echo rc2=$?')
+has "$O" "rc=8" && has "$O" "rc2=1" && ok "bundles exit 8 when consumers may be down, not the harmless code" || bad "gated stop" "$O"
 # 20 production variant of the limit bundle (built without --test-root; only static properties, nothing is executed)
 PROD=$W/prod-limit.sh
 if python3 -I $HERE/../agent-mailbox/install/build_mailbox_limit_bundle.py $PROD >/dev/null 2>&1; then
   bash -n $PROD && ok "production limit bundle: shell syntax valid" || bad "prod syntax"
   grep -q '^restore() {.*lc_requiesce && restore_file' $PROD && ok "production bundle re-quiesces consumers before an automatic rollback replaces the file" || bad "prod requiesce"
   ! grep -q 'systemctl cat "\$u" >/dev/null 2>&1 && echo "\$u"' $PROD && grep -q '^units() ' $PROD && ok "production bundle does not drop missing units from the consumer list" || bad "prod units filter"
-  [ "$(grep -c '\.probe" || exit 7$' $PROD)" = 5 ] && grep -q 'LC_REQUIRE_PROBES=' $PROD && grep -q 'lc_requiesce()' $PROD && grep -q 'lc__bundle_ok()' $PROD && ok "production bundle embeds lifecycle.sh (recovery checks), all five probes and requires them" || bad "prod embed"
+  [ "$(grep -c 'lc_put_probe .*\.probe 700 || exit 7$' $PROD)" = 5 ] && [ "$(grep -n '^LC_PROBE_DIR=.*lc__lock' $PROD | cut -d: -f1)" -lt "$(grep -n 'base64 -d | lc_put_probe' $PROD | head -1 | cut -d: -f1)" ] && grep -q 'LC_REQUIRE_PROBES=' $PROD && grep -q 'lc_requiesce()' $PROD && grep -q 'lc__bundle_ok()' $PROD && ok "production bundle embeds lifecycle.sh (recovery checks), all five probes and requires them" || bad "prod embed"
   grep -q '^rollback_die() ' $PROD && ! grep -q '{ restore; die ' $PROD && ok "production bundle: install/hash failures use rollback_die (never claims 'restored' when the restore failed)" || bad "prod rollback_die"
   grep -q 'lc_verify_active || exit 1' $PROD && ok "production bundle: --verify checks the units that were active before the change" || bad "prod verify_active"
 else bad "production limit bundle could not be built"; fi

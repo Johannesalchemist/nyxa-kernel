@@ -12,7 +12,7 @@ patch = (HERE / "harden_gamma.py").read_bytes(); OLD = re.search(rb'^OLD = "([0-
 NEW = "4ff62ec34c88957b225aea965230bf8edcd08d2e884b65f222af6c550d4a8c35"
 PINS = {"policy/modes.js": "bf6c95bded70cbe0e72e9339fd4e919b8acd0395be302e3777e64c75609647e5", "srm/types.js": "64fef70b81101286d00ee09a99fd649a776d278735849ebc0178303499e35a36",
         "connector/pathGuard.js": "b444f56faa62251967a926a0c1b7683e400b7bf7f5581108cebcea77e720f852", "connector/errors.js": "48f6cde632a45ca7251ae98f311e68890a7605c1235864988fc2c4c92b50fa3e"}
-services = 'stop_all() { echo "STOP (test variant: skipped)"; }; restart_all() { echo "RESTART (test variant: skipped)"; return ${GH_TEST_RESTART_RC:-0}; }; lc_requiesce() { :; }; lc_verify_active() { :; }' if root else shell_block("gamma-hardening-01")
+services = 'stop_all() { echo "STOP (test variant: skipped)"; }; gated_stop() { stop_all; }; restart_all() { echo "RESTART (test variant: skipped)"; return ${GH_TEST_RESTART_RC:-0}; }; lc_requiesce() { :; }; lc_verify_active() { :; }' if root else shell_block("gamma-hardening-01")
 smoke = r'''
 import { pathToFileURL } from "node:url"; const { evaluateProposal: g } = await import(pathToFileURL(process.argv[2]).href);
 const now = Date.parse("2026-12-27T11:00:00Z"), p = (o) => ({ target: "root:/README.md", estimatedIrreversibility: "I3", claims: [{ tag: "CLAIM", source: "s" }], ...o });
@@ -32,7 +32,7 @@ sha() {{ sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }}
 cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then echo "GH_RESUME (consumers were stopped by this bundle)"; restart_all; fi; }}; trap cleanup EXIT
 die() {{ echo "GH_ABORT $*"; exit 7; }}
 {services}
-quiesce() {{ stop_all || die "could not stop the consumers"; QUIET=1; }}
+quiesce() {{ gated_stop || die "could not stop the consumers"; QUIET=1; }}
 resume() {{ if restart_all; then QUIET=0; return 0; fi; return 1; }}
 put() {{ install -o "$(stat -c %u "$BK/gamma.js")" -g "$(stat -c %g "$BK/gamma.js")" -m "$(stat -c %a "$BK/gamma.js")" "$1" "$T.gh-new" && sync "$T.gh-new" && mv -f "$T.gh-new" "$T" && sync "$D/governance"; }}
 restore() {{ lc_requiesce && put "$BK/gamma.js" && [ "$(sha "$T")" = $OLD ] && resume; }}

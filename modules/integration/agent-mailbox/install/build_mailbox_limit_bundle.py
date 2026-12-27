@@ -28,7 +28,7 @@ P = (lambda p: f"{test_root}{p}") if test_root else (lambda p: p)
 RT, STORE, BK = P("/opt/nyxa-governed-memory-mcp-runtime"), P("/var/lib/nyxa-agent-mailbox"), P("/var/lib/nyxa-admin/backup-mailbox-limit500")
 trio = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "MBL_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items() if k != "toolbox/agentMailboxV1.js")
 sys.path.insert(0, str(ROOT / "integration/service-lifecycle")); from bundle_lib import shell_block
-restart = 'stop_all() { echo "STOP (test variant: skipped)"; }; restart_all() { echo "RESTART (test variant: skipped)"; }; lc_requiesce() { :; }; units() { :; }' if test_root else shell_block("mailbox-limit500")
+restart = 'stop_all() { echo "STOP (test variant: skipped)"; }; gated_stop() { stop_all; }; restart_all() { echo "RESTART (test variant: skipped)"; }; lc_requiesce() { :; }; units() { :; }' if test_root else shell_block("mailbox-limit500")
 units_check = "true" if test_root else 'lc_verify_active || exit 1'
 # Behavioural proof of the EFFECTIVE limit on a module file, in a throw-away store (never the live store): 500 open messages succeed, the 501st is refused,
 # an existing message is still idempotent, unauthenticated/foreign recipients are still refused. Same test runs before install (payload) and after (installed file).
@@ -54,7 +54,7 @@ cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then echo "MBL_RESUME (consumers 
 NEW={sha(new)}; OLD={LIVE['toolbox/agentMailboxV1.js']}
 die() {{ echo "MBL_ABORT $*"; exit 7; }}
 {restart}
-quiesce() {{ stop_all || die "could not stop the consumers"; QUIET=1; }}
+quiesce() {{ gated_stop || die "could not stop the consumers"; QUIET=1; }}
 resume() {{ if restart_all; then QUIET=0; return 0; fi; return 1; }}
 restore_file() {{ install -o "$(stat -c %U $BK/agentMailboxV1.js)" -g "$(stat -c %G $BK/agentMailboxV1.js)" -m "$(stat -c %a $BK/agentMailboxV1.js)" $BK/agentMailboxV1.js $T; }}
 restore() {{ lc_requiesce && restore_file && restart_all && QUIET=0; }}   # Codex m-7074afd8 HIGH: consumers started by a failed resume are stopped again BEFORE the file is replaced
