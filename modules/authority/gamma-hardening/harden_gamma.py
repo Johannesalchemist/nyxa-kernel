@@ -34,7 +34,7 @@ const UTC_TIMESTAMP = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?
     }
     for (const [index, claim] of proposal.claims.entries()) {
 """),
-("            const age = context.now - Date.parse(claim.asOf);\n", "            const age = typeof claim.asOf === "string" && UTC_TIMESTAMP.test(claim.asOf) ? context.now - Date.parse(claim.asOf) : NaN;\n"),
+("            const age = context.now - Date.parse(claim.asOf);\n", '            const age = typeof claim.asOf === "string" && UTC_TIMESTAMP.test(claim.asOf) ? context.now - Date.parse(claim.asOf) : NaN;\n'),
 ("""    if (context.toolPolicy.executionRisk === "high") {
 """, """    if (!EXECUTION_RISKS.includes(context.toolPolicy.executionRisk)) {
         return deny("C5", "execution_risk_unrecognized");
