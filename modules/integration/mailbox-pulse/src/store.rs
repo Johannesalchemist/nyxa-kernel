@@ -31,6 +31,8 @@ pub struct Msg {
     pub events: Vec<Event>,
     pub state: String,
     pub head: String,
+    /// Hash of the immutable message itself (the head moves on with every event).
+    pub sha: String,
 }
 
 pub struct Loaded {
@@ -127,6 +129,7 @@ pub fn load_message(store: &Path, id: &str) -> Result<Msg, String> {
     if !fs::symlink_metadata(&dir).map_err(code)?.is_dir() { return Err("store_unsafe".into()); }
     let m = read_json(&dir.join("message.json"))?;
     let mut head = check_hash(&m, "message_sha256").ok_or("message_integrity")?;
+    let sha = head.clone();
     if m["id"].as_str() != Some(id) { return Err("message_id_mismatch".into()); }
 
     let mut names: Vec<String> = fs::read_dir(&dir).map_err(code)?
@@ -150,7 +153,7 @@ pub fn load_message(store: &Path, id: &str) -> Result<Msg, String> {
     }
     Ok(Msg {
         id: id.into(), from: text(&m, "from"), to: text(&m, "to"), kind, task_id: text(&m, "task_id"), sent_at: text(&m, "sent_at"),
-        reply_to: m["reply_to"].as_str().map(str::to_string), body: text(&m, "body"), events, state, head,
+        reply_to: m["reply_to"].as_str().map(str::to_string), body: text(&m, "body"), events, state, head, sha,
     })
 }
 

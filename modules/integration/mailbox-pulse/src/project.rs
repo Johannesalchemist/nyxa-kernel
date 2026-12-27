@@ -172,7 +172,7 @@ mod tests {
 
     fn msg(id: &str, from: &str, to: &str, kind: &str, min: u32, reply: Option<&str>, body: &str) -> Msg {
         Msg { id: id.into(), from: from.into(), to: to.into(), kind: kind.into(), task_id: "t".into(), sent_at: format!("2026-12-01T10:{min:02}:00.000Z"),
-              reply_to: reply.map(Into::into), body: body.into(), events: vec![], state: "QUEUED".into(), head: "h".into() }
+              reply_to: reply.map(Into::into), body: body.into(), events: vec![], state: "QUEUED".into(), head: "h".into(), sha: "s".into() }
     }
     fn run(m: Vec<Msg>, o: &[OwnerStatement]) -> Vec<Row> { project(&Loaded { messages: m, broken: vec![] }, o) }
     fn st(r: &[Row], id: &str) -> (&'static str, &'static str) { let x = r.iter().find(|x| x.id == id).unwrap(); (x.status, x.basis) }

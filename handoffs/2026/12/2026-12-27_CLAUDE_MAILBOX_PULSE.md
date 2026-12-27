@@ -2,7 +2,7 @@
 
 - Verantwortlich: Johannes Süss. Erzeugt von: Claude (Opus 5.6), Cloud-Sitzung.
 - Auftrag: Johannes im Gespräch, 27.12.2026: automatische Statuspflege, Wecksignal und gleicher Wissensstand für alle Agenten, "mach das mal komplett".
-- Quellen: Mailbox-Modul und Designs unter `modules/integration/agent-mailbox/`, Auftrag m-c0dec740, Codex-Regelreview m-9fed6fff, Live-Store auf Server B (nur gelesen).
+- Quellen: Notiz von Juno (Übergabe-Ordner, 27.12.2026, Herkunft und Fortschreiben), Mailbox-Modul und Designs unter `modules/integration/agent-mailbox/`, Auftrag m-c0dec740, Codex-Regelreview m-9fed6fff, Live-Store auf Server B (nur gelesen).
 - Epistemischer Status: ENTWICKLUNGSNACHWEIS. Reviewstatus: Regeln durch Codex geprüft, Code noch nicht (Snapshot braucht Passkey).
 - Vorgänger: Branch `unt01-phase3` (d842714).
 
