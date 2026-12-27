@@ -20,5 +20,10 @@ Status: ENTWICKLUNGSNACHWEIS, **nicht installiert**. Freigabe zum Bauen und Test
 2. `m-ec3749cb…`: REVIEW_COMPLETED mit vollständigem Text. Uhr als Text behoben, 1 ms Auflösung festgelegt.
 3. `m-61ac1390…`: REVIEW_INCOMPLETE. Die Änderung selbst sei schlüssig, aber **keine Zustimmung zum Installationspaket**, solange Codex die echte Datei nicht prüfen kann (sein Projektstand ist `2194cb0`).
 
+## Installationspaket (vorbereitet, nicht installiert)
+`build_gamma_hardening_bundle.py <out.sh>` erzeugt das Admin-Paket. Es enthält nur `harden_gamma.py`, patcht die Live-Datei und nimmt ausschließlich das geprüfte Ergebnis an. Vorher und nachher laufen 13 Verhaltensproben, bei Fehlern kommt das alte Gate byte-genau zurück. Sandbox-Test: `bundle.test.sh <Live-Runtime>` 17/17 auf Server B.
+
 ## Offen
-1. Codex braucht einen neuen Projektstand und prüft dann die echte Datei. 2. Installationspaket mit Passkey: Es startet Dienste neu und hängt am noch offenen Lifecycle-Review (`m-c853b3bb…`). Die TypeScript-Quelle `src/governance/gamma.ts` braucht dieselbe Änderung, sonst geht sie bei einem Neubau verloren.
+1. Codex-Review mit neuem Projektstand (Gate, Paket, Lifecycle R4). 2. Danach Passkey von Johannes.
+- Die TypeScript-Datei `governed-dev:/src/governance/gamma.ts` ist **nicht** die Quelle des Live-Gates: Sie enthält zusätzlich Evidence-Passports. Ein Neubau aus ihr ergäbe ein anderes Gate. Die Härtung gehört dort gesondert eingebaut, wenn dieser Stand live gehen soll.
+- `dist/governance/` gehört dem Dienstnutzer `nyxamcp`, die Datei `gamma.js` root. Wer in das Verzeichnis schreiben darf, kann die Datei ersetzen. Ob der Dienst das durch seine systemd-Einschränkungen tatsächlich könnte: E0, noch nicht geprüft.

@@ -8,3 +8,6 @@
 
 ## Nachtrag: Absicherung des Originals
 Freigegeben (bauen und testen) von Johannes, 27.12.2026. Dateien: `modules/authority/gamma-hardening/{README.md,harden_gamma.py,hardening.test.mjs}`. Nicht installiert. Zwei Codex-Reviews eingearbeitet, Stand und offene Punkte im README dort.
+
+## Nachtrag: Lifecycle R4 und Installationspaket
+Freigegeben (beheben und testen, nichts installieren) von Johannes, 27.12.2026. Dateien: `modules/integration/service-lifecycle/`, die beiden Mailbox-Builder und `modules/authority/gamma-hardening/{build_gamma_hardening_bundle.py,bundle.test.sh}`. Stand und Offenes in den beiden READMEs.
