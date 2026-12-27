@@ -18,7 +18,7 @@ Status: ENTWICKLUNGSNACHWEIS, **nicht installiert**. Freigabe zum Bauen und Test
 ## Codex-Reviews
 1. `m-c7841420…`: REVIEW_INCOMPLETE (Dateien fehlten). Kalendertage, Booleans, Belege und Ziel bestätigt und behoben.
 2. `m-ec3749cb…`: REVIEW_COMPLETED mit vollständigem Text. Uhr als Text behoben, 1 ms Auflösung festgelegt.
-3. Abschlussfrage gestellt, Antwort in der Mailbox unter `task_id gamma-hardening`.
+3. `m-61ac1390…`: REVIEW_INCOMPLETE. Die Änderung selbst sei schlüssig, aber **keine Zustimmung zum Installationspaket**, solange Codex die echte Datei nicht prüfen kann (sein Projektstand ist `2194cb0`).
 
 ## Offen
-Installationspaket mit Passkey. Es startet Dienste neu und hängt am noch offenen Lifecycle-Review (`m-c853b3bb…`). Die TypeScript-Quelle `src/governance/gamma.ts` braucht dieselbe Änderung, sonst geht sie bei einem Neubau verloren.
+1. Codex braucht einen neuen Projektstand und prüft dann die echte Datei. 2. Installationspaket mit Passkey: Es startet Dienste neu und hängt am noch offenen Lifecycle-Review (`m-c853b3bb…`). Die TypeScript-Quelle `src/governance/gamma.ts` braucht dieselbe Änderung, sonst geht sie bei einem Neubau verloren.
