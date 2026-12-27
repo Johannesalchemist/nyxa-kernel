@@ -7,4 +7,4 @@
 - Nächster zulässiger Schritt: Codex-Review. Kein Merge, kein Deployment.
 
 ## Nachtrag: Absicherung des Originals
-Freigegeben (bauen und testen) von Johannes, 27.12.2026. Dateien: `modules/authority/gamma-hardening/{README.md,harden_gamma.py,hardening.test.mjs}`. Nicht installiert, Codex-Review angefragt.
+Freigegeben (bauen und testen) von Johannes, 27.12.2026. Dateien: `modules/authority/gamma-hardening/{README.md,harden_gamma.py,hardening.test.mjs}`. Nicht installiert. Zwei Codex-Reviews eingearbeitet, Stand und offene Punkte im README dort.
