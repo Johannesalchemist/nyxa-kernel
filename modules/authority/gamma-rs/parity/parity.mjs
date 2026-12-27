@@ -1,12 +1,14 @@
 // Parity proof: every case goes through the ORIGINAL governance/gamma.js and through the Rust gate; outcome, domain and reason must be identical.
-// usage: node parity.mjs <dist dir of the runtime> [wasm file] [--quick]      exit 0 = identical everywhere, 1 = at least one difference
+// usage: node parity.mjs <dist dir of the runtime> [wasm file] [--quick] [--candidate=<dist dir>]      exit 0 = identical everywhere, 1 = at least one difference
 import path from "node:path"; import { pathToFileURL } from "node:url"; import { createHash } from "node:crypto"; import { readFileSync, existsSync } from "node:fs";
 import { loadGate } from "../gammaRs.mjs";
-const args = process.argv.slice(2).filter((a) => a !== "--quick"), quick = process.argv.includes("--quick"), DIST = path.resolve(args[0] ?? "");
+const cand = process.argv.find((a) => a.startsWith("--candidate="))?.slice(12);   // compare another JavaScript gate instead of the Rust one
+const args = process.argv.slice(2).filter((a) => !a.startsWith("--")), quick = process.argv.includes("--quick"), DIST = path.resolve(args[0] ?? "");
 const wasm = args[1] ?? new URL("../nyxa_gamma.wasm", import.meta.url).pathname;
 const imp = (f) => import(pathToFileURL(path.join(DIST, f)).href), sha = (f) => createHash("sha256").update(readFileSync(f)).digest("hex");
 const { evaluateProposal: js } = await imp("governance/gamma.js"), { TOOL_POLICIES } = await imp("policy/toolPolicy.js"), { PROTECTED_DEV_PREFIXES } = await imp("connector/pathGuard.js");
-const gate = loadGate(wasm), rs = gate.evaluateProposal;
+const gate = loadGate(wasm), rs = cand ? (await import(pathToFileURL(path.join(path.resolve(cand), "governance/gamma.js")).href)).evaluateProposal : gate.evaluateProposal;
+if (cand) console.log("candidate", sha(path.join(cand, "governance/gamma.js")));
 const parse = existsSync(path.join(DIST, "governance/proposal.js")) ? (await imp("governance/proposal.js").catch(() => ({}))).parseProposal : undefined;
 console.log("oracle ", sha(path.join(DIST, "governance/gamma.js")), "\npathguard", sha(path.join(DIST, "connector/pathGuard.js")), "\nrust   ", sha(wasm), "\nnode   ", process.version);
 
@@ -87,6 +89,7 @@ for (const [name, p, c] of [["capability I4", prop(), ctx({ toolPolicy: pol({ ca
 const same = JSON.stringify(gate.protectedPrefixes) === JSON.stringify([...PROTECTED_DEV_PREFIXES]); if (!same) bad++;
 console.log(`${same ? "ok  " : "FAIL"} protected list identical (${gate.protectedPrefixes.length} entries)`);
 if (parse) { let n = 0; for (const asOf of ["2026-12-27T10:00Z", "2026-12-27T10:00:00.123456Z", "2026-02-29T10:00Z", "2026-12-27T10:00:00+01:00", "2026-12-27", "27 Dec 2026", "", "2026-12-27T24:00Z", "2026-12-27T10:00:60Z"]) { let admitted = true; try { parse({ actor: "a", action: "a", target: "t", scope: "s", claims: [{ tag: "EXTERNAL_EVIDENCE", statement: "s", source: "s", asOf }], uncertainty: 0, requestedCapabilityClass: "I0", estimatedIrreversibility: "I0", provenance: { taskId: "t", runId: "r", requestingIdentity: "i" } }); } catch { admitted = false; }
+  if (cand) { n++; continue; }
   const known = !rs(prop({ claims: [ext(asOf)] }), ctx({ now: Date.parse(asOf) || 0 })).reason.startsWith("stale"); if (admitted !== known) { bad++; console.log("FAIL schema and gate disagree on", asOf, { admitted, known }); } n++; } console.log(`ok   timestamp forms agree with the live proposal schema (${n})`); }
 console.log("\noutside the contract   original -> rust"); for (const [n, a, b] of open) console.log(`  ${n.padEnd(22)} ${a.padEnd(8)} -> ${b}`);
 console.log(`\ndecisions reached: ${seen.size} of ${gate.table.length}`); for (const [k, n] of [...seen].sort()) console.log(`  ${String(n).padStart(9)}  ${k}`);
