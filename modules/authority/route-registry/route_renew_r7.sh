@@ -1,5 +1,6 @@
 #!/bin/bash
 # NYXA operational route registry renewal: revision 6 -> 7 (prepared by claude 2026-12-27; passkey; identical logic to the applied r5->r6 bundle).
+# Attempt 2 (2026-12-27): first request 06b4a3ef expired unconfirmed; logic unchanged, new SHA because an expired approval is never reused.
 # Scope: ONLY /opt/nyxa-governed-memory-mcp-runtime/dist/operational/routes.json (validUntil + revision + provenance).
 # Re-observes live Tailscale identity/online state at apply time; refuses on any drift. No new asset, no field changes,
 # server-c stays retired. Same owner/mode (root:nyxamcp 0640, ACL copied). Reversible (--rollback).
