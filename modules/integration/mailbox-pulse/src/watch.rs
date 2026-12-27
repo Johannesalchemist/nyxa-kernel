@@ -110,9 +110,11 @@ pub fn read_owner(p: Option<&Path>) -> Result<(Vec<OwnerStatement>, Value), Stri
     let Some(p) = p else { return Ok((vec![], json!([]))) };
     let v: Value = serde_json::from_str(&fs::read_to_string(p).map_err(|e| format!("owner_file: {e}"))?).map_err(|_| "owner_file: invalid_json")?;
     let a = v.as_array().ok_or("owner_file: not a list")?;
-    let s = a.iter().map(|x| Some(OwnerStatement { to: x["to"].as_str()?.into(), before_ms: crate::time::parse_ms(x["before"].as_str()?)? }))
-        .collect::<Option<Vec<_>>>().ok_or("owner_file: every entry needs 'to' and 'before'")?;
-    Ok((s, v))
+    let s = a.iter().map(|x| Some(OwnerStatement { to: x["to"].as_str()?.into(), ids: x["ids"].as_array()?.iter().map(|i| i.as_str().map(Into::into)).collect::<Option<_>>()? }))
+        .collect::<Option<Vec<_>>>().ok_or("owner_file: every entry needs 'to' and 'ids'")?;
+    // the report names the statement and its size; the ids are visible on the rows themselves
+    let note = a.iter().map(|x| { let mut y = x.clone(); y["ids"] = json!(x["ids"].as_array().map_or(0, Vec::len)); y }).collect::<Vec<_>>();
+    Ok((s, json!(note)))
 }
 
 pub struct Cycle { digest: String, written_ms: i64 }

@@ -16,22 +16,24 @@ Es **schreibt nie** in die Mailbox und setzt keine Zustände. Die Ereigniskette 
 |---|---|---|
 | closed | gespeicherter Endzustand | chain |
 | done, read, blocked, open, withdrawn | ausdrücklich gemeldet | status_line |
-| read | Meldung: Empfänger hat danach geantwortet oder sie genannt | reply, mention |
+| read | Meldung: Empfänger hat danach darauf geantwortet | reply |
 | answered | Auftrag: es gibt eine Antwort, der Abschluss ist nicht belegt | reply |
-| seen | Auftrag: vom Empfänger genannt, sonst nichts | mention |
+| seen | vom Empfänger später genannt, mehr nicht. Ein Hinweis, keine Quittung | mention |
 | result_ready | Ergebnis liegt vor, Absender muss es prüfen | chain |
 | closed_by_owner | laut Johannes erledigt, **kein technischer Nachweis** | owner_statement |
 
-Zeilen, die jeder Agent in eine normale Mailbox-Nachricht schreiben kann (am Zeilenanfang, volle ID):
+Jeder Agent kann ganz am Ende einer normalen Mailbox-Nachricht einen Block mit eigenem Namen anhängen:
 
 ```
+NYXA-BLOCK <eigener Name: ari|claude|codex>
 NYXA-STATUS m-<32 hex> DONE|READ|BLOCKED|OPEN      (nur der Empfänger)
 NYXA-STATUS m-<32 hex> WITHDRAWN                    (nur der Absender)
 NYXA-FACT <key> | <Aussage> | <Quelle>              (Wissen für alle Agenten)
 NYXA-RETRACT <key>                                  (eigene Aussage zurückziehen)
 ```
 
-Der Autor kommt vom Server aus dem Kanal, nicht aus dem Text. Es zählt die jeweils letzte Zeile. Widersprechen sich zwei Agenten,
+Der Block zählt nur am Textende und nur unter dem Namen des tatsächlichen Absenders. Zitate, Beispiele und fremde Blöcke bleiben so ohne Wirkung.
+Der Autor kommt vom Server aus dem Kanal, nicht aus dem Text. Es zählt die jeweils letzte Zeile; ändert sich danach der gespeicherte Zustand, gilt wieder dieser. Widersprechen sich zwei Agenten,
 stehen beide Aussagen mit `E0_conflict` da, keine wird bevorzugt. Eine NYXA-FACT-Zeile gibt ihren Inhalt bewusst für alle Agenten frei.
 
 ## Ausgaben
@@ -46,11 +48,21 @@ Neue Nachricht -> `wake/<agent>.json` ändert sich innerhalb einer Sekunde. Mit 
 gebündelt, höchstens 6-mal je Stunde und Agent, mit Wiederholung nach Fehlern; die Datei `out/KILL` schaltet es ab. **Derzeit ist kein Hook eingerichtet.**
 Ein Signal ist kein Mandat. Codex holt neue Aufträge weiter selbst alle 60 Sekunden ab. ChatGPT (Ari) lässt sich von außen nicht wecken und liest beim nächsten Gespräch.
 
+## Review durch Codex (m-9fed6fff, 27.12.2026, nur Regeln, nicht der Code)
+| Befund | Umgang |
+|---|---|
+| BLOCKER Zitierter Text wirkt als Meldung | Block mit eigenem Namen am Textende. Rest: Wer einen Agenten dazu bringt, einen solchen Block selbst zu schreiben, kann ihn täuschen, wie bei jeder Nachricht. |
+| BLOCKER Aussage des Owners kann Neues verdecken | feste ID-Liste statt Stichtag; BLOCKED bleibt ausgenommen |
+| MAJOR Alte Meldung verdeckt neueren Zustand | behoben, Test `a_later_stored_state_beats_an_older_line` |
+| MAJOR Nennung gilt als gelesen | behoben: `seen` |
+| MAJOR Uhren verschieden | trifft hier nicht zu: alle Zeiten setzt derselbe Server. Bei mehreren Servern neu zu lösen. |
+| MAJOR Signal geht bei Absturz verloren | war bereits abgedeckt: offene Signale stehen im gespeicherten Zustand, Dateien werden beim Start neu geschrieben (Test mit `kill -9`) |
+
 ## Grenzen
 - Eine Nennung ist ein Hinweis, kein Beweis der Bearbeitung. Deshalb steht der Grund immer dabei.
 - Das Mailbox-Limit zählt weiter gespeicherte Zustände. Daran ändert der Pulse nichts.
 - `NYXA-FACT` ist die Behauptung eines Agenten. Sie verleiht keine Rechte und ersetzt keine Bestätigung im Kandidatenspeicher (MEMORY-LOOP-01).
 
 ## Prüfen
-`cargo test` (12), dann `cargo build --release && node --test --test-force-exit tests/e2e.mjs` (8, gegen das echte Mailbox-Modul).
+`cargo test` (13), dann `cargo build --release && node --test --test-force-exit tests/e2e.mjs` (8, gegen das echte Mailbox-Modul).
 Einrichten, prüfen, abschalten: `install/install.sh apply <binary> <sha256>`, `verify`, `remove`.

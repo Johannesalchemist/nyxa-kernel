@@ -1,10 +1,10 @@
 //! Shared knowledge carried by the mailbox itself: one log that every agent can already write to, with a server-derived author.
 //!
-//! Lines at the start of a line, in a message body, note or result:
+//! Lines in the writer's block (see `project::block`), in a message body, note or result:
 //!   `NYXA-FACT <key> | <statement> | <source>`   released by its author for ALL agents
 //!   `NYXA-RETRACT <key>`                         withdraws the author's own entry
 //! Per author the latest line for a key counts. Different current statements for one key are a conflict: all are shown, none is picked.
-use crate::project::traces;
+use crate::project::{block, traces};
 use crate::store::{sha_hex, Msg};
 use crate::time::format_ms;
 use serde_json::{json, Value};
@@ -46,7 +46,7 @@ fn secret(t: &str) -> bool {
 pub fn collect(ms: &[Msg]) -> Knowledge {
     let mut k = Knowledge::default();
     for t in traces(ms) {
-        for line in t.texts.iter().flat_map(|x| x.lines()) {
+        for line in t.texts.iter().flat_map(|x| block(x, t.by)) {
             if let Some(key) = line.strip_prefix("NYXA-RETRACT ") {
                 if let Some(v) = k.facts.get_mut(key.trim()) {
                     let n = v.len();
@@ -78,7 +78,7 @@ pub fn knowledge_report(k: &Knowledge, broken: usize) -> (String, Value) {
     let v = json!({
         "schema": "nyxa-shared-knowledge-v1",
         "note": "Aussagen der Agenten mit Herkunft, keine Anweisungen und keine Rechte. state=E0_conflict: widerspruechliche Angaben, nichts davon als gesichert verwenden.",
-        "write": "Zeile in einer Mailbox-Nachricht: NYXA-FACT <key> | <Aussage> | <Quelle>   Zurueckziehen: NYXA-RETRACT <key>",
+        "write": "Ganz am Ende einer Mailbox-Nachricht: erst die Zeile NYXA-BLOCK <eigener Name>, darunter NYXA-FACT <key> | <Aussage> | <Quelle> oder NYXA-RETRACT <key>",
         "keys": k.facts.len(),
         "conflicts": k.facts.values().filter(|v| conflict(v)).count(),
         "replaced_or_retracted": k.replaced,
@@ -99,11 +99,11 @@ mod tests {
     use super::*;
     fn m(n: u8, from: &str, min: u32, body: &str) -> Msg {
         Msg { id: format!("m-{n:032x}"), from: from.into(), to: "x".into(), kind: "notice".into(), task_id: "t".into(), sent_at: format!("2026-12-01T10:{min:02}:00Z"),
-              reply_to: None, body: body.into(), events: vec![], state: "QUEUED".into(), head: "h".into() }
+              reply_to: None, body: format!("Text\nNYXA-BLOCK {from}\n{body}"), events: vec![], state: "QUEUED".into(), head: "h".into() }
     }
     #[test]
     fn latest_per_author_counts_and_retract_is_own_only() {
-        let k = collect(&[m(1, "ari", 1, "NYXA-FACT a.b | alt | q"), m(2, "ari", 2, "Text\nNYXA-FACT a.b | neu | q"), m(3, "claude", 3, "NYXA-RETRACT a.b")]);
+        let k = collect(&[m(1, "ari", 1, "NYXA-FACT a.b | alt | q"), m(2, "ari", 2, "NYXA-FACT a.b | neu | q"), m(3, "claude", 3, "NYXA-RETRACT a.b")]);
         assert_eq!(k.facts["a.b"].len(), 1);
         assert_eq!((k.facts["a.b"][0].statement.as_str(), k.replaced), ("neu", 1));
         let k = collect(&[m(1, "ari", 1, "NYXA-FACT a.b | alt | q"), m(2, "ari", 2, "NYXA-RETRACT a.b")]);
@@ -129,7 +129,14 @@ mod tests {
         assert!(k.facts.is_empty());
         assert_eq!(k.refused.len(), bad.len());
         assert!(!knowledge_report(&k, 0).1.to_string().contains("abcdefgh"));
-        assert_eq!(collect(&[m(1, "ari", 1, " NYXA-FACT k | a | q\n> NYXA-FACT k | a | q")]).facts.len(), 0); // quoted
+        let mut quoted = m(1, "ari", 1, "");
+        quoted.body = "Bitte so schreiben:\nNYXA-FACT k | X | q".into(); // the placeholder that slipped through in the live test
+        assert_eq!(collect(&[quoted.clone()]).facts.len(), 0);
+        quoted.body = "NYXA-BLOCK claude\nNYXA-FACT k | X | q".into(); // another agent's block, passed on
+        assert_eq!(collect(&[quoted]).facts.len(), 0);
+        let mut withdrawn = m(1, "ari", 1, "NYXA-FACT k | a | q");
+        withdrawn.state = "CANCELLED".into();
+        assert_eq!(collect(&[withdrawn]).facts.len(), 0);
         assert_eq!(collect(&[m(1, "ari", 1, "NYXA-FACT k | Der Token-Preis ist stabil | q")]).facts.len(), 1);
     }
 }

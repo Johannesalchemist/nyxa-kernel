@@ -2,21 +2,20 @@
 //!
 //! Rules (strongest first), each result names its basis so nobody mistakes an inference for a proof:
 //!  1. a stored final state                                       -> closed          (basis chain)
-//!  2. a status line written by an authorised party               -> as reported     (basis status_line)
+//!  2. a status line written by an authorised party, unless the
+//!     stored state changed after it                              -> as reported     (basis status_line)
 //!  3. a stored COMPLETED                                         -> result_ready, notices: read
 //!  4. a later reply by the recipient (`reply_to`)                -> notice: read, request: answered
-//!  5. a later mention of the id by the recipient                 -> notice: read, request: seen
-//!  6. the owner's statement, only within its scope and cut-off   -> closed_by_owner (never for BLOCKED)
+//!  5. a later mention of the id by the recipient                 -> seen (a hint, not a receipt)
+//!  6. the owner's statement, only for the ids it lists           -> closed_by_owner (never for BLOCKED)
 //!  7. otherwise the stored state: open, in_work, blocked
 //!
-//! Status line, one per line at the start of a line, in a message body, note or result:
+//! Status lines stand in the writer's block (see `block`) in a message body, note or result:
 //!   `NYXA-STATUS m-<32 hex> DONE|READ|BLOCKED|OPEN|WITHDRAWN`
 //! DONE/READ/BLOCKED/OPEN count only from the recipient, WITHDRAWN only from the sender. The latest line wins.
 use crate::store::{is_id, terminal, Loaded, Msg};
 use crate::time::parse_ms;
-use std::collections::HashMap;
-
-pub const OPEN_STATUSES: [&str; 5] = ["open", "seen", "answered", "in_work", "blocked"];
+use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {
@@ -36,11 +35,20 @@ pub struct Row {
     pub waiting: Option<String>,
 }
 
-/// The owner's statement that everything sent to `to` before `before` was worked through.
+/// The owner's statement that these messages to `to` were worked through: a fixed list, so nothing added later can fall under it.
 #[derive(Debug, Clone)]
 pub struct OwnerStatement {
     pub to: String,
-    pub before_ms: i64,
+    pub ids: HashSet<String>,
+}
+
+/// The directives of a text: the lines after `NYXA-BLOCK <writer>`, only at the very end of the text and only under the writer's own name.
+/// A quoted example, or another agent's block, therefore has no effect.
+pub fn block<'a>(text: &'a str, writer: &str) -> Vec<&'a str> {
+    let lines: Vec<&str> = text.trim_end().lines().collect();
+    let Some(at) = lines.iter().rposition(|l| l.strip_prefix("NYXA-BLOCK ").is_some_and(|w| w.trim_end() == writer)) else { return vec![] };
+    let b = &lines[at + 1..];
+    if b.iter().all(|l| ["NYXA-STATUS ", "NYXA-FACT ", "NYXA-RETRACT "].iter().any(|p| l.starts_with(p))) { b.to_vec() } else { vec![] }
 }
 
 /// One piece of writing by a principal: a message body, or the note and result of an event.
@@ -50,7 +58,8 @@ pub struct Trace<'a> { pub by: &'a str, pub other: &'a str, pub at: i64, pub car
 pub fn traces(ms: &[Msg]) -> Vec<Trace<'_>> {
     let mut v: Vec<Trace> = vec![];
     for m in ms {
-        if let Some(at) = parse_ms(&m.sent_at) { v.push(Trace { by: &m.from, other: &m.to, at, carrier: &m.id, texts: vec![&m.body] }); }
+        // a cancelled message is withdrawn: what it said no longer counts
+        if let (Some(at), true) = (parse_ms(&m.sent_at), m.state != "CANCELLED") { v.push(Trace { by: &m.from, other: &m.to, at, carrier: &m.id, texts: vec![&m.body] }); }
         for e in &m.events {
             let other = if e.by == m.from { &m.to } else { &m.from };
             if let Some(at) = parse_ms(&e.at) { v.push(Trace { by: &e.by, other, at, carrier: &m.id, texts: vec![&e.note, &e.result] }); }
@@ -103,10 +112,11 @@ pub fn project(l: &Loaded, owner: &[OwnerStatement]) -> Vec<Row> {
     let mut found = vec![Found::default(); ms.len()];
     for t in &traces(ms) {
         for text in &t.texts {
-            for (id, st) in text.lines().filter_map(status_line) {
+            for (id, st) in block(text, t.by).into_iter().filter_map(status_line) {
                 let Some(&i) = index.get(id) else { continue };
                 let (m, need) = (&ms[i], if st == "withdrawn" { &ms[i].from } else { &ms[i].to });
-                if t.by == need && later(t.at, m) && !(st == "read" && m.kind == "request") { found[i].line = Some((st, t.carrier.into())); }
+                let settled = m.events.iter().filter_map(|e| parse_ms(&e.at)).max().unwrap_or(i64::MIN);
+                if t.by == need && later(t.at, m) && t.at >= settled && !(st == "read" && m.kind == "request") { found[i].line = Some((st, t.carrier.into())); }
             }
             for p in mentions(text) {
                 let Some(i) = resolve(p) else { continue };
@@ -129,14 +139,15 @@ pub fn project(l: &Loaded, owner: &[OwnerStatement]) -> Vec<Row> {
             else if m.state == "COMPLETED" { (if notice { "read" } else { "result_ready" }, "chain", None) }
             else if m.state == "BLOCKED" { ("blocked", "chain", None) }
             else if let Some(c) = f.reply { (if notice { "read" } else { "answered" }, "reply", Some(c)) }
-            else if let (Some(c), "QUEUED") = (f.mention, m.state.as_str()) { (if notice { "read" } else { "seen" }, "mention", Some(c)) }
+            else if let (Some(c), "QUEUED") = (f.mention, m.state.as_str()) { ("seen", "mention", Some(c)) }
             else if m.state == "QUEUED" { ("open", "chain", None) }
             else { ("in_work", "chain", None) };
         if matches!(status, "open" | "seen" | "answered" | "in_work") && basis != "status_line"
-            && owner.iter().any(|o| o.to == m.to && parse_ms(&m.sent_at).is_some_and(|s| s < o.before_ms)) {
+            && owner.iter().any(|o| o.to == m.to && o.ids.contains(&m.id)) {
             (status, basis, evidence) = ("closed_by_owner", "owner_statement", None);
         }
         let waiting = match status {
+            "seen" if notice => None, // noticed: nobody has to act, but it is not called read
             "open" | "seen" | "in_work" => Some(m.to.clone()),
             "answered" | "result_ready" | "blocked" => Some(m.from.clone()),
             "done" if !notice => Some(m.from.clone()),
@@ -178,21 +189,23 @@ mod tests {
     }
     #[test]
     fn status_line_counts_only_from_the_party_that_owes_it() {
-        let line = format!("Fertig.\nNYXA-STATUS {A} DONE\n");
+        let line = format!("Fertig.\nNYXA-BLOCK claude\nNYXA-STATUS {A} DONE\n");
         let q = || msg(A, "ari", "claude", "request", 0, None, "x");
         assert_eq!(st(&run(vec![q(), msg(B, "claude", "ari", "notice", 5, None, &line)], &[]), A), ("done", "status_line"));
-        assert_eq!(st(&run(vec![q(), msg(B, "ari", "claude", "notice", 5, None, &line)], &[]), A), ("open", "chain")); // sender cannot report the work done
-        assert_eq!(st(&run(vec![q(), msg(B, "codex", "ari", "notice", 5, None, &line)], &[]), A), ("open", "chain")); // nor a third party
-        let w = format!("NYXA-STATUS {A} WITHDRAWN");
-        assert_eq!(st(&run(vec![q(), msg(B, "claude", "ari", "notice", 5, None, &w)], &[]), A).0, "seen"); // recipient cannot withdraw
+        assert_eq!(st(&run(vec![q(), msg(B, "ari", "claude", "notice", 5, None, &line.replace("claude", "ari"))], &[]), A), ("open", "chain")); // sender cannot report the work done
+        assert_eq!(st(&run(vec![q(), msg(B, "codex", "ari", "notice", 5, None, &line.replace("claude", "codex"))], &[]), A), ("open", "chain")); // nor a third party
+        let w = format!("NYXA-BLOCK ari\nNYXA-STATUS {A} WITHDRAWN");
+        assert_eq!(st(&run(vec![q(), msg(B, "claude", "ari", "notice", 5, None, &w.replace("ari", "claude"))], &[]), A).0, "seen"); // recipient cannot withdraw
         assert_eq!(st(&run(vec![q(), msg(B, "ari", "claude", "notice", 5, None, &w)], &[]), A).0, "withdrawn");
     }
     #[test]
     fn latest_status_line_wins_and_quotes_do_not_count() {
-        let l = |s: &str| format!("NYXA-STATUS {A} {s}");
+        let l = |s: &str| format!("NYXA-BLOCK claude\nNYXA-STATUS {A} {s}");
+        let bare = format!("NYXA-STATUS {A} DONE");
         let r = run(vec![msg(A, "ari", "claude", "request", 0, None, "x"), msg(B, "claude", "ari", "notice", 5, None, &l("DONE")), msg(C, "claude", "ari", "notice", 6, None, &l("OPEN"))], &[]);
         assert_eq!(st(&r, A).0, "open");
-        for q in [format!("> {}", l("DONE")), format!("{} vielleicht", l("DONE")), format!(" {}", l("DONE")), l("done"), l("READ")] {
+        for q in [bare.clone(), format!("> NYXA-BLOCK claude\n> {bare}"), format!("{} vielleicht", l("DONE")), l("done"), l("READ"),
+                  format!("{}\nund weiterer Text", l("DONE")), format!("NYXA-BLOCK ari\n{bare}"), format!("NYXA-BLOCK claude\nText\n{bare}")] {
             assert_eq!(st(&run(vec![msg(A, "ari", "claude", "request", 0, None, "x"), msg(B, "claude", "ari", "notice", 5, None, &q)], &[]), A).0, "seen", "{q}");
         }
     }
@@ -200,7 +213,7 @@ mod tests {
     fn mention_needs_the_recipient_a_later_time_and_a_unique_prefix() {
         let q = || msg(A, "ari", "claude", "notice", 10, None, "x");
         let short = "ACK m-aaaaaaaa, danke";
-        assert_eq!(st(&run(vec![q(), msg(B, "claude", "ari", "notice", 11, None, short)], &[]), A), ("read", "mention"));
+        assert_eq!(st(&run(vec![q(), msg(B, "claude", "ari", "notice", 11, None, short)], &[]), A), ("seen", "mention"));
         assert_eq!(st(&run(vec![q(), msg(B, "claude", "ari", "notice", 9, None, short)], &[]), A).0, "open"); // earlier
         assert_eq!(st(&run(vec![q(), msg(B, "claude", "codex", "notice", 11, None, short)], &[]), A).0, "open"); // told someone else
         assert_eq!(st(&run(vec![q(), msg(B, "claude", "ari", "notice", 11, None, "m-aaaaaaa")], &[]), A).0, "open"); // too short
@@ -211,7 +224,8 @@ mod tests {
     }
     #[test]
     fn owner_statement_is_scoped_and_never_hides_a_blocker_or_newer_mail() {
-        let o = [OwnerStatement { to: "claude".into(), before_ms: parse_ms("2026-12-01T10:30:00Z").unwrap() }];
+        let d = "m-dddddddddddddddddddddddddddddddd";
+        let o = [OwnerStatement { to: "claude".into(), ids: [A, B, d].map(String::from).into() }]; // C came later and is not listed
         let mut blocked = msg(B, "ari", "claude", "request", 0, None, "x");
         blocked.state = "BLOCKED".into();
         let r = run(vec![msg(A, "ari", "claude", "request", 0, None, "x"), blocked, msg(C, "ari", "claude", "request", 40, None, "x"),
@@ -220,8 +234,17 @@ mod tests {
         assert_eq!(st(&r, B).0, "blocked");
         assert_eq!(st(&r, C).0, "open");
         assert_eq!(r[3].status, "open");
-        let reopen = run(vec![msg(A, "ari", "claude", "request", 0, None, "x"), msg(B, "claude", "ari", "notice", 5, None, &format!("NYXA-STATUS {A} OPEN"))], &o);
+        let reopen = run(vec![msg(A, "ari", "claude", "request", 0, None, "x"), msg(B, "claude", "ari", "notice", 5, None, &format!("NYXA-BLOCK claude\nNYXA-STATUS {A} OPEN"))], &o);
         assert_eq!(st(&reopen, A), ("open", "status_line")); // an explicit report beats the general statement
+    }
+    #[test]
+    fn a_later_stored_state_beats_an_older_line() {
+        let line = format!("NYXA-BLOCK claude\nNYXA-STATUS {A} DONE");
+        let mut m = msg(A, "ari", "claude", "request", 0, None, "x");
+        m.state = "BLOCKED".into();
+        m.events = vec![Event { state: "BLOCKED".into(), by: "claude".into(), at: "2026-12-01T10:09:00Z".into(), note: "n".into(), result: String::new() }];
+        assert_eq!(st(&run(vec![m.clone(), msg(B, "claude", "ari", "notice", 5, None, &line)], &[]), A), ("blocked", "chain"));
+        assert_eq!(st(&run(vec![m, msg(B, "claude", "ari", "notice", 10, None, &line)], &[]), A), ("done", "status_line"));
     }
     #[test]
     fn codex_result_waits_for_the_sender() {

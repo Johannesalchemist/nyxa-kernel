@@ -5,7 +5,7 @@ use std::time::Duration;
 
 const USAGE: &str = "nyxa-mailbox-pulse <once|watch> --store DIR --out DIR
   [--share DIR --parties a,b]    status for these parties only, plus the shared knowledge
-  [--owner FILE]                 owner statements: [{\"to\":\"claude\",\"before\":\"2026-...Z\"}]
+  [--owner FILE]                 owner statements: [{\"to\":\"claude\",\"ids\":[\"m-...\"]}]
   [--hook EXE] [--hook-per-hour N=6] [--rescan SECONDS=60]
 Reads the mailbox store, never writes to it. <out>/KILL switches the hook off.";
 

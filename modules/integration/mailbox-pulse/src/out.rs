@@ -1,5 +1,5 @@
 //! Files written by the pulse. Metadata only: ids, parties, states, times. Never bodies, notes or results.
-use crate::project::{Row, OPEN_STATUSES};
+use crate::project::Row;
 use crate::store::sha_hex;
 use crate::time::format_ms;
 use serde_json::{json, Value};
@@ -25,8 +25,9 @@ pub fn write_atomic(path: &Path, data: &str) -> io::Result<()> {
     r
 }
 
+/// Listed as open exactly if somebody still has to act.
 pub fn is_open(r: &Row) -> bool {
-    OPEN_STATUSES.contains(&r.status) || (r.waiting.is_some() && matches!(r.status, "result_ready" | "done"))
+    r.waiting.is_some()
 }
 
 fn count<'a>(it: impl Iterator<Item = &'a str>) -> Value {

@@ -49,7 +49,7 @@ test("isolation: the shared copy shows nothing of a conversation with codex, no 
 test("K1: a random marker written by one agent is found by a fresh reader with source and age; both directions and codex", async () => {
   const e = env();
   for (const [from, to] of [["ari", "claude"], ["claude", "ari"], ["codex", "claude"]]) {
-    const mark = createHash("sha256").update(`${from}${Math.random()}`).digest("hex").slice(0, 16); const id = await e.send(from, to, `Hallo\nNYXA-FACT probe.${from} | ${mark} | Test K1`, { kind: "notice" });
+    const mark = createHash("sha256").update(`${from}${Math.random()}`).digest("hex").slice(0, 16); const id = await e.send(from, to, `Hallo\nNYXA-BLOCK ${from}\nNYXA-FACT probe.${from} | ${mark} | Test K1`, { kind: "notice" });
     e.once(); const k = e.json("knowledge.json", e.share).facts.find((f) => f.key === `probe.${from}`);
     assert.equal(k.entries[0].statement, mark); assert.equal(k.entries[0].author, from); assert.equal(k.entries[0].message, id); assert.ok(Date.parse(k.entries[0].at)); assert.equal(k.state, "current");
   } e.end();
