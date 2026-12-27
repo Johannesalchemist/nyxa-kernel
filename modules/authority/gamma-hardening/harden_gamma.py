@@ -8,6 +8,7 @@ OLD = "23cef241e30ee7601e0cbfa068035d708f74a3622123b38152aea6f761ad3299"   # liv
 EDITS = [
 ("import { modeSatisfiesMinimum } from", "import { modeIndex, modeSatisfiesMinimum } from"),
 ("const CAPABILITY_RANK = { I0: 0, I1: 1, I2: 2, I3: 3 };\n", """const CAPABILITY_RANK = { I0: 0, I1: 1, I2: 2, I3: 3 };
+const CAPABILITY_CLASSES = Object.keys(CAPABILITY_RANK);
 const EXECUTION_RISKS = ["none", "low", "medium", "high"];
 // The only timestamp form the proposal schema admits. Date.parse alone would also guess at free-form dates.
 const UTC_TIMESTAMP = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?Z$/;
@@ -23,7 +24,7 @@ const UTC_TIMESTAMP = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?
             default:
                 return deny("C2", "human_grant_status_unrecognized");
 """),
-("    if (CAPABILITY_RANK[proposal.estimatedIrreversibility] < CAPABILITY_RANK[trueClass]) {\n", """    if (!Object.hasOwn(CAPABILITY_RANK, trueClass) || !Object.hasOwn(CAPABILITY_RANK, proposal.estimatedIrreversibility)) {
+("    if (CAPABILITY_RANK[proposal.estimatedIrreversibility] < CAPABILITY_RANK[trueClass]) {\n", """    if (!CAPABILITY_CLASSES.includes(trueClass) || !CAPABILITY_CLASSES.includes(proposal.estimatedIrreversibility)) {
         return deny("C3", "capability_class_unrecognized");
     }
     if (CAPABILITY_RANK[proposal.estimatedIrreversibility] < CAPABILITY_RANK[trueClass]) {
@@ -33,7 +34,7 @@ const UTC_TIMESTAMP = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?
     }
     for (const [index, claim] of proposal.claims.entries()) {
 """),
-("            const age = context.now - Date.parse(claim.asOf);\n", "            const age = UTC_TIMESTAMP.test(claim.asOf) ? context.now - Date.parse(claim.asOf) : NaN;\n"),
+("            const age = context.now - Date.parse(claim.asOf);\n", "            const age = typeof claim.asOf === "string" && UTC_TIMESTAMP.test(claim.asOf) ? context.now - Date.parse(claim.asOf) : NaN;\n"),
 ("""    if (context.toolPolicy.executionRisk === "high") {
 """, """    if (!EXECUTION_RISKS.includes(context.toolPolicy.executionRisk)) {
         return deny("C5", "execution_risk_unrecognized");
