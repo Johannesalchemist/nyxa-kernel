@@ -31,3 +31,6 @@ test("malformed targets and claims are denied, not thrown", () => {
 test("days that do not exist are stale, real ones are not", () => { const at = (asOf, t) => hard(P({ claims: [{ tag: "EXTERNAL_EVIDENCE", source: "s", asOf }] }), C({ now: t })).outcome;
   for (const s of ["2026-02-29T12:00Z", "2026-02-30T12:00:00Z", "2026-04-31T12:00:00.5Z", "1900-02-29T00:00Z", "2026-12-27T24:00:00Z", "2026-13-01T00:00Z", "2026-00-01T00:00Z"]) assert.equal(at(s, Date.parse(s) || 0), "DENY", s);
   for (const s of ["2024-02-29T12:00Z", "2000-02-29T23:59:59.999Z", "0000-02-29T00:00Z", "9999-12-31T23:59:59Z"]) assert.equal(at(s, Date.parse(s)), "ALLOW", s); });
+test("a clock that is not a number never makes evidence fresh", () => { const asOf = "2026-12-27T11:00:00Z", p = P({ claims: [{ tag: "EXTERNAL_EVIDENCE", source: "s", asOf }] });
+  assert.equal(orig(p, C({ now: String(now) })).outcome, "ALLOW"); assert.equal(hard(p, C()).outcome, "ALLOW");
+  for (const v of [String(now), [now], BigInt(now), new Date(now), null, undefined, true, {}, NaN, Infinity]) assert.equal(hard(p, C({ now: v })).reason, "stale_evidence_claim_0"); });

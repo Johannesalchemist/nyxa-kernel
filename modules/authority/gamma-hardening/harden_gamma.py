@@ -12,9 +12,9 @@ const CAPABILITY_CLASSES = Object.keys(CAPABILITY_RANK);
 const EXECUTION_RISKS = ["none", "low", "medium", "high"];
 // The only timestamp form the proposal schema admits. Date.parse alone would also guess at free-form dates.
 const UTC_TIMESTAMP = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?Z$/;
-/** Age in ms, or NaN (= stale) for anything but a real UTC calendar time: Date.parse turns 30 February into 2 March. */
+/** Age in ms, or NaN (= stale) for anything but a real UTC calendar time: Date.parse turns 30 February into 2 March. Resolution: 1 ms. */
 function evidenceAge(asOf, now) {
-    if (typeof asOf !== "string" || !UTC_TIMESTAMP.test(asOf)) {
+    if (typeof now !== "number" || typeof asOf !== "string" || !UTC_TIMESTAMP.test(asOf)) {
         return NaN;
     }
     const at = Date.parse(asOf);
