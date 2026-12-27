@@ -1,0 +1,7 @@
+# Handoff: γ-Gate in Rust (27.12.2026, Europe/Berlin)
+- Verantwortlich: Johannes Süss. Erzeugt von: Claude (Opus 5.6). Quellen: Live-Dateien auf Server B (nur gelesen), Notiz von Juno vom 27.12.2026.
+- Epistemischer Status: ENTWICKLUNGSNACHWEIS. Reviewstatus: offen (Codex). Vorgänger: keiner.
+- Dateien: `modules/authority/gamma-rs/` (`Cargo.toml`, `Cargo.lock`, `.gitignore`, `README.md`, `gammaRs.mjs`, `nyxa_gamma.wasm`, `src/{lib,gate,target,time,ffi}.rs`, `examples/native.rs`, `parity/{parity.mjs,mutants.sh,bench.mjs}`).
+- Ergebnis: 39.647.456 Fälle identisch, kein Tempogewinn aus Node. Nichts installiert.
+- Offene Entscheidung (Johannes): Lücke im Original mit wenigen Zeilen schließen (Bundle, Passkey) oder Rust-Gate zuerst im Schatten mitlaufen lassen.
+- Nächster zulässiger Schritt: Codex-Review. Kein Merge, kein Deployment.
