@@ -26,4 +26,4 @@ Status: ENTWICKLUNGSNACHWEIS, **nicht installiert**. Freigabe zum Bauen und Test
 ## Offen
 1. Codex-Review mit neuem Projektstand (Gate, Paket, Lifecycle R4). 2. Danach Passkey von Johannes.
 - Die TypeScript-Datei `governed-dev:/src/governance/gamma.ts` ist **nicht** die Quelle des Live-Gates: Sie enthält zusätzlich Evidence-Passports. Ein Neubau aus ihr ergäbe ein anderes Gate. Die Härtung gehört dort gesondert eingebaut, wenn dieser Stand live gehen soll.
-- `dist/governance/` gehört dem Dienstnutzer `nyxamcp`, die Datei `gamma.js` root. Wer in das Verzeichnis schreiben darf, kann die Datei ersetzen. Ob der Dienst das durch seine systemd-Einschränkungen tatsächlich könnte: E0, noch nicht geprüft.
+- `dist/governance/` gehört dem Dienstnutzer `nyxamcp`, die Datei `gamma.js` root. Die drei Dienste mit Gate laufen mit `ProtectSystem=strict` und haben dort kein Schreibrecht (geprüft 27.12.2026); das Verzeichnis allein wäre kein Schutz.

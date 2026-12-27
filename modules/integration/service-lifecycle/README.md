@@ -11,6 +11,6 @@ Status: ENTWICKLUNGSNACHWEIS, nicht installiert. Die Befunde aus Codex' Review `
 - `deactivating` beim Festhalten: Abbruch statt „inaktiv“. Pflichtprobe ohne Ausgangswert: Abbruch vor dem Anhalten. Ein Dienst, der das Anhalten ignoriert, wird bemerkt. Die Worker-Probe antwortet beim Festhalten sofort.
 
 ## Tests
-- `lifecycle.test.sh`: 104 Prüfungen mit nachgestelltem systemctl. Braucht die volle Git-Historie.
+- `lifecycle.test.sh`: 104 Prüfungen (103 ohne root) mit nachgestelltem systemctl. Braucht die volle Git-Historie.
 - `realsystemd.test.sh`: 12 Prüfungen gegen echtes systemd (Nutzerinstanz, Wegwerf-Dienste), Server B.
 - Nicht geprüft: die echten Systemdienste, die Tunnel- und Worker-Probe unter root. Das zeigt erst die Installation.
