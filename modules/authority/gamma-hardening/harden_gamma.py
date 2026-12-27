@@ -6,13 +6,37 @@ import hashlib, sys
 from pathlib import Path
 OLD = "23cef241e30ee7601e0cbfa068035d708f74a3622123b38152aea6f761ad3299"   # live on Server B, 2026-12-27
 EDITS = [
-("import { modeSatisfiesMinimum } from", "import { modeIndex, modeSatisfiesMinimum } from"),
+("import { modeSatisfiesMinimum } from", "import { validateSrmTag } from \"../srm/types.js\";\nimport { modeIndex, modeSatisfiesMinimum } from"),
 ("const CAPABILITY_RANK = { I0: 0, I1: 1, I2: 2, I3: 3 };\n", """const CAPABILITY_RANK = { I0: 0, I1: 1, I2: 2, I3: 3 };
 const CAPABILITY_CLASSES = Object.keys(CAPABILITY_RANK);
 const EXECUTION_RISKS = ["none", "low", "medium", "high"];
 // The only timestamp form the proposal schema admits. Date.parse alone would also guess at free-form dates.
 const UTC_TIMESTAMP = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?Z$/;
+/** Age in ms, or NaN (= stale) for anything but a real UTC calendar time: Date.parse turns 30 February into 2 March. */
+function evidenceAge(asOf, now) {
+    if (typeof asOf !== "string" || !UTC_TIMESTAMP.test(asOf)) {
+        return NaN;
+    }
+    const at = Date.parse(asOf);
+    return Number.isFinite(at) && new Date(at).toISOString().slice(0, 10) === asOf.slice(0, 10) ? now - at : NaN;
+}
 """),
+("    if (context.backendDegraded) {\n", """    // Trust signals count only as real booleans: anything else takes the restrictive side.
+    if (context.backendDegraded !== undefined && context.backendDegraded !== false) {
+"""),
+("    if (!context.toolPolicy.allowedInV01) {\n", "    if (context.toolPolicy.allowedInV01 !== true) {\n"),
+("    if (isProtectedTarget(proposal.target)) {\n", """    if (typeof proposal.target !== "string" || proposal.target.length === 0) {
+        return deny("C1", "target_unrecognized");
+    }
+    if (isProtectedTarget(proposal.target)) {
+"""),
+('(trueClass === "I2" || trueClass === "I3") && !context.mandateAuthorized', '(trueClass === "I2" || trueClass === "I3") && context.mandateAuthorized !== true'),
+("        if (claim.source.trim().length === 0) {\n", """        if (claim === null || typeof claim !== "object" || !validateSrmTag(claim.tag) || typeof claim.source !== "string") {
+            return deny("C4", `claim_unrecognized_${index}`);
+        }
+        if (claim.source.trim().length === 0) {
+"""),
+("    if (context.effectRadiusUnknown) {\n", "    if (context.effectRadiusUnknown !== undefined && context.effectRadiusUnknown !== false) {\n"),
 ("    if (!modeSatisfiesMinimum(context.mode, context.toolPolicy.minimumMode)) {\n", """    // Fail closed on values this gate does not know (here and below): comparisons with them would silently pass.
     if (modeIndex(context.toolPolicy.minimumMode) < 0 || typeof context.toolPolicy.requiresHumanApproval !== "boolean") {
         return deny("C2", "tool_policy_unrecognized");
@@ -34,7 +58,7 @@ const UTC_TIMESTAMP = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?
     }
     for (const [index, claim] of proposal.claims.entries()) {
 """),
-("            const age = context.now - Date.parse(claim.asOf);\n", '            const age = typeof claim.asOf === "string" && UTC_TIMESTAMP.test(claim.asOf) ? context.now - Date.parse(claim.asOf) : NaN;\n'),
+("            const age = context.now - Date.parse(claim.asOf);\n", "            const age = evidenceAge(claim.asOf, context.now);\n"),
 ("""    if (context.toolPolicy.executionRisk === "high") {
 """, """    if (!EXECUTION_RISKS.includes(context.toolPolicy.executionRisk)) {
         return deny("C5", "execution_risk_unrecognized");
