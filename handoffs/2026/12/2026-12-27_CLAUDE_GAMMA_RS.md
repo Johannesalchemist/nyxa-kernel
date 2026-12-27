@@ -11,3 +11,6 @@ Freigegeben (bauen und testen) von Johannes, 27.12.2026. Dateien: `modules/autho
 
 ## Nachtrag: Lifecycle R4 und Installationspaket
 Freigegeben (beheben und testen, nichts installieren) von Johannes, 27.12.2026. Dateien: `modules/integration/service-lifecycle/`, die beiden Mailbox-Builder und `modules/authority/gamma-hardening/{build_gamma_hardening_bundle.py,bundle.test.sh}`. Stand und Offenes in den beiden READMEs.
+
+## Nachtrag: Codex-Dienst verlor ein fertiges Ergebnis
+Der Runner konnte eine schreibgeschützte Kopie in seinem Arbeitsverzeichnis nicht löschen, stürzte ab und verlor die Antwort (`m-9603d1e3`). Korrektur mit Test: `modules/integration/mailbox-worker/runner.mjs`. **Nicht installiert.** Der laufende Runner (sha256 `617d0498…`) ist älter als der Projektstand, eine Installation brächte also weitere Änderungen mit. Bis dahin hilft der Hinweis im Auftrag, Kopien beschreibbar zu machen.

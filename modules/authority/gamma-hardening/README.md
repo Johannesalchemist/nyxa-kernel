@@ -18,12 +18,13 @@ Status: ENTWICKLUNGSNACHWEIS, **nicht installiert**. Freigabe zum Bauen und Test
 ## Codex-Reviews
 1. `m-c7841420…`: REVIEW_INCOMPLETE (Dateien fehlten). Kalendertage, Booleans, Belege und Ziel bestätigt und behoben.
 2. `m-ec3749cb…`: REVIEW_COMPLETED mit vollständigem Text. Uhr als Text behoben, 1 ms Auflösung festgelegt.
-3. `m-61ac1390…`: REVIEW_INCOMPLETE. Die Änderung selbst sei schlüssig, aber **keine Zustimmung zum Installationspaket**, solange Codex die echte Datei nicht prüfen kann (sein Projektstand ist `2194cb0`).
+3. `m-61ac1390…`: REVIEW_INCOMPLETE, die echte Datei fehlte.
+4. `m-dbaf655e…` (Commit `9cc6e5a`): REVIEW_COMPLETED. **Gate:** beide Prüfsummen nachvollzogen, kein blockierender Befund. **Paket:** Nein, vier Befunde (Sicherung bei gleichzeitigen Läufen, Verknüpfungen statt Dateien, ungeprüftes Arbeitsverzeichnis und Verhaltensprobe, falsche Erfolgsmeldung bei der Rücknahme). Alle behoben und mit Tests belegt, von Codex noch nicht nachgeprüft.
 
 ## Installationspaket (vorbereitet, nicht installiert)
-`build_gamma_hardening_bundle.py <out.sh>` erzeugt das Admin-Paket. Es enthält nur `harden_gamma.py`, patcht die Live-Datei und nimmt ausschließlich das geprüfte Ergebnis an. Vorher und nachher laufen 13 Verhaltensproben, bei Fehlern kommt das alte Gate byte-genau zurück. Sandbox-Test: `bundle.test.sh <Live-Runtime>` 17/17 auf Server B.
+`build_gamma_hardening_bundle.py <out.sh>` erzeugt das Admin-Paket. Es enthält nur `harden_gamma.py`, patcht die Live-Datei und nimmt ausschließlich das geprüfte Ergebnis an. Vorher und nachher laufen 13 Verhaltensproben, bei Fehlern kommt das alte Gate byte-genau zurück. Sandbox-Test: `bundle.test.sh <Live-Runtime>` 28/28 auf Server B.
 
 ## Offen
-1. Codex-Review mit neuem Projektstand (Gate, Paket, Lifecycle R4). 2. Danach Passkey von Johannes.
+1. Codex prüft die Korrekturen an Paket und Lifecycle R5 mit neuem Projektstand. 2. Danach Passkey von Johannes.
 - Die TypeScript-Datei `governed-dev:/src/governance/gamma.ts` ist **nicht** die Quelle des Live-Gates: Sie enthält zusätzlich Evidence-Passports. Ein Neubau aus ihr ergäbe ein anderes Gate. Die Härtung gehört dort gesondert eingebaut, wenn dieser Stand live gehen soll.
 - `dist/governance/` gehört dem Dienstnutzer `nyxamcp`, die Datei `gamma.js` root. Die drei Dienste mit Gate laufen mit `ProtectSystem=strict` und haben dort kein Schreibrecht (geprüft 27.12.2026); das Verzeichnis allein wäre kein Schutz.
