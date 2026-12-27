@@ -1,0 +1,16 @@
+[Unit]
+Description=NYXA mailbox pulse: derived status, shared knowledge, wake signal (reads the mailbox, never writes to it)
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+# sg: the running user manager may predate jo's membership in nyxamcp; sg takes it from /etc/group. setpriv then drops every way to gain more.
+ExecStart=/usr/bin/sg nyxamcp -c "exec /usr/bin/setpriv --no-new-privs %h/nyxa-mailbox-pulse/bin/nyxa-mailbox-pulse watch --store /var/lib/nyxa-agent-mailbox --out %h/nyxa-mailbox-pulse/out --share /opt/nyxa-governed-memory-mcp-dev/experiments/artifact-exchange/status --parties ari,claude --owner %h/nyxa-mailbox-pulse/owner.json"
+Restart=always
+RestartSec=5
+MemoryMax=128M
+CPUQuota=25%
+UMask=0022
+
+[Install]
+WantedBy=default.target
