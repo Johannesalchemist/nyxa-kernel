@@ -5,3 +5,6 @@
 - Ergebnis: 39.647.456 Fälle identisch, kein Tempogewinn aus Node. Nichts installiert.
 - Offene Entscheidung (Johannes): Lücke im Original mit wenigen Zeilen schließen (Bundle, Passkey) oder Rust-Gate zuerst im Schatten mitlaufen lassen.
 - Nächster zulässiger Schritt: Codex-Review. Kein Merge, kein Deployment.
+
+## Nachtrag: Absicherung des Originals
+Freigegeben (bauen und testen) von Johannes, 27.12.2026. Dateien: `modules/authority/gamma-hardening/{README.md,harden_gamma.py,hardening.test.mjs}`. Nicht installiert, Codex-Review angefragt.
