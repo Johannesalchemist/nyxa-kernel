@@ -24,23 +24,11 @@ import difflib; d = [l for l in difflib.unified_diff(old.decode().splitlines(), 
 if len(d) != 2: raise SystemExit("BUNDLE_REFUSED: diff is not exactly one line")
 if test_root:
     for k in ("server.js", "toolbox/registry.js", "policy/toolPolicy.js"): LIVE[k] = sha((Path(test_root) / "opt/nyxa-governed-memory-mcp-runtime/dist" / k).read_bytes())
-lib = (ROOT / "integration/order-chain/install/lib_runtime_consumers.sh").read_text()
 P = (lambda p: f"{test_root}{p}") if test_root else (lambda p: p)
 RT, STORE, BK = P("/opt/nyxa-governed-memory-mcp-runtime"), P("/var/lib/nyxa-agent-mailbox"), P("/var/lib/nyxa-admin/backup-mailbox-limit500")
-KNOWN = "nyxa-claude-mcp-bridge.service nyxa-claude-mcp-bridge-bound.service nyxa-governed-memory-mcp.service nyxa-tunnel-client.service nyxa-mailbox-worker.timer"
 trio = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "MBL_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items() if k != "toolbox/agentMailboxV1.js")
-restart = ('stop_all() { echo "STOP (test variant: skipped)"; }; restart_all() { echo "RESTART (test variant: skipped)"; }; lc_requiesce() { :; }; units() { :; }' if test_root else f"""SELF=$(sed -n 's#^0::.*/\\([^/]*\\.service\\)$#\\1#p' /proc/self/cgroup)
-units() {{ {{ printf '%s\\n' {KNOWN}; runtime_consumers; }} | sort -u | grep -vx -- "${{SELF:-none}}"; }}""")   # NO existence filter here: a missing unit must abort at lc_begin (Codex m-7074afd8 CRITICAL: silent drop => "0 units VERIFIED"))
-if not test_root: restart += "\nBUNDLE_ID=%s\n" % "mailbox-limit500" + (Path(__file__).resolve().parents[2] / "service-lifecycle" / "lifecycle.sh").read_text()
-PROBES = {"nyxa-claude-mcp-bridge.service": "listen", "nyxa-claude-mcp-bridge-bound.service": "listen", "nyxa-governed-memory-mcp.service": "listen",
-          "nyxa-tunnel-client.service": "established", "desktop-commander-remote.service": "established", "nyxa-mailbox-worker.timer": "worker-timer"}
-if not test_root:
-    import base64 as _b64
-    _pd = Path(__file__).resolve().parents[2] / "service-lifecycle" / "probes"
-    restart += '\nLC_PROBE_DIR="${LC_DIR:-/var/lib/nyxa-admin/lifecycle}/probes"; install -d -m 0700 "${LC_DIR:-/var/lib/nyxa-admin/lifecycle}" && install -d -m 0700 "$LC_PROBE_DIR" || exit 7\n'
-    for _u, _k in PROBES.items():
-        restart += 'printf %s ' + _b64.b64encode((_pd / (_k + ".probe")).read_bytes()).decode() + ' | base64 -d > "$LC_PROBE_DIR/' + _u + '.probe" && chmod 700 "$LC_PROBE_DIR/' + _u + '.probe" || exit 7\n'
-    restart += 'LC_REQUIRE_PROBES="' + " ".join(PROBES) + '"\n'
+sys.path.insert(0, str(ROOT / "integration/service-lifecycle")); from bundle_lib import shell_block
+restart = 'stop_all() { echo "STOP (test variant: skipped)"; }; restart_all() { echo "RESTART (test variant: skipped)"; }; lc_requiesce() { :; }; units() { :; }' if test_root else shell_block("mailbox-limit500")
 units_check = "true" if test_root else 'lc_verify_active || exit 1'
 # Behavioural proof of the EFFECTIVE limit on a module file, in a throw-away store (never the live store): 500 open messages succeed, the 501st is refused,
 # an existing message is still idempotent, unauthenticated/foreign recipients are still refused. Same test runs before install (payload) and after (installed file).
@@ -65,7 +53,6 @@ set -u; RT={RT}; D=$RT/dist; T=$D/toolbox/agentMailboxV1.js; STORE={STORE}; W=$(
 cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then echo "MBL_RESUME (consumers were stopped by this bundle)"; restart_all; fi; }}; trap cleanup EXIT
 NEW={sha(new)}; OLD={LIVE['toolbox/agentMailboxV1.js']}
 die() {{ echo "MBL_ABORT $*"; exit 7; }}
-{lib}
 {restart}
 quiesce() {{ stop_all || die "could not stop the consumers"; QUIET=1; }}
 resume() {{ if restart_all; then QUIET=0; return 0; fi; return 1; }}

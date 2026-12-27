@@ -5,7 +5,12 @@
 U=$(basename "$0" .probe); CG=$(systemctl show -p ControlGroup --value "$U" 2>/dev/null); P=${CG_ROOT:-/sys/fs/cgroup}$CG/cgroup.procs
 pids() { [ -n "$CG" ] && [ -r "$P" ] && cat "$P"; }
 peers() { local pid; for pid in $(pids); do ss -H -tnp state established 2>/dev/null | grep "pid=$pid," | awk '{for(i=1;i<=NF;i++) if($i ~ /^users:/){print $(i-1)}}'; done | sort -u; }
-if [ "${1:-}" = baseline ]; then peers; exit 0; fi
+# A service behind several addresses (DNS, CDN) may reconnect to a sibling address. <unit>.hosts names its hosts, one per line: if a current peer belongs to such a host,
+# all addresses of THAT host (same port) are recorded too. Without the file only the exact peers count. Nothing is resolved at restore time.
+siblings() { local h a p port set; [ -r "${0%.probe}.hosts" ] || return 0
+  while read -r h; do [[ "$h" =~ ^[A-Za-z0-9.-]+$ ]] || continue; set=$(timeout 5 getent ahosts "$h" 2>/dev/null | awk '{print ($1 ~ /:/) ? "[" $1 "]" : $1}' | sort -u)
+    for p in $1; do port=${p##*:}; echo "$set" | grep -qxF -- "${p%:*}" && for a in $set; do echo "$a:$port"; done; done; done < "${0%.probe}.hosts"; }
+if [ "${1:-}" = baseline ]; then now=$(peers); [ -n "$now" ] || exit 0; { echo "$now"; siblings "$now"; } | sort -u; exit 0; fi
 [ -n "$(pids)" ] || { echo NO_PROCESS >&2; exit 1; }
 [ -n "${LC_BASELINE:-}" ] || { echo NO_BASELINE >&2; exit 1; }
 cur=$(peers); hit=1; for want in $LC_BASELINE; do echo "$cur" | grep -qxF -- "$want" && hit=0; done

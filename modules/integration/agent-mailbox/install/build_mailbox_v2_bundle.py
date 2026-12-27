@@ -18,7 +18,6 @@ LIVE = {  # documented live hashes (toolbox_list registry, epoch d9685c309eb011c
   "server.js": "5ad526179690133ea1f0d460d8471ea7180a808f9f9dc630a556a63e883ea93d",
   "toolbox/registry.js": "6e27fe86e1002cc8cebef7edfb34fd6c478f7d07e11025c7322cb3b707e3ff8e",
   "policy/toolPolicy.js": "27b43794cb6d4b6ffded97e2f515501f76e6afe929dd8058269db9bbe75cabaf"}
-KNOWN = "nyxa-claude-mcp-bridge-bound.service nyxa-governed-memory-mcp.service nyxa-claude-mcp-bridge.service nyxa-tunnel-client.service nyxa-mailbox-worker.timer"
 kind, rel, out, *rest = sys.argv[1:]
 if kind not in ("deploy", "enable", "recovery"): raise SystemExit("usage: kind must be deploy|enable|recovery")
 test_root = rest[rest.index("--test-root") + 1] if "--test-root" in rest else None
@@ -28,24 +27,13 @@ if sha(payload) != f["sha256"] or len(payload) != f["bytes"]: raise SystemExit("
 if f["sha256"] == LIVE["toolbox/agentMailboxV1.js"]: raise SystemExit("BUNDLE_REFUSED: target equals live (nothing to deploy)")
 if test_root:  # the trio does not exist locally: the test variant pins whatever dummy files the test placed under the test root
     for k in ("server.js", "toolbox/registry.js", "policy/toolPolicy.js"): LIVE[k] = sha((Path(test_root) / "opt/nyxa-governed-memory-mcp-runtime/dist" / k).read_bytes())
-lib = (ROOT / "integration/order-chain/install/lib_runtime_consumers.sh").read_text()
 P = (lambda p: f"{test_root}{p}") if test_root else (lambda p: p)
 RT, STORE, BK = P("/opt/nyxa-governed-memory-mcp-runtime"), P("/var/lib/nyxa-agent-mailbox"), P("/var/lib/nyxa-admin/backup-mailbox-v2")
 precheck = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "MBV2_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items())
 trio_pre = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "MBV2_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items() if k != 'toolbox/agentMailboxV1.js')
 trio_ok = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || exit 1' for k, v in LIVE.items() if k != 'toolbox/agentMailboxV1.js')
-restart = ('stop_all() { echo "STOP (test variant: skipped)"; }; restart_all() { echo "RESTART (test variant: skipped)"; }; lc_requiesce() { :; }' if test_root else f"""SELF=$(sed -n 's#^0::.*/\\([^/]*\\.service\\)$#\\1#p' /proc/self/cgroup)
-units() {{ {{ printf '%s\\n' {KNOWN}; runtime_consumers; }} | sort -u | grep -vx -- "${{SELF:-none}}"; }}""")   # NO existence filter here: a missing unit must abort at lc_begin (Codex m-7074afd8 CRITICAL: silent drop => "0 units VERIFIED"))
-if not test_root: restart += "\nBUNDLE_ID=%s\n" % ("mailbox-v2-" + kind) + (Path(__file__).resolve().parents[2] / "service-lifecycle" / "lifecycle.sh").read_text()
-PROBES = {"nyxa-claude-mcp-bridge.service": "listen", "nyxa-claude-mcp-bridge-bound.service": "listen", "nyxa-governed-memory-mcp.service": "listen",
-          "nyxa-tunnel-client.service": "established", "desktop-commander-remote.service": "established", "nyxa-mailbox-worker.timer": "worker-timer"}
-if not test_root:
-    import base64 as _b64
-    _pd = Path(__file__).resolve().parents[2] / "service-lifecycle" / "probes"
-    restart += '\nLC_PROBE_DIR="${LC_DIR:-/var/lib/nyxa-admin/lifecycle}/probes"; install -d -m 0700 "${LC_DIR:-/var/lib/nyxa-admin/lifecycle}" && install -d -m 0700 "$LC_PROBE_DIR" || exit 7\n'
-    for _u, _k in PROBES.items():
-        restart += 'printf %s ' + _b64.b64encode((_pd / (_k + ".probe")).read_bytes()).decode() + ' | base64 -d > "$LC_PROBE_DIR/' + _u + '.probe" && chmod 700 "$LC_PROBE_DIR/' + _u + '.probe" || exit 7\n'
-    restart += 'LC_REQUIRE_PROBES="' + " ".join(PROBES) + '"\n'
+sys.path.insert(0, str(ROOT / "integration/service-lifecycle")); from bundle_lib import shell_block
+restart = 'stop_all() { echo "STOP (test variant: skipped)"; }; restart_all() { echo "RESTART (test variant: skipped)"; }; lc_requiesce() { :; }' if test_root else shell_block("mailbox-v2-" + kind)
 units_check = "true" if test_root else 'lc_verify_active || exit 1'
 head = f"""#!/bin/bash
 # MAILBOX-DRIFT-01 [{kind}]: mailbox core release {man['source_commit'][:12]} (sha256 {f['sha256'][:16]}). Pinned, reversible where stated. Scope: dist/toolbox/agentMailboxV1.js.
@@ -53,7 +41,6 @@ set -u; RT={RT}; D=$RT/dist; T=$D/toolbox/agentMailboxV1.js; STORE={STORE}; MARK
 cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then echo "MBV2_RESUME (consumers were stopped by this bundle)"; restart_all; fi; }}; trap cleanup EXIT
 NEW={f['sha256']}; OLD={LIVE['toolbox/agentMailboxV1.js']}
 die() {{ echo "MBV2_ABORT $*"; exit 7; }}
-{lib}
 {restart}
 quiesce() {{ stop_all || die "could not stop the consumers"; QUIET=1; }}   # Codex HIGH (races): no consumer may write while this bundle inventories, snapshots or swaps
 resume() {{ if restart_all; then QUIET=0; return 0; fi; return 1; }}

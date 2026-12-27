@@ -64,7 +64,7 @@ has "$O" "LC_UNIT_MISSING" && has "$O" "rc=1" && has "$O" "tx.open" && ! has "$O
 # 8 probes / function proof
 O=$(run 'LC_REQUIRE_PROBES="k1.service dc.service"; stop_all >/dev/null; restart_all; echo rc=$?')
 has "$O" "PROBE_MISSING_FAIL_CLOSED" && has "$O" "rc=1" && ok "required unit without probe fails closed (active unit is not enough)" || bad "probe missing" "$O"
-O=$(run 'LC_REQUIRE_PROBES="k1.service"; printf "#!/bin/sh\nexit 0\n" > $LC_PROBE_DIR/k1.service.probe; chmod +x $LC_PROBE_DIR/k1.service.probe; stop_all >/dev/null; restart_all; echo rc=$?')
+O=$(run 'LC_REQUIRE_PROBES="k1.service"; printf "#!/bin/sh\necho seen; exit 0\n" > $LC_PROBE_DIR/k1.service.probe; chmod +x $LC_PROBE_DIR/k1.service.probe; stop_all >/dev/null; restart_all; echo rc=$?')
 has "$O" "PROBE_OK k1.service" && has "$O" "rc=0" && ok "passing probe accepted" || bad "probe ok" "$O"
 O=$(run 'printf "#!/bin/sh\nexit 1\n" > $LC_PROBE_DIR/dc.service.probe; chmod +x $LC_PROBE_DIR/dc.service.probe; stop_all >/dev/null; restart_all; echo rc=$?; ls $LC_DIR')
 has "$O" "PROBE_FAILED dc.service" && has "$O" "rc=1" && has "$O" "tx.open" && ok "failing probe => failure, transaction stays open" || bad "probe fail" "$O"
@@ -115,8 +115,6 @@ has "$O" "BASELINE_PORT_MISSING 9" && has "$O" rc=1 && ok "listen probe: a diffe
 else skip "listen probe positive/accept tests (3)" "no loopback listener could be opened in this environment (socket EPERM)"; fi
 O=$(env $PX FAKE_PORT=${PORT:-1} bash $PB/x.service.probe 2>&1; echo rc=$?)
 has "$O" "NO_BASELINE" && has "$O" rc=1 && ok "listen probe: no baseline => fail closed (an arbitrary listener is not proof)" || bad "listen nobaseline" "$O"
-O=$(env $PX FAKE_PORT=$(cat $PB/port) LC_BASELINE="$(cat $PB/port) 9" bash $PB/x.service.probe 2>&1; echo rc=$?)
-has "$O" "BASELINE_PORT_MISSING 9" && has "$O" rc=1 && ok "listen probe: a different/other listener than before is refused" || bad "listen other" "$O"
 O=$(env $PX FAKE_PORT=1 LC_BASELINE=1 bash $PB/x.service.probe 2>&1; echo rc=$?)
 has "$O" rc=1 && ok "listen probe: listener that does not answer fails" || bad "listen probe neg" "$O"
 O=$(env $PX FAKE_UNIT=y FAKE_EST=443 bash $PB/y.service.probe baseline 2>&1; echo rc=$?)
@@ -172,9 +170,11 @@ O=$(run 'units() { echo k1.service; echo ghost.service; }; stop_all; echo rc=$?;
 has "$O" "LC_UNIT_MISSING ghost.service" && has "$O" "rc=22" && has "$O" "k1.service active" && ok "missing known unit aborts at begin: nothing stopped, no transaction" || bad "missing begin" "$O"
 O=$(run 'units() { :; }; stop_all; echo rc=$?')
 has "$O" "LC_NO_UNITS" && has "$O" "rc=22" && ok "empty consumer list is refused (never '0 units VERIFIED')" || bad "empty" "$O"
-for B in build_mailbox_limit_bundle.py build_mailbox_v2_bundle.py; do
-  U=$(grep -m1 '^units() ' $HERE/../agent-mailbox/install/$B | head -1); [ -z "$U" ] && U=$(grep -m1 'units() {{' $HERE/../agent-mailbox/install/$B)
-  echo "$U" | grep -q 'systemctl cat' && bad "builder $B filters missing units before the lifecycle check" || ok "builder $B: units() does not drop missing units"; done
+U=$(python3 -I -c "import sys; sys.path.insert(0, '$HERE'); import bundle_lib; print(bundle_lib.shell_block('t'))"); UL=$(echo "$U" | grep -m1 '^units() ')
+[ -n "$UL" ] && ! echo "$UL" | grep -q 'systemctl' && ok "bundle_lib: units() does not drop missing units" || bad "units filter" "$UL"
+for B in build_mailbox_limit_bundle.py build_mailbox_v2_bundle.py; do grep -q 'shell_block(' $HERE/../agent-mailbox/install/$B && ! grep -q '^units()\|KNOWN = ' $HERE/../agent-mailbox/install/$B && ok "builder $B uses the shared consumer list" || bad "builder $B"; done
+O=$(run "runtime_consumers() { echo desktop-commander-remote.service; echo extra.service; }; SELF=exec.service; $UL"$'\n'"units")
+has "$O" "^extra.service" && has "$O" "^nyxa-tunnel-client.service" && ! has "$O" "desktop-commander" && ok "Desktop Commander (remote shell) is never stopped, every other discovered unit is kept" || bad "dc excluded" "$O"
 # 17 re-quiesce before an automatic rollback
 O=$(run 'stop_all >/dev/null; setf k1.service 2 active; setf dc.service 2 active; lc_requiesce; echo rc=$?; cat $ST | grep "^k1\|^dc" | cut -d" " -f1,2 | tr "\n" ";"')
 has "$O" "rc=0" && has "$O" "k1.service inactive" && has "$O" "dc.service inactive" && ok "re-quiesce stops consumers a failed resume had already started" || bad "requiesce" "$O"
@@ -191,7 +191,7 @@ has "$O" "SEAL_MISMATCH" && has "$O" "rc=22" && ok "tampering with the baseline 
 # 21 seal covers the owning bundle (Codex m-c853b3bb #2)
 O=$(run 'stop_all >/dev/null; sed -i "s/^bundle=b1/bundle=b2/" $LC_DIR/tx.open/meta; BUNDLE_ID=b2; restart_all; echo rc=$?; cat $ST | grep "^k1"')
 has "$O" "SEAL_MISMATCH" && has "$O" "rc=22" && has "$O" "k1.service inactive" && ok "changing the owning bundle in meta breaks the seal: recovery refused" || bad "meta seal" "$O"
-grep -q '"mailbox-v2-" + kind' $HERE/../agent-mailbox/install/build_mailbox_v2_bundle.py && ok "v2 deploy/enable/recovery bundles have distinct lifecycle bundle ids" || bad "v2 bundle ids"
+grep -q 'shell_block("mailbox-v2-" + kind)' $HERE/../agent-mailbox/install/build_mailbox_v2_bundle.py && ok "v2 deploy/enable/recovery bundles have distinct lifecycle bundle ids" || bad "v2 bundle ids"
 # 22 persistence of the failure state and of the archive (Codex #3)
 O=$(run 'printf "#!/bin/sh\nexit 1\n" > $LC_PROBE_DIR/dc.service.probe; chmod +x $LC_PROBE_DIR/dc.service.probe; stop_all >/dev/null; lc__setstate() { [ "$1" = RESTORE_FAILED ] && return 1; printf "%s %s\n" "$1" "$(lc__seal $LC_DIR/tx.open)" | lc__put $LC_DIR/tx.open/state; }; restart_all; echo rc=$?')
 has "$O" "LC_STATE_NOT_PERSISTED (RESTORE_FAILED" && ! has "$O" "rc=0" && ok "RESTORE_FAILED that cannot be written is reported, never silent" || bad "restore_failed persist" "$O"
@@ -227,13 +227,41 @@ has "$O" "LC_WRITE_FAILED meta/state" && ! has "$O" "rc=0" && has "$O" "k1.servi
 # 28 invalid listen baseline patterns are refused explicitly (no empty-pattern pass)
 if [ -n "$PORT" ]; then for BADP in "abc" "0" "70000" "1.2" ; do O=$(env $PX FAKE_PORT=$PORT LC_BASELINE="$BADP" bash $PB/x.service.probe 2>&1; echo rc=$?); has "$O" "INVALID_BASELINE_PORT" && has "$O" rc=1 && ok "listen probe: invalid baseline '$BADP' refused" || bad "listen invalid $BADP" "$O"; done
 else for BADP in "abc" "0" "70000" "1.2"; do O=$(env $PX FAKE_PORT=1 LC_BASELINE="$BADP" bash $PB/x.service.probe 2>&1; echo rc=$?); has "$O" "INVALID_BASELINE_PORT" && ok "listen probe: invalid baseline '$BADP' refused (no socket needed)" || bad "listen invalid $BADP" "$O"; done; fi
+# 29 a stop that fails half way starts the already stopped consumers again (2026-12-27)
+SF='eval "__orig_$(declare -f systemctl)"; systemctl() { if [ "$1" = stop ] && [ "$2" = rem.service ]; then return ${SRC:-1}; fi; __orig_systemctl "$@"; }'
+O=$(run "$SF"'; stop_all; echo rc=$?; cat $ST | cut -d" " -f1,2; ls $LC_DIR')
+has "$O" "LC_STOP_FAILED rem.service" && has "$O" "LC_STOP_REVERTED" && has "$O" "rc=1" && has "$O" "^k1.service active" && has "$O" "^dc.service active" && ! has "$O" "tx.open" && ok "failed stop: consumers run again, the stop is still reported as failed" || bad "stop revert" "$O"
+O=$(run "$SF"'; SRC=0; stop_all; echo rc=$?; cat $ST | cut -d" " -f1,2')
+has "$O" "LC_STILL_RUNNING rem.service" && has "$O" "rc=1" && has "$O" "^k1.service active" && ok "a unit that ignores the stop is noticed before anything is changed" || bad "stop ignored" "$O"
+O=$(run "$SF"'; printf "#!/bin/sh\nexit 1\n" > $LC_PROBE_DIR/dc.service.probe; chmod +x $LC_PROBE_DIR/dc.service.probe; stop_all; echo rc=$?; ls $LC_DIR')
+has "$O" "LC_STOP_REVERT_FAILED" && has "$O" "rc=1" && has "$O" "tx.open" && ok "failed stop + failed restart: transaction kept for lc_recover, nothing claimed" || bad "stop revert fail" "$O"
+O=$(run 'stop_all >/dev/null; BUNDLE_ID=b2; stop_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2')
+has "$O" "rc=20" && ! has "$O" "LC_STOP_INCOMPLETE" && has "$O" "k1.service inactive" && ok "a refused begin never starts units of a foreign transaction" || bad "refused begin" "$O"
+# 30 a unit that is just stopping (half of a restart) is not recorded as inactive
+O=$(run 'setf k1.service 2 deactivating; stop_all; echo rc=$?; ls $LC_DIR | grep -c tx; cat $ST | grep "^dc" | cut -d" " -f1,2')
+has "$O" "LC_STATUS_UNKNOWN k1.service (deactivating)" && has "$O" "rc=22" && has "$O" "dc.service active" && ok "deactivating at begin: refused, nothing stopped" || bad "deactivating" "$O"
+# 31 a required function that cannot be observed before the change aborts before any stop
+O=$(run 'LC_REQUIRE_PROBES="k1.service"; printf "#!/bin/sh\nexit 0\n" > $LC_PROBE_DIR/k1.service.probe; chmod +x $LC_PROBE_DIR/k1.service.probe; stop_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2; ls $LC_DIR | grep -c tx')
+has "$O" "LC_BASELINE_EMPTY k1.service (required" && has "$O" "rc=22" && has "$O" "k1.service active" && ok "required probe with empty baseline: refused, nothing stopped" || bad "required baseline" "$O"
+O=$(env $PX LC_WORKER_WAIT=0 bash $PB/w.probe baseline 2>&1; echo rc=$?); [ "$(echo "$O" | head -1)" = journal ] && has "$O" rc=0 && ok "worker probe: baseline answers at once (it used to run into the 20 s limit and record nothing)" || bad "worker baseline" "$O"
+# 32 service behind several addresses: siblings of the same host count, other hosts do not
+cat > $PB/bin/getent <<'EOS'
+#!/bin/bash
+[ "$2" = api.test ] && printf '%s STREAM\n' 1.2.3.4 1.2.3.5 2001:db8::1; [ "$2" = other.test ] && echo "9.9.9.9 STREAM"; exit 0
+EOS
+chmod +x $PB/bin/getent; printf 'api.test\nother.test\nbad;host\n' > $PB/y.service.hosts
+O=$(env $PX FAKE_UNIT=y FAKE_EST=443 bash $PB/y.service.probe baseline 2>&1)
+[ "$(echo "$O" | tr '\n' ' ')" = "1.2.3.4:443 1.2.3.5:443 [2001:db8::1]:443 " ] && ok "established probe: baseline holds all addresses of the connected host, none of other hosts" || bad "siblings" "$O"
+SIB=$O; O=$(env $PX FAKE_UNIT=y FAKE_EST=443 FAKE_PEER=1.2.3.5 LC_BASELINE="$SIB" bash $PB/y.service.probe 2>&1; echo rc=$?); has "$O" rc=0 && ok "established probe: reconnect to a sibling address accepted" || bad "sibling ok" "$O"
+for q in "9.9.9.9 443" "1.2.3.5 22"; do set -- $q; O=$(env $PX FAKE_UNIT=y FAKE_EST=$2 FAKE_PEER=$1 LC_BASELINE="$SIB" bash $PB/y.service.probe 2>&1; echo rc=$?); has "$O" rc=1 && ok "established probe: $1:$2 is not accepted" || bad "sibling neg $q" "$O"; done
+O=$(env $PX FAKE_UNIT=y FAKE_EST=443 FAKE_PEER=7.7.7.7 bash $PB/y.service.probe baseline 2>&1); [ "$O" = "7.7.7.7:443" ] && ok "established probe: a peer outside the named hosts adds nothing" || bad "sibling foreign" "$O"
 # 20 production variant of the limit bundle (built without --test-root; only static properties, nothing is executed)
 PROD=$W/prod-limit.sh
 if python3 -I $HERE/../agent-mailbox/install/build_mailbox_limit_bundle.py $PROD >/dev/null 2>&1; then
   bash -n $PROD && ok "production limit bundle: shell syntax valid" || bad "prod syntax"
   grep -q '^restore() {.*lc_requiesce && restore_file' $PROD && ok "production bundle re-quiesces consumers before an automatic rollback replaces the file" || bad "prod requiesce"
   ! grep -q 'systemctl cat "\$u" >/dev/null 2>&1 && echo "\$u"' $PROD && grep -q '^units() ' $PROD && ok "production bundle does not drop missing units from the consumer list" || bad "prod units filter"
-  [ "$(grep -c '\.probe"' $PROD)" -ge 6 ] && grep -q 'LC_REQUIRE_PROBES=' $PROD && grep -q 'lc_requiesce()' $PROD && grep -q 'lc__bundle_ok()' $PROD && ok "production bundle embeds lifecycle.sh (recovery checks), all six probes and requires them" || bad "prod embed"
+  [ "$(grep -c '\.probe" || exit 7$' $PROD)" = 5 ] && grep -q 'LC_REQUIRE_PROBES=' $PROD && grep -q 'lc_requiesce()' $PROD && grep -q 'lc__bundle_ok()' $PROD && ok "production bundle embeds lifecycle.sh (recovery checks), all five probes and requires them" || bad "prod embed"
   grep -q '^rollback_die() ' $PROD && ! grep -q '{ restore; die ' $PROD && ok "production bundle: install/hash failures use rollback_die (never claims 'restored' when the restore failed)" || bad "prod rollback_die"
   grep -q 'lc_verify_active || exit 1' $PROD && ok "production bundle: --verify checks the units that were active before the change" || bad "prod verify_active"
 else bad "production limit bundle could not be built"; fi

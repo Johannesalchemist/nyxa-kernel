@@ -55,12 +55,14 @@ lc_begin() {
       [[ "$u" =~ $LC_RE ]] || { rm -rf "$new"; echo "LC_UNIT_NAME_INVALID $u" >&2; return 22; }
       [ -n "${SELF:-}" ] && [ "$u" = "$SELF" ] && continue
       systemctl cat "$u" >/dev/null 2>&1 || { rm -rf "$new"; echo "LC_UNIT_MISSING $u" >&2; return 22; }
-      st=$(systemctl is-active "$u" 2>/dev/null); case "$st" in active|activating|reloading) st=active;; inactive|failed|deactivating) st=inactive;; *) rm -rf "$new"; echo "LC_STATUS_UNKNOWN $u ($st)" >&2; return 22;; esac   # activating = a job/start in flight: counts as active (never silently "inactive")
+      st=$(systemctl is-active "$u" 2>/dev/null); case "$st" in active|activating|reloading) st=active;; inactive|failed) st=inactive;; *) rm -rf "$new"; echo "LC_STATUS_UNKNOWN $u ($st)" >&2; return 22;; esac   # activating = a job/start in flight: counts as active (never silently "inactive"); deactivating = possibly half of a restart: refuse, nothing is stopped, try again
       ty=$(systemctl show -p Type --value "$u" 2>/dev/null); ra=$(systemctl show -p RemainAfterExit --value "$u" 2>/dev/null)
       printf '%s\t%s\t%s\t%s\n' "$u" "$st" "${ty:-?}" "${ra:-no}"; n=$((n+1))
       if [ "$st" = active ] && [ -x "$LC_PROBE_DIR/$u.probe" ]; then   # baseline of the function BEFORE the change (ports/peers the probe must see again)
         p=$(timeout 20 "$LC_PROBE_DIR/$u.probe" baseline 2>/dev/null | sort -u) || true
-        [ -n "$p" ] || echo "LC_BASELINE_EMPTY $u (probe recorded nothing: the function check will fail closed at restore)" >&2
+        if [ -z "$p" ]; then
+          lc_probe_required "$u" && { rm -rf "$new"; echo "LC_BASELINE_EMPTY $u (required function not observable now: a restore could never be proven, nothing was stopped)" >&2; return 22; }
+          echo "LC_BASELINE_EMPTY $u (probe recorded nothing: the function check will fail closed at restore)" >&2; fi
         for tok in $p; do printf '%s\t%s\n' "$u" "$tok" >> "$new/baseline" || { rm -rf "$new"; echo "LC_WRITE_FAILED baseline"; return 1; }; done
       fi
     done; } > "$new/units" || { rm -rf "$new"; return 22; }
@@ -75,7 +77,7 @@ lc_stop() {
   lc__setstate STOPPING || { echo "LC_STATE_NOT_PERSISTED (nothing was stopped)"; return 1; }; local u kind ty ra
   while IFS=$'\t' read -r u kind ty ra; do [ "$kind" = active ] || continue
     if lc__is_transient "$ty" "$ra"; then echo "LEAVE_RUNNING_ONESHOT $u (a running job is not killed)"; continue; fi
-    echo "STOP $u"; systemctl stop "$u" || { echo "LC_STOP_FAILED $u"; return 1; }; lc__crash mid_stop; done < "$LC_DIR/tx.open/units"
+    echo "STOP $u"; systemctl stop "$u" || { echo "LC_STOP_FAILED $u"; return 1; }; lc__live "$u"; [ $? = 1 ] || { echo "LC_STILL_RUNNING $u"; return 1; }; lc__crash mid_stop; done < "$LC_DIR/tx.open/units"
   lc__setstate STOPPED || return 1; lc__crash after_stop; return 0; }
 # stop again every consumer of the open transaction that is running now (used before an automatic rollback: consumers started by a failed resume must be quiesced again)
 lc__live() { local st; st=$(systemctl is-active "$1" 2>/dev/null); case "$st" in active|activating|reloading|deactivating) return 0;; inactive|failed) return 1;; *) return 2;; esac; }   # 2 = status unknown: never read as "stopped"
@@ -140,5 +142,7 @@ lc_verify_active() { local d x best= u kind ty ra n=0
   while IFS=$'\t' read -r u kind ty ra; do [ "$kind" = active ] || continue; lc__is_transient "$ty" "$ra" && continue; n=$((n+1)); systemctl is-active --quiet "$u" || { echo "DOWN $u (was active before the change)"; return 1; }; done < "$best/units"
   echo "LC_VERIFY_ACTIVE ok ($n units that were active before)"; return 0; }
 # compatibility names used by the bundles
-stop_all() { lc_begin || return $?; lc_stop; }
+# A stop that fails half way must not leave the already stopped consumers down: nothing has been changed yet, so they are started again. The stop still counts as failed.
+stop_all() { local rc; lc_begin || return $?; lc_stop && return 0; rc=$?
+  echo "LC_STOP_INCOMPLETE (starting the consumers again)"; if lc_restore; then echo "LC_STOP_REVERTED"; else echo "LC_STOP_REVERT_FAILED (transaction kept: lc_recover)"; fi; return $rc; }
 restart_all() { lc_restore; }

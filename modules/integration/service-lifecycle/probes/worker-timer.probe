@@ -1,6 +1,7 @@
 #!/bin/bash
 # Functional probe for the mailbox worker: a poller status line with "principal":"codex" exists that was written AFTER the restore began (journal cursor taken at restore start, else LC_RESTORE_SINCE; fallback last 3 min), and that line reports no error.
 # Waits up to LC_WORKER_WAIT seconds (the poller runs about once a minute). Old journal entries cannot satisfy it; an error line is a failure; an unreadable journal is a failure.
+[ "${1:-}" = baseline ] && { echo journal; exit 0; }   # needs no earlier value: the proof is a fresh run after the restore
 S=${LC_RESTORE_SINCE:--3min}; end=$((SECONDS+${LC_WORKER_WAIT:-100})); jfail=0
 while :; do
   if [ -n "${LC_RESTORE_CURSOR:-}" ]; then J=$(journalctl -u nyxa-mailbox-worker.service --after-cursor="$LC_RESTORE_CURSOR" --no-pager -o cat 2>/dev/null) && jfail=0 || jfail=1
