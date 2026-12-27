@@ -37,7 +37,7 @@ restart = 'stop_all() { echo "STOP (test variant: skipped)"; }; gated_stop() { s
 units_check = "true" if test_root else 'lc_verify_active || exit 1'
 head = f"""#!/bin/bash
 # MAILBOX-DRIFT-01 [{kind}]: mailbox core release {man['source_commit'][:12]} (sha256 {f['sha256'][:16]}). Pinned, reversible where stated. Scope: dist/toolbox/agentMailboxV1.js.
-set -u; RT={RT}; D=$RT/dist; T=$D/toolbox/agentMailboxV1.js; STORE={STORE}; MARK=$STORE/.v2-states-enabled; W=$(mktemp -d); QUIET=0; BK={BK}
+set -u; RT={RT}; D=$RT/dist; T=$D/toolbox/agentMailboxV1.js; STORE={STORE}; MARK=$STORE/.v2-states-enabled; W=$(mktemp -d) && [ -d "$W" ] || {{ echo "MBV2_ABORT no work directory"; exit 7; }}; QUIET=0; BK={BK}
 cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then echo "MBV2_RESUME (consumers were stopped by this bundle)"; restart_all; fi; }}; trap cleanup EXIT
 NEW={f['sha256']}; OLD={LIVE['toolbox/agentMailboxV1.js']}
 die() {{ echo "MBV2_ABORT $*"; exit 7; }}
@@ -104,7 +104,7 @@ if kind == "deploy":
   quiesce   # Codex HIGH: stop every writer first, THEN scan; a paused transition cannot complete after the scan
   [ "$(marker)" = absent ] || {{ echo "MBV2_ROLLBACK_REFUSED v2 marker present: run the enable bundle's --rollback first"; exit 9; }}
   [ "$(v2_events)" = 0 ] || {{ echo "MBV2_ROLLBACK_REFUSED v2_state_events=$(v2_events) (ERR = scan failed, fail closed): needs the separately authorised recovery bundle"; exit 9; }}
-  if restore_file && resume; then mv $BK $BK.rolled-back-$(date -u +%s); echo MBV2_ROLLED_BACK; else echo MBV2_ROLLBACK_FAILED; exit 8; fi;;
+  if restore_file && resume; then mv $BK $BK.rolled-back-$(date -u +%s) || {{ echo MBV2_ROLLED_BACK_BUT_BACKUP_NOT_ARCHIVED; exit 9; }}; echo MBV2_ROLLED_BACK; else echo MBV2_ROLLBACK_FAILED; exit 8; fi;;
 *) exit 2;;
 esac
 """

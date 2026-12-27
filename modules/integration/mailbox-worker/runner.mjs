@@ -25,6 +25,13 @@ export function secretsFrom(authJsonText) {   // every long string value in auth
 const PATTERNS = [/sk-[A-Za-z0-9_-]{20,}/, /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /"(access|refresh|id)_token"\s*:/];
 export function leaks(text, secrets) { return secrets.some((s) => text.includes(s) || text.includes(s.slice(0, 24))) || PATTERNS.some((p) => p.test(text)); }
 const write = (id, obj) => { const p = path.join(RESULTS, `${id}.json`), tmp = `${p}.tmp-${process.pid}`; fs.writeFileSync(tmp, JSON.stringify({ message_id: id, ...obj, at: new Date().toISOString() }), { mode: 0o640, flag: "wx" }); fs.renameSync(tmp, p); };
+/** Removes a job's scratch. The model may copy the write-protected snapshot into it; such directories are opened first (never through a symlink).
+ * Never throws: a failed clean-up must not cost the finished result (2026-12-27: review m-9603d1e3 was lost that way). The unit's PrivateTmp discards the rest. */
+export function removeScratch(dir) {
+  const open = (d) => { const st = fs.lstatSync(d); if (!st.isDirectory()) return; fs.chmodSync(d, 0o700); for (const n of fs.readdirSync(d)) open(path.join(d, n)); };
+  try { open(dir); } catch { /* removal below decides */ }
+  try { fs.rmSync(dir, { recursive: true, force: true }); return true; } catch (e) { console.error(`scratch not removed (${e.code ?? "error"})`); return false; }
+}
 function main() {
   let secrets = []; try { secrets = secretsFrom(fs.readFileSync(`${HOME}/.codex/auth.json`, "utf8")); } catch { /* none */ }
   const jobs = fs.readdirSync(JOBS).filter((n) => /^m-[0-9a-f]{32}\.json$/.test(n))
@@ -63,7 +70,7 @@ Use exactly this run_record hash as the \`run\` field of your tests[] line, but 
       }
       r = spawnSync(CODEX, codexArgs(scratch, out),
       { input: prompt, timeout: 600_000, encoding: "utf8", env: { HOME, CODEX_HOME: `${HOME}/.codex`, PATH: "/usr/bin:/bin", TMPDIR: scratch }, maxBuffer: 8 * 1024 * 1024 }); }
-    finally { stopHb(); fs.rmSync(scratch, { recursive: true, force: true }); }
+    finally { stopHb(); removeScratch(scratch); }
     const last = fs.existsSync(out) ? fs.readFileSync(out, "utf8") : ""; fs.rmSync(out, { force: true });
     if (r.status !== 0 || !last.trim()) write(id, { nonce: job.nonce, ok: false, error: `codex exit=${r.status} signal=${r.signal ?? "-"} ${String(r.stderr ?? "").replace(/\s+/g, " ").slice(-300)}` });
     else if (leaks(last, secrets)) write(id, { nonce: job.nonce, ok: false, error: "result withheld: credential material detected (fail closed)" });

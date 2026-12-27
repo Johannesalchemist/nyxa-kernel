@@ -23,21 +23,25 @@ const want = [[p(), c(), "ALLOW"], [ev(T), c(), "ALLOW"], [p(), c({ capabilityCl
   [p(), c({ capabilityClass: "I4" }), "DENY"], [p(), c({ executionRisk: "critical" }), "DENY"], [p({ claims: [] }), c(), "DENY"], [ev("2026-02-30T12:00Z"), c({}, { now: Date.parse("2026-03-02T12:00Z") }), "DENY"], [ev(T), c({}, { now: String(now) }), "DENY"]];
 const bad = want.filter(([a, b, w]) => g(a, b).outcome !== w); console.log(`GH_BEHAVIOUR ${want.length - bad.length}/${want.length}`); process.exit(bad.length ? 1 : 0);
 '''
+n = len(re.findall(r'"(?:ALLOW|DENY|ESCALATE|DEGRADE|UNKNOWN)"\]', smoke)); smoke_sha = hashlib.sha256(smoke[1:].encode()).hexdigest()
 pins = lambda word, rc: "\n".join(f'  [ "$(sha "$D/{k}")" = {v} ] || {{ echo "{word} {k}"; exit {rc}; }}' for k, v in PINS.items())
 s = f"""#!/bin/bash
 # GAMMA-HARDENING-01, approval attempt {attempt}: values the gate does not know are denied. ONE file: dist/governance/gamma.js. Reversible.
-set -u; RT={root}/opt/nyxa-governed-memory-mcp-runtime; D=$RT/dist; T=$D/governance/gamma.js; BK={root}/var/lib/nyxa-admin/backup-gamma-hardening-01; W=$(mktemp -d); QUIET=0
+set -u; RT={root}/opt/nyxa-governed-memory-mcp-runtime; D=$RT/dist; T=$D/governance/gamma.js; BK={root}/var/lib/nyxa-admin/backup-gamma-hardening-01; QUIET=0
+W=$(mktemp -d) && [ -n "$W" ] && [ -d "$W" ] || {{ echo "GH_ABORT no work directory"; exit 7; }}
 OLD={OLD}; NEW={NEW}
-sha() {{ sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }}
+sha() {{ [ -f "$1" ] && [ ! -L "$1" ] && sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }}   # regular files only: a link has no hash here (Codex m-dbaf655e)
 cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then echo "GH_RESUME (consumers were stopped by this bundle)"; restart_all; fi; }}; trap cleanup EXIT
 die() {{ echo "GH_ABORT $*"; exit 7; }}
 {services}
 quiesce() {{ gated_stop || die "could not stop the consumers"; QUIET=1; }}
 resume() {{ if restart_all; then QUIET=0; return 0; fi; return 1; }}
 put() {{ install -o "$(stat -c %u "$BK/gamma.js")" -g "$(stat -c %g "$BK/gamma.js")" -m "$(stat -c %a "$BK/gamma.js")" "$1" "$T.gh-new" && sync "$T.gh-new" && mv -f "$T.gh-new" "$T" && sync "$D/governance"; }}
-restore() {{ lc_requiesce && put "$BK/gamma.js" && [ "$(sha "$T")" = $OLD ] && resume; }}
-rollback_die() {{ if restore; then mv "$BK" "$BK.auto-rolled-back-$(date -u +%s)"; echo "GH_ABORT $1 (old gate restored)"; exit 6; fi; echo "GH_ROLLBACK_FAILED $1"; exit 8; }}
-cat > "$W/smoke.mjs" <<'EOSMOKE'{smoke}EOSMOKE
+restore() {{ [ "$(sha "$BK/gamma.js")" = $OLD ] && lc_requiesce && put "$BK/gamma.js" && [ "$(sha "$T")" = $OLD ] && resume; }}
+rollback_die() {{ if restore; then mv "$BK" "$BK.auto-rolled-back-$(date -u +%s)" || echo "GH_BACKUP_NOT_ARCHIVED $BK (blocks the next apply)"; echo "GH_ABORT $1 (old gate restored)"; exit 6; fi; echo "GH_ROLLBACK_FAILED $1"; exit 8; }}
+cat > "$W/smoke.mjs" <<'EOSMOKE' || die "smoke test not written"{smoke}EOSMOKE
+[ "$(sha "$W/smoke.mjs")" = {smoke_sha} ] || die "smoke test incomplete"
+smoke() {{ [ "$(node "$W/smoke.mjs" "$1")" = "GH_BEHAVIOUR {n}/{n}" ] && echo "GH_BEHAVIOUR {n}/{n}"; }}   # needs the marker, exit 0 alone proves nothing
 case "${{1:-}}" in
 --recover-services) lc_recover; exit $?;;
 --abandon-tx) lc_abandon; exit $?;;
@@ -49,24 +53,25 @@ case "${{1:-}}" in
   for d in policy srm connector; do ln -s "$D/$d" "$W/dist/$d" || die workdir; done
   printf %s {base64.b64encode(patch).decode()} | base64 -d > "$W/harden_gamma.py" && python3 -I "$W/harden_gamma.py" "$T" "$W/dist/governance/gamma.js" || die patch
   [ "$(sha "$W/dist/governance/gamma.js")" = $NEW ] || die "result is not the reviewed file"
-  node "$W/smoke.mjs" "$W/dist/governance/gamma.js" || die "behaviour of the new gate"
+  smoke "$W/dist/governance/gamma.js" || die "behaviour of the new gate"
   quiesce
-  mkdir -m 700 "$BK" && cp -a "$T" "$BK/gamma.js" && sync "$BK/gamma.js" "$BK" && [ "$(sha "$BK/gamma.js")" = $OLD ] || {{ rm -rf "$BK"; die "backup (nothing was changed)"; }}
+  mkdir -m 700 "$BK" || die "backup directory (exists or not writable; nothing was changed)"   # only a directory made by THIS run may be removed again
+  cp --dereference --preserve=mode,ownership,timestamps "$T" "$BK/gamma.js" && sync "$BK/gamma.js" "$BK" && [ "$(sha "$BK/gamma.js")" = $OLD ] || {{ rm -rf "$BK"; die "backup (nothing was changed)"; }}
   put "$W/dist/governance/gamma.js" || rollback_die install
-  [ "$(sha "$T")" = $NEW ] && node "$W/smoke.mjs" "$T" || rollback_die "installed file"
+  [ "$(sha "$T")" = $NEW ] && smoke "$T" || rollback_die "installed file"
   resume || rollback_die "consumers did not come back with the new gate"
   echo GH_APPLIED;;
 --verify)
   [ "$(sha "$T")" = $NEW ] || {{ echo GH_HASH_BAD; exit 1; }}
 {pins("GH_DEPENDENCY_CHANGED", 1)}
   [ "$(sha "$BK/gamma.js")" = $OLD ] || {{ echo GH_BACKUP_BAD; exit 1; }}
-  node "$W/smoke.mjs" "$T" && lc_verify_active || exit 1
+  smoke "$T" && lc_verify_active || exit 1
   echo GH_VERIFIED;;
 --rollback)
   [ "$(sha "$BK/gamma.js")" = $OLD ] || {{ echo GH_NO_BACKUP; exit 1; }}
   [ "$(sha "$T")" = $NEW ] || {{ echo "GH_ROLLBACK_REFUSED (gate was changed by something else)"; exit 4; }}
   quiesce
-  if put "$BK/gamma.js" && [ "$(sha "$T")" = $OLD ] && resume; then mv "$BK" "$BK.rolled-back-$(date -u +%s)"; echo GH_ROLLED_BACK; else echo GH_ROLLBACK_FAILED; exit 8; fi;;
+  if put "$BK/gamma.js" && [ "$(sha "$T")" = $OLD ] && resume; then mv "$BK" "$BK.rolled-back-$(date -u +%s)" || {{ echo "GH_ROLLED_BACK_BUT_BACKUP_NOT_ARCHIVED $BK (blocks the next apply)"; exit 9; }}; echo GH_ROLLED_BACK; else echo GH_ROLLBACK_FAILED; exit 8; fi;;
 *) exit 2;;
 esac
 """

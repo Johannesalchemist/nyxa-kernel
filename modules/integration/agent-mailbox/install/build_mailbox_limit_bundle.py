@@ -49,7 +49,7 @@ console.log(JSON.stringify({ sent: n, limit_error: err, idempotent: again.create
 head = f"""#!/bin/bash
 # approval attempt {attempt}
 # MAILBOX-LIMIT-500: MAX_OPEN_PER_SENDER 100 -> 500, live generation {LIVE_COMMIT}, ONE constant in dist/toolbox/agentMailboxV1.js. Reversible (--rollback restores the old file byte-exact).
-set -u; RT={RT}; D=$RT/dist; T=$D/toolbox/agentMailboxV1.js; STORE={STORE}; W=$(mktemp -d); QUIET=0; BK={BK}
+set -u; RT={RT}; D=$RT/dist; T=$D/toolbox/agentMailboxV1.js; STORE={STORE}; W=$(mktemp -d) && [ -d "$W" ] || {{ echo "MBL_ABORT no work directory"; exit 7; }}; QUIET=0; BK={BK}
 cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then echo "MBL_RESUME (consumers were stopped by this bundle)"; restart_all; fi; }}; trap cleanup EXIT
 NEW={sha(new)}; OLD={LIVE['toolbox/agentMailboxV1.js']}
 die() {{ echo "MBL_ABORT $*"; exit 7; }}
@@ -102,7 +102,7 @@ body = f"""case "${{1:-}}" in
 --rollback)
   [ -d "$BK" ] || exit 1
   quiesce
-  if restore_file && resume; then [ "$(sha256sum $T | cut -d' ' -f1)" = "$OLD" ] || {{ echo MBL_ROLLBACK_HASH_BAD; exit 8; }}; mv $BK $BK.rolled-back-$(date -u +%s); echo MBL_ROLLED_BACK; else echo MBL_ROLLBACK_FAILED; exit 8; fi;;
+  if restore_file && resume; then [ "$(sha256sum $T | cut -d' ' -f1)" = "$OLD" ] || {{ echo MBL_ROLLBACK_HASH_BAD; exit 8; }}; mv $BK $BK.rolled-back-$(date -u +%s) || {{ echo MBL_ROLLED_BACK_BUT_BACKUP_NOT_ARCHIVED; exit 9; }}; echo MBL_ROLLED_BACK; else echo MBL_ROLLBACK_FAILED; exit 8; fi;;
 *) exit 2;;
 esac
 """
