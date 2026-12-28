@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!-- NYXA, V0.1 DRAFT. Verantwortung: Johannes Süß. Erzeugt mit Claude Code, 2026-12-28 CET. Übergabe: handoffs/2026/12/2026-12-28_DREIFACHE_FLAMME_HANDOFF_V0.1.md -->
+<html lang="de"><head><meta charset="utf-8">
+<title>Die dreifache Flamme</title>
+<meta name="claude:search" content="Drehbares Modell eines gläsernen Menschen, der auf dunklem Wasser steht. In seinem Herzen brennt die dreifache Flamme in Rot, Blau und Gold, drei Ströme in denselben Farben winden sich um ihn. Man dreht ihn mit dem Finger, holt das Herz heran und schaltet Musik dazu. Gehört zu Wasser des Lebens.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Fell;src:url(fell.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Alegreya;src:url(alegreya-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Alegreya;src:url(alegreya-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:dark;--bg:#01080d;--ink:#f7f0e0;--soft:#c4d3df;--flaeche:#0c2836}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Alegreya,Candara,sans-serif;overflow:hidden;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+button{font:inherit;font-weight:700;color:inherit;cursor:pointer;border:0;min-height:44px;background:#0c2836d9}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+header{position:fixed;top:14px;left:18px;right:120px;pointer-events:none}
+h1{font:400 clamp(26px,6.4vw,42px)/1.05 Fell,Georgia,serif;margin:0;max-width:8em}
+#mus{position:fixed;top:14px;right:14px;padding:4px 18px;border-radius:99px}
+button[aria-pressed=true]{background:var(--ink);color:#16130f}
+#unten{position:fixed;inset:auto 0 0;padding:56px 14px 14px;background:linear-gradient(#01080d00,#01080de0 42%);pointer-events:none}
+#unten>*{max-width:620px;margin-inline:auto}#unten button{pointer-events:auto}
+#wort{font:400 clamp(20px,5.2vw,28px)/1.15 Fell,Georgia,serif;text-align:center;margin-block:0 10px;text-wrap:balance}
+ul{list-style:none;padding:0;display:flex;justify-content:center;gap:4px 20px;flex-wrap:wrap;margin-block:0 12px}
+li::before{content:"";display:inline-block;width:11px;height:15px;margin-right:7px;border-radius:50% 50% 50% 50%/72% 72% 28% 28%;background:var(--f);vertical-align:-1px}li span{color:var(--soft)}
+#wahl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#fuss{font-size:14px;color:var(--soft);text-align:center;margin-block:10px 0}
+#lade{position:fixed;top:50%;left:0;right:0;text-align:center;margin:0;pointer-events:none}[hidden]{display:none!important}
+@media (min-width:900px){#unten{inset:auto auto 0 0;width:min(420px,31vw);background:none;padding:0 24px 28px}#unten>*{margin-inline:0;text-align:left}ul{display:grid;gap:6px;justify-content:start}#wort{font-size:30px}}
+</style></head><body>
+<canvas id="bild" tabindex="0" role="img" aria-label="Ein gläserner Mensch auf dunklem Wasser, in seinem Herzen drei Flammen in Rot, Blau und Gold, umwunden von drei Strömen in denselben Farben. Ziehen oder Pfeiltasten drehen ihn."></canvas>
+<header><h1>Die dreifache Flamme</h1></header><button id="mus" aria-pressed="false">Musik</button>
+<p id="lade">Der Mensch erscheint …</p>
+<div id="unten"><p id="wort">Drei Ströme um den Menschen, drei Flammen in seinem Herzen.</p>
+<ul><li style="--f:#ff5b40">Sulfur <span>Liebe</span></li><li style="--f:#7cc4ff">Mercurius <span>Wille</span></li><li style="--f:#ffd34a">Sal <span>Weisheit</span></li></ul>
+<div id="wahl"><button id="ganz" aria-pressed="true">Ganzer Mensch</button><button id="herz" aria-pressed="false">Herz</button></div>
+<p id="fuss">Die dreifache Flamme ist aus der I-AM-Lehre des 20. Jahrhunderts bekannt, dort in Blau, Gold und Rosa. Die Verbindung mit Sulfur, Mercurius und Sal ist Deutung.</p></div>
+<script src="musik.js"></script>
+<script>
+{
+// Gerechnete Rundgänge: r = ganzer Mensch (180 Bilder, je 2 Grad), n = Herz. Bildnummer = Winkel / 2.
+const $=i=>document.getElementById(i),cv=$('bild'),c=cv.getContext('2d'),M=Musik(),N=180,ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// hx, hy: Lage des Herzens im Bild; z: Vergrößerung
+const S={r:{b:[],an:0,hx:.5,hy:.455},n:{b:[],an:0,hx:.5,hy:.50}};
+let sicht='r',nah=0,w=0,v=ruhig?0:15,zieh=null,letzte=0,ctx=null,D=1,W=0,H=0;
+function lade(k){const s=S[k];if(s.start)return;s.start=1;// Je Paket 1/9 aller Bilder, gleichmäßig rundum: Schon das erste Paket lässt sich drehen
+ const l=[0,4,2,6,8,1,3,5,7];let fehl=0;const weiter=async()=>{const j=l.shift();if(j==null)return;try{const a=await fetch(`${k}${j}.json`);if(!a.ok)throw 0;const o=await a.json();await Promise.all(Object.keys(o).map(i=>new Promise(f=>{const B=atob(o[i]),u=new Uint8Array(B.length);for(let q=0;q<u.length;q++)u[q]=B.charCodeAt(q);const b=new Image();b.onload=()=>{s.b[i]=b;s.an++;if(k==='r')$('lade').hidden=true;f()};b.onerror=f;b.src=URL.createObjectURL(new Blob([u],{type:'image/webp'}))})))}catch(e){if(++fehl===9&&k==='r')$('lade').textContent='Das Bild lädt nicht. Bitte die Seite neu laden.'}if(k==='r'&&l.length===4)lade('n');return weiter()};weiter();weiter()}
+function finde(k){const b=S[k].b,m=((Math.round(w)%N)+N)%N;for(let d=0;d<=20;d++){const x=b[(m+d)%N]||b[(m-d+N)%N];if(x)return x}return b.find(Boolean)}
+function mass(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D}addEventListener('resize',mass);mass();
+const mk=document.createElement('canvas');mk.width=720;mk.height=1280;const mc=mk.getContext('2d'),mg=mc.createLinearGradient(0,0,720,0);[[0,0],[.22,1],[.78,1],[1,0]].forEach(([p,a])=>mg.addColorStop(p,`rgba(0,0,0,${a})`));
+function maske(b){mc.globalCompositeOperation='copy';mc.drawImage(b,0,0,720,1280);mc.globalCompositeOperation='destination-in';mc.fillStyle=mg;mc.fillRect(0,0,720,1280);return mk}
+function male(k,al){const b=finde(k);if(!b||al<.01)return;const s=S[k],breit=W>=900,h0=k==='r'?(breit?H*1.04:Math.max(H*.93,W*1.02*16/9)):Math.max(H*1.28,W*1.32*16/9),h=k==='n'&&breit?H*1.4:h0,b0=h*9/16,x=W/2-b0*s.hx,y=k==='r'?(breit?-H*.02:-H*.015):H*(breit?.52:.42)-h*s.hy;
+ if(x>0){// Seiten weich ausblenden
+  const m=maske(b);c.globalAlpha=al;c.drawImage(m,x,y,b0,h)}else{c.globalAlpha=al;c.drawImage(b,x,y,b0,h)}
+ // Die Musik lässt das Herz aufleuchten
+ if(M.an){c.globalCompositeOperation='lighter';const X=x+b0*s.hx,Y=y+h*s.hy,r=h*(k==='r'?.085:.17);M.pe.forEach((p,i)=>{if(p<.03)return;const g=c.createRadialGradient(X,Y,0,X,Y,r),f=[[255,91,64],[124,196,255],[255,211,74]][i];g.addColorStop(0,`rgba(${f},${.38*p})`);g.addColorStop(1,`rgba(${f},0)`);c.fillStyle=g;c.fillRect(X-r,Y-r,2*r,2*r)});c.globalCompositeOperation='source-over'}
+ c.globalAlpha=1}
+// Herzblick: nach unten ins Dunkel. Breite Fenster: Himmel und Wasser weich zu den Seiten weiterführen
+function dunkel(al){const g=c.createLinearGradient(0,H*.56,0,H*.84);g.addColorStop(0,'#01080d00');g.addColorStop(1,'#01080d');c.globalAlpha=al;c.fillStyle=g;c.fillRect(0,H*.56,W,H*.44+1);c.globalAlpha=1}
+function weite(){if(W<700)return;const g=c.createLinearGradient(0,0,0,H);[[0,'#022128'],[.30,'#010d14'],[.46,'#01050a'],[.62,'#010a13'],[1,'#02131d']].forEach(q=>g.addColorStop(...q));c.fillStyle=g;c.fillRect(0,0,W,H)}
+function tick(t){t/=1000;const dt=Math.min(.05,t-letzte);letzte=t;M.tick(dt);if(!zieh){w+=v*dt;const z=ruhig?0:15*Math.sign(v||1);v+=(z-v)*Math.min(1,dt*1.4)}
+ const da=S.n.an>0;nah+=((sicht==='n'&&da?1:0)-nah)*Math.min(1,dt*5);c.setTransform(D,0,0,D,0,0);c.fillStyle='#01080d';c.fillRect(0,0,W,H);weite();if(nah<.99)male('r',1-nah*.6);if(nah>.01){male('n',nah);dunkel(nah)}requestAnimationFrame(tick)}
+cv.onpointerdown=e=>{zieh={x:e.clientX,t:e.timeStamp};v=0;cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!zieh)return;const d=(e.clientX-zieh.x)*110/Math.min(W,620),z=Math.max(8,e.timeStamp-zieh.t)/1000;w+=d;v=v*.6+.4*Math.max(-160,Math.min(160,d/z));zieh={x:e.clientX,t:e.timeStamp}};
+cv.onpointerup=cv.onpointercancel=()=>{zieh=null};
+cv.onkeydown=e=>{const d={ArrowLeft:-4,ArrowRight:4}[e.key];if(d){w+=d;v=0;e.preventDefault()}};
+function zeig(k){sicht=k;lade(k);$('ganz').setAttribute('aria-pressed',k==='r');$('herz').setAttribute('aria-pressed',k==='n');$('wort').textContent=k==='r'?'Drei Ströme um den Menschen, drei Flammen in seinem Herzen.':'Was dich umkreist, brennt auch in dir.'}
+$('ganz').onclick=()=>zeig('r');$('herz').onclick=()=>zeig('n');
+$('mus').onclick=()=>{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume();if(M.an)M.stop();else{M.start(ctx);M.dicht(.85)}$('mus').setAttribute('aria-pressed',M.an)};
+window.__z=()=>({w,r:S.r.an,n:S.n.an,nah});lade('r');requestAnimationFrame(tick);
+}
+</script></body></html>
