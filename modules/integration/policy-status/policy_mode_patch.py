@@ -11,12 +11,12 @@ PIN = "53e9cd5818ba0fccaba1406ba436219b763b56ea0ac94264c66de71da2d30885"
 EDITS = [
 ('import { isToolAllowedByProfile } from "../policy/toolProfile.js";\n',
  'import { isToolAllowedByProfile } from "../policy/toolProfile.js";\nimport { evaluateProposal } from "../governance/gamma.js";\n'
- '/** Baseline gamma verdict for an honest proposal of this effect tool. Read-only; mandates, grants, E0, radius, replay and rate limit still apply per call. */\n'
+ '/** SYNTHETIC gamma verdict for a generic proposal of this effect tool: information, never an authorization (Codex m-adf3230e). */\n'
  'function proposalRoute(tool, policy, mode, proposeExposed) {\n'
  '    if (policy.capabilityClass === "I0")\n        return undefined;\n'
- '    if (!proposeExposed)\n        return { via: "nyxa_propose_action", baseline: "DENY", reason: "nyxa_propose_action_not_available" };\n'
+ '    if (!proposeExposed)\n        return { via: "nyxa_propose_action", gamma_baseline: "DENY", reason: "nyxa_propose_action_not_available" };\n'
  '    const d = evaluateProposal({ action: tool, target: "policy-mode-preflight", estimatedIrreversibility: policy.capabilityClass, claims: [{ tag: "FACT", statement: "preflight", source: "policy.mode" }] }, { toolPolicy: policy, mode, now: 0 });\n'
- '    return { via: "nyxa_propose_action", baseline: d.outcome, reason: d.reason };\n}\n'),
+ '    return { via: "nyxa_propose_action", gamma_baseline: d.outcome, reason: d.reason, synthetic: true, identity_checked: false };\n}\n'),
 ('    const tools = Object.keys(TOOL_POLICIES).map(tool => {\n',
  '    const proposeExposed = isToolAllowedByProfile(profile, "nyxa_propose_action") && enforcePolicy("nyxa_propose_action", config.agentMode).allowed;\n'
  '    const tools = Object.keys(TOOL_POLICIES).map(tool => {\n'
@@ -24,8 +24,7 @@ EDITS = [
 ('            reason: exposed ? decision.reason : "tool_not_allowed_by_profile" };\n',
  '            reason: exposed ? decision.reason : "tool_not_allowed_by_profile",\n            ...(proposal_route ? { proposal_route } : {}) };\n'),
 ('        tools\n    };\n',
- '        proposable_capabilities: tools.filter(t => t.proposal_route?.baseline === "ALLOW").map(t => t.tool),\n'
- '        how_to_read: "blocked_capabilities lists DIRECT calls only. A tool in proposable_capabilities is reachable through nyxa_propose_action; per-call checks (payload, E0, effect radius, replay, rate limit) still decide.",\n'
+ '        how_to_read: "outcome and reason describe DIRECT calls only; a refused direct call says nothing about nyxa_propose_action. proposal_route.gamma_baseline is a synthetic gamma result for a generic proposal. It does not check sender identity, payload, E0, effect radius, mandates, replay or rate limit, and some tools are always refused there. The decision is the reply of nyxa_propose_action.",\n'
  '        tools\n    };\n')]
 def patch(b: bytes, pin: str = PIN) -> bytes:
     if hashlib.sha256(b).hexdigest() != pin: raise SystemExit("POLICY_MODE_PATCH_REFUSED: input hash")
