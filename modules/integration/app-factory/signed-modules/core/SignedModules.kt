@@ -15,13 +15,16 @@ import java.util.Base64
  * A module gets no rights: it can only name capabilities from [GRANTABLE], and unknown blocks or fields refuse the whole module.
  */
 object ModuleKeys {
-    /** key id -> X.509 P-256 public key (base64). Empty until the owner decides who signs; an empty map accepts nothing. */
-    val trusted: Map<String, String> = emptyMap()
+    /** Empty until the owner decides who signs; an empty map accepts nothing. A replaced key needs re-signed packages with a higher version. */
+    val trusted: Map<String, TrustedKey> = emptyMap()
 }
 
 enum class Dimension { FUNCTIONAL, CREATIVE, LIVING, PLANETARY, RELATIONAL, EXPLORATORY }
 
 data class Bilingual(val de: String, val en: String) { fun pick(language: String) = if (language == "de") de else en }
+
+/** X.509 P-256 public key (base64) and the only module ids it may sign. */
+data class TrustedKey(val publicKey: String, val modules: Set<String>)
 
 sealed class Block {
     data class Heading(val text: Bilingual) : Block()
@@ -40,6 +43,9 @@ object ModuleEnvelope {
     const val ENVELOPE = "nyxa-module-envelope-v1"
     const val PAYLOAD = "nyxa-module-v1"
     const val MAX_BYTES = 64 * 1024
+    /** Packages are made for exactly this app. */
+    const val AUDIENCE = "eu.future24.nyxanative.studio"
+    private const val MAX_DEPTH = 8
     val ID = Regex("^[a-z][a-z0-9-]{2,39}$")
     /** Read-only on-device capabilities. No network, no model with an effect, no mailbox. */
     val GRANTABLE = setOf(NanoSlots.LANGUAGE_ID, "module.notes")
@@ -56,15 +62,34 @@ object ModuleEnvelope {
     }
 
     /** Signature first, then parse. Throws [ModuleRefused] with a stable code; never returns a partly valid module. */
-    fun open(raw: ByteArray, keys: Map<String, String>): ModuleSpec {
+    fun open(raw: ByteArray, keys: Map<String, TrustedKey>): ModuleSpec {
         if (raw.isEmpty() || raw.size > MAX_BYTES) no("size")
         return try {
-            val env = JSONObject(String(raw, Charsets.UTF_8)); env.only("schema", "key_id", "payload", "sig")
+            val env = strict(String(raw, Charsets.UTF_8)); env.only("schema", "key_id", "payload", "sig")
             if (env.str("schema") != ENVELOPE) no("schema")
             val key = keys[env.str("key_id")] ?: no("key_unknown"); val payload = env.str("payload")
-            if (!verify(key, payload, env.str("sig"))) no("signature")
-            parse(JSONObject(payload))
+            if (!verify(key.publicKey, payload, env.str("sig"))) no("signature")
+            parse(strict(payload)).also { if (it.id !in key.modules) no("key_scope") }
         } catch (e: ModuleRefused) { throw e } catch (e: Exception) { no("malformed") }
+    }
+    /**
+     * org.json is lenient (comments, single quotes, text after the end) and recursive: 64 KB of "[" overflow the stack BEFORE any signature check.
+     * So the shape is checked first: one object, bounded depth, only plain JSON characters outside strings, nothing after it.
+     */
+    private fun strict(s: String): JSONObject {
+        var depth = 0; var inString = false; var escaped = false; var ended = false
+        for (c in s) {
+            if (inString) { if (escaped) escaped = false else if (c == '\\') escaped = true else if (c == '"') inString = false; continue }
+            if (c == ' ' || c == '\n' || c == '\r' || c == '\t') continue
+            if (ended || (depth == 0 && c != '{')) no("malformed")
+            when (c) {
+                '{', '[' -> if (++depth > MAX_DEPTH) no("malformed")
+                '}', ']' -> if (--depth == 0) ended = true
+                '"' -> inString = true
+                else -> if (!(c in ",:-+." || c in '0'..'9' || c in 'a'..'z' || c in 'A'..'Z')) no("malformed")
+            }
+        }
+        if (!ended) no("malformed"); return JSONObject(s)
     }
     private fun verify(key: String, payload: String, sig: String): Boolean = try {
         val pub = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(Base64.getDecoder().decode(key)))
@@ -72,8 +97,9 @@ object ModuleEnvelope {
     } catch (e: Exception) { false }
 
     private fun parse(p: JSONObject): ModuleSpec {
-        p.only("schema", "id", "version", "requires", "dimension", "title", "capabilities", "blocks")
+        p.only("schema", "audience", "id", "version", "requires", "dimension", "title", "capabilities", "blocks")
         if (p.str("schema") != PAYLOAD) no("schema")
+        if (p.str("audience") != AUDIENCE) no("audience")
         val id = p.str("id"); if (!ID.matches(id)) no("id")
         val version = p.opt("version") as? Int ?: no("version"); if (version < 1) no("version")
         val requires = ContractVersion.parse(p.str("requires")); if (!Contracts.FEATURE_MODULE.satisfies(requires)) no("contract")
@@ -99,12 +125,21 @@ object ModuleEnvelope {
 /**
  * On-device module store. `<dir>/<id>/v<N>.json` are immutable packages, `state.json` is the only pointer {active, previous, floor, trial}
  * and is replaced by one atomic rename. A replayed or older package is refused by `floor`, which rollback never lowers.
- * A new version runs on trial until [confirm]; if it is opened twice without confirming, the previous version comes back by itself.
- * Every load verifies the signature again, so a changed file or a withdrawn key takes effect without an update.
+ * A new version runs on trial until [confirm]. Only the module that is really opened is counted; opened twice without confirming, the last good
+ * version comes back. If there is none, the same version may be installed again, otherwise one interrupted start would lose the module for good.
+ * Every load verifies the signature again. Every storage problem is a [ModuleRefused] with a code, never another exception.
+ * Not covered: power loss may lose the last rename (no directory fsync); a module confirmed once has no crash protection any more.
  */
-class ModuleStore(private val dir: File?, private val keys: Map<String, String> = ModuleKeys.trusted) {
+class ModuleStore(private val dir: File?, private val keys: Map<String, TrustedKey> = ModuleKeys.trusted) {
     data class State(val active: Int, val previous: Int, val floor: Int, val trial: Int)
     data class Entry(val spec: ModuleSpec, val canRollBack: Boolean, val onTrial: Boolean)
+    companion object {
+        private val LOCK = Any()              // one per process: a recreated activity has its own store object on the same files
+        const val MAX_STEP = 1000             // a version signed far too high by mistake would block the id for ever
+        const val MAX_NOTE = 4000
+        private const val TRIES = 2
+    }
+    private fun <T> locked(f: () -> T): T = synchronized(LOCK) { try { f() } catch (e: java.io.IOException) { throw ModuleRefused("storage") } catch (e: SecurityException) { throw ModuleRefused("storage") } }
 
     private fun home(id: String): File { if (!ModuleEnvelope.ID.matches(id)) throw ModuleRefused("id"); return File(dir ?: throw ModuleRefused("no_storage"), id) }
     private fun pack(id: String, v: Int) = File(home(id), "v$v.json")
@@ -115,53 +150,68 @@ class ModuleStore(private val dir: File?, private val keys: Map<String, String> 
             java.nio.file.Files.move(tmp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
         } finally { tmp.delete() }
     }
-    /** null = nothing installed. An unreadable pointer is an error: treating it as "new" would drop the downgrade protection. */
+    /** null = nothing installed. A damaged pointer, or packages without one, is an error: treating it as "new" would drop the downgrade protection. */
     private fun state(id: String): State? {
-        val f = File(home(id), "state.json"); if (!f.exists()) return null
-        return try { JSONObject(f.readText()).let { State(it.getInt("active"), it.getInt("previous"), it.getInt("floor"), it.getInt("trial")) } } catch (e: Exception) { throw ModuleRefused("state_damaged") }
+        val f = File(home(id), "state.json")
+        if (!f.exists()) { if (home(id).list()?.any { it.startsWith("v") } == true) throw ModuleRefused("state_damaged"); return null }
+        val text = f.readText()
+        return try { JSONObject(text).let { State(it.getInt("active"), it.getInt("previous"), it.getInt("floor"), it.getInt("trial")) } } catch (e: org.json.JSONException) { throw ModuleRefused("state_damaged") }
     }
     private fun save(id: String, s: State) = publish(File(home(id), "state.json"),
         JSONObject().put("active", s.active).put("previous", s.previous).put("floor", s.floor).put("trial", s.trial).toString().toByteArray())
     private fun read(id: String, v: Int): ModuleSpec? = try {
         if (v < 1) null else pack(id, v).takeIf { it.length() in 1..ModuleEnvelope.MAX_BYTES.toLong() }?.let { ModuleEnvelope.open(it.readBytes(), keys) }?.takeIf { it.id == id && it.version == v }
-    } catch (e: ModuleRefused) { null } catch (e: java.io.IOException) { null }
+    } catch (e: ModuleRefused) { null }
+    private fun activeRuns(id: String, s: State) = s.trial <= TRIES && read(id, s.active) != null
 
-    @Synchronized fun install(raw: ByteArray): ModuleSpec {
-        val spec = ModuleEnvelope.open(raw, keys); val old = state(spec.id)
-        if (old != null && spec.version <= old.floor) throw ModuleRefused("not_newer")
-        try {
-            home(spec.id).mkdirs(); publish(pack(spec.id, spec.version), raw)
-            // Only a version that ran is a rollback target; replacing an unconfirmed trial keeps the last good one.
-            val good = when { old == null -> 0; old.trial == 0 -> old.active; else -> old.previous }
-            save(spec.id, State(spec.version, good, spec.version, 1))
-            home(spec.id).listFiles()?.filter { it.name.startsWith("v") && it != pack(spec.id, spec.version) && it != pack(spec.id, good) }?.forEach { it.delete() }
-        } catch (e: java.io.IOException) { throw ModuleRefused("storage") }
-        return spec
+    fun install(raw: ByteArray): ModuleSpec = locked {
+        val spec = ModuleEnvelope.open(raw, keys); val id = spec.id; val old = state(id) ?: State(0, 0, 0, 0)
+        val lost = old.floor > 0 && !activeRuns(id, old) && read(id, old.previous) == null
+        if (spec.version < old.floor || (spec.version == old.floor && !lost)) throw ModuleRefused("not_newer")
+        if (spec.version - old.floor > MAX_STEP) throw ModuleRefused("version_jump")
+        if (!home(id).isDirectory && !home(id).mkdirs()) throw ModuleRefused("storage")
+        home(id).listFiles()?.filter { it.name.startsWith("part-") }?.forEach { it.delete() }
+        if (old.floor == 0) save(id, old)                       // pointer first, so packages without a pointer always mean damage
+        publish(pack(id, spec.version), raw)
+        // Only a version that ran is a rollback target; replacing an unconfirmed trial keeps the last good one.
+        val good = (if (old.trial == 0) old.active else old.previous).let { if (it == spec.version) 0 else it }
+        save(id, State(spec.version, good, spec.version, 1))
+        home(id).listFiles()?.filter { it.name.startsWith("v") && it != pack(id, spec.version) && it != pack(id, good) }?.forEach { it.delete() }
+        spec
     }
-    /** Called when a module is about to be shown. Counts trial starts and falls back to the last good version. null = nothing usable. */
-    @Synchronized fun openForUse(id: String): Entry? {
-        var s = state(id) ?: return null
-        if (s.trial > 2 || read(id, s.active) == null) {
-            if (read(id, s.previous) == null) return null
+    /** Called when ONE module is about to be shown. Counts trial starts and falls back to the last good version. null = nothing usable. */
+    fun openForUse(id: String): Entry? = locked {
+        var s = state(id) ?: return@locked null
+        if (!activeRuns(id, s)) {
+            if (read(id, s.previous) == null) return@locked null
             s = State(s.previous, 0, s.floor, 0); save(id, s)
         }
-        val spec = read(id, s.active) ?: return null
+        val spec = read(id, s.active) ?: return@locked null
         if (s.trial > 0) save(id, s.copy(trial = s.trial + 1))
-        return Entry(spec, read(id, s.previous) != null, s.trial > 0)
+        Entry(spec, read(id, s.previous) != null, s.trial > 0)
     }
-    @Synchronized fun confirm(id: String, version: Int) { state(id)?.let { if (it.active == version && it.trial > 0) save(id, it.copy(trial = 0)) } }
-    @Synchronized fun rollback(id: String): ModuleSpec {
+    /** For the list. Changes nothing and counts nothing. */
+    fun peek(id: String): ModuleSpec? = locked { state(id)?.let { if (activeRuns(id, it)) read(id, it.active) else read(id, it.previous) } }
+    fun confirm(id: String, version: Int): Unit = locked { state(id)?.let { if (it.active == version && it.trial > 0) save(id, it.copy(trial = 0)) }; Unit }
+    fun rollback(id: String): ModuleSpec = locked {
         val s = state(id) ?: throw ModuleRefused("not_installed"); val spec = read(id, s.previous) ?: throw ModuleRefused("no_previous")
-        save(id, State(s.previous, 0, s.floor, 0)); return spec
+        save(id, State(s.previous, 0, s.floor, 0)); spec
     }
     fun ids(): List<String> = dir?.listFiles()?.filter { it.isDirectory && ModuleEnvelope.ID.matches(it.name) }?.map { it.name }?.sorted().orEmpty()
 
-    // Learned or entered state is kept per module and survives update and rollback; one module cannot name another module's file.
-    private fun notes(id: String) = File(home(id), "notes.json")
-    @Synchronized fun note(id: String, key: String): String = try { JSONObject(notes(id).readText()).optString(key, "") } catch (e: Exception) { "" }
-    @Synchronized fun setNote(id: String, key: String, value: String) {
-        if (!ModuleEnvelope.ID.matches(key)) throw ModuleRefused("id")
-        val f = notes(id); val o = if (f.exists()) try { JSONObject(f.readText()) } catch (e: Exception) { throw ModuleRefused("notes_damaged") } else JSONObject()
-        publish(f, o.put(key, value.take(4000)).toString().toByteArray())
+    // Entered state is kept per module and survives update and rollback; one module cannot name another module's file.
+    private fun notes(id: String): JSONObject {
+        val f = File(home(id), "notes.json"); if (!f.exists()) return JSONObject()
+        val text = f.readText(); return try { JSONObject(text) } catch (e: org.json.JSONException) { throw ModuleRefused("notes_damaged") }
+    }
+    fun note(id: String, key: String): String = locked { notes(id).optString(key, "") }
+    fun setNote(id: String, key: String, value: String): Unit = locked {
+        if (!ModuleEnvelope.ID.matches(key)) throw ModuleRefused("id"); if (value.length > MAX_NOTE) throw ModuleRefused("note_too_long")
+        publish(File(home(id), "notes.json"), notes(id).put(key, value).toString().toByteArray())
+    }
+    /** Sets a damaged notes file aside (it is kept) so that new notes can be written. */
+    fun setNotesAside(id: String): Unit = locked {
+        val damaged = try { notes(id); false } catch (e: ModuleRefused) { if (e.code != "notes_damaged") throw e; true }
+        if (damaged) { java.nio.file.Files.move(File(home(id), "notes.json").toPath(), File(home(id), "notes.damaged-${System.currentTimeMillis()}.json").toPath()) }
     }
 }

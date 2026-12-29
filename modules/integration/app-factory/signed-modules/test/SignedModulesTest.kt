@@ -26,7 +26,7 @@ class SignedModulesTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private fun pair() = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
     private val owner = pair(); private val stranger = pair()
-    private val keys = mapOf("k1" to Base64.getEncoder().encodeToString(owner.public.encoded))
+    private val pub = Base64.getEncoder().encodeToString(owner.public.encoded); private val keys = mapOf("k1" to TrustedKey(pub, setOf("atem", "wald")))
     private lateinit var ctx: Context; private lateinit var dir: File
     @Before fun setUp() {
         ctx = ApplicationProvider.getApplicationContext(); ctx.filesDir.deleteRecursively(); dir = File(ctx.filesDir, "modules")
@@ -35,7 +35,7 @@ class SignedModulesTest {
     private fun two(s: String) = JSONObject().put("de", s).put("en", s)
     private fun body(s: String) = JSONObject().put("type", "body").put("text", two(s))
     private fun payload(id: String = "atem", v: Any = 1, text: String = "Text v$v", caps: List<String> = emptyList(), extra: List<JSONObject> = emptyList()) = JSONObject()
-        .put("schema", "nyxa-module-v1").put("id", id).put("version", v).put("requires", "1.0.0").put("dimension", "LIVING")
+        .put("schema", "nyxa-module-v1").put("audience", ModuleEnvelope.AUDIENCE).put("id", id).put("version", v).put("requires", "1.0.0").put("dimension", "LIVING")
         .put("title", two("Atem")).put("capabilities", JSONArray(caps)).put("blocks", JSONArray(listOf(body(text)) + extra))
     private fun seal(p: JSONObject, by: KeyPair = owner, keyId: String = "k1"): ByteArray {
         val s = p.toString(); val sig = Signature.getInstance("SHA256withECDSA").run { initSign(by.private); update(ModuleEnvelope.signedBytes(s)); sign() }
@@ -62,6 +62,7 @@ class SignedModulesTest {
         refused("unknown_field") { s.install(p { put("script", "x") }) }; refused("contract") { s.install(p { put("requires", "2.0.0") }) }
         listOf("../x", "a/b", "A", "").forEach { refused("id") { s.install(seal(payload(id = it))) } }
         listOf<Any>(0, -1, "2", 1.5, 3000000000L).forEach { refused("version") { s.install(seal(payload(v = it))) } }
+        refused("audience") { s.install(p { put("audience", "other.app") }) }; refused("key_scope") { s.install(seal(payload(id = "fremd"))) }; refused("version_jump") { s.install(seal(payload(v = Int.MAX_VALUE))) }
         refused("dimension") { s.install(p { put("dimension", "OTHER") }) }
         assertTrue(s.ids().isEmpty())
     }
@@ -77,9 +78,36 @@ class SignedModulesTest {
         assertEquals(1, ModuleStore(dir, keys).openForUse("atem")!!.spec.version)
         s.install(seal(payload(v = 3))); s.install(seal(payload(v = 4))); assertEquals("an unconfirmed version is no rollback target", 1, s.rollback("atem").version)
     }
+    @Test fun lenientOrDeepJsonIsRefusedBeforeItIsParsed() {
+        val s = ModuleStore(dir, keys); val plain = String(seal(payload())); val deep = "[".repeat(60000)
+        listOf(deep, "{\"a\":$deep", "{'a':$deep", plain + "x", plain + "{}", "/*x*/$plain").forEach { refused("malformed") { s.install(it.toByteArray()) } }; s.install(plain.toByteArray())
+    }
+    @Test fun aFirstVersionThatWasInterruptedCanBeInstalledAgain() {
+        val s = ModuleStore(dir, keys); val v5 = seal(payload(v = 5)); s.install(v5); s.openForUse("atem"); refused("not_newer") { s.install(v5) }; s.openForUse("atem")
+        assertNull(s.openForUse("atem")); refused("not_newer") { s.install(seal(payload(v = 4))) }; s.install(v5); assertEquals(5, s.openForUse("atem")!!.spec.version)
+    }
+    @Test fun oneModulesFailuresAreNotChargedToAnother() {
+        val s = ModuleStore(dir, keys); s.install(seal(payload())); s.install(seal(payload(id = "wald"))); repeat(4) { s.openForUse("wald"); s.peek("atem") }
+        assertNull(s.openForUse("wald")); assertEquals(1, s.openForUse("atem")!!.spec.version)
+    }
+    @Test fun storageProblemsAreACodeNotACrash() {
+        val blocked = File(ctx.filesDir, "file").apply { writeText("x") }; refused("storage") { ModuleStore(blocked, keys).install(seal(payload())) }
+        val s = ModuleStore(dir, keys); good(s, 1); File(dir, "atem/state.json").delete(); refused("state_damaged") { s.install(seal(payload(v = 1))) }; refused("state_damaged") { s.openForUse("atem") }
+        val other = File(ctx.filesDir, "m2"); val w = ModuleStore(other, keys); w.install(seal(payload())); File(other, "atem/state.json").run { delete(); mkdirs(); File(this, "x").writeText("") }
+        refused("storage") { w.openForUse("atem") }; refused("storage") { w.confirm("atem", 1) }; refused("storage") { w.rollback("atem") }
+    }
+    @Test fun damagedNotesAreReportedAndKept() {
+        val s = ModuleStore(dir, keys); good(s, 1); s.setNote("atem", "ziel", "a"); File(dir, "atem/notes.json").writeText("{"); refused("notes_damaged") { s.note("atem", "ziel") }; refused("notes_damaged") { s.setNote("atem", "ziel", "b") }
+        s.setNotesAside("atem"); s.setNote("atem", "ziel", "c"); assertEquals("c", s.note("atem", "ziel")); assertEquals(1, File(dir, "atem").list()!!.count { it.startsWith("notes.damaged-") }); refused("note_too_long") { s.setNote("atem", "ziel", "x".repeat(4001)) }
+    }
+    @Test fun twoStoreObjectsOnTheSameFilesLoseNothing() {
+        good(ModuleStore(dir, keys), 1); listOf("aaa", "bbb").map { k -> Thread { val s = ModuleStore(dir, keys); repeat(100) { s.setNote("atem", "$k-$it", "x") } }.apply { start() } }.forEach { it.join() }
+        val s = ModuleStore(dir, keys); assertEquals(200, listOf("aaa", "bbb").sumOf { k -> (0 until 100).count { s.note("atem", "$k-$it") == "x" } })
+    }
     @Test fun damageAndWithdrawnKeysAreNoticedAtEveryStart() {
         val s = ModuleStore(dir, keys); good(s, 1); good(s, 2); File(dir, "atem/v2.json").appendText("x"); assertEquals(1, s.openForUse("atem")!!.spec.version)
         assertNull(ModuleStore(dir, emptyMap()).openForUse("atem"))
+        assertNull("a key that may no longer sign this module", ModuleStore(dir, mapOf("k1" to TrustedKey(pub, setOf("wald")))).openForUse("atem"))
         File(dir, "atem/state.json").writeText("{"); refused("state_damaged") { s.install(seal(payload(v = 9))) }
     }
     @Test fun aPackageMovedToAnotherVersionOrModuleIsNotUsed() {
@@ -102,11 +130,13 @@ class SignedModulesTest {
         rule.setContent { NyxaStudioApp(host, registry) }
         rule.waitUntil(8000) { rule.onAllNodesWithTag("page.dashboard").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("nav.module.signed").performScrollTo().performClick()
-        rule.onNodeWithTag("signed.install.fremd.nyxamodule").performScrollTo().performClick(); rule.onNodeWithText("Abgelehnt: signature").assertExists()
-        rule.onNodeWithTag("signed.install.atem-1.nyxamodule").performScrollTo().performClick(); rule.onNodeWithText("Inhalt 1").assertExists()
-        rule.onNodeWithTag("signed.note.ziel").performScrollTo().performTextInput("ruhig")
-        rule.onNodeWithTag("signed.install.atem-2.nyxamodule").performScrollTo().performClick(); rule.onNodeWithText("Inhalt 2").assertExists(); rule.onNodeWithText("Inhalt 1").assertDoesNotExist()
-        rule.onNodeWithText("ruhig").assertExists()
-        rule.onNodeWithTag("signed.rollback.atem").performScrollTo().performClick(); rule.onNodeWithText("Inhalt 1").assertExists(); rule.onNodeWithText("Inhalt 2").assertDoesNotExist()
+        fun tap(tag: String) { rule.waitUntil(8000) { rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }; rule.onNodeWithTag(tag).performScrollTo().performClick() }
+        fun see(text: String) = rule.waitUntil(8000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        tap("signed.install.fremd.nyxamodule"); see("Abgelehnt: signature")
+        tap("signed.install.atem-1.nyxamodule"); see("Inhalt 1")
+        rule.waitUntil(8000) { runCatching { rule.onNodeWithTag("signed.note.ziel").assertIsEnabled() }.isSuccess }
+        rule.onNodeWithTag("signed.note.ziel").performScrollTo().performTextInput("ruhig"); see("ruhig")
+        tap("signed.install.atem-2.nyxamodule"); see("Inhalt 2"); rule.onNodeWithText("Inhalt 1").assertDoesNotExist(); see("ruhig")
+        tap("signed.rollback.atem"); see("Inhalt 1"); rule.onNodeWithText("Inhalt 2").assertDoesNotExist(); see("ruhig")
     }
 }

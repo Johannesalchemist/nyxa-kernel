@@ -9,6 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import eu.future24.nyxanative.core.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** One page for all signed modules. Packages come from the private file store (picker or Android share), so it works offline. */
 class SignedModulesFeature : FeatureModule {
@@ -24,29 +28,43 @@ class SignedModulesFeature : FeatureModule {
     }
     override fun onUnregister(host: AppHost) = host.capabilities.update("plugin.signed-modules", CapabilityState.UNAVAILABLE, "module disabled")
 
+    /** Loaded state of the one opened module. File and signature work runs on Dispatchers.IO, never during composition. */
+    private data class Opened(val id: String, val entry: ModuleStore.Entry?, val code: String?)
+
     @Composable override fun Content(host: AppHost) {
-        val p = LocalPalette.current; val lang = LocalPresentation.current.language
-        var generation by remember { mutableIntStateOf(0) }; var message by remember { mutableStateOf("") }
-        fun act(what: String, block: () -> String) {
-            message = try { block() } catch (e: ModuleRefused) { tr(lang, "Abgelehnt: ", "Refused: ") + e.code }
-            host.events.record(EventKind.MODULE, "$what -> $message"); generation++
+        val p = LocalPalette.current; val lang = LocalPresentation.current.language; val store = host.signedModules; val scope = rememberCoroutineScope()
+        var generation by remember { mutableIntStateOf(0) }; var message by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
+        var titles by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }; var selected by remember { mutableStateOf<String?>(null) }; var opened by remember { mutableStateOf<Opened?>(null) }
+        fun act(what: String, block: () -> ModuleSpec) {
+            if (busy) return
+            busy = true
+            scope.launch {
+                val (spec, code) = withContext(Dispatchers.IO) { try { block() to "" } catch (e: ModuleRefused) { null to e.code } catch (e: java.io.IOException) { null to "storage" } }
+                message = spec?.let { "${it.id} v${it.version}" } ?: (tr(lang, "Abgelehnt: ", "Refused: ") + code)
+                if (spec != null) selected = spec.id
+                host.events.record(EventKind.MODULE, "$what -> $message"); generation++; busy = false
+            }
         }
-        val entries = remember(generation) { host.signedModules.ids().map { id -> id to try { host.signedModules.openForUse(id) } catch (e: ModuleRefused) { null } catch (e: java.io.IOException) { null } } }
+        LaunchedEffect(generation) { titles = withContext(Dispatchers.IO) { store.ids().map { id -> id to try { store.peek(id)?.title?.pick(lang) ?: "$id · –" } catch (e: ModuleRefused) { "$id · ${e.code}" } } } }
+        // Exactly one module is opened, so a start that fails is charged to that module only.
+        LaunchedEffect(selected, generation) { opened = selected?.let { id -> withContext(Dispatchers.IO) { try { Opened(id, store.openForUse(id), null) } catch (e: ModuleRefused) { Opened(id, null, e.code) } } } }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).testTag("page.signed"), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             PageTitle(t("Erweiterungen", "Extensions"), t("Signierte Module", "Signed modules"),
                 t("Module sind geprüfte Beschreibungen, kein nachgeladener Code. Sie laufen auch ohne Netz.", "Modules are verified descriptions, not downloaded code. They also work offline."))
             if (message.isNotEmpty()) Text(message, style = NyxaType.small, color = p.text, modifier = Modifier.testTag("signed.message"))
-            host.files.files.filter { it.name.endsWith(".nyxamodule") }.forEach { f ->
-                OutlinedButton({ act("install ${f.name}") { if (f.bytes > ModuleEnvelope.MAX_BYTES) throw ModuleRefused("size"); host.signedModules.install(f.file.readBytes()).let { "${it.id} v${it.version}" } } },
-                    Modifier.fillMaxWidth().testTag("signed.install.${f.name}")) { Text(t("Prüfen und installieren: ", "Verify and install: ") + f.name) }
-            }
-            entries.forEach { (id, e) ->
-                if (e == null) Panel { Text("$id: " + t("keine gültige Version", "no valid version"), color = p.bad, style = NyxaType.body) }
-                else key(id, e.spec.version, generation) {
+            opened?.let { o ->
+                val e = o.entry
+                if (e == null) Panel { Text("${o.id}: " + (o.code ?: t("keine lauffähige Version, bitte erneut installieren", "no working version, please install again")), color = p.bad, style = NyxaType.body) }
+                else key(o) {
                     ModulePanel(host, e.spec, lang)
-                    LaunchedEffect(Unit) { if (e.onTrial) host.signedModules.confirm(id, e.spec.version) }   // runs after the module was composed once
-                    if (e.canRollBack) TextButton({ act("rollback $id") { host.signedModules.rollback(id).let { "${it.id} v${it.version}" } } }, Modifier.testTag("signed.rollback.$id")) { Text(t("Zurück zur vorigen Version", "Back to the previous version")) }
+                    LaunchedEffect(Unit) { withFrameNanos { }; if (e.onTrial) withContext(Dispatchers.IO) { try { store.confirm(o.id, e.spec.version) } catch (_: ModuleRefused) { } } }   // after the first frame
+                    if (e.canRollBack) TextButton({ act("rollback ${o.id}") { store.rollback(o.id) } }, Modifier.testTag("signed.rollback.${o.id}")) { Text(t("Zurück zur vorigen Version", "Back to the previous version")) }
                 }
+            }
+            titles.forEach { (id, title) -> FilterChip(selected == id, { selected = id }, label = { Text(title) }, modifier = Modifier.testTag("signed.open.$id")) }
+            host.files.files.filter { it.name.endsWith(".nyxamodule") }.forEach { f ->
+                OutlinedButton({ act("install ${f.name}") { if (f.file.length() > ModuleEnvelope.MAX_BYTES) throw ModuleRefused("size"); store.install(f.file.readBytes()) } },
+                    Modifier.fillMaxWidth().testTag("signed.install.${f.name}")) { Text(t("Prüfen und installieren: ", "Verify and install: ") + f.name) }
             }
         }
     }
@@ -68,12 +86,23 @@ class SignedModulesFeature : FeatureModule {
                     val answer = remember(input) { if (input.isBlank()) "" else NanoSlots.describe(NanoSlots.language(host.nanoDir, input)) }
                     if (answer.isNotEmpty()) Text(answer, style = NyxaType.small, color = p.muted)
                 }
-                is Block.Note -> {
-                    var v by remember { mutableStateOf(host.signedModules.note(m.id, b.key)) }
-                    OutlinedTextField(v, { n -> try { host.signedModules.setNote(m.id, b.key, n); v = n } catch (e: Exception) { host.events.record(EventKind.ERROR, "note not saved: ${e.javaClass.simpleName}") } },
-                        label = { Text(b.label.pick(lang)) }, modifier = Modifier.fillMaxWidth().testTag("signed.note.${b.key}"))
-                }
+                is Block.Note -> NoteField(host, m.id, b, lang)
             }
         }
+    }
+}
+
+/** Saves 400 ms after the last key press and when the field goes away. A problem is shown, never swallowed. */
+@Composable private fun NoteField(host: AppHost, id: String, b: Block.Note, lang: String) {
+    val p = LocalPalette.current; val store = host.signedModules; val scope = rememberCoroutineScope()
+    var v by remember { mutableStateOf("") }; var saved by remember { mutableStateOf<String?>(null) }; var problem by remember { mutableStateOf<String?>(null) }; var attempt by remember { mutableIntStateOf(0) }
+    fun save(text: String) { try { store.setNote(id, b.key, text); saved = text; problem = null } catch (e: ModuleRefused) { problem = e.code } }
+    LaunchedEffect(attempt) { withContext(Dispatchers.IO) { try { val n = store.note(id, b.key); v = n; saved = n; problem = null } catch (e: ModuleRefused) { problem = e.code } } }
+    LaunchedEffect(v) { if (saved != null && v != saved) { delay(400); withContext(Dispatchers.IO) { save(v) } } }
+    DisposableEffect(Unit) { onDispose { if (saved != null && v != saved) save(v) } }
+    OutlinedTextField(v, { v = it.take(ModuleStore.MAX_NOTE) }, enabled = saved != null, label = { Text(b.label.pick(lang)) }, modifier = Modifier.fillMaxWidth().testTag("signed.note.${b.key}"))
+    problem?.let { code ->
+        Text(tr(lang, "Notiz nicht gespeichert: ", "Note not saved: ") + code, color = p.bad, style = NyxaType.small)
+        if (code == "notes_damaged") TextButton({ scope.launch { withContext(Dispatchers.IO) { try { store.setNotesAside(id) } catch (e: ModuleRefused) { problem = e.code } }; attempt++ } }) { Text(tr(lang, "Beschädigte Notizen beiseitelegen", "Set damaged notes aside")) }
     }
 }
