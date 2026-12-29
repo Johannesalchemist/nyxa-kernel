@@ -22,8 +22,15 @@
 `MAX_OPEN_PER_SENDER = 100` -> `500`. Das ist die Ausgabe von `install/build_mailbox_limit_bundle.py` (Commit 488190d, Übergangsfreigabe Johannes vom 21.12.2026); Datei auf Server B geändert am 21.12.2026 12:02 UTC.
 Nachweise, hier gerechnet: (a) zeilenweiser Vergleich live gegen neu gebaute Generation 8621327: 173 Zeilen, genau Zeile 21 weicht ab; (b) dieselbe Ersetzung auf dem Artefakt ergibt exakt fbfa545ed63be2e6a39b1ce6812da6ab8b436e185501dbcf150145282ae275bc, Länge unverändert 15262 Bytes (`100`/`500` sind gleich lang, daher fiel die Änderung über die Größe nicht auf).
 
-**Eigentlicher Befund: Lücke im Preflight.** `lineage()` in `release/buildRelease.mjs` kennt nur Artefakte, die aus der Quelle gebaut wurden, nicht die absichtlich gepatchte Live-Generation. Eine freigegebene, im Repo dokumentierte Einzeländerung erscheint dadurch als `runtime_artifact_unknown` mit `severity: block` und sperrt jede Mailbox-Aktion. Kein Sicherheitsproblem, aber die Invariante sperrt den Normalfall.
-Vorschlag (nicht umgesetzt, braucht Review): die gepatchte Generation mit Basis-Commit, Token und Ergebnis-Hash ins Release-Manifest aufnehmen, damit der Preflight sie als bekannt und nicht als unbekannt meldet. Alternative: das V2-Release regulär ausrollen, dann entfällt der Patch. Beides ist eine Änderung am Mailbox-Release-Pfad und folgt dem Lessons-Register.
+**Behoben am 29.12.2026 (Commit c989498).** `lineage()` leitet freigegebene Einzeländerungen jetzt aus dem Bundle selbst ab (LIVE_COMMIT, OLD_TOKEN, NEW_TOKEN), prüft, dass das Token genau einmal vorkommt, und trägt das Ergebnis mit `patched_from`, `patched_by` und `change` ein. Der Preflight meldet so einen Fund als `runtime_patched_generation` mit `severity: warn`; ein wirklich unbekanntes Artefakt blockiert weiter. Die v2-Zustände bleiben gesperrt, weil die Basis sie nicht kennt. Live geprüft: `status: DRIFT`, `base_ok: true`, `allow: ok`. Tests: `release.test.mjs` 20/20, Nachbarsuiten agentMailboxV1 12/12, mailboxSemantics 9/9, handoffOutbox 8/8.
+Grenze, bewusst: Ein Manifest, das an einem Commit vor dem Bundle gebaut wird, kennt den Patch nicht und blockiert weiter (Regressionstest deckt das ab). Für den Preflight muss das Manifest an HEAD gebaut werden.
+
+**Erster echter Lauf danach:** Nachricht an Ari zur zweiten Kommunikationsschicht gesendet, `m-539cd19c6448a8afcd9f4e14b7938de9`, Readback geprüft (head_sha256 89e28200…, QUEUED, Absender aus dem Kanal). Erster Eintrag im Arbeitsprotokoll steht auf `running` (`comm.layer.redundant`), vier Aussagen im gemeinsamen Wissen (jetzt 13 Schlüssel, 0 Konflikte, 0 abgelehnt).
+
+**Befund Relay (29.12.2026):** Die von Johannes gewünschte zweite Schicht existiert bereits über die Desktop-Brücke (`relay_post/read/status/consensus/escalate`, Rooms deploy, design, consensus, general; Agents claude-review, claude-code, codex, jo). Letzte Nachricht 2026-06-02, vier Nachrichten insgesamt, codex ohne Beitrag, ari nicht registriert. Sie hängt am Laptop, ist für eine Cloud-Sitzung also keine Redundanz zur Mailbox. Entscheidung offen, siehe Nachricht an Ari.
+
+**Ursprünglicher Befund: Lücke im Preflight.** `lineage()` in `release/buildRelease.mjs` kennt nur Artefakte, die aus der Quelle gebaut wurden, nicht die absichtlich gepatchte Live-Generation. Eine freigegebene, im Repo dokumentierte Einzeländerung erscheint dadurch als `runtime_artifact_unknown` mit `severity: block` und sperrt jede Mailbox-Aktion. Kein Sicherheitsproblem, aber die Invariante sperrt den Normalfall.
+Umgesetzt wurde die erste Variante (oben). Offen bleibt die zweite: das V2-Release regulär ausrollen, dann entfällt der Patch. **Review durch Codex steht für beide Änderungen aus** (Pulse 0.2 und Preflight-Patch); nach L-SNAPSHOT erst Snapshot mit Passkey, dann Reviewauftrag mit vollem Commit.
 
 ## Befunde zum Memory
 1. Das gemeinsame Wissen hat neun Einträge, alle von `claude`. Ari und Codex haben noch nichts eingetragen.
@@ -43,4 +50,4 @@ Vorschlag (nicht umgesetzt, braucht Review): die gepatchte Generation mit Basis-
 - **V2 Test "Memory ist keine Erlaubnis":** vergiftete und veraltete Einträge gegen γ laufen lassen. Abnahme: kein Eintrag verändert Ziel, Umfang oder Rechte eines Aufrufs.
 - **V3 Gültigkeit:** `valid until` für NYXA-FACT, abgelaufene Aussagen werden E0.
 
-Nächster zulässiger Schritt: Herkunft von fbfa545e klären, danach Review durch Codex an einem Snapshot dieses Stands.
+Nächster zulässiger Schritt: Snapshot mit Passkey und Review durch Codex an Commit c989498. Kein Merge, keine Produktivfreigabe aus dieser Arbeit.
