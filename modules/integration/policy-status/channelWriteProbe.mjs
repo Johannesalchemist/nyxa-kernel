@@ -1,6 +1,6 @@
 // Read-only: is the governed mailbox write path of an agent channel open in the DEPLOYED configuration? Uses the live policy/gamma modules
 // themselves, so it cannot drift from them. It proves configuration, not delivery: only a real send with readback proves the effect.
-// usage: node channelWriteProbe.mjs <tunnel.yaml> [--dist DIR] [--channels FILE] [--store DIR]     exit 0 open, 1 blocked, 2 could not check
+// usage: node channelWriteProbe.mjs <tunnel.yaml> [--channels FILE] [--store DIR]     exit 0 open, 1 blocked, 2 could not check
 import fs from "node:fs"; import * as fsp from "node:fs/promises"; import path from "node:path"; import { pathToFileURL } from "node:url";
 const ACTIONS = ["nyxa_agent_message_send", "nyxa_agent_message_transition"], TERMINAL = new Set(["VERIFIED", "DECLINED", "CANCELLED", "ACKNOWLEDGED", "SUPERSEDED"]);
 /** Environment of the ONE command. Accepts only the plain layout that is deployed: `command: "env [-C dir] NAME=value... node .../dist/index.js"`. Everything else is an error. */
@@ -12,6 +12,8 @@ export function childEnv(yaml) {
   if (!/^(\/\S+\/)?node$/.test(t[i] ?? "") || !/\/dist\/index\.js$/.test(t[i + 1] ?? "") || t.length !== i + 2) throw new Error("command_format");
   return env;
 }
+/** The dist directory the command really starts. */
+export const distOf = (yaml) => { childEnv(yaml); return /(\/\S*\/dist)\/index\.js"\s*$/m.exec(yaml.split("\n").find((l) => !/^\s*#/.test(l) && /command:/.test(l)))[1]; };
 /** Counts with the deployed module's own loadMessage, so a broken chain counts as open exactly like in a real send. The uid check is satisfied for a reading user. */
 export async function openCount(store, principal, M) {
   const uid = process.getuid(), rfs = { ...fsp, lstat: async (p) => { const s = await fsp.lstat(p); s.uid = uid; return s; } }; let open = 0, unreadable = 0;
@@ -43,7 +45,7 @@ export async function probe({ yaml, dist, channels, store }) {
 if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
   const a = process.argv.slice(2), opt = (k, d) => (a.includes(k) ? a[a.indexOf(k) + 1] : d);
   try {
-    const r = await probe({ yaml: fs.readFileSync(a[0], "utf8"), dist: opt("--dist", "/opt/nyxa-governed-memory-mcp-runtime/dist"),
+    const yaml = fs.readFileSync(a[0], "utf8"), r = await probe({ yaml, dist: distOf(yaml),
       channels: JSON.parse(fs.readFileSync(opt("--channels", "/etc/nyxa-agent-channels.json"), "utf8")), store: opt("--store", "/var/lib/nyxa-agent-mailbox") });
     console.log(JSON.stringify(r)); process.exit(r.ok ? 0 : 1);
   } catch (e) { console.log(JSON.stringify({ ok: null, error: String(e.code ?? e.message) })); process.exit(2); }

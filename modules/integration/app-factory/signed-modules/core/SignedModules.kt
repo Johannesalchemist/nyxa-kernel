@@ -78,15 +78,18 @@ object ModuleEnvelope {
      */
     private fun strict(s: String): JSONObject {
         var depth = 0; var inString = false; var escaped = false; var ended = false
+        var last = ' '   // last token: a structural character, '"' = string, 'a' = number or word. A quote inside a bare word (x") would let org.json and this scanner disagree.
         for (c in s) {
-            if (inString) { if (escaped) escaped = false else if (c == '\\') escaped = true else if (c == '"') inString = false; continue }
-            if (c == ' ' || c == '\n' || c == '\r' || c == '\t') continue
+            if (inString) { if (escaped) escaped = false else if (c == '\\') escaped = true else if (c == '"') { inString = false; last = '"' }; continue }
+            if (c == ' ' || c == '\n' || c == '\r' || c == '\t') { if (last == 'a') last = 'b'; continue }
             if (ended || (depth == 0 && c != '{')) no("malformed")
+            val valueMayStart = last in "[,:"
             when (c) {
-                '{', '[' -> if (++depth > MAX_DEPTH) no("malformed")
-                '}', ']' -> if (--depth == 0) ended = true
-                '"' -> inString = true
-                else -> if (!(c in ",:-+." || c in '0'..'9' || c in 'a'..'z' || c in 'A'..'Z')) no("malformed")
+                '{', '[' -> { if ((depth > 0 && !valueMayStart) || ++depth > MAX_DEPTH) no("malformed"); last = c }
+                '}', ']' -> { if (--depth == 0) ended = true; last = c }
+                '"' -> { if (!valueMayStart && last != '{') no("malformed"); inString = true }
+                ',', ':' -> last = c
+                else -> { if (!(c in "-+." || c in '0'..'9' || c in 'a'..'z' || c in 'A'..'Z') || !(valueMayStart || last == 'a')) no("malformed"); last = 'a' }
             }
         }
         if (!ended) no("malformed"); return JSONObject(s)
@@ -126,9 +129,9 @@ object ModuleEnvelope {
  * On-device module store. `<dir>/<id>/v<N>.json` are immutable packages, `state.json` is the only pointer {active, previous, floor, trial}
  * and is replaced by one atomic rename. A replayed or older package is refused by `floor`, which rollback never lowers.
  * A new version runs on trial until [confirm]. Only the module that is really opened is counted; opened twice without confirming, the last good
- * version comes back. If there is none, the same version may be installed again, otherwise one interrupted start would lose the module for good.
+ * version comes back. The highest known version may then be installed again, otherwise one interrupted start would lose it for good.
  * Every load verifies the signature again. Every storage problem is a [ModuleRefused] with a code, never another exception.
- * Not covered: power loss may lose the last rename (no directory fsync); a module confirmed once has no crash protection any more.
+ * Not covered: a damaged state.json has no repair in the app (code state_damaged); version numbers start at 1..1000; device-to-device transfer may copy old state; power loss may lose the last rename (no directory fsync); a module confirmed once has no crash protection any more.
  */
 class ModuleStore(private val dir: File?, private val keys: Map<String, TrustedKey> = ModuleKeys.trusted) {
     data class State(val active: Int, val previous: Int, val floor: Int, val trial: Int)
@@ -166,15 +169,15 @@ class ModuleStore(private val dir: File?, private val keys: Map<String, TrustedK
 
     fun install(raw: ByteArray): ModuleSpec = locked {
         val spec = ModuleEnvelope.open(raw, keys); val id = spec.id; val old = state(id) ?: State(0, 0, 0, 0)
-        val lost = old.floor > 0 && !activeRuns(id, old) && read(id, old.previous) == null
-        if (spec.version < old.floor || (spec.version == old.floor && !lost)) throw ModuleRefused("not_newer")
+        // The highest known version may come back if it is not the one running (after a fallback or rollback). Below the floor never.
+        if (spec.version < old.floor || (spec.version == old.floor && old.active == old.floor && activeRuns(id, old))) throw ModuleRefused("not_newer")
         if (spec.version - old.floor > MAX_STEP) throw ModuleRefused("version_jump")
         if (!home(id).isDirectory && !home(id).mkdirs()) throw ModuleRefused("storage")
         home(id).listFiles()?.filter { it.name.startsWith("part-") }?.forEach { it.delete() }
         if (old.floor == 0) save(id, old)                       // pointer first, so packages without a pointer always mean damage
         publish(pack(id, spec.version), raw)
-        // Only a version that ran is a rollback target; replacing an unconfirmed trial keeps the last good one.
-        val good = (if (old.trial == 0) old.active else old.previous).let { if (it == spec.version) 0 else it }
+        // Only a version that ran AND can still be read is a rollback target; otherwise the last good one stays.
+        val good = (if (old.trial == 0 && read(id, old.active) != null) old.active else old.previous).let { if (it == spec.version) 0 else it }
         save(id, State(spec.version, good, spec.version, 1))
         home(id).listFiles()?.filter { it.name.startsWith("v") && it != pack(id, spec.version) && it != pack(id, good) }?.forEach { it.delete() }
         spec

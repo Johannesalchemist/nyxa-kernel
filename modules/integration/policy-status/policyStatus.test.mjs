@@ -1,7 +1,7 @@
 // Needs a readable runtime dist (default: the live one on Server B, only read; everything is copied to a temp dir first). NYXA_DIST overrides.
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process"; import { fileURLToPath, pathToFileURL } from "node:url";
-import crypto from "node:crypto"; import { childEnv, probe } from "./channelWriteProbe.mjs";
+import crypto from "node:crypto"; import { childEnv, distOf, probe } from "./channelWriteProbe.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url)), LIVE = process.env.NYXA_DIST ?? "/opt/nyxa-governed-memory-mcp-runtime/dist";
 if (!fs.existsSync(path.join(LIVE, "tools/policy.mode.js"))) { console.error("no runtime dist at " + LIVE); process.exit(1); }   // never a silent skip
 const T = fs.mkdtempSync(path.join(os.tmpdir(), "pol-")); process.on("exit", () => fs.rmSync(T, { recursive: true, force: true }));
@@ -35,6 +35,7 @@ const store = async (n, close = []) => { const s = fs.mkdtempSync(path.join(T, "
     if (close.includes(i)) await MB.transition(s, { message_id: r.id, state: "CANCELLED", note: "n", expected_head_sha256: r.message_sha256 }, ctx("data-tunnel-v2")); } return s; };
 const ONE = await store(1), FULL = await store(500);
 const channels = { "data-tunnel-v2": "ari" }, run = (y, s = ONE, c = channels) => probe({ yaml: y, dist: D, channels: c, store: s });
+test("probe: judges the dist the command starts, not another one", () => assert.equal(distOf(yaml()), "/r/dist"));
 test("probe: the deployed configuration is open", async () => { const r = await run(yaml()); assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(r.principal, "ari"); });
 test("probe: each real regression is caught", async () => {
   for (const [y, s, c, want] of [[yaml("suggest"), , , /mode_below_minimum/], [yaml("observe_only"), , , /mode_below_minimum/], [yaml("draft", "chatgpt_readonly"), , , /propose_action_not_in_profile/], [yaml("draft", "chatgpt_governed_exec"), , , /profile_unknown/],

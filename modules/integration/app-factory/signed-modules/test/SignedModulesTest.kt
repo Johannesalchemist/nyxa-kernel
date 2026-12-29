@@ -68,7 +68,7 @@ class SignedModulesTest {
     }
     @Test fun olderPackagesStayOutEvenAfterRollback() {
         val s = ModuleStore(dir, keys); val v1 = seal(payload(v = 1)); good(s, 1); good(s, 2)
-        refused("not_newer") { s.install(v1) }; assertEquals(1, s.rollback("atem").version); refused("not_newer") { s.install(seal(payload(v = 2))) }
+        refused("not_newer") { s.install(v1) }; assertEquals(1, s.rollback("atem").version); refused("not_newer") { s.install(v1) }
         assertEquals(1, ModuleStore(dir, keys).openForUse("atem")!!.spec.version); refused("no_previous") { s.rollback("atem") }
         good(s, 3); assertEquals(3, s.openForUse("atem")!!.spec.version); assertEquals(1, s.rollback("atem").version)
     }
@@ -76,11 +76,12 @@ class SignedModulesTest {
         val s = ModuleStore(dir, keys); good(s, 1); s.install(seal(payload(v = 2)))
         assertEquals(2, s.openForUse("atem")!!.spec.version); assertEquals(2, ModuleStore(dir, keys).openForUse("atem")!!.spec.version)
         assertEquals(1, ModuleStore(dir, keys).openForUse("atem")!!.spec.version)
+        val v2 = seal(payload(v = 2)); s.install(v2); assertEquals("a healthy version may return after a fallback", 2, s.openForUse("atem")!!.spec.version); refused("not_newer") { s.install(v2) }
         s.install(seal(payload(v = 3))); s.install(seal(payload(v = 4))); assertEquals("an unconfirmed version is no rollback target", 1, s.rollback("atem").version)
     }
     @Test fun lenientOrDeepJsonIsRefusedBeforeItIsParsed() {
         val s = ModuleStore(dir, keys); val plain = String(seal(payload())); val deep = "[".repeat(60000)
-        listOf(deep, "{\"a\":$deep", "{'a':$deep", plain + "x", plain + "{}", "/*x*/$plain").forEach { refused("malformed") { s.install(it.toByteArray()) } }; s.install(plain.toByteArray())
+        listOf("{\"a\":x\",b:$deep\"}", "{\"a\":1 \"$deep", "{\"a\" $deep", deep, "{\"a\":$deep", "{'a':$deep", plain + "x", plain + "{}", "/*x*/$plain").forEach { refused("malformed") { s.install(it.toByteArray()) } }; s.install(plain.toByteArray())
     }
     @Test fun aFirstVersionThatWasInterruptedCanBeInstalledAgain() {
         val s = ModuleStore(dir, keys); val v5 = seal(payload(v = 5)); s.install(v5); s.openForUse("atem"); refused("not_newer") { s.install(v5) }; s.openForUse("atem")
@@ -109,6 +110,10 @@ class SignedModulesTest {
         assertNull(ModuleStore(dir, emptyMap()).openForUse("atem"))
         assertNull("a key that may no longer sign this module", ModuleStore(dir, mapOf("k1" to TrustedKey(pub, setOf("wald")))).openForUse("atem"))
         File(dir, "atem/state.json").writeText("{"); refused("state_damaged") { s.install(seal(payload(v = 9))) }
+    }
+    @Test fun anUnreadableVersionNeverReplacesTheLastGoodOne() {
+        val s = ModuleStore(dir, keys); good(s, 1); good(s, 2); File(dir, "atem/v2.json").writeText("x"); s.install(seal(payload(v = 3))); repeat(2) { s.openForUse("atem") }
+        assertEquals(1, s.openForUse("atem")!!.spec.version)
     }
     @Test fun aPackageMovedToAnotherVersionOrModuleIsNotUsed() {
         val s = ModuleStore(dir, keys); good(s, 1); good(s, 2); File(dir, "atem/v1.json").copyTo(File(dir, "atem/v2.json"), overwrite = true)

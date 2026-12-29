@@ -24,7 +24,7 @@ EDITS = [
 ('            reason: exposed ? decision.reason : "tool_not_allowed_by_profile" };\n',
  '            reason: exposed ? decision.reason : "tool_not_allowed_by_profile",\n            ...(proposal_route ? { proposal_route } : {}) };\n'),
 ('        tools\n    };\n',
- '        how_to_read: "outcome and reason describe DIRECT calls only; a refused direct call says nothing about nyxa_propose_action. proposal_route.gamma_baseline is a synthetic gamma result for a generic proposal. It does not check sender identity, payload, E0, effect radius, mandates, replay or rate limit, and some tools are always refused there. The decision is the reply of nyxa_propose_action.",\n'
+ '        how_to_read: "Top-level outcome and reason describe DIRECT calls only; a refused direct call says nothing about nyxa_propose_action. proposal_route.gamma_baseline is a synthetic gamma result for a generic proposal, or DENY for every tool if this profile does not offer nyxa_propose_action. It does not check sender identity, payload, E0, effect radius, mandates, replay or rate limit, and some tools are always refused there. The decision is the reply of nyxa_propose_action.",\n'
  '        tools\n    };\n')]
 def patch(b: bytes, pin: str = PIN) -> bytes:
     if hashlib.sha256(b).hexdigest() != pin: raise SystemExit("POLICY_MODE_PATCH_REFUSED: input hash")
