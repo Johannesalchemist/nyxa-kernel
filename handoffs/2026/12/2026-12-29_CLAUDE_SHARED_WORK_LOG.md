@@ -16,8 +16,14 @@
 - Rückweg: `~/nyxa-mailbox-pulse/bin/nyxa-mailbox-pulse.previous`. Mailbox, Runtime, γ und Rechte unverändert.
 
 ## Blocker
-**Drift-Preflight: DRIFT_BLOCKING.** Das laufende Mailbox-Modul (sha256 fbfa545ed63be2e6…) steht in keiner Generation dieses Repos. Nach INV-MAILBOX-01 wurde deshalb nichts gesendet.
-Der erste echte NYXA-WORK-Eintrag und der Review-Auftrag an Codex stehen aus. `unknown`: aus welchem Commit fbfa545e stammt.
+**Drift-Preflight: DRIFT_BLOCKING.** Nach INV-MAILBOX-01 wurde deshalb nichts gesendet. Der erste echte NYXA-WORK-Eintrag und der Review-Auftrag an Codex stehen aus.
+
+**Herkunft von fbfa545e geklärt (29.12.2026), kein Fremdeingriff.** Das laufende Modul ist die Generation `8621327` (sha256 98be5810…, 15262 Bytes) mit genau einer geänderten Konstante:
+`MAX_OPEN_PER_SENDER = 100` -> `500`. Das ist die Ausgabe von `install/build_mailbox_limit_bundle.py` (Commit 488190d, Übergangsfreigabe Johannes vom 21.12.2026); Datei auf Server B geändert am 21.12.2026 12:02 UTC.
+Nachweise, hier gerechnet: (a) zeilenweiser Vergleich live gegen neu gebaute Generation 8621327: 173 Zeilen, genau Zeile 21 weicht ab; (b) dieselbe Ersetzung auf dem Artefakt ergibt exakt fbfa545ed63be2e6a39b1ce6812da6ab8b436e185501dbcf150145282ae275bc, Länge unverändert 15262 Bytes (`100`/`500` sind gleich lang, daher fiel die Änderung über die Größe nicht auf).
+
+**Eigentlicher Befund: Lücke im Preflight.** `lineage()` in `release/buildRelease.mjs` kennt nur Artefakte, die aus der Quelle gebaut wurden, nicht die absichtlich gepatchte Live-Generation. Eine freigegebene, im Repo dokumentierte Einzeländerung erscheint dadurch als `runtime_artifact_unknown` mit `severity: block` und sperrt jede Mailbox-Aktion. Kein Sicherheitsproblem, aber die Invariante sperrt den Normalfall.
+Vorschlag (nicht umgesetzt, braucht Review): die gepatchte Generation mit Basis-Commit, Token und Ergebnis-Hash ins Release-Manifest aufnehmen, damit der Preflight sie als bekannt und nicht als unbekannt meldet. Alternative: das V2-Release regulär ausrollen, dann entfällt der Patch. Beides ist eine Änderung am Mailbox-Release-Pfad und folgt dem Lessons-Register.
 
 ## Befunde zum Memory
 1. Das gemeinsame Wissen hat neun Einträge, alle von `claude`. Ari und Codex haben noch nichts eingetragen.
