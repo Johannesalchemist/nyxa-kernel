@@ -35,7 +35,7 @@ const store = async (n, close = []) => { const s = fs.mkdtempSync(path.join(T, "
     if (close.includes(i)) await MB.transition(s, { message_id: r.id, state: "CANCELLED", note: "n", expected_head_sha256: r.message_sha256 }, ctx("data-tunnel-v2")); } return s; };
 const ONE = await store(1), FULL = await store(500);
 const channels = { "data-tunnel-v2": "ari" }, run = (y, s = ONE, c = channels) => probe({ yaml: y, dist: D, channels: c, store: s });
-test("probe: judges the dist the command starts, not another one", () => assert.equal(distOf(yaml()), "/r/dist"));
+test("probe: judges the dist the command starts, not another one", () => { assert.equal(distOf(yaml()), "/r/dist"); assert.throws(() => distOf(yaml().replace("/r/dist/", "a/b/dist/"))); assert.equal(distOf('subcommand: "node /old/dist/index.js"\n' + yaml()), "/r/dist"); });
 test("probe: the deployed configuration is open", async () => { const r = await run(yaml()); assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(r.principal, "ari"); });
 test("probe: each real regression is caught", async () => {
   for (const [y, s, c, want] of [[yaml("suggest"), , , /mode_below_minimum/], [yaml("observe_only"), , , /mode_below_minimum/], [yaml("draft", "chatgpt_readonly"), , , /propose_action_not_in_profile/], [yaml("draft", "chatgpt_governed_exec"), , , /profile_unknown/],

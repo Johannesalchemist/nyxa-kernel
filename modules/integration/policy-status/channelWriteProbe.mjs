@@ -4,16 +4,16 @@
 import fs from "node:fs"; import * as fsp from "node:fs/promises"; import path from "node:path"; import { pathToFileURL } from "node:url";
 const ACTIONS = ["nyxa_agent_message_send", "nyxa_agent_message_transition"], TERMINAL = new Set(["VERIFIED", "DECLINED", "CANCELLED", "ACKNOWLEDGED", "SUPERSEDED"]);
 /** Environment of the ONE command. Accepts only the plain layout that is deployed: `command: "env [-C dir] NAME=value... node .../dist/index.js"`. Everything else is an error. */
-export function childEnv(yaml) {
+export function parseCommand(yaml) {
   const lines = yaml.split("\n").filter((l) => !/^\s*#/.test(l) && /(^|[\s{,"'-])command["']?\s*:/.test(l)); if (lines.length !== 1) throw new Error("command_line_count_" + lines.length);
   const m = /^\s*(?:-\s*)?command:\s*"([^"\\]*)"\s*$/.exec(lines[0]); if (!m) throw new Error("command_format");
   const t = m[1].trim().split(/\s+/), env = {}; let i = 0; if (t[i++] !== "env") throw new Error("command_format"); if (t[i] === "-C") i += 2;
   for (let a; (a = /^([A-Za-z_][A-Za-z0-9_]*)=([A-Za-z0-9_.\/:@,-]*)$/.exec(t[i] ?? "")); i++) { if (Object.hasOwn(env, a[1])) throw new Error("variable_twice:" + a[1]); env[a[1]] = a[2]; }
-  if (!/^(\/\S+\/)?node$/.test(t[i] ?? "") || !/\/dist\/index\.js$/.test(t[i + 1] ?? "") || t.length !== i + 2) throw new Error("command_format");
-  return env;
+  if (!/^(\/\S+\/)?node$/.test(t[i] ?? "") || t.length !== i + 2) throw new Error("command_format");
+  const d = /^(\/\S*\/dist)\/index\.js$/.exec(t[i + 1]); if (!d) throw new Error("dist_not_absolute");
+  return { env, dist: d[1] };   // both from the same match
 }
-/** The dist directory the command really starts. */
-export const distOf = (yaml) => { childEnv(yaml); return /(\/\S*\/dist)\/index\.js"\s*$/m.exec(yaml.split("\n").find((l) => !/^\s*#/.test(l) && /command:/.test(l)))[1]; };
+export const childEnv = (yaml) => parseCommand(yaml).env, distOf = (yaml) => parseCommand(yaml).dist;
 /** Counts with the deployed module's own loadMessage, so a broken chain counts as open exactly like in a real send. The uid check is satisfied for a reading user. */
 export async function openCount(store, principal, M) {
   const uid = process.getuid(), rfs = { ...fsp, lstat: async (p) => { const s = await fsp.lstat(p); s.uid = uid; return s; } }; let open = 0, unreadable = 0;
