@@ -48,7 +48,7 @@ pub fn block<'a>(text: &'a str, writer: &str) -> Vec<&'a str> {
     let lines: Vec<&str> = text.trim_end().lines().collect();
     let Some(at) = lines.iter().rposition(|l| l.strip_prefix("NYXA-BLOCK ").is_some_and(|w| w.trim_end() == writer)) else { return vec![] };
     let b = &lines[at + 1..];
-    if b.iter().all(|l| ["NYXA-STATUS ", "NYXA-FACT ", "NYXA-RETRACT "].iter().any(|p| l.starts_with(p))) { b.to_vec() } else { vec![] }
+    if b.iter().all(|l| ["NYXA-STATUS ", "NYXA-FACT ", "NYXA-RETRACT ", "NYXA-WORK ", "NYXA-WORK-DONE ", "NYXA-WORK-DROP "].iter().any(|p| l.starts_with(p))) { b.to_vec() } else { vec![] }
 }
 
 /// One piece of writing by a principal: a message body, or the note and result of an event.

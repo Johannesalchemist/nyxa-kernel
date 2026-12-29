@@ -54,6 +54,16 @@ test("K1: a random marker written by one agent is found by a fresh reader with s
     assert.equal(k.entries[0].statement, mark); assert.equal(k.entries[0].author, from); assert.equal(k.entries[0].message, id); assert.ok(Date.parse(k.entries[0].at)); assert.equal(k.state, "current");
   } e.end();
 });
+test("work log: a claim is visible before the result, a second agent sees the overlap, the store stays untouched", async () => {
+  const e = env(); clock = Date.now() - 60e3; const until = new Date(clock + 3 * 3600e3).toISOString();
+  const say = (from, to, line) => e.send(from, to, `Hallo\nNYXA-BLOCK ${from}\n${line}`, { kind: "notice" });
+  await say("claude", "ari", `NYXA-WORK mem.x | baut X | until ${until}`); await say("ari", "claude", `NYXA-WORK mem.x | baut auch X | until ${until}`); const h = hashTree(e.store);
+  assert.equal(e.once().status, 0); assert.equal(hashTree(e.store), h);
+  const w = e.json("work.json", e.share); assert.equal(w.schema, "nyxa-shared-work-v1"); assert.equal(w.work.length, 2);
+  assert.deepEqual([w.running, w.overlaps], [1, 1]); assert.equal(w.work.find((x) => x.state === "overlap").leads, "claude");
+  await say("claude", "ari", "NYXA-WORK-DONE mem.x | X steht | commit abc"); e.once();
+  const d = e.json("work.json", e.share).work.find((x) => x.author === "claude"); assert.equal(d.state, "done"); assert.equal(d.result, "X steht"); e.end();
+});
 const procs = new Set(); test.after(() => { for (const p of procs) p.kill("SIGKILL"); });
 test("watch: a new message signals within a second, once, and survives kill -9", async () => {
   const e = env(); await e.send("ari", "claude", "alt");

@@ -21,10 +21,10 @@ verify)
   systemctl --user is-active --quiet "$N" || { echo "FAIL not active"; systemctl --user status "$N" --no-pager | tail -5; exit 1; }
   python3 - "$S" <<'P'
 import json, sys, datetime as d
-for f in ("mailbox-status.json", "knowledge.json"):
+for f in ("mailbox-status.json", "knowledge.json", "work.json"):
     v = json.load(open(f"{sys.argv[1]}/{f}")); age = (d.datetime.now(d.timezone.utc) - d.datetime.fromisoformat(v["checked_at"].replace("Z", "+00:00"))).total_seconds()
     if age >= v["stale_after_sec"]: sys.exit(f"FAIL {f} is stale: {age:.0f} s")
-    print("OK", f, f"age={age:.0f}s", v.get("by_status", v.get("keys")))
+    print("OK", f, f"age={age:.0f}s", v.get("by_status", v.get("keys", v.get("running"))))
 P
   ;;
 remove)   # the unit file stays in place, switched off; nothing is deleted

@@ -4,6 +4,7 @@ use crate::out::{render, status_report, write_atomic};
 use crate::project::{project, OwnerStatement, Row};
 use crate::store::load_all;
 use crate::time::{format_ms, now_ms};
+use crate::work::{self, render_work, work_report};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::ffi::CString;
@@ -17,7 +18,7 @@ use std::time::{Duration, Instant};
 pub struct Config {
     pub store: PathBuf,
     pub out: PathBuf,
-    /// Shared copy for a set of parties: (directory, parties). Gets mailbox-status.json and knowledge.json.
+    /// Shared copy for a set of parties: (directory, parties). Gets mailbox-status.json, knowledge.json and work.json.
     pub share: Option<(PathBuf, Vec<String>)>,
     pub owner_file: Option<PathBuf>,
     /// Executable called as `<hook> <principal>`; ids and count come in the environment, never message text.
@@ -138,13 +139,17 @@ impl Cycle {
 
         let (d1, full) = status_report(&rows, &loaded.broken, None, &owner_note);
         let (d2, know) = knowledge_report(&collect(&loaded.messages), loaded.broken.len());
-        let digest = d1 + &d2;
+        let (d3, wrk) = work_report(&work::collect(&loaded.messages), now); // changes with time too: a claim runs out
+        let digest = d1 + &d2 + &d3;
         if digest != self.digest || now - self.written_ms >= HEARTBEAT_MS || !fresh.is_empty() {
             write_atomic(&c.out.join("status.json"), &render(full, now)).map_err(io("status"))?;
             let know = render_knowledge(know, now);
             write_atomic(&c.out.join("knowledge.json"), &know).map_err(io("knowledge"))?;
+            let wrk = render_work(wrk, now);
+            write_atomic(&c.out.join("work.json"), &wrk).map_err(io("work"))?;
             if let Some((dir, parties)) = &c.share {
                 write_atomic(&dir.join("knowledge.json"), &know).map_err(io("share"))?;
+                write_atomic(&dir.join("work.json"), &wrk).map_err(io("share"))?;
                 write_atomic(&dir.join("mailbox-status.json"), &render(status_report(&rows, &loaded.broken, Some(parties), &owner_note).1, now)).map_err(io("share"))?;
             }
             let who: BTreeSet<&String> = rows.iter().flat_map(|r| [&r.from, &r.to]).collect();
