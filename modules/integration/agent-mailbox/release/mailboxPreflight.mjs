@@ -12,6 +12,7 @@ export function evaluatePreflight({ manifest, contractResponse, registry }) {
   const target = manifest.files[0];
   if (!live) add("registry_mailbox_missing", "block", "registry has no mailbox component");
   else if (live.sha256 === target.sha256) { /* artifact equals the registered release */ }
+  else if (gen?.patched_from) add("runtime_patched_generation", "warn", { live_commit: gen.commit, target_commit: manifest.source_commit, live_sha256: live.sha256, change: gen.change, patched_by: gen.patched_by });
   else if (gen) add("runtime_older_generation", "warn", { live_commit: gen.commit, target_commit: manifest.source_commit, live_sha256: live.sha256 });
   else add("runtime_artifact_unknown", "block", { live_sha256: live.sha256, note: "hash is in no known generation of the module" });
   const err = contractResponse?.error;

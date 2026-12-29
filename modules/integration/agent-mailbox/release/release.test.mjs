@@ -14,6 +14,7 @@ const git = (...a) => execFileSync("git", ["-C", REPO, ...a]).toString().trim();
 const LIVE_COMMIT = "8621327";                                  // generation currently deployed on Server B (sha256 98be5810...)
 const LIVE_SHA = "98be58105239d68f30924d5b82ba2f249b70c2ddecd96e8a332414ef3ca5ac1b";
 const TARGET = git("log", "-1", "--format=%H", "--", SRC);
+const HEADC = git("rev-parse", "HEAD");   // the patch bundles live in commits after the last source change, so the lineage of the patched artifacts is only complete here
 const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), p));
 async function oldModule() {                                      // the exact bytes that run live
   const d = tmp("mbold-"), f = path.join(d, "old.mjs"); fs.writeFileSync(f, execFileSync("git", ["-C", REPO, "show", `${LIVE_COMMIT}:${SRC}`]));
@@ -35,6 +36,40 @@ test("BUILD: two independent builds (different dirs, different cwd) are byte- an
   assert.deepEqual(fs.readFileSync(path.join(a, DEST)), execFileSync("git", ["-C", REPO, "show", `${TARGET}:${SRC}`]), "artifact == git blob (verbatim copy)");
   assert.equal(m1.source_commit, TARGET); assert.ok(m1.states.includes("SUPERSEDED") && m1.states.includes("ACKNOWLEDGED"));
 });
+test("BUILD: the approved single-token patch is derived from the bundle itself and lands in the lineage", async () => {
+  const m = await buildRelease({ repo: REPO, commit: HEADC, outDir: tmp("rel-p-") });
+  const p = m.lineage.filter((g) => g.patched_from);
+  assert.ok(p.length >= 1, "at least the limit-500 patch");
+  const lim = p.find((g) => /limit/.test(g.patched_by));
+  assert.equal(lim.sha256, "fbfa545ed63be2e6a39b1ce6812da6ab8b436e185501dbcf150145282ae275bc");   // the artifact deployed on Server B
+  assert.equal(lim.patched_from, git("rev-parse", LIVE_COMMIT + "^{commit}"));
+  assert.match(lim.change, /MAX_OPEN_PER_SENDER = 100; -> MAX_OPEN_PER_SENDER = 500;/);
+  const base = m.lineage.find((g) => g.sha256 === LIVE_SHA);
+  assert.equal(lim.bytes, base.bytes);                       // 100/500 are the same length: size alone cannot reveal the patch
+  assert.deepEqual(lim.states, base.states);                 // a limit patch changes no state
+  assert.ok(m.lineage.filter((g) => g.sha256 === lim.sha256).length === 1);
+  const old = await buildRelease({ repo: REPO, commit: TARGET, outDir: tmp("rel-o-") });   // built before the bundle existed: knows nothing of it, and says so by omission
+  assert.equal(old.lineage.filter((g) => g.patched_from).length, 0);
+  assert.equal(old.files[0].sha256, m.files[0].sha256);
+});
+
+test("PREFLIGHT: the patched live artifact is known and only a warning; an unknown one still blocks", async () => {
+  const m = await buildRelease({ repo: REPO, commit: HEADC, outDir: tmp("rel-q-") });
+  const reg = (sha256) => ({ epoch: "e", components: [{ id: "mailbox", files: [{ sha256 }] }] });
+  const served = { contract_sha256: m.contract_sha256, contract: { transition: { states: { QUEUED: ["ACCEPTED"] } } }, runtime: { v2_states_enabled: true } };
+  const lim = m.lineage.find((g) => /limit/.test(g.patched_by ?? ""));
+  const v = evaluatePreflight({ manifest: m, contractResponse: served, registry: reg(lim.sha256) });
+  assert.deepEqual(v.findings.map((f) => f.code), ["runtime_patched_generation", "state_unknown_to_runtime", "state_unknown_to_runtime"]);
+  assert.equal(v.findings[0].severity, "warn"); assert.equal(v.findings[0].detail.change, lim.change);
+  assert.equal(v.findings[0].detail.live_commit, lim.patched_from);
+  assert.equal(v.status, "DRIFT"); assert.equal(v.base_ok, true); assert.deepEqual(allow(v), { ok: true });
+  assert.equal(allow(v, "ack").ok, false);            // the patch is based on a generation without the v2 states: those stay denied
+  assert.deepEqual(v.features, { ack: false, superseded: false });
+  const u = evaluatePreflight({ manifest: m, contractResponse: served, registry: reg("00".repeat(32)) });
+  assert.deepEqual(u.findings.map((f) => f.code), ["runtime_artifact_unknown", "state_unknown_to_runtime", "state_unknown_to_runtime"]);  // one changed byte more and it blocks again
+  assert.equal(u.base_ok, false); assert.equal(allow(u).ok, false);
+});
+
 test("BUILD: lineage names the live generation by hash (8621327 = 98be5810...) and it is older than the target", async () => {
   const m = await buildRelease({ repo: REPO, commit: TARGET, outDir: tmp("rel-l-") });
   const live = m.lineage.find((g) => g.sha256 === LIVE_SHA); assert.ok(live, "live hash is a known generation");
