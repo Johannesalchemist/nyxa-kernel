@@ -2,7 +2,7 @@
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process"; import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: HERE }).toString().trim();
-const COMMIT = execFileSync("git", ["-C", REPO, "log", "-1", "--format=%H", "--", "modules/integration/mailbox-worker/reviewBinding.mjs"]).toString().trim();
+const COMMIT = execFileSync("git", ["-C", REPO, "rev-parse", "HEAD"]).toString().trim();
 const blob = (c, n) => execFileSync("git", ["-C", REPO, "show", `${c}:modules/integration/mailbox-worker/${n}`]);
 const sha = (f) => execFileSync("sha256sum", [f]).toString().split(" ")[0], sh = (f, ...a) => spawnSync("bash", [f, ...a], { encoding: "utf8" });
 function setup() {

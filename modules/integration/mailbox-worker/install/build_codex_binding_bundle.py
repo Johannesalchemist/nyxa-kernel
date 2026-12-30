@@ -17,7 +17,13 @@ test_root = rest[rest.index("--test-root") + 1] if "--test-root" in rest else No
 git = lambda *a: subprocess.run(["git", "--no-replace-objects", "-C", repo, *a], check=True, capture_output=True, env={**os.environ, "GIT_NO_REPLACE_OBJECTS": "1"}).stdout
 assert git("rev-parse", "--verify", f"{commit}^{{commit}}").decode().strip() == commit
 SRC = "modules/integration/mailbox-worker"
-NEW = {n: git("show", f"{commit}:{SRC}/{n}") for n in ("runner.mjs", "reviewBinding.mjs", "vectorRun.mjs")}
+# every module the runner needs, followed from its own imports (heartbeat.mjs was missing: the live directory has none of them); workerCore.mjs is pinned live, not shipped
+NEW, todo = {}, ["runner.mjs"]
+while todo:
+    n = todo.pop(0)
+    if n in NEW or n == "workerCore.mjs": continue
+    NEW[n] = git("show", f"{commit}:{SRC}/{n}"); todo += re.findall(r'from "\./([\w.-]+\.mjs)"', NEW[n].decode())
+ADD = [n[:-4] for n in NEW if n != "runner.mjs"]; assert {"reviewBinding", "vectorRun"} <= set(ADD)
 H = {n: hashlib.sha256(b).hexdigest() for n, b in NEW.items()}
 assert b"finalizeResult" in NEW["runner.mjs"] and b"bindingRecord" in NEW["reviewBinding.mjs"], "commit does not carry the review-binding runner"
 LIVE = {"runner.mjs": "617d0498140fcb264ea5c2c561a24051952051c044b8aabd1cb744ea9821fcca", "workerCore.mjs": "0240fd174dcb7f596d411b97dfd1b1804be09bd2095b4f3ae9aed145b4d36384", "worker.mjs": "b7fd78b79f1c14bb4f2560b9d046d3073889a05f7969b9d25777de4c98b69517"}
@@ -36,23 +42,24 @@ readonly SUBJECT=CODEX-BINDING COMMIT={commit}
 set -u; export LC_ALL=C
 D={D}; SPOOL={SPOOL}; BK={BK}; U=nyxa-codex-runner.service; OWN={own}
 idle() {{ {idle}; }}
+want() {{ case "$1" in {" ".join(f"{n[:-4]}) echo {h};;" for n, h in H.items())} esac; }}
 case "${{1:-}}" in
 --apply)
   [ -e $BK ] && {{ echo CXB_ALREADY_APPLIED_OR_BACKUP_PRESENT; exit 3; }}
 {pins}
-  [ ! -e $D/vectorRun.mjs ] && [ ! -e $D/reviewBinding.mjs ] || {{ echo CXB_INPUT_DRIFT new-files-already-present; exit 4; }}
+  for f in {" ".join(ADD)}; do [ ! -e $D/$f.mjs ] || {{ echo CXB_INPUT_DRIFT new-files-already-present; exit 4; }}; done
   idle || {{ echo CXB_ABORT runner-not-idle; exit 7; }}
   W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 {payload}
-  for f in runner reviewBinding vectorRun; do node --check $W/$f.mjs || exit 5; done
+  for f in runner {" ".join(ADD)}; do node --check $W/$f.mjs || exit 5; done
   cp $D/workerCore.mjs $W/workerCore.mjs   # the smoke test imports reviewBinding next to the (pinned, unchanged) live workerCore
   node --input-type=module -e 'const b = await import(process.argv[2]); const r = await import(process.argv[3]); const g = b.snapshotGate("commit: " + "a".repeat(40) + "\\nsnapshot_files_sha256: " + "b".repeat(64), {{commit: "a".repeat(40), files_sha256: "b".repeat(64)}}); if (g.status !== "MATCH" || typeof b.finalizeResult !== "function" || typeof b.stripModelConfirmations !== "function" || typeof r.codexArgs !== "function") process.exit(1);' x "file://$W/reviewBinding.mjs" "file://$W/runner.mjs" || {{ echo CXB_ABORT smoke; exit 5; }}
   rm -rf $BK.staging; mkdir -m 700 $BK.staging && cp -a $D/runner.mjs $BK.staging/runner.mjs && cmp -s $D/runner.mjs $BK.staging/runner.mjs && (cd $BK.staging && sha256sum runner.mjs > manifest) && mv -T $BK.staging $BK || {{ echo CXB_ABORT backup; exit 7; }}
-  for f in reviewBinding vectorRun runner; do install -o root -g root -m 0644 $W/$f.mjs $D/$f.mjs.new && mv -f $D/$f.mjs.new $D/$f.mjs || {{ echo CXB_ABORT install-$f; exit 7; }}; done   # runner last: it needs the other two
+  for f in {" ".join(ADD)} runner; do install -o root -g root -m 0644 $W/$f.mjs $D/$f.mjs.new && mv -f $D/$f.mjs.new $D/$f.mjs || {{ echo CXB_ABORT install-$f; exit 7; }}; done   # runner last: it needs the others
   install -d -o ${{OWN%%:*}} -g ${{OWN##*:}} -m 0750 $SPOOL || {{ echo CXB_ABORT spool-dir; exit 7; }}
   echo CXB_APPLIED;;
 --verify)
-  [ "$(sha256sum $D/runner.mjs | cut -d' ' -f1)" = "{H['runner.mjs']}" ] && [ "$(sha256sum $D/reviewBinding.mjs | cut -d' ' -f1)" = "{H['reviewBinding.mjs']}" ] && [ "$(sha256sum $D/vectorRun.mjs | cut -d' ' -f1)" = "{H['vectorRun.mjs']}" ] || {{ echo CXB_VERIFY_FAIL hash; exit 1; }}
+  for f in runner {" ".join(ADD)}; do [ "$(sha256sum $D/$f.mjs | cut -d' ' -f1)" = "$(want $f)" ] || {{ echo "CXB_VERIFY_FAIL hash $f"; exit 1; }}; done
   [ "$(sha256sum $D/workerCore.mjs | cut -d' ' -f1)" = "{LIVE['workerCore.mjs']}" ] && [ "$(sha256sum $D/worker.mjs | cut -d' ' -f1)" = "{LIVE['worker.mjs']}" ] || {{ echo CXB_VERIFY_FAIL pinned-files-changed; exit 1; }}
   node --input-type=module -e 'const r = await import(process.argv[2]); if (typeof r.codexArgs !== "function") process.exit(1);' x "file://$D/runner.mjs" || {{ echo CXB_VERIFY_FAIL import; exit 1; }}
   [ -d $SPOOL ] && [ "$(stat -c %a $SPOOL)" = 750 ] || {{ echo CXB_VERIFY_FAIL spool; exit 1; }}
@@ -63,7 +70,7 @@ case "${{1:-}}" in
   (cd $BK && sha256sum -c --quiet manifest) || {{ echo CXB_ROLLBACK_REFUSED_backup_corrupt; exit 1; }}
   idle || {{ echo CXB_ROLLBACK_NOT_IDLE_backup_kept; exit 1; }}
   install -o root -g root -m 0644 $BK/runner.mjs $D/runner.mjs.new && mv -f $D/runner.mjs.new $D/runner.mjs && cmp -s $BK/runner.mjs $D/runner.mjs || {{ echo CXB_ROLLBACK_INCOMPLETE_backup_kept; exit 1; }}
-  for f in reviewBinding vectorRun; do [ ! -e $D/$f.mjs ] || [ "$(sha256sum $D/$f.mjs | cut -d' ' -f1)" = "$(case $f in reviewBinding) echo {H['reviewBinding.mjs']};; vectorRun) echo {H['vectorRun.mjs']};; esac)" ] && rm -f $D/$f.mjs || {{ echo CXB_ROLLBACK_INCOMPLETE $f-modified; exit 1; }}; done
+  for f in {" ".join(ADD)}; do [ ! -e $D/$f.mjs ] || [ "$(sha256sum $D/$f.mjs | cut -d' ' -f1)" = "$(want $f)" ] && rm -f $D/$f.mjs || {{ echo CXB_ROLLBACK_INCOMPLETE $f-modified; exit 1; }}; done
   rmdir $SPOOL 2>/dev/null; [ ! -e $SPOOL ] || echo "CXB_NOTE spool dir kept (not empty: attestation records are evidence, never deleted)"
   mv $BK $BK.rolled-back-$(date -u +%s); echo CXB_ROLLED_BACK;;
 *) exit 2;;

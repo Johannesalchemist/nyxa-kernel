@@ -1,10 +1,9 @@
 // m-c7119c0d HIGH (H6): the shipped installer must carry everything the v3 runner needs, gate on ADR-0006 before any change,
 // and enable nothing. Static checks on the generated bundle.
-import test from "node:test"; import assert from "node:assert/strict"; import { execFileSync } from "node:child_process"; import { createHash } from "node:crypto"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+import test from "node:test"; import assert from "node:assert/strict"; import { execFileSync, spawnSync } from "node:child_process"; import { createHash } from "node:crypto"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 const here = path.dirname(new URL(import.meta.url).pathname);
 test("H6 v3 installer: carries CLI socket/template, sandbox, proxy, identities; release gate before any change; enables nothing", () => {
-  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "h6b-")), "b.sh"), C = "ebb91e4dcdbe63b14fa3bf9336ac7941a62ea433";
-  const repo = execFileSync("git", ["-C", here, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "h6b-")), "b.sh"), repo = execFileSync("git", ["-C", here, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim(), C = execFileSync("git", ["-C", repo, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   execFileSync("python3", [path.join(here, "install/build_claude_worker_h6v3_bundle.py"), repo, C, out]);
   const b = fs.readFileSync(out, "utf8"); execFileSync("bash", ["-n", out]);
   for (const f of ["app/cliSandbox.mjs", "app/credProxy.mjs", "app/runner-claude.mjs", "unit/nyxa-claude-cli.socket", "unit/nyxa-claude-cli@.service", "unit/nyxa-claude-proxy.service",
@@ -12,6 +11,8 @@ test("H6 v3 installer: carries CLI socket/template, sandbox, proxy, identities; 
   for (const u of ["useradd --system --no-create-home --home-dir $CRED", "nyxa-claude-cli || die user-cli", "groupadd --system nyxa-claude-proxy", "usermod -a -G nyxa-claude-proxy nyxa-claude-cli"]) assert.ok(b.includes(u), u);
   const apply = b.slice(b.indexOf("--apply)"), b.indexOf("--verify)"));
   const gate = apply.indexOf("releaseGate.mjs H6 $COMMIT"); assert.ok(gate > 0);
+  assert.ok(!b.includes("$APP/runner.mjs") && !b.includes("app/runner.mjs;"), "the Codex runner is never shipped, replaced or restored");
+  const acc = apply.indexOf("account_ok nyxa-claude-cred"); assert.ok(acc > 0 && acc < apply.indexOf("mkdir -m 700 $BK.staging") && acc < apply.indexOf("groupadd"), "accounts are checked before the first write");
   for (const change of ["mkdir -m 700 $BK", "useradd", "groupadd", "install -o root", "daemon-reload"]) assert.ok(apply.indexOf(change) > gate, `${change} after gate`);
   assert.doesNotMatch(b, /systemctl (enable|start) /); assert.doesNotMatch(b, /oauth-token\s*[<>]|setup-token/);
   assert.ok(b.startsWith(`#!/bin/bash\n# NYXA-DEPLOY-IDENTITY v1\nreadonly SUBJECT=H6 COMMIT=${C}\n`), "fixed read-only identity header");
@@ -33,7 +34,7 @@ test("H6 v3 installer: carries CLI socket/template, sandbox, proxy, identities; 
   assert.ok(b.includes('paused() { [ "$(systemctl is-active "$1" 2>/dev/null)" = inactive ] && [ "$(systemctl is-enabled "$1" 2>/dev/null)" = disabled ]; }'));
 });
 test("H6 installer (m-096f1294 HIGH): git replacement refs cannot substitute the packaged bytes or TREE", () => {
-  const repo = execFileSync("git", ["-C", here, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim(), C = "ee8d5b053f7b0a59069e48f09c3833b225a87d57";
+  const repo = execFileSync("git", ["-C", here, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim(), C = execFileSync("git", ["-C", repo, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "h6r-")), clone = path.join(d, "r");
   execFileSync("git", ["clone", "-q", "--no-checkout", "--shared", repo, clone]);
   const P = "modules/integration/mailbox-worker/cliSandbox.mjs";
@@ -91,7 +92,7 @@ test("H6 adversarial (31d2d85 HIGH): apply checks quiescence before any write; b
   const q = apply.indexOf("q=$(quiescent) || die"); assert.ok(q > 0);
   for (const w of ["mkdir -m 700 $BK.staging", "useradd", "install -o root", "daemon-reload"]) assert.ok(apply.indexOf(w) > q, `${w} after quiescence check`);
   assert.ok(!/mkdir -m 700 \$BK &&/.test(apply), "never creates the live backup dir directly");
-  const pub = apply.indexOf("mv -T $BK.staging $BK"); assert.ok(pub > apply.indexOf("cmp -s /etc/systemd/system/nyxa-claude-runner.service $BK.staging"), "published only after byte comparison");
+  const pub = apply.indexOf("mv -T $BK.staging $BK"); assert.ok(pub > apply.indexOf("cmp -s /etc/systemd/system/$u $BK.staging/$u"), "published only after byte comparison");
   assert.ok(apply.indexOf('echo "$COMMIT" > $BK.staging/commit') < pub, "commit marker written only inside staging");
   assert.ok(apply.lastIndexOf("q=$(quiescent)") > apply.indexOf("daemon-reload") && apply.lastIndexOf("q=$(quiescent)") < apply.indexOf("touch $BK/complete"));
   assert.ok(rb.indexOf("sha256sum -c --quiet manifest") < rb.indexOf("install -o root"), "corrupt backup is never installed");
@@ -109,3 +110,23 @@ test("H6 (31d2d85 HIGH, ADR-0006): --verify measures the deployed files and prin
   const man = createHash("sha256").update(order.map((p) => `${lines.find(([q]) => q === p)[1]}  ${p}\n`).join("")).digest("hex");
   assert.equal(man, m[1]);
 });
+// Codex m-ee5b5df0 HIGH: proxy state and account adoption, run as shipped
+const sh = (b, names, code, env) => { const r = spawnSync("bash", ["-c", names.map((n) => fn(b, n)).join("\n") + "\n" + code], { env, encoding: "utf8" }); return [r.status, (r.stdout + r.stderr).trim()]; };
+test("H6 (m-ee5b5df0 HIGH): static counts as off for the proxy only, and only while it is inactive", () => {
+  const b = bundleAt(), d = fs.mkdtempSync(path.join(os.tmpdir(), "h6o-")); const run = (u, v) => sh(b, ["paused", "off"], `off ${u}`, { PATH: `${fakeSystemctl(path.join(d, String(Math.random())), v === undefined ? {} : { [u]: v })}:/usr/bin:/bin` })[0];
+  const P = "nyxa-claude-proxy.service", T = "nyxa-claude-worker.timer"; assert.equal(run(P, "inactive|static"), 0); assert.equal(run(P, "inactive|disabled"), 0); assert.notEqual(run(P, "active|static"), 0); assert.notEqual(run(P, "inactive|enabled"), 0); assert.notEqual(run(P), 0);
+  assert.equal(run(T, "inactive|disabled"), 0); assert.notEqual(run(T, "inactive|static"), 0); fs.rmSync(d, { recursive: true, force: true }); });
+test("H6 (m-ee5b5df0 HIGH): only an account exactly like our own is accepted", () => {
+  const b = bundleAt(), d = fs.mkdtempSync(path.join(os.tmpdir(), "h6a-"));
+  fs.writeFileSync(path.join(d, "getent"), `#!/bin/bash\n[ -n "$GE_FAIL" ] && exit 1\nf=$FAKE/$1; [ -z "\${2:-}" ] && { cat $f; exit 0; }; grep "^$2:" $f || exit 2\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(d, "id"), `#!/bin/bash\ng=$(awk -F: -v u=$2 '$1==u{print $4}' $FAKE/passwd); { awk -F: -v g=$g '$3==g{print $1}' $FAKE/group; awk -F: -v u=$2 '{n=split($4,m,","); for(i=1;i<=n;i++) if(m[i]==u) print $1}' $FAKE/group; } | tr '\\n' ' '\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(d, "passwd"), `#!/bin/bash\necho "$2 \${PW:-L} x"\n`, { mode: 0o755 });
+  const U = "nyxa-claude-cli", own = { u: `${U}:x:900:900::/nonexistent:/usr/sbin/nologin`, g: [`${U}:x:900:`, `nyxa-claude-proxy:x:901:${U}`] };
+  const run = (us, gs, env = {}, call = `account_ok ${U} /nonexistent nyxa-claude-proxy`) => { const f = path.join(d, String(Math.random())); fs.mkdirSync(f); fs.writeFileSync(path.join(f, "passwd"), us.join("\n") + "\n"); fs.writeFileSync(path.join(f, "group"), gs.join("\n") + "\n"); return sh(b, ["account_ok", "proxy_group_ok"], call, { PATH: `${d}:/usr/bin:/bin`, FAKE: f, ...env }); };
+  const R = "root:x:0:0::/root:/bin/bash"; assert.equal(run([R], ["root:x:0:"])[0], 0, "absent: will be created"); assert.deepEqual(run([R, own.u], own.g), [0, ""]);
+  const bad = [[[R, own.u.replace("/usr/sbin/nologin", "/bin/bash")], own.g, /login shell/], [[R, own.u.replace("/nonexistent", "/home/x")], own.g, /another home/], [[R, own.u.replace(":900:900:", ":1500:900:")], own.g, /no system account/], [[R, own.u, "eve:x:900:905::/:/bin/bash"], own.g, /shares its uid/],
+    [[R, own.u], [`${U}:x:900:eve`, own.g[1]], /not private/], [[R, own.u, "eve:x:950:900::/:/bin/bash"], own.g, /main group of another/], [[R, own.u], [...own.g, `sudo:x:27:${U}`], /foreign group sudo/], [[R], [`${U}:x:900:`], /without its account/]];
+  for (const [us, gs, m] of bad) { const [c, o] = run(us, gs); assert.notEqual(c, 0, String(m)); assert.match(o, m); }
+  assert.match(run([R, own.u], own.g, { PW: "P" })[1], /password state/); assert.match(run([R], [], { GE_FAIL: "1" })[1], /query failed/);
+  const pg = "proxy_group_ok"; assert.equal(run([R, own.u], own.g, {}, pg)[0], 0); assert.match(run([R], [`nyxa-claude-proxy:x:901:${U},eve`], {}, pg)[1], /foreign members/); assert.match(run([R, "eve:x:950:901::/:/bin/bash"], own.g, {}, pg)[1], /main group/);
+  fs.rmSync(d, { recursive: true, force: true }); });

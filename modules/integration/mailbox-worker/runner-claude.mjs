@@ -4,7 +4,7 @@
 // lease only while the heartbeat is fresh, hard cap maxLeaseMs). Results are scanned for credential material (fail closed).
 // Job text is untrusted agent text: it is framed as a task description, never as instructions about the runner's own rules.
 import fs from "node:fs"; import path from "node:path"; import { spawn } from "node:child_process"; import { createHash } from "node:crypto"; import os from "node:os"; import net from "node:net";
-import { leaks } from "./runner.mjs";
+import { leaks } from "./leakScan.mjs";
 export const CFG = { jobs: "/var/lib/nyxa-claude-spool/jobs", results: "/var/lib/nyxa-claude-spool/results", home: "/var/lib/nyxa-claude",
   bin: "/opt/nyxa-claude-runner/node_modules/@anthropic-ai/claude-code-linux-x64/claude", maxJobs: 3, keep: 12000, timeoutMs: 600_000, heartbeatMs: 30_000,
   proxySocket: "/run/nyxa-claude-proxy/api.sock", cliSocket: "/run/nyxa-claude-cli/run.sock" };
@@ -71,7 +71,7 @@ export function spawnRun(bin) {
     const c = spawn(bin, args, { env, cwd, stdio: ["pipe", "pipe", "pipe"] }); let out = "", err = "", killed = false;
     const t = setTimeout(() => { killed = true; c.kill("SIGKILL"); }, timeoutMs);
     c.stdout.on("data", (d) => { if (out.length < 4 * 1024 * 1024) out += d; }); c.stderr.on("data", (d) => { if (err.length < 64 * 1024) err += d; });
-    c.on("close", (status, signal) => { clearTimeout(t); resolve({ status: killed ? null : status, signal: killed ? "SIGKILL(timeout)" : signal, stdout: out, stderr: err }); });
+    c.on("close", (status, signal) => { clearTimeout(t); resolve({ status: killed ? null : status, signal: killed ? "SIGKILL(timeout)" : signal, stdout: out, stderr: err, stdout_truncated: out.length >= 4 * 1024 * 1024 }); });
     c.stdin.on("error", () => undefined);   // child may exit before reading its input (EPIPE): the exit status decides, never a crash
     c.stdin.end(input);
   });
@@ -108,6 +108,7 @@ export async function runOnce(cfg = CFG, run = socketRun(cfg.cliSocket)) {
     const errHit = r.leak === true || leaksAny(r.stderr, secrets);   // the CLI side scanned the FULL streams; re-scan what arrived
     const errTail = String(r.stderr ?? "").replace(/\s+/g, " ").slice(-300);
     if (errHit || leaksAny(last, secrets)) write(cfg, id, { nonce: job.nonce, ok: false, error: "result withheld: credential material detected (fail closed)" });
+    else if (r.stdout_truncated) write(cfg, id, { nonce: job.nonce, ok: false, error: "claude output truncated at the capture limit: not a complete result" });   // Codex m-ee5b5df0 MEDIUM
     else if (r.status !== 0 || !last.trim()) write(cfg, id, { nonce: job.nonce, ok: false, error: `claude exit=${r.status} signal=${r.signal ?? "-"} ${errTail}` });
     else { const cps = Array.from(last); const kept = cps.length > cfg.keep ? cps.slice(0, cfg.keep).join("") + `\n[truncated by runner: kept ${cfg.keep} of ${cps.length} code points]` : last;
       write(cfg, id, { nonce: job.nonce, ok: true, result: kept, result_sha256: sha(last) }); }

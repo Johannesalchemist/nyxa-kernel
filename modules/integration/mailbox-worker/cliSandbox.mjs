@@ -6,7 +6,7 @@
 // Lessons: docs/lessons (L-H6). Provenance: Claude Code, 2026-12-09.
 import { spawn } from "node:child_process"; import fs from "node:fs"; import path from "node:path";
 import { claudeArgs, claudeEnv, jobWorkdir, startForwarder, promptFor } from "./runner-claude.mjs";
-import { leaks } from "./runner.mjs";
+import { leaks } from "./leakScan.mjs";
 export const CLI = { bin: "/opt/nyxa-claude-runner/node_modules/@anthropic-ai/claude-code-linux-x64/claude", proxySocket: "/run/nyxa-claude-proxy/api.sock",
   maxPromptBytes: 64 * 1024, keepStdout: 4 * 1024 * 1024, keepStderr: 64 * 1024 };
 /** Streaming scanner: every byte is scanned (with overlap across chunks), only the kept part is bounded. */
