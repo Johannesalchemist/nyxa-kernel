@@ -34,8 +34,9 @@ mkroot
 cat > "$S/systemctl" <<EOM
 #!/bin/bash
 [ "\${INJECT:-}" = "\$1" ] && exit 1
+[ "\${INJECT:-}" = stop_stuck ] && case "\$1" in stop|disable) exit 1;; esac
 case "\$1" in is-active) [ "\$2" = nyxa-juno-mcp-bridge ] && { [ -f "$W/up" ] && echo active || { echo inactive; exit 3; }; } || echo active;;
- is-enabled) [ -f "$W/up" ];;
+ is-enabled) [ -f "$W/up" ] || exit 1;;
  enable) touch "$W/up";; stop|disable) rm -f "$W/up";; reload) if [ "\${INJECT:-}" = reload_apache ] && [ ! -f "$W/rl1" ]; then touch "$W/rl1"; exit 1; fi;; esac; exit 0
 EOM
 cat > "$S/ss" <<EOM
@@ -45,7 +46,11 @@ cat > "$S/ss" <<EOM
 EOM
 cat > "$S/curl" <<EOM
 #!/bin/bash
-[ "\${INJECT:-}" = verify_fail ] && { echo 200; exit 0; }; echo 403
+# emulates Apache (HTML 403 without attestation header), the bridge (JSON 403) and its rate limit (429 for the test address)
+a="\$*"; n=\$(cat "$W/rate" 2>/dev/null || echo 0)
+case "\$a" in *192.0.2.1*) n=\$((n+1)); echo \$n > "$W/rate"; if [ \$n -gt 40 ] && [ "\${INJECT:-}" != no_limit ]; then printf 'rate_limited\n429'; exit 0; fi;; esac
+[ "\${INJECT:-}" = verify_fail ] && { printf '\n200'; exit 0; }
+case "\$a" in *"-w %{http_code}"*) printf 403;; *https://*x-nyxa*|*x-nyxa*https://*) if [ "\${INJECT:-}" = apache_only ]; then printf '<html>Forbidden\n403'; else printf 'transport_identity_denied\n403'; fi;; *https://*) printf '<html>Forbidden\n403';; *) printf 'transport_identity_denied\n403';; esac
 EOM
 cat > "$S/apachectl" <<EOM
 #!/bin/bash
@@ -83,8 +88,8 @@ EOP
 bash "$B" --apply > "$W/pre.log" 2>&1 && fail "apply must refuse when juno is already mapped"; grep -q "Kanalkarte unpassend" "$W/pre.log" || fail "precondition message"
 # ---- Q4: gezielte Fehlerinjektion an jedem relevanten Apply-Schritt: jeder Lauf MUSS mit Exit 1 enden und exakt zurueckrollen ----
 snapshot_state() { ( cd "$JR" && find . -type f -o -type d | sort; sha256sum etc/nyxa-agent-channels.json etc/apache2/sites-available/mcp.future24.eu-le-ssl.conf ) > "$1"; }
-for inj in node_check enable not_listening configtest reload_apache verify_fail ss_fail; do
-  mkroot; snapshot_state "$W/state.before"; rm -f "$W/ct1" "$W/rl1"
+for inj in node_check enable not_listening configtest reload_apache verify_fail ss_fail apache_only no_limit; do
+  mkroot; rm -f "$W/rate"; snapshot_state "$W/state.before"; rm -f "$W/ct1" "$W/rl1"
   INJECT=$inj bash "$B" --apply > "$W/inj-$inj.log" 2>&1 && fail "inject $inj: apply must fail"
   [ "$inj" = ss_fail ] || grep -q "automatischer Rollback" "$W/inj-$inj.log" || { cat "$W/inj-$inj.log"; fail "inject $inj: no automatic rollback"; }
   [ "$inj" = ss_fail ] || { grep -q "rollback fertig" "$W/inj-$inj.log" && ! grep -q UNVOLLSTAENDIG "$W/inj-$inj.log" && [ ! -e "$JR/var/backups/nyxa-juno-bind/steps" ]; } || { cat "$W/inj-$inj.log"; fail "inject $inj: rollback not complete"; }
@@ -108,5 +113,21 @@ done
 mkroot; bash "$B" --apply > "$W/a.log" 2>&1 || { cat "$W/a.log"; fail "apply (third-party test)"; }
 echo "# third party edit" >> "$JR/etc/apache2/sites-available/mcp.future24.eu-le-ssl.conf"
 bash "$B" --rollback > "$W/tp.log" 2>&1 && fail "rollback must not overwrite a third-party vhost edit"; grep -q "anderweitig geaendert" "$W/tp.log" || fail "third-party message"
+[ -f "$JR/etc/apache2/nyxa-juno/juno-mcp.conf" ] || fail "include removed although the vhost still references it (Apache would not start)"
 grep -q "third party edit" "$JR/etc/apache2/sites-available/mcp.future24.eu-le-ssl.conf" || fail "third-party edit lost"
-echo "SANDBOX PASS (fault injection x7, pre-existing targets, third-party edit, apply, idempotence guard, verify, tamper detection, exact rollback, precondition refusal)"
+# Dienst laesst sich nicht stoppen: Rollback darf keinen Erfolg melden und laesst Unit und Programm stehen
+mkroot; rm -f "$W/rate"; bash "$B" --apply > "$W/a2.log" 2>&1 || { cat "$W/a2.log"; fail "apply (stuck stop)"; }
+INJECT=stop_stuck bash "$B" --rollback > "$W/stuck.log" 2>&1 && fail "rollback must fail while the service still runs"
+grep -q "nicht nachweislich beendet" "$W/stuck.log" && [ -f "$JR/etc/systemd/system/nyxa-juno-mcp-bridge.service" ] && [ -d "$JR/opt/nyxa-claude-mcp-bridge/juno" ] || { cat "$W/stuck.log"; fail "stuck stop: unit/program must stay"; }
+bash "$B" --rollback > "$W/stuck2.log" 2>&1 || { cat "$W/stuck2.log"; fail "second rollback after the service stopped must complete"; }
+[ ! -e "$JR/opt/nyxa-claude-mcp-bridge/juno" ] || fail "second rollback left the program behind"
+# vorhersehbarer Name <Karte>.new: weder ueberschrieben noch als Symlink verfolgt
+mkroot; rm -f "$W/rate"; echo VICTIM > "$W/victim"; ln -s "$W/victim" "$JR/etc/nyxa-agent-channels.json.new"
+bash "$B" --apply > "$W/sym.log" 2>&1 || { cat "$W/sym.log"; fail "apply (symlink)"; }
+[ "$(cat "$W/victim")" = VICTIM ] && [ -L "$JR/etc/nyxa-agent-channels.json.new" ] || fail "predictable .new path was followed or replaced"
+bash "$B" --rollback > /dev/null 2>&1 || fail "rollback (symlink)"
+# Ziel entsteht zwischen Vorpruefung und Anlegen durch jemand anderen: Rollback loescht es nicht
+mkroot; rm -f "$W/rate"; printf '#!/bin/bash\nif [ "$*" = "%s" ]; then /bin/mkdir -p "$1"; echo KEEP > "$1/keep"; fi; exec /bin/mkdir "$@"\n' "$JR/opt/nyxa-claude-mcp-bridge/juno" > "$S/mkdir"; chmod +x "$S/mkdir"
+bash "$B" --apply > "$W/race.log" 2>&1 && fail "apply must fail when the target appears concurrently"; rm -f "$S/mkdir"
+grep -q KEEP "$JR/opt/nyxa-claude-mcp-bridge/juno/keep" && grep -q "nicht nachweislich von diesem Lauf" "$W/race.log" || { cat "$W/race.log"; fail "concurrently created target was deleted"; }
+echo "SANDBOX PASS (fault injection x9, stuck stop, symlink, concurrent target, pre-existing targets, third-party edit, apply, idempotence guard, verify, tamper detection, exact rollback, precondition refusal)"

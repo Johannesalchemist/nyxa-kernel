@@ -166,4 +166,25 @@ function readOnlyDenial(actor, params) {
   return null;
 }
 
-module.exports = { readOnlyDenial, READ_ONLY_ACTORS, loadActorBinding, whois, authorizePeer, normalizeAddr, localSelfStableId, collectProposals, BindingError };
+/** Token bucket per client key. Bounded memory: the least recently used key is evicted. take() -> { ok, first } (first = first refusal of a run, for the audit). */
+function createRateLimiter({ ratePerSec, burst, maxKeys = 10000 }) {
+  if (!(ratePerSec > 0 && burst >= 1 && Number.isInteger(maxKeys) && maxKeys >= 1)) throw new Error("rate_limiter_invalid");
+  const m = new Map();
+  return { size: () => m.size, take(key, nowMs = Date.now()) {
+    let b = m.get(key); if (b) m.delete(key); else b = { t: burst, at: nowMs, refused: false };
+    b.t = Math.min(burst, b.t + Math.max(0, nowMs - b.at) / 1000 * ratePerSec); b.at = nowMs;
+    const ok = b.t >= 1, first = !ok && !b.refused; if (ok) b.t -= 1; b.refused = !ok;
+    m.set(key, b); if (m.size > maxKeys) m.delete(m.keys().next().value);
+    return { ok, first };
+  } };
+}
+/** Client key behind exactly one local proxy: Apache APPENDS the peer address, so only the LAST x-forwarded-for entry is trusted. IPv6 counts per /64. */
+function clientKey(xff, socketAddr) {
+  const net = require("node:net"); const last = typeof xff === "string" ? xff.split(",").pop().trim() : "";
+  const ip = (net.isIP(last) ? last : String(socketAddr || "")).replace(/^::ffff:(?=\d+\.)/i, ""); if (net.isIP(ip) !== 6) return ip || "unknown";
+  const [h, t] = ip.split("%")[0].split("::"); const a = h ? h.split(":") : [];
+  if (t !== undefined) { const z = t ? t.split(":") : []; while (a.length + z.length < 8) a.push("0"); a.push(...z); }
+  return a.slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(":") + "::/64";
+}
+
+module.exports = { createRateLimiter, clientKey, readOnlyDenial, READ_ONLY_ACTORS, loadActorBinding, whois, authorizePeer, normalizeAddr, localSelfStableId, collectProposals, BindingError };

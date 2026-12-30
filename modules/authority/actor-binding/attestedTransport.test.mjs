@@ -123,3 +123,34 @@ test("ATT-TRANSPORT E2E: the real Juno reference client (CLI) against the real b
   assert.match(b.log(), /"event":"session_bound"/); assert.match(b.log(), /"actor":"juno"/); assert.match(b.log(), /"event":"read_only_actor_denied"/);
 });
 import { spawnSync as await_spawn } from "node:child_process";
+
+test("RATE: attested route answers 429 per client before attestation work; other clients keep access; one audit line per run", async (t) => {
+  writeReg();   // earlier tests revoke keys
+  const b = start({ BRIDGE_RATE_PER_SEC: "0.5", BRIDGE_RATE_BURST: "5" }); t.after(() => b.child.kill("SIGTERM")); assert.equal(await b.ready, true, b.log());
+  const hit = async (xff) => (await rpc(b.port, init, undefined, { header: "e30", extra: { "x-forwarded-for": xff } })).status;
+  const got = []; for (let i = 0; i < 8; i++) got.push(await hit(`10.9.9.${i}, 198.51.100.9`));   // spoofed first entry changes, the appended one does not
+  assert.deepEqual(got, [403, 403, 403, 403, 403, 429, 429, 429]);
+  assert.equal((b.log().match(/"rate_limited"/g) || []).length, 1);
+  await open(b.port, { extra: { "x-forwarded-for": "198.51.100.10" } });
+});
+
+test("AUDIT: unknown session on POST/GET/DELETE and foreign key on GET/DELETE leave an audit entry", async (t) => {
+  writeReg();   // earlier tests revoke keys
+  const b = start(); t.after(() => b.child.kill("SIGTERM")); assert.equal(await b.ready, true, b.log());
+  const sid = await open(b.port); const other = { sign: { keyId: "juno-b", privateKey: juno2.privateKey, body: undefined } };
+  for (const method of ["POST", "GET", "DELETE"]) await rpc(b.port, call(3, "toolbox_list", {}), "no-such-session", { method, ...(method === "POST" ? {} : { sign: { body: undefined } }) });
+  for (const method of ["GET", "DELETE"]) assert.equal((await rpc(b.port, null, sid, { method, ...other })).status, 403);
+  const ev = b.log().split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));
+  assert.deepEqual(ev.filter((e) => e.event === "session_unknown").map((e) => e.method), ["POST", "GET", "DELETE"], b.log());
+  assert.deepEqual(ev.filter((e) => e.event === "session_peer_mismatch").map((e) => e.method), ["GET", "DELETE"]);
+});
+
+test("RATE unit: refill, bounded keys, last forwarded entry, IPv6 /64", async () => {
+  const { createRateLimiter, clientKey } = (await import("node:module")).createRequire(import.meta.url)("./tailscaleIdentity.cjs");
+  const l = createRateLimiter({ ratePerSec: 1, burst: 2, maxKeys: 3 });
+  assert.deepEqual([l.take("a", 0), l.take("a", 0), l.take("a", 0), l.take("a", 0), l.take("a", 1000)].map((r) => [r.ok, r.first]), [[true, false], [true, false], [false, true], [false, false], [true, false]]);
+  for (const k of ["b", "c", "d", "e"]) l.take(k, 0); assert.equal(l.size(), 3);
+  assert.throws(() => createRateLimiter({ ratePerSec: NaN, burst: 1 }));
+  assert.equal(clientKey("1.2.3.4, 5.6.7.8", "127.0.0.1"), "5.6.7.8"); assert.equal(clientKey("evil", "::ffff:127.0.0.1"), "127.0.0.1"); assert.equal(clientKey(undefined, undefined), "unknown");
+  assert.equal(clientKey("2001:db8:0:1::5", ""), clientKey("2001:db8:0:1:ffff::9", "")); assert.notEqual(clientKey("2001:db8:0:1::5", ""), clientKey("2001:db8:0:2::5", ""));
+});
