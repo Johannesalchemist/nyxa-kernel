@@ -78,5 +78,5 @@ test("P2: heartbeats of concurrent jobs/workers stay separate (own file, own non
 test("P2 static: runner starts the heartbeat only after the finished-result check and stops it in the same finally that removes the scratch", () => {
   const src = fs.readFileSync(new URL("./runner.mjs", import.meta.url), "utf8");
   assert.ok(src.indexOf("prev.nonce === job.nonce") < src.indexOf("startHeartbeat({"), "no heartbeat for an already answered job");
-  assert.match(src, /finally \{ stopHb\(\); removeScratch\(scratch\); \}/);
+  assert.match(src, /finally \{ stopHb\(\); if \(!removeScratch\(scratch\)\) done = MAX_JOBS_PER_ACTIVATION;/);
 });

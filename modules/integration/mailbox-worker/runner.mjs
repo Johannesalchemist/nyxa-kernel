@@ -28,7 +28,11 @@ const write = (id, obj) => { const p = path.join(RESULTS, `${id}.json`), tmp = `
 /** Removes a job's scratch. The model may copy the write-protected snapshot into it; such directories are opened first (never through a symlink).
  * Never throws: a failed clean-up must not cost the finished result (2026-12-27: review m-9603d1e3 was lost that way). The unit's PrivateTmp discards the rest. */
 export function removeScratch(dir) {
-  const open = (d) => { const st = fs.lstatSync(d); if (!st.isDirectory()) return; fs.chmodSync(d, 0o700); for (const n of fs.readdirSync(d)) open(path.join(d, n)); };
+  // Codex m-e8a0c35e HIGH: a surviving writer could swap a directory for a symlink between check and chmod. Every directory is therefore opened once without following a link (O_PATH: works
+  // without read permission) and only touched through that descriptor; children are opened relative to it. Linux only, like the unit.
+  const FLAGS = 0o10000000 | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW;
+  const open = (p) => { let fd; try { fd = fs.openSync(p, FLAGS); } catch { return; /* a file, a link or gone */ }
+    try { const at = `/proc/self/fd/${fd}`; fs.chmodSync(at, 0o700); for (const n of fs.readdirSync(at)) open(`${at}/${n}`); } finally { fs.closeSync(fd); } };
   try { open(dir); } catch { /* removal below decides */ }
   try { fs.rmSync(dir, { recursive: true, force: true }); return true; } catch (e) { console.error(`scratch not removed (${e.code ?? "error"})`); return false; }
 }
@@ -70,7 +74,7 @@ Use exactly this run_record hash as the \`run\` field of your tests[] line, but 
       }
       r = spawnSync(CODEX, codexArgs(scratch, out),
       { input: prompt, timeout: 600_000, encoding: "utf8", env: { HOME, CODEX_HOME: `${HOME}/.codex`, PATH: "/usr/bin:/bin", TMPDIR: scratch }, maxBuffer: 8 * 1024 * 1024 }); }
-    finally { stopHb(); removeScratch(scratch); }
+    finally { stopHb(); if (!removeScratch(scratch)) done = MAX_JOBS_PER_ACTIVATION; /* leftovers are never visible to a next job: the unit ends, PrivateTmp goes with it */ }
     const last = fs.existsSync(out) ? fs.readFileSync(out, "utf8") : ""; fs.rmSync(out, { force: true });
     if (r.status !== 0 || !last.trim()) write(id, { nonce: job.nonce, ok: false, error: `codex exit=${r.status} signal=${r.signal ?? "-"} ${String(r.stderr ?? "").replace(/\s+/g, " ").slice(-300)}` });
     else if (leaks(last, secrets)) write(id, { nonce: job.nonce, ok: false, error: "result withheld: credential material detected (fail closed)" });

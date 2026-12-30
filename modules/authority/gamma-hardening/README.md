@@ -20,6 +20,7 @@ Status: ENTWICKLUNGSNACHWEIS, **nicht installiert**. Freigabe zum Bauen und Test
 2. `m-ec3749cb…`: REVIEW_COMPLETED mit vollständigem Text. Uhr als Text behoben, 1 ms Auflösung festgelegt.
 3. `m-61ac1390…`: REVIEW_INCOMPLETE, die echte Datei fehlte.
 4. `m-dbaf655e…` (Commit `9cc6e5a`): REVIEW_COMPLETED. **Gate:** beide Prüfsummen nachvollzogen, kein blockierender Befund. **Paket:** Nein, vier Befunde (Sicherung bei gleichzeitigen Läufen, Verknüpfungen statt Dateien, ungeprüftes Arbeitsverzeichnis und Verhaltensprobe, falsche Erfolgsmeldung bei der Rücknahme). Alle behoben und mit Tests belegt, von Codex noch nicht nachgeprüft.
+5. `m-e8a0c35e…` (Commit `96cbbbb`): REVIEW_COMPLETED. Die vier Befunde aus Nr. 4 sind geschlossen. **Nein** wegen zweier neuer: Die Verhaltensprobe übersah einen Fehlercode von Node (mittel), und die automatische Rücknahme konnte unter einem unbekannten Dienst arbeiten (schwer, in `service-lifecycle`). Beide behoben mit Tests, von Codex noch nicht nachgeprüft.
 
 ## Installationspaket (vorbereitet, nicht installiert)
 `build_gamma_hardening_bundle.py <out.sh>` erzeugt das Admin-Paket. Es enthält nur `harden_gamma.py`, patcht die Live-Datei und nimmt ausschließlich das geprüfte Ergebnis an. Vorher und nachher laufen 13 Verhaltensproben, bei Fehlern kommt das alte Gate byte-genau zurück. Sandbox-Test: `bundle.test.sh <Live-Runtime>` 28/28 auf Server B.

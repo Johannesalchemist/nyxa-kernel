@@ -20,6 +20,7 @@ fresh; b --apply; cp -a "$BK/gamma.js" "$W/copy.js"; ln -sf "$W/copy.js" "$BK/ga
 mkdir "$W/fake"; printf '#!/bin/bash\n[ "${1:-}" = -d ] && exit 1\nexec /usr/bin/mktemp "$@"\n' > "$W/fake/mktemp"; printf '#!/bin/bash\nexit 0\n' > "$W/fake/node"; chmod +x "$W/fake/"*
 fresh; mkdir "$W/f1" "$W/f2"; cp "$W/fake/mktemp" "$W/f1/"; cp "$W/fake/node" "$W/f2/"; O=$(PATH=$W/f1:$PATH "$W/b.sh" --apply 2>&1); t "no work directory: aborted" 7 $? "no work directory"
 O=$(PATH=$W/f2:$PATH "$W/b.sh" --apply 2>&1); t "smoke test without its marker proves nothing" 7 $? "behaviour of the new gate"; O=$(sha "$T"); t "gate untouched" 23cef241 "$O"
+printf '#!/bin/bash\n/usr/bin/node "$@"\nexit 1\n' > "$W/f2/node"; O=$(PATH=$W/f2:$PATH "$W/b.sh" --apply 2>&1); t "marker printed but node failed: refused" 7 $? "behaviour of the new gate"   # Codex m-e8a0c35e
 fresh; printf '#!/bin/bash\n/usr/bin/node "$@"; r=$?; [ -e "%s" ] || { mkdir "%s"; echo first > "%s/keep"; }; exit $r\n' "$BK" "$BK" "$BK" > "$W/f2/node"
 O=$(PATH=$W/f2:$PATH "$W/b.sh" --apply 2>&1); t "backup made meanwhile by another run: aborted" 7 $? "backup directory"; O=$(cat "$BK/keep"); t "and the other run's backup survives" first "$O"
 fresh; b --apply; printf '#!/bin/bash\ncase "$*" in *rolled-back*) exit 1;; esac; exec /usr/bin/mv "$@"\n' > "$W/f1/mv"; rm "$W/f1/mktemp"; chmod +x "$W/f1/mv"; O=$(PATH=$W/f1:$PATH "$W/b.sh" --rollback 2>&1); t "backup cannot be archived: no plain success" 9 $? BACKUP_NOT_ARCHIVED; O=$(sha "$T"); t "old gate is back" 23cef241 "$O"

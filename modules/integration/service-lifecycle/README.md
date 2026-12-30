@@ -2,7 +2,7 @@
 
 `lifecycle.sh` wird in Admin-Pakete eingebettet: Zustand festhalten, Dienste anhalten, Änderung, genau die vorher aktiven wieder starten und ihre Funktion nachweisen. `bundle_lib.py` liefert den Paketen dieselbe Dienstliste und dieselben Proben.
 
-Status: ENTWICKLUNGSNACHWEIS, nicht installiert. Codex-Review `m-cbfe6b7f` zu R4 (Commit `9cc6e5a`): REVIEW_COMPLETED, Einsatz auf Server B **Nein**. Die Befunde sind in R5 behoben, von Codex noch nicht nachgeprüft.
+Status: ENTWICKLUNGSNACHWEIS, nicht installiert. Codex-Review `m-cbfe6b7f` zu R4 (Commit `9cc6e5a`): REVIEW_COMPLETED, Einsatz auf Server B **Nein**. Die Befunde sind in R5 behoben und von Codex bestätigt (`m-e8a0c35e`). Neuer schwerer Befund dort: Die automatische Rücknahme prüfte nicht auf unbekannte Dienste. In R6 behoben (Prüfung vor dem Stoppen und danach), von Codex noch nicht nachgeprüft.
 
 ## R5, 27.12.2026 (Befunde aus `m-cbfe6b7f`)
 - Jeder Eintrag der Dienstliste wird beim Schreiben geprüft, die Anzahl danach verglichen.

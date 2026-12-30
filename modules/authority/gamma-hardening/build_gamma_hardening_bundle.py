@@ -41,7 +41,7 @@ restore() {{ [ "$(sha "$BK/gamma.js")" = $OLD ] && lc_requiesce && put "$BK/gamm
 rollback_die() {{ if restore; then mv "$BK" "$BK.auto-rolled-back-$(date -u +%s)" || echo "GH_BACKUP_NOT_ARCHIVED $BK (blocks the next apply)"; echo "GH_ABORT $1 (old gate restored)"; exit 6; fi; echo "GH_ROLLBACK_FAILED $1"; exit 8; }}
 cat > "$W/smoke.mjs" <<'EOSMOKE' || die "smoke test not written"{smoke}EOSMOKE
 [ "$(sha "$W/smoke.mjs")" = {smoke_sha} ] || die "smoke test incomplete"
-smoke() {{ [ "$(node "$W/smoke.mjs" "$1")" = "GH_BEHAVIOUR {n}/{n}" ] && echo "GH_BEHAVIOUR {n}/{n}"; }}   # needs the marker, exit 0 alone proves nothing
+smoke() {{ local o; o=$(node "$W/smoke.mjs" "$1") || return 1; [ "$o" = "GH_BEHAVIOUR {n}/{n}" ] && echo "$o"; }}   # needs exit 0 AND the marker (Codex m-e8a0c35e)
 case "${{1:-}}" in
 --recover-services) lc_recover; exit $?;;
 --abandon-tx) lc_abandon; exit $?;;

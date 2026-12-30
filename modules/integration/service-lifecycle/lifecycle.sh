@@ -82,6 +82,7 @@ lc__live() { local st; st=$(systemctl is-active "$1" 2>/dev/null); case "$st" in
 lc_quiesce() {
   lc__lock || return $?; [ -e "$LC_DIR/tx.open" ] || { echo "LC_NO_OPEN_TX"; return 1; }
   lc__check_open || return $?; lc__bundle_ok || return $?; lc__units_valid || return $?
+  lc__set_covered || return $?   # Codex m-e8a0c35e HIGH: also the automatic rollback must not work underneath a consumer the transaction does not know
   lc__setstate STOPPING || { echo "LC_STATE_NOT_PERSISTED (nothing was stopped)"; return 1; }; local u kind ty ra r
   while IFS=$'\t' read -r u kind ty ra; do
     if lc__is_transient "$ty" "$ra"; then [ "$kind" = active ] && echo "LEAVE_RUNNING_ONESHOT $u (a running job is not killed)"; continue; fi
@@ -89,6 +90,7 @@ lc_quiesce() {
     echo "STOP $u"; systemctl stop "$u" || { echo "LC_STOP_FAILED $u"; return 1; }; lc__live "$u"; [ $? = 1 ] || { echo "LC_STILL_RUNNING $u"; return 1; }; lc__crash mid_stop
   done < "$LC_DIR/tx.open/units"
   while IFS=$'\t' read -r u kind ty ra; do lc__is_transient "$ty" "$ra" && continue; lc__live "$u"; [ $? = 1 ] || { echo "LC_STILL_RUNNING $u (started again)"; return 1; }; done < "$LC_DIR/tx.open/units"
+  lc__set_covered || return $?   # and none may have appeared while the others were being stopped
   lc__setstate STOPPED || return 1; lc__crash after_stop; return 0; }
 lc_stop() { lc_quiesce; }
 lc_requiesce() { lc_quiesce; }

@@ -270,6 +270,12 @@ O=$(run 'LC_PROBE_DIR=$W/pp; mkdir -p $LC_PROBE_DIR; echo x | lc_put_probe a.pro
 has "$O" "LC_NOT_LOCKED" && has "$O" "rc=1" && has "$O" "rc2=0" && has "$O" "^700" && ok "probes are only installed under the lock, atomically" || bad "put probe" "$O"
 O=$(run 'eval "$(python3 -I -c "import sys; sys.path.insert(0, \"$HERE\"); import bundle_lib; print([l for l in bundle_lib.shell_block(\"t\").splitlines() if l.startswith(\"gated_stop\")][0])")"; stop_all() { return 9; }; (gated_stop); echo rc=$?; stop_all() { return 1; }; (gated_stop); echo rc2=$?')
 has "$O" "rc=8" && has "$O" "rc2=1" && ok "bundles exit 8 when consumers may be down, not the harmless code" || bad "gated stop" "$O"
+# 34 Codex m-e8a0c35e: the automatic rollback refuses a consumer the transaction does not know
+NEW='echo "new.service active service no enabled" >> $ST; eval "__u_$(declare -f units)"; units() { __u_units; echo new.service; }'
+O=$(run "stop_all >/dev/null; $NEW"'; lc_requiesce; echo rc=$?; cat $ST | grep "^new" | cut -d" " -f1,2; ls $LC_DIR')
+has "$O" "LC_CONSUMER_SET_CHANGED new.service" && has "$O" "rc=22" && has "$O" "tx.open" && ok "rollback with an unknown running consumer: refused, no file may be replaced underneath it" || bad "requiesce set" "$O"
+O=$(run 'eval "__orig_$(declare -f systemctl)"; eval "__u_$(declare -f units)"; units() { __u_units; [ -e $W/late ] && echo new.service; :; }; rm -f $W/late; systemctl() { [ "$1" = stop ] && [ ! -e $W/late ] && { echo "new.service active service no enabled" >> $ST; : > $W/late; }; __orig_systemctl "$@"; }; stop_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2; rm -f $W/late')
+has "$O" "LC_CONSUMER_SET_CHANGED new.service" && ! has "$O" "rc=0" && has "$O" "LC_STOP_REVERTED" && has "$O" "k1.service active" && ok "consumer that appears during the stop: refused, the others run again" || bad "late consumer" "$O"
 # 20 production variant of the limit bundle (built without --test-root; only static properties, nothing is executed)
 PROD=$W/prod-limit.sh
 if python3 -I $HERE/../agent-mailbox/install/build_mailbox_limit_bundle.py $PROD >/dev/null 2>&1; then
