@@ -17,6 +17,6 @@ stop_all > "$W/log" 2>&1; t "stop: rc" 0 $?; t "all consumers down" "inactive in
 systemctl start nyxa-lct-b.service nyxa-lct-d.service; lc_requiesce > "$W/log" 2>&1; t "re-quiesce: rc" 0 $?; t "also stops the unit that was inactive before" "inactive inactive inactive inactive inactive " "$(st)"
 restart_all > "$W/log" 2>&1; t "restore: rc" 0 $?; t "exactly the units from before" "active active inactive active inactive " "$(st)"; grep -q "PROBE_OK nyxa-lct-a.service" "$W/log"; t "function proven on the real port" 0 $?
 lc_verify_active > "$W/log" 2>&1; t "verify" 0 $?
-sed -i "s/http.server $PORT/http.server $((PORT+1))/" "$U/nyxa-lct-a.service"; stop_all > "$W/log" 2>&1; systemctl daemon-reload; LC_PROBE_TRIES=1; restart_all > "$W/log" 2>&1; t "service comes back on another port: not accepted" 1 $?
+sed -i "s/http.server $PORT/http.server $((PORT+1))/" "$U/nyxa-lct-a.service"; stop_all > "$W/log" 2>&1; systemctl daemon-reload; LC_PROBE_WAIT=3; restart_all > "$W/log" 2>&1; t "service comes back on another port: not accepted" 1 $?
 sed -i "s/http.server $((PORT+1))/http.server $PORT/" "$U/nyxa-lct-a.service"; systemctl daemon-reload; systemctl restart nyxa-lct-a.service; lc_recover > "$W/log" 2>&1; t "recover after the repair" 0 $?
 echo "$N checks"; [ $F = 0 ] && echo "REAL SYSTEMD PASS" || { echo "REAL SYSTEMD FAIL"; exit 1; }

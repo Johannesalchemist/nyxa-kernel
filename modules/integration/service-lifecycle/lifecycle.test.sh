@@ -4,7 +4,7 @@ set -u; HERE=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); trap 'rm -rf "$W"' 
 ok() { N=$((N+1)); echo "PASS $1"; }; skip() { SK=$((SK+1)); echo "SKIP $1 (NOT counted as a pass: $2)"; }; bad() { FAIL=1; echo "FAIL $1"; [ -n "${2:-}" ] && echo "$2" | sed 's/^/    /'; }
 case "$W" in /tmp/*|"${TMPDIR:-/nonexistent}"/*) ;; *) echo "REFUSED: scratch dir $W is outside /tmp"; exit 2;; esac   # tests only ever touch their own mktemp dir, never /var/lib/nyxa-admin
 cat > "$W/env.sh" <<'EOS'
-export LC_DIR=$W/lc LC_UID=$(id -u) LC_SETTLE=0 LC_RETRIES=2 LC_PROBE_DIR=$W/probes; ST=$W/state; SELF=exec.service; BUNDLE_ID=b1
+export LC_DIR=$W/lc LC_UID=$(id -u) LC_SETTLE=0 LC_PROBE_WAIT=0 LC_RETRIES=2 LC_PROBE_DIR=$W/probes; ST=$W/state; SELF=exec.service; BUNDLE_ID=b1
 reset() { rm -rf $W/lc $W/probes; mkdir -p $W/probes
   printf '%s\n' "k1.service active service no enabled" "dc.service active service no enabled" "off.service inactive service no enabled" \
    "ow.service inactive oneshot no static" "tm.timer active timer no enabled" "rem.service active oneshot yes enabled" "exec.service active service no enabled" > $ST; }
@@ -296,6 +296,8 @@ O=$(run 'printf "#!/bin/sh\n[ \"\$1\" = baseline ] && { echo x; exit 0; }\nexit 
 has "$O" "LC_PROBE_FAILS_BEFORE_CHANGE k1.service" && has "$O" "rc=22" && has "$O" "k1.service active" && [ "$(echo "$O" | tail -1)" = 0 ] && ok "a check that rejects the unchanged service: refused, nothing stopped" || bad "probe before" "$O"
 if [ -n "$PORT" ]; then O=$(env $PX FAKE_ADDR='*' FAKE_PORT=$PORT LC_BASELINE="*:$PORT" bash $PB/x.service.probe 2>&1; echo rc=$?); has "$O" rc=0 && ok "listen probe: wildcard listener is asked on loopback" || bad "listen wildcard" "$O"
 O=$(env $PX FAKE_PORT=$PORT LC_BASELINE="100.64.0.9:$PORT" bash $PB/x.service.probe 2>&1; echo rc=$?); has "$O" "BASELINE_LISTENER_MISSING" && ok "listen probe: same port on another address than before is refused" || bad "listen address" "$O"; fi
+O=$(run 'printf "#!/bin/sh\n[ \"\$1\" = baseline ] && { echo x; exit 0; }\n[ -n \"\$LC_RESTORE_SINCE\" ] || exit 0\nn=\$(cat $W/tries 2>/dev/null || echo 0); echo \$((n+1)) > $W/tries; [ \$n -ge 3 ]\n" > $LC_PROBE_DIR/k1.service.probe; chmod +x $LC_PROBE_DIR/k1.service.probe; export LC_PROBE_WAIT=5; unset -f sleep; LC_SETTLE=0.3; stop_all >/dev/null; restart_all; echo rc=$?')
+has "$O" "PROBE_OK k1.service" && has "$O" "rc=0" && ok "a service that answers only on the fourth question is accepted within the waiting time" || bad "slow start" "$O"
 # 20 production variant of the limit bundle (built without --test-root; only static properties, nothing is executed)
 PROD=$W/prod-limit.sh
 if python3 -I $HERE/../agent-mailbox/install/build_mailbox_limit_bundle.py $PROD >/dev/null 2>&1; then

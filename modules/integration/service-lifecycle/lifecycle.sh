@@ -107,7 +107,8 @@ lc__verify_one() { local u=$1 i bl; for i in $(seq 1 "$LC_RETRIES"); do systemct
   case "$u" in *.timer) local s=${u%.timer}.service; [ "$(systemctl is-active "$s" 2>/dev/null)" = failed ] && { echo "TIMER_TARGET_FAILED $s"; return 1; };; esac
   if [ -x "$LC_PROBE_DIR/$u.probe" ]; then
     bl=$(awk -F'\t' -v u="$u" '$1==u{print $2}' "$LC_DIR/tx.open/baseline" 2>/dev/null)
-    for i in $(seq 1 "${LC_PROBE_TRIES:-2}"); do LC_BASELINE="$bl" LC_RESTORE_SINCE="${LC_RESTORE_SINCE:-}" LC_RESTORE_CURSOR="${LC_RESTORE_CURSOR:-}" timeout "${LC_PROBE_TIMEOUT:-130}" "$LC_PROBE_DIR/$u.probe" >/dev/null 2>&1 && { echo "PROBE_OK $u"; return 0; }; sleep "$LC_SETTLE"; done
+    # a service that was just started needs time until it listens or is connected: ask again until LC_PROBE_WAIT seconds are over (one failing unit costs the executor about 40 of its 300 s)
+    local end=$((SECONDS+${LC_PROBE_WAIT:-40})); while :; do LC_BASELINE="$bl" LC_RESTORE_SINCE="${LC_RESTORE_SINCE:-}" LC_RESTORE_CURSOR="${LC_RESTORE_CURSOR:-}" timeout "${LC_PROBE_TIMEOUT:-130}" "$LC_PROBE_DIR/$u.probe" >/dev/null 2>&1 && { echo "PROBE_OK $u"; return 0; }; [ $SECONDS -ge $end ] && break; sleep "$LC_SETTLE"; done
     echo "PROBE_FAILED $u"; return 1
   elif lc_probe_required "$u"; then echo "PROBE_MISSING_FAIL_CLOSED $u"; return 1
   else echo "NO_PROBE_DEFINED $u (active only; function not proven)"; return 0; fi; }
