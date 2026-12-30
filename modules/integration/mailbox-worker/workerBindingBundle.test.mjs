@@ -36,3 +36,8 @@ test("rolling back the timer can be repeated after every partial failure, and th
   let [s, o] = run("disable"); assert.equal(s, 1); assert.match(o, /timer-not-switched-off/); assert.ok(fs.existsSync(tf), "file kept for the next attempt"); assert.equal(fs.existsSync(tf + ".cxb-new"), false);
   let l; [s, o, l] = run("daemon-reload"); assert.equal(s, 1); assert.match(o, /INCOMPLETE daemon-reload/); assert.equal(fs.existsSync(tf), false);
   [s, o, l] = run("none"); assert.equal(s, 0, o); assert.match(l, /daemon-reload/, "reload runs although the file is already gone"); assert.match(o, /CXB_ROLLED_BACK/); });
+test("a file under the temporary timer name that is not ours is refused before anything changes; one that cannot be removed fails the rollback (Codex m-01db2a59)", () => {
+  const c = setup(), tmp = path.join(c.root, "etc/systemd/system/nyxa-codex-runner.timer.cxb-new"); fs.writeFileSync(tmp, "FOREIGN"); const a = sh(c.out, "--apply");
+  assert.equal(a.status, 4); assert.match(a.stdout, /already-present/); assert.equal(fs.readFileSync(tmp, "utf8"), "FOREIGN"); assert.equal(sha(path.join(c.D, "runner.mjs")), c.old);
+  fs.rmSync(tmp); assert.equal(sh(c.out, "--apply").status, 0); fs.mkdirSync(tmp); const r = sh(c.out, "--rollback"); assert.equal(r.status, 1); assert.match(r.stdout, /timer-temporary-file/);
+  fs.rmdirSync(tmp); assert.match(sh(c.out, "--rollback").stdout, /CXB_ROLLED_BACK/); });

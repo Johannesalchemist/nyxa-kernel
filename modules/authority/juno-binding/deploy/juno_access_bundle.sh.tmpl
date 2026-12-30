@@ -56,8 +56,16 @@ mine() { # mine <step> <path>: 0 = genau das von uns angelegte Objekt; 1 = nicht
   if [ "$(grep -cx "drop-$1" "$STEPS")" != "$(grep -cx "kept-$1" "$STEPS")" ]; then say "FEHLER: Loeschen von $2 wurde begonnen, der Ausgang ist nicht protokolliert - bleibt"; return 2; fi
   if ! has "gone-$1" && has "made-$1 $(ident "$2")"; then return 0; fi
   say "FEHLER: $2 existiert, wurde aber nicht nachweislich von diesem Lauf angelegt - bleibt"; return 2; }
+PROG_FILES="bridge-actor-bound.cjs tailscaleIdentity.cjs attest/actorAttestation.mjs attest/passkeyAuthorityV1.js attest/package.json"
+rm_program() { # Codex m-d42a4910 HIGH: nie rekursiv. Geloescht wird nur, was byte-genau aus diesem Bundle stammt; alles andere bleibt, unabhaengig vom Protokoll
+  local d="$1" f; for f in $PROG_FILES; do [ -e "$d/$f" ] || [ -L "$d/$f" ] || continue
+    [ ! -L "$d/$f" ] && [ -f "$d/$f" ] && [ "$(sha "$d/$f")" = "${WANT[$f]}" ] || { say "FEHLER: $d/$f ist nicht (mehr) die gelieferte Datei - bleibt"; return 1; }; done
+  for f in $PROG_FILES; do rm -f "$d/$f" || return 1; done
+  { [ ! -e "$d/attest" ] || rmdir "$d/attest"; } && rmdir "$d"; }
+protected() { # Protokoll und Sicherung liegen nur in Reichweite von root; sonst gilt nichts davon
+  [ -n "$JR" ] || { [ "$(stat -c %u:%a "$BK")" = 0:700 ] && [ "$(stat -c %u "$STEPS")" = 0 ] && { [ ! -e "$MARK" ] || [ "$(stat -c %u "$MARK")" = 0 ]; }; }; }
 journal_ok() { # nur bekannte Eintraege, nicht leer, lesbar
-  [ -f "$STEPS" ] && [ ! -L "$STEPS" ] && [ -r "$STEPS" ] && [ -s "$STEPS" ] || return 1
+  [ -f "$STEPS" ] && [ ! -L "$STEPS" ] && [ -r "$STEPS" ] && [ -s "$STEPS" ] && protected || return 1
   ! grep -qvE '^((br|reg|nonce|data|tmpf|unit|map|svc|incd|inc|vhost)|made-(br|reg|nonce|data|tmpf|unit|incd|inc) [0-9]+:[0-9]+|(gone|drop|kept)-(br|reg|nonce|data|tmpf|unit|incd|inc))$' "$STEPS" && order_ok; }
 APPLY_ORDER="br made-br reg made-reg nonce made-nonce data made-data tmpf made-tmpf unit made-unit map svc incd made-incd inc made-inc vhost"; APPLY_LINES=19
 order_ok() { # Codex m-0c74b307 HIGH: Besitznachweise (made-*) gelten nur im Apply-Teil. Der ist genau der Anfang der festen Reihenfolge, danach stehen nur Rollback-Eintraege; gone/kept nur nach eigenem drop, nach gone nichts mehr.
@@ -115,7 +123,7 @@ do_rollback() {
     drop reg "$REG" rm -f || rc=1
     drop nonce "$NONCE" rmdir || rc=1
     drop data "$DATA" rmdir || rc=1
-    drop br "$BR" rm -rf || rc=1
+    drop br "$BR" rm_program || rc=1
   fi
   if has vhost || has inc; then
     if apachectl configtest; then systemctl reload apache2 || { say "FEHLER: apache2 reload nach Rollback"; rc=1; }; else say "FEHLER: apachectl configtest nach Rollback"; rc=1; fi
@@ -132,8 +140,8 @@ apply_steps() {
   E cp -p "$MAP" "$BK/channels.json" && E cp -p "$VHOST" "$BK/vhost.conf" && sha "$VHOST" > "$BK/vhost.sha" || return 1
   intent br && E mkdir "$BR" && made br "$BR" && E mkdir "$BR/attest" || return 1
   local f; for f in bridge-actor-bound.cjs tailscaleIdentity.cjs attest/actorAttestation.mjs attest/passkeyAuthorityV1.js attest/package.json; do
-    payload "$f" | b64 > "$BR/$f" || { say "FEHLER: Payload $f"; return 1; }
-    [ "$(sha "$BR/$f")" = "${WANT[$f]}" ] || { say "FEHLER: Hash $f"; return 1; }; E chmod 0640 "$BR/$f" || return 1; done
+    payload "$f" | b64 > "$BR/$f" || { say "FEHLER: Payload $f"; rm -f "$BR/$f"; return 1; }
+    [ "$(sha "$BR/$f")" = "${WANT[$f]}" ] || { say "FEHLER: Hash $f"; rm -f "$BR/$f"; return 1; }; E chmod 0640 "$BR/$f" || return 1; done
   E node --check "$BR/bridge-actor-bound.cjs" || return 1
   E node --check "$BR/attest/actorAttestation.mjs" || return 1
   E own -R "root:$OWN_G" "$BR" && E chmod 0750 "$BR" "$BR/attest" || return 1

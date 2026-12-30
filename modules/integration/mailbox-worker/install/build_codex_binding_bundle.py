@@ -55,7 +55,7 @@ case "${{1:-}}" in
   [ -e $BK ] && {{ echo CXB_ALREADY_APPLIED_OR_BACKUP_PRESENT; exit 3; }}
 {pins}
   for f in {" ".join(ADD)}; do [ ! -e $D/$f.mjs ] || {{ echo CXB_INPUT_DRIFT new-files-already-present; exit 4; }}; done
-  [ ! -e $TF ] && [ ! -L $TF ] || {{ echo CXB_INPUT_DRIFT timer-already-present; exit 4; }}
+  for f in $TF $TF.cxb-new; do [ ! -e $f ] && [ ! -L $f ] || {{ echo "CXB_INPUT_DRIFT already-present $f"; exit 4; }}; done   # also the temporary name: a foreign file is never overwritten (Codex m-01db2a59)
   idle || {{ echo CXB_ABORT runner-not-idle; exit 7; }}
   {ptmp} || {{ echo CXB_ABORT unit-without-PrivateTmp; exit 7; }}   # the runner relies on it for removing the scratch
   W=$(mktemp -d) && [ -n "$W" ] && [ -d "$W" ] || {{ echo CXB_ABORT no-work-directory; exit 7; }}; trap 'rm -rf "$W"' EXIT
@@ -81,7 +81,7 @@ case "${{1:-}}" in
   [ -d $BK ] || {{ echo CXB_NOTHING_TO_ROLL_BACK; exit 0; }}
   (cd $BK && sha256sum -c --quiet manifest) || {{ echo CXB_ROLLBACK_REFUSED_backup_corrupt; exit 1; }}
   # Codex m-3bb3e804: every step of removing the timer can be repeated; the reload always runs, also when the file is already gone
-  rm -f $TF.cxb-new
+  rm -f $TF.cxb-new && [ ! -e $TF.cxb-new ] && [ ! -L $TF.cxb-new ] || {{ echo CXB_ROLLBACK_INCOMPLETE timer-temporary-file; exit 1; }}
   if [ -e $TF ] || [ -L $TF ]; then
     [ ! -L $TF ] && [ "$(sha256sum $TF | cut -d' ' -f1)" = "{TH}" ] || {{ echo CXB_ROLLBACK_INCOMPLETE timer-modified; exit 1; }}
     sc disable --now nyxa-codex-runner.timer && {timer_off} && [ ! -L $WANTS ] || {{ echo CXB_ROLLBACK_INCOMPLETE timer-not-switched-off; exit 1; }}   # file kept: the next rollback tries again

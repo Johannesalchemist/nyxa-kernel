@@ -43,11 +43,13 @@ lc__setstate() { printf '%s %s\n' "$1" "$(lc__seal "$LC_DIR/tx.open")" | lc__put
 lc__is_transient() { [ "$1" = oneshot ] && [ "$2" != yes ]; }   # oneshot without RemainAfterExit: a running instance is a job, never stopped/restarted by us
 # The consumer list is only usable when the discovery itself succeeded and named something (Codex m-9afa4e91 HIGH: a failed units() used to read as "no consumers").
 lc__consumers() { local o; o=$(units) || { echo "LC_DISCOVERY_FAILED (consumer list not usable)" >&2; return 22; }; [ -n "$o" ] || [ -n "${LC_ALLOW_EMPTY:-}" ] || { echo "LC_NO_UNITS (empty consumer list: refusing to record nothing as a success)" >&2; return 22; }; printf '%s\n' "$o" | sort -u; }
-# Time budget per phase (Codex m-3bb3e804 HIGH: the admin executor ends a step after 300 s, also in the middle of a rollback). Worst path of an apply:
-# begin 20 + stop 20 + restore 90 + stop 20 + restore 90 = 240 s. lc__left N = seconds this call may still use: at most N, at most what the phase has left, at least 1.
-LC_T_BEGIN=${LC_T_BEGIN:-20}; LC_T_STOP=${LC_T_STOP:-20}; LC_T_RESTORE=${LC_T_RESTORE:-90}
-lc__left() { local r=$((${LC_END:-$((SECONDS+$1))}-SECONDS)); [ $r -gt "$1" ] && r=$1; [ $r -lt 1 ] && r=1; echo $r; }
-lc__ctl() { if [ "$(type -t systemctl)" = function ]; then systemctl "$@"; else timeout -k 2 "$(lc__left 15)" systemctl "$@"; fi; }   # start/stop never wait longer than the phase allows
+# Time budget per phase (Codex m-3bb3e804, m-01db2a59 HIGH: the admin executor ends a step after 300 s, also in the middle of a rollback). Worst path of an apply:
+# begin 20 + stop 20 + restore 90 + stop 20 + restore 90 = 240 s. The budget is hard: when a phase has no time left, no further call is made (rc 124), so an unknown state stays unknown and the phase fails closed.
+LC_T_BEGIN=${LC_T_BEGIN:-20}; LC_T_STOP=${LC_T_STOP:-20}; LC_T_RESTORE=${LC_T_RESTORE:-90}; LC_T_QUERY=${LC_T_QUERY:-5}
+lc__left() { local r=$1; [ -n "${LC_END:-}" ] && [ $((LC_END-SECONDS)) -lt "$r" ] && r=$((LC_END-SECONDS)); [ "$r" -gt 0 ] || r=0; echo "$r"; }   # seconds this call may still use, 0 = none
+lc__cap() { local l; l=$(lc__left "$1"); shift; [ "$l" -gt 0 ] || return 124; timeout -s KILL "$l" "$@"; }   # KILL: no grace period on top of the budget
+# every systemctl call goes through here: start/stop 15 s, queries LC_T_QUERY
+lc__sc() { local m=$LC_T_QUERY; case "$1" in start|stop) m=15;; esac; if [ "$(type -t systemctl)" = function ]; then [ "$(lc__left "$m")" -gt 0 ] || return 124; systemctl "$@"; else lc__cap "$m" systemctl "$@"; fi; }
 # ---- begin: record the exact pre-change state of every consumer, atomically as one transaction
 lc_begin() {
   lc__lock || return $?
@@ -61,25 +63,26 @@ lc_begin() {
   { for u in $list; do
       [[ "$u" =~ $LC_RE ]] || { rm -rf "$new"; echo "LC_UNIT_NAME_INVALID $u" >&2; return 22; }
       [ -n "${SELF:-}" ] && [ "$u" = "$SELF" ] && continue
-      systemctl cat "$u" >/dev/null 2>&1 || { rm -rf "$new"; echo "LC_UNIT_MISSING $u" >&2; return 22; }
-      st=$(systemctl is-active "$u" 2>/dev/null); case "$st" in active|activating|reloading) st=active;; inactive|failed) st=inactive;; *) rm -rf "$new"; echo "LC_STATUS_UNKNOWN $u ($st)" >&2; return 22;; esac   # activating = a job/start in flight: counts as active (never silently "inactive"); deactivating = possibly half of a restart: refuse, nothing is stopped, try again
-      ty=$(systemctl show -p Type --value "$u" 2>/dev/null); ra=$(systemctl show -p RemainAfterExit --value "$u" 2>/dev/null)
-      en=$(systemctl is-enabled "$u" 2>/dev/null); [[ "$en" =~ ^[a-z-]+$ ]] || en=unknown   # found live 2026-12-30: a unit can run while its autostart is off; that is its normal state, not an admin decision made during the change
+      lc__sc cat "$u" >/dev/null 2>&1 || { rm -rf "$new"; echo "LC_UNIT_MISSING $u" >&2; return 22; }
+      st=$(lc__sc is-active "$u" 2>/dev/null); case "$st" in active|activating|reloading) st=active;; inactive|failed) st=inactive;; *) rm -rf "$new"; echo "LC_STATUS_UNKNOWN $u ($st)" >&2; return 22;; esac   # activating = a job/start in flight: counts as active (never silently "inactive"); deactivating = possibly half of a restart: refuse, nothing is stopped, try again
+      ty=$(lc__sc show -p Type --value "$u" 2>/dev/null); ra=$(lc__sc show -p RemainAfterExit --value "$u" 2>/dev/null)
+      en=$(lc__sc is-enabled "$u" 2>/dev/null); [[ "$en" =~ ^[a-z-]+$ ]] || en=unknown   # found live 2026-12-30: a unit can run while its autostart is off; that is its normal state, not an admin decision made during the change
       if [ "$st" = active ]; then case "$en" in masked*|failed|unknown|not-found) rm -rf "$new"; echo "LC_NOT_RESTARTABLE $u is-enabled=$en (it runs now, but could not be started again: nothing was stopped)" >&2; return 22;; esac; fi
       printf '%s\t%s\t%s\t%s\t%s\n' "$u" "$st" "${ty:-?}" "${ra:-no}" "$en" || { rm -rf "$new"; echo "LC_WRITE_FAILED units ($u)" >&2; return 1; }; n=$((n+1))
       if [ "$st" = active ] && lc_probe_required "$u" && ! [ -f "$LC_PROBE_DIR/$u.probe" -a -x "$LC_PROBE_DIR/$u.probe" ]; then rm -rf "$new"; echo "LC_PROBE_MISSING $u (required, nothing was stopped)" >&2; return 22; fi
       if [ "$st" = active ] && [ -x "$LC_PROBE_DIR/$u.probe" ]; then   # baseline of the function BEFORE the change (ports/peers the probe must see again)
-        p=$(timeout -k 2 "$(lc__left 10)" "$LC_PROBE_DIR/$u.probe" baseline 2>/dev/null) || p=; p=$(printf '%s\n' "$p" | sort -u)   # a failing baseline call counts as "nothing observed"
+        p=$(lc__cap 10 "$LC_PROBE_DIR/$u.probe" baseline 2>/dev/null) || p=; p=$(printf '%s\n' "$p" | sort -u)   # a failing baseline call counts as "nothing observed"
         if [ -z "$p" ]; then
           lc_probe_required "$u" && { rm -rf "$new"; echo "LC_BASELINE_EMPTY $u (required function not observable now: a restore could never be proven, nothing was stopped)" >&2; return 22; }
           echo "LC_BASELINE_EMPTY $u (probe recorded nothing: the function check will fail closed at restore)" >&2; fi
         for tok in $p; do printf '%s\t%s\n' "$u" "$tok" >> "$new/baseline" || { rm -rf "$new"; echo "LC_WRITE_FAILED baseline"; return 1; }; done
         # a check that fails on the running, unchanged service could never prove a restore: find that out before anything is stopped
-        if [ -n "$p" ]; then ( unset LC_RESTORE_SINCE LC_RESTORE_CURSOR; LC_WORKER_WAIT=0 LC_BASELINE="$p" timeout -k 2 "$(lc__left 10)" "$LC_PROBE_DIR/$u.probe" ) >/dev/null 2>&1 || { rm -rf "$new"; echo "LC_PROBE_FAILS_BEFORE_CHANGE $u (the check does not accept the running service, nothing was stopped)" >&2; return 22; }; fi
+        if [ -n "$p" ]; then ( unset LC_RESTORE_SINCE LC_RESTORE_CURSOR; export LC_WORKER_WAIT=0 LC_BASELINE="$p"; lc__cap 10 "$LC_PROBE_DIR/$u.probe" ) >/dev/null 2>&1 || { rm -rf "$new"; echo "LC_PROBE_FAILS_BEFORE_CHANGE $u (the check does not accept the running service, nothing was stopped)" >&2; return 22; }; fi
       fi
     done; } > "$new/units" || { local w=$?; rm -rf "$new"; return $w; }
   [ "$(grep -c . "$new/units")" = "$n" ] || { [ "$n" = 0 ] || { rm -rf "$new"; echo "LC_WRITE_FAILED units (inventory incomplete, nothing was stopped)"; return 1; }; }
   [ "$n" -gt 0 ] || [ -n "${LC_ALLOW_EMPTY:-}" ] || { rm -rf "$new"; echo "LC_NO_UNITS (empty consumer list: refusing to record nothing as a success)"; return 22; }
+  [ "$(lc__left 1)" -gt 0 ] || { rm -rf "$new"; echo "LC_OUT_OF_TIME (inventory not complete in $LC_T_BEGIN s, nothing was stopped)"; return 22; }
   chmod 600 "$new/units" || { rm -rf "$new"; return 1; }
   { printf 'id=%s\nbundle=%s\nstarted=%s\npid=%s\n' "$id" "${BUNDLE_ID:-none}" "$(date -u +%FT%TZ)" "$$" > "$new/meta" && chmod 600 "$new/meta" && printf 'BEGUN %s\n' "$(lc__seal "$new")" > "$new/state" && chmod 600 "$new/state"; } || { rm -rf "$new"; echo "LC_WRITE_FAILED meta/state (nothing was stopped)"; return 1; }
   sync "$new/units" "$new/baseline" "$new/meta" "$new/state" && sync "$new" || { rm -rf "$new"; echo "LC_SYNC_FAILED (nothing was stopped)"; return 1; }
@@ -88,7 +91,7 @@ lc_begin() {
 lc__set_covered() { # retry: a consumer that is not part of the open transaction would neither be stopped nor restored => refuse
   local u list; list=$(lc__consumers) || return 22; for u in $list; do [ -n "${SELF:-}" ] && [ "$u" = "$SELF" ] && continue
     awk -F'\t' -v u="$u" '$1==u{f=1} END{exit !f}' "$LC_DIR/tx.open/units" || { echo "LC_CONSUMER_SET_CHANGED $u (not in the open transaction: finish it with lc_recover first)"; return 22; }; done; return 0; }
-lc__live() { local st; st=$(systemctl is-active "$1" 2>/dev/null); case "$st" in active|activating|reloading|deactivating) return 0;; inactive|failed) return 1;; *) return 2;; esac; }   # 2 = status unknown: never read as "stopped"
+lc__live() { local st; st=$(lc__sc is-active "$1" 2>/dev/null); case "$st" in active|activating|reloading|deactivating) return 0;; inactive|failed) return 1;; *) return 2;; esac; }   # 2 = status unknown: never read as "stopped"
 # Stops EVERY listed consumer that runs now, also one that was inactive at begin (started since by a path/socket/dependency or a failed resume), and proves each one stopped. First stop, retry and rollback use the same code.
 lc_quiesce() {
   lc__lock || return $?; [ -e "$LC_DIR/tx.open" ] || { echo "LC_NO_OPEN_TX"; return 1; }
@@ -98,7 +101,7 @@ lc_quiesce() {
   while IFS=$'\t' read -r u kind ty ra en; do
     if lc__is_transient "$ty" "$ra"; then [ "$kind" = active ] && echo "LEAVE_RUNNING_ONESHOT $u (a running job is not killed)"; continue; fi
     lc__live "$u"; r=$?; [ $r = 1 ] && continue; [ $r = 0 ] || { echo "LC_STATUS_UNKNOWN $u (cannot prove it is stopped)"; return 1; }
-    echo "STOP $u"; lc__ctl stop "$u" || { echo "LC_STOP_FAILED $u"; return 1; }; lc__live "$u"; [ $? = 1 ] || { echo "LC_STILL_RUNNING $u"; return 1; }; lc__crash mid_stop
+    echo "STOP $u"; lc__sc stop "$u" || { echo "LC_STOP_FAILED $u"; return 1; }; lc__live "$u"; [ $? = 1 ] || { echo "LC_STILL_RUNNING $u"; return 1; }; lc__crash mid_stop
   done < "$LC_DIR/tx.open/units"
   while IFS=$'\t' read -r u kind ty ra en; do lc__is_transient "$ty" "$ra" && continue; lc__live "$u"; [ $? = 1 ] || { echo "LC_STILL_RUNNING $u (started again)"; return 1; }; done < "$LC_DIR/tx.open/units"
   lc__set_covered || return $?   # and none may have appeared while the others were being stopped
@@ -107,14 +110,14 @@ lc_stop() { lc_quiesce; }
 lc_requiesce() { lc_quiesce; }
 # ---- restore: start exactly the units that were active, respecting admin decisions, then verify with retries and functional probes
 lc_probe_required() { local u=$1 p; for p in $LC_REQUIRE_PROBES; do [[ "$u" == $p ]] && return 0; done; return 1; }
-lc__verify_one() { local u=$1 i bl; for i in $(seq 1 "$LC_RETRIES"); do systemctl is-active --quiet "$u" && break; sleep "$LC_SETTLE"; done
-  systemctl is-active --quiet "$u" || { echo "DOWN $u"; return 1; }
-  case "$u" in *.timer) local s=${u%.timer}.service; [ "$(systemctl is-active "$s" 2>/dev/null)" = failed ] && { echo "TIMER_TARGET_FAILED $s"; return 1; };; esac
+lc__verify_one() { local u=$1 i bl; for i in $(seq 1 "$LC_RETRIES"); do lc__sc is-active --quiet "$u" && break; [ "${rc:-0}" = 0 ] && [ "$(lc__left 2)" -gt 1 ] || break; sleep "$LC_SETTLE"; done   # failed already or no time left: asked once
+  lc__sc is-active --quiet "$u" || { [ "$(lc__left 1)" -gt 0 ] && echo "DOWN $u" || echo "NOT_CHECKED $u (no time left in this phase)"; return 1; }
+  case "$u" in *.timer) local s=${u%.timer}.service; [ "$(lc__sc is-active "$s" 2>/dev/null)" = failed ] && { echo "TIMER_TARGET_FAILED $s"; return 1; };; esac
   if [ -x "$LC_PROBE_DIR/$u.probe" ]; then
     bl=$(awk -F'\t' -v u="$u" '$1==u{print $2}' "$LC_DIR/tx.open/baseline" 2>/dev/null)
     # a service that was just started needs time until it listens or is connected: ask again until LC_PROBE_WAIT seconds are over (within the time budget of the phase)
     # once the restore has failed anyway the remaining units are asked only once
-    local w=${LC_PROBE_WAIT:-40}; [ "${rc:-0}" = 0 ] || w=0; local end=$((SECONDS+$(lc__left "$((w+1))")-1)) max=90; [ $w = 0 ] && [ "${rc:-0}" != 0 ] && max=5; while :; do LC_BASELINE="$bl" LC_RESTORE_SINCE="${LC_RESTORE_SINCE:-}" LC_RESTORE_CURSOR="${LC_RESTORE_CURSOR:-}" timeout -k 2 "$(lc__left "${LC_PROBE_TIMEOUT:-$max}")" "$LC_PROBE_DIR/$u.probe" >/dev/null 2>&1 && { echo "PROBE_OK $u"; return 0; }; [ $SECONDS -ge $end ] && break; sleep "$LC_SETTLE"; done
+    local w=${LC_PROBE_WAIT:-40} max=${LC_PROBE_TIMEOUT:-90}; [ "${rc:-0}" = 0 ] || { w=0; max=5; }; local end=$((SECONDS+w)); while :; do ( export LC_BASELINE="$bl" LC_RESTORE_SINCE="${LC_RESTORE_SINCE:-}" LC_RESTORE_CURSOR="${LC_RESTORE_CURSOR:-}"; lc__cap "$max" "$LC_PROBE_DIR/$u.probe" ) >/dev/null 2>&1 && { echo "PROBE_OK $u"; return 0; }; [ $SECONDS -lt $end ] && [ "$(lc__left 2)" -gt 1 ] || break; sleep "$LC_SETTLE"; done
     echo "PROBE_FAILED $u"; return 1
   elif lc_probe_required "$u"; then echo "PROBE_MISSING_FAIL_CLOSED $u"; return 1
   else echo "NO_PROBE_DEFINED $u (active only; function not proven)"; return 0; fi; }
@@ -123,22 +126,24 @@ lc__switched_off() { case "$1" in masked*|failed) echo yes;; disabled) [ "$2" = 
 lc_restore() {
   lc__lock || return $?; [ -e "$LC_DIR/tx.open" ] || { echo "LC_NO_OPEN_TX (nothing recorded)"; return 0; }
   lc__check_open || return $?; lc__bundle_ok || return $?; lc__units_valid || return $?
-  local LC_END=$((SECONDS+LC_T_RESTORE)) u kind ty ra en rc=0 need=0 admin=0 unproven=0 ufs s; export LC_RESTORE_SINCE LC_RESTORE_CURSOR; LC_RESTORE_SINCE=$(date '+%Y-%m-%d %H:%M:%S'); LC_RESTORE_CURSOR=$(journalctl -n0 --show-cursor 2>/dev/null | sed -n 's/^-- cursor: //p')   # journal cursor = exact start mark (second-precision --since is only the fallback)
+  local LC_END=$((SECONDS+LC_T_RESTORE)) u kind ty ra en rc=0 need=0 admin=0 unproven=0 ufs s; export LC_RESTORE_SINCE LC_RESTORE_CURSOR; LC_RESTORE_SINCE=$(date '+%Y-%m-%d %H:%M:%S'); LC_RESTORE_CURSOR=$(lc__cap "$LC_T_QUERY" journalctl -n0 --show-cursor 2>/dev/null | sed -n 's/^-- cursor: //p')   # journal cursor = exact start mark (second-precision --since is only the fallback)
   lc__setstate RESTORING || { echo "LC_STATE_NOT_PERSISTED (nothing was started)"; return 1; }
   while IFS=$'\t' read -r u kind ty ra en; do
     [ "$kind" = active ] || continue; need=$((need+1))
     if lc__is_transient "$ty" "$ra"; then echo "SKIP_ONESHOT $u (not restarted: would re-run work; its timer is restored separately)"; continue; fi
-    systemctl cat "$u" >/dev/null 2>&1 || { echo "LC_UNIT_MISSING $u"; rc=1; continue; }
-    ufs=$(systemctl is-enabled "$u" 2>/dev/null); case "$(lc__switched_off "$ufs" "$en")" in yes) echo "ADMIN_DECISION_RESPECTED $u is-enabled=$ufs (not started)"; admin=1; continue;; esac
-    if systemctl is-active --quiet "$u"; then echo "ALREADY_ACTIVE $u"; else echo "START $u"; lc__ctl start "$u" || { echo "LC_START_FAILED $u"; rc=1; }; fi
+    lc__sc cat "$u" >/dev/null 2>&1 || { echo "LC_UNIT_MISSING $u"; rc=1; continue; }
+    ufs=$(lc__sc is-enabled "$u" 2>/dev/null); case "$(lc__switched_off "$ufs" "$en")" in yes) echo "ADMIN_DECISION_RESPECTED $u is-enabled=$ufs (not started)"; admin=1; continue;; esac
+    if lc__sc is-active --quiet "$u"; then echo "ALREADY_ACTIVE $u"; else echo "START $u"; lc__sc start "$u" || { echo "LC_START_FAILED $u"; rc=1; }; fi
     lc__crash mid_restore
   done < "$LC_DIR/tx.open/units"
   while IFS=$'\t' read -r u kind ty ra en; do [ "$kind" = active ] || continue
+    [ "$(lc__left 1)" -gt 0 ] || { echo "NOT_CHECKED $u (no time left in this phase)"; rc=1; continue; }   # an unanswered question is never a skipped one
     if lc__is_transient "$ty" "$ra"; then   # no verdict from a oneshot: it only counts as proven if its trigger timer is active again
-      s=${u%.service}.timer; if systemctl cat "$s" >/dev/null 2>&1 && systemctl is-active --quiet "$s" && [ "$(systemctl show -p Unit --value "$s" 2>/dev/null)" = "$u" ]; then echo "ONESHOT_VIA_TIMER $u ($s active)"; else echo "ONESHOT_NOT_PROVEN $u (was running at begin, no active trigger timer)"; unproven=1; fi; continue; fi
-    systemctl cat "$u" >/dev/null 2>&1 || continue; ufs=$(systemctl is-enabled "$u" 2>/dev/null); case "$(lc__switched_off "$ufs" "$en")" in yes) continue;; esac
+      s=${u%.service}.timer; if lc__sc cat "$s" >/dev/null 2>&1 && lc__sc is-active --quiet "$s" && [ "$(lc__sc show -p Unit --value "$s" 2>/dev/null)" = "$u" ]; then echo "ONESHOT_VIA_TIMER $u ($s active)"; else echo "ONESHOT_NOT_PROVEN $u (was running at begin, no active trigger timer)"; unproven=1; fi; continue; fi
+    lc__sc cat "$u" >/dev/null 2>&1 || continue; ufs=$(lc__sc is-enabled "$u" 2>/dev/null); case "$(lc__switched_off "$ufs" "$en")" in yes) continue;; esac
     lc__verify_one "$u" || rc=1
   done < "$LC_DIR/tx.open/units"
+  [ "$(lc__left 1)" -gt 0 ] || { [ $rc = 0 ] && echo "LC_OUT_OF_TIME (the last answers may be missing)"; rc=1; }
   if [ $rc = 0 ] && [ $admin = 0 ] && [ $unproven = 0 ]; then
     lc__setstate RESTORED_VERIFIED || { echo "LC_STATE_NOT_PERSISTED"; return 1; }; local tid; tid=$(sed -n 's/^id=//p' "$LC_DIR/tx.open/meta"); install -d -m 0700 "$LC_DIR/done"
     mv "$LC_DIR/tx.open" "$LC_DIR/done/${tid:-tx}.verified" || { echo "LC_ARCHIVE_FAILED"; return 1; }; sync "$LC_DIR" && sync "$LC_DIR/done" || { echo "LC_SYNC_FAILED $LC_DIR (restore verified, archive entry not durable)"; return 1; }
@@ -157,7 +162,7 @@ lc_verify_active() { local d x best= u kind ty ra en n=0
   for x in $(ls -1dt "$LC_DIR"/done/*.verified 2>/dev/null); do [ "$(sed -n 's/^bundle=//p' "$x/meta" 2>/dev/null)" = "${BUNDLE_ID:-none}" ] && { best=$x; break; }; done
   [ -n "$best" ] || { echo "LC_NO_VERIFIED_TX (no verified lifecycle transaction of bundle ${BUNDLE_ID:-none})"; return 1; }
   [ "$(awk 'NR==1{print $2}' "$best/state")" = "$(lc__seal "$best")" ] || { echo "LC_TX_SEAL_MISMATCH $best"; return 1; }
-  while IFS=$'\t' read -r u kind ty ra en; do [ "$kind" = active ] || continue; lc__is_transient "$ty" "$ra" && continue; n=$((n+1)); systemctl is-active --quiet "$u" || { echo "DOWN $u (was active before the change)"; return 1; }; done < "$best/units"
+  while IFS=$'\t' read -r u kind ty ra en; do [ "$kind" = active ] || continue; lc__is_transient "$ty" "$ra" && continue; n=$((n+1)); lc__sc is-active --quiet "$u" || { echo "DOWN $u (was active before the change)"; return 1; }; done < "$best/units"
   echo "LC_VERIFY_ACTIVE ok ($n units that were active before)"; return 0; }
 lc_put_probe() { # lc_put_probe NAME MODE (content on stdin): only under the lifecycle lock, replaced atomically
   [ -n "${LC_LOCKED:-}" ] || { echo LC_NOT_LOCKED; return 1; }; local f=$LC_PROBE_DIR/$1; cat > "$f.tmp.$$" && chmod "$2" "$f.tmp.$$" && sync "$f.tmp.$$" && mv -f "$f.tmp.$$" "$f" || { rm -f "$f.tmp.$$"; echo "LC_WRITE_FAILED $f"; return 1; }; }

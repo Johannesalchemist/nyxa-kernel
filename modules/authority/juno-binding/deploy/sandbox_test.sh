@@ -79,7 +79,8 @@ EOP
 grep -rq "PRIVATE KEY" "$JR" && fail "private key material found under fake root"
 # tamper: a changed installed file must make --verify fail
 echo "// x" >> "$JR/opt/nyxa-claude-mcp-bridge/juno/tailscaleIdentity.cjs"; bash "$B" --verify > "$W/tamper.log" 2>&1 && fail "tampered file not detected"; grep -q 'FAIL  Hash tailscaleIdentity.cjs' "$W/tamper.log" || fail "tamper message"
-bash "$B" --rollback > "$W/rb.log" 2>&1 || fail rollback
+bash "$B" --rollback > "$W/rb0.log" 2>&1 && fail "a changed program file must block its deletion"; grep -q "nicht (mehr) die gelieferte Datei" "$W/rb0.log" && grep -q '^// x$' "$JR/opt/nyxa-claude-mcp-bridge/juno/tailscaleIdentity.cjs" || fail "changed file: message or content"
+sed -i '$d' "$JR/opt/nyxa-claude-mcp-bridge/juno/tailscaleIdentity.cjs"; bash "$B" --rollback > "$W/rb.log" 2>&1 || { cat "$W/rb.log"; fail rollback; }
 diff "$JR/etc/nyxa-agent-channels.json" "$W/map.orig" >/dev/null || python3 - "$JR/etc/nyxa-agent-channels.json" "$W/map.orig" <<'EOP' || fail "map not restored"
 import json,sys; assert json.load(open(sys.argv[1]))==json.load(open(sys.argv[2]))
 EOP
@@ -134,6 +135,8 @@ fresh kept; echo KEEP > "$JR/var/lib/nyxa-juno-nonces/n"; bash "$B" --rollback >
 # Codex m-0c74b307: angehaengte Eintraege duerfen kein fremdes Loeschen erlauben
 fresh suffix; mv "$PRG" "$PRG.orig"; mkdir "$PRG"; echo KEEP > "$PRG/keep"; echo "made-br $(stat -c '%d:%i' "$PRG")" >> "$ST"; bash "$B" --rollback > "$W/s.log" 2>&1 && fail "suffix: an appended ownership record must be refused"; grep -q KEEP "$PRG/keep" && [ -e "$MK" ] && [ -f "$W/up" ] || fail "suffix: something was changed"
 for l in gone-unit kept-unit "gone-br"; do fresh "suffix $l"; echo "$l" >> "$ST"; bash "$B" --rollback > "$W/s2.log" 2>&1 && fail "suffix $l: record without its drop must be refused"; [ -d "$PRG" ] && [ -f "$W/up" ] && [ -e "$MK" ] || fail "suffix $l: something was changed"; done
+# Codex m-d42a4910: drop-br, ersetztes Verzeichnis unter derselben Inode, danach gefaelschtes kept-br
+fresh inode; echo drop-br >> "$ST"; bash "$B" --rollback > /dev/null 2>&1 && fail "inode: first rollback must refuse"; find "$PRG" -mindepth 1 -delete; echo KEEP > "$PRG/keep"; echo kept-br >> "$ST"; bash "$B" --rollback > "$W/s5.log" 2>&1 && fail "inode: foreign content must block"; grep -q KEEP "$PRG/keep" || fail "inode: foreign content deleted"
 fresh pair; printf 'drop-unit\ngone-unit\n' >> "$ST"; bash "$B" --rollback > "$W/s3.log" 2>&1 && fail "pair: a unit recorded as gone but present must be reported"; [ ! -f "$W/up" ] && [ -f "$JR/etc/systemd/system/nyxa-juno-mcp-bridge.service" ] || fail "pair: service must be stopped, unit must stay"
 fresh nounit; rm -f "$JR/etc/systemd/system/nyxa-juno-mcp-bridge.service"; bash "$B" --rollback > "$W/s4.log" 2>&1 && fail "nounit: running service without unit file must be reported"; [ -d "$PRG" ] || fail "nounit: program of a running service deleted"
 fresh query; INJECT=query_fail bash "$B" --rollback > "$W/e.log" 2>&1 && fail "query_fail: rollback must fail"; [ -d "$PRG" ] && [ -f "$JR/etc/systemd/system/nyxa-juno-mcp-bridge.service" ] || fail "query_fail: resources must stay"

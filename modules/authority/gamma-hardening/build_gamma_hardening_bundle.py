@@ -27,21 +27,22 @@ n = len(re.findall(r'"(?:ALLOW|DENY|ESCALATE|DEGRADE|UNKNOWN)"\]', smoke)); smok
 pins = lambda word, rc: "\n".join(f'  [ "$(sha "$D/{k}")" = {v} ] || {{ echo "{word} {k}"; exit {rc}; }}' for k, v in PINS.items())
 s = f"""#!/bin/bash
 # GAMMA-HARDENING-01, approval attempt {attempt}: values the gate does not know are denied. ONE file: dist/governance/gamma.js. Reversible.
-set -u; RT={root}/opt/nyxa-governed-memory-mcp-runtime; D=$RT/dist; T=$D/governance/gamma.js; BK={root}/var/lib/nyxa-admin/backup-gamma-hardening-01; QUIET=0
+set -u; RT={root}/opt/nyxa-governed-memory-mcp-runtime; D=$RT/dist; T=$D/governance/gamma.js; BK={root}/var/lib/nyxa-admin/backup-gamma-hardening-01; QUIET=0; TRIED=0
 W=$(mktemp -d) && [ -n "$W" ] && [ -d "$W" ] || {{ echo "GH_ABORT no work directory"; exit 7; }}
 OLD={OLD}; NEW={NEW}
 sha() {{ [ -f "$1" ] && [ ! -L "$1" ] && sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }}   # regular files only: a link has no hash here (Codex m-dbaf655e)
-cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then echo "GH_RESUME (consumers were stopped by this bundle)"; restart_all; fi; }}; trap cleanup EXIT
+cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then if [ "$TRIED" -lt 2 ]; then echo "GH_RESUME (consumers were stopped by this bundle)"; restart_all; else echo "GH_CONSUMERS_NOT_PROVEN (two attempts made; run --recover-services)"; fi; fi; }}; trap cleanup EXIT
 die() {{ echo "GH_ABORT $*"; exit 7; }}
 {services}
 quiesce() {{ gated_stop || die "could not stop the consumers"; QUIET=1; }}
-resume() {{ if restart_all; then QUIET=0; return 0; fi; return 1; }}
+# at most two restores per run: a third would exceed the 300 s of the executor (Codex m-01db2a59 HIGH)
+resume() {{ TRIED=$((TRIED+1)); if restart_all; then QUIET=0; return 0; fi; return 1; }}
 put() {{ install -o "$(stat -c %u "$BK/gamma.js")" -g "$(stat -c %g "$BK/gamma.js")" -m "$(stat -c %a "$BK/gamma.js")" "$1" "$T.gh-new" && sync "$T.gh-new" && mv -f "$T.gh-new" "$T" && sync "$D/governance"; }}
 restore() {{ [ "$(sha "$BK/gamma.js")" = $OLD ] && lc_requiesce && put "$BK/gamma.js" && [ "$(sha "$T")" = $OLD ] && resume; }}
 rollback_die() {{ if restore; then mv "$BK" "$BK.auto-rolled-back-$(date -u +%s)" || echo "GH_BACKUP_NOT_ARCHIVED $BK (blocks the next apply)"; echo "GH_ABORT $1 (old gate restored)"; exit 6; fi; echo "GH_ROLLBACK_FAILED $1"; exit 8; }}
 cat > "$W/smoke.mjs" <<'EOSMOKE' || die "smoke test not written"{smoke}EOSMOKE
 [ "$(sha "$W/smoke.mjs")" = {smoke_sha} ] || die "smoke test incomplete"
-smoke() {{ local o; o=$(node "$W/smoke.mjs" "$1") || return 1; [ "$o" = "GH_BEHAVIOUR {n}/{n}" ] && echo "$o"; }}   # needs exit 0 AND the marker (Codex m-e8a0c35e)
+smoke() {{ local o; o=$(timeout -s KILL 8 node "$W/smoke.mjs" "$1") || return 1; [ "$o" = "GH_BEHAVIOUR {n}/{n}" ] && echo "$o"; }}   # needs exit 0 AND the marker (Codex m-e8a0c35e)
 case "${{1:-}}" in
 --recover-services) lc_recover; exit $?;;
 --abandon-tx) lc_abandon; exit $?;;
@@ -51,7 +52,7 @@ case "${{1:-}}" in
 {pins("GH_INPUT_DRIFT", 4)}
   mkdir -p "$W/dist/governance" && echo '{{"type":"module"}}' > "$W/package.json" || die workdir
   for d in policy srm connector; do ln -s "$D/$d" "$W/dist/$d" || die workdir; done
-  printf %s {base64.b64encode(patch).decode()} | base64 -d > "$W/harden_gamma.py" && python3 -I "$W/harden_gamma.py" "$T" "$W/dist/governance/gamma.js" || die patch
+  printf %s {base64.b64encode(patch).decode()} | base64 -d > "$W/harden_gamma.py" && timeout -s KILL 8 python3 -I "$W/harden_gamma.py" "$T" "$W/dist/governance/gamma.js" || die patch
   [ "$(sha "$W/dist/governance/gamma.js")" = $NEW ] || die "result is not the reviewed file"
   smoke "$W/dist/governance/gamma.js" || die "behaviour of the new gate"
   quiesce
