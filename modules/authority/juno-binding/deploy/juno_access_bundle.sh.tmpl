@@ -58,10 +58,21 @@ mine() { # mine <step> <path>: 0 = genau das von uns angelegte Objekt; 1 = nicht
   say "FEHLER: $2 existiert, wurde aber nicht nachweislich von diesem Lauf angelegt - bleibt"; return 2; }
 journal_ok() { # nur bekannte Eintraege, nicht leer, lesbar
   [ -f "$STEPS" ] && [ ! -L "$STEPS" ] && [ -r "$STEPS" ] && [ -s "$STEPS" ] || return 1
-  ! grep -qvE '^((br|reg|nonce|data|tmpf|unit|map|svc|incd|inc|vhost)|made-(br|reg|nonce|data|tmpf|unit|incd|inc) [0-9]+:[0-9]+|(gone|drop|kept)-(br|reg|nonce|data|tmpf|unit|incd|inc))$' "$STEPS"; }
-sealed() { # Marker vorhanden: die Zeilen des Apply muessen vollstaendig und unveraendert am Anfang stehen (Codex m-13a8bdef HIGH: gekuerztes Protokoll)
-  local n h; n="$(sed -n 's/^steps_lines=\([1-9][0-9]*\)$/\1/p' "$MARK")"; h="$(sed -n 's/^steps_sha256=\([0-9a-f]\{64\}\)$/\1/p' "$MARK")"
-  [ -n "$n" ] && [ -n "$h" ] && [ "$(wc -l < "$STEPS")" -ge "$n" ] && [ "$(head -n "$n" "$STEPS" | sha256sum | cut -d' ' -f1)" = "$h" ]; }
+  ! grep -qvE '^((br|reg|nonce|data|tmpf|unit|map|svc|incd|inc|vhost)|made-(br|reg|nonce|data|tmpf|unit|incd|inc) [0-9]+:[0-9]+|(gone|drop|kept)-(br|reg|nonce|data|tmpf|unit|incd|inc))$' "$STEPS" && order_ok; }
+APPLY_ORDER="br made-br reg made-reg nonce made-nonce data made-data tmpf made-tmpf unit made-unit map svc incd made-incd inc made-inc vhost"; APPLY_LINES=19
+order_ok() { # Codex m-0c74b307 HIGH: Besitznachweise (made-*) gelten nur im Apply-Teil. Der ist genau der Anfang der festen Reihenfolge, danach stehen nur Rollback-Eintraege; gone/kept nur nach eigenem drop, nach gone nichts mehr.
+  awk -v want="$APPLY_ORDER" 'BEGIN{k=split(want,w," ")} { if ($1 !~ /^(drop|gone|kept)-/) { if (tail || n>=k || $1!=w[++n]) exit bad=1; seen[$1]=1; next }
+    tail=1; t=substr($1,1,4); x=substr($1,6); if (!(("made-" x) in seen) && !(x in seen)) exit bad=1
+    if (t=="drop") { if (open[x] || gone[x]) exit bad=1; open[x]=1 } else { if (!open[x]) exit bad=1; open[x]=0; if (t=="gone") gone[x]=1 } } END{exit bad}' "$STEPS"; }
+sealed() { # sealed [marker] - Marker vorhanden: die Zeilen des Apply muessen vollstaendig und unveraendert am Anfang stehen (Codex m-13a8bdef HIGH: gekuerztes Protokoll)
+  local mk="${1:-$MARK}" n h; n="$(sed -n 's/^steps_lines=\([1-9][0-9]*\)$/\1/p' "$mk")"; h="$(sed -n 's/^steps_sha256=\([0-9a-f]\{64\}\)$/\1/p' "$mk")"
+  [ "$n" = "$APPLY_LINES" ] && [ -n "$h" ] && [ "$(wc -l < "$STEPS")" -ge "$n" ] && [ "$(head -n "$n" "$STEPS" | sha256sum | cut -d' ' -f1)" = "$h" ]; }
+seal() { # Marker erst veroeffentlichen, wenn Zeilenzahl und Pruefsumme einzeln gelungen sind und der fertige Marker das Protokoll bestaetigt (Codex m-0c74b307 HIGH)
+  local n h t="$BK/mark.new"
+  n="$(wc -l < "$STEPS")" && [ "$n" = "$APPLY_LINES" ] || { say "FEHLER: Schrittprotokoll hat ${n:-keine} statt $APPLY_LINES Zeilen"; return 1; }
+  h="$(sha "$STEPS")" && [[ "$h" =~ ^[0-9a-f]{64}$ ]] || { say "FEHLER: Pruefsumme des Schrittprotokolls nicht berechenbar"; return 1; }
+  printf 'applied_at=%s\nkey_id=%s\nsteps_lines=%s\nsteps_sha256=%s\n' "$(date -u +%FT%TZ)" "$KEY_ID" "$n" "$h" > "$t" && sync "$t" && journal_ok && sealed "$t" || { say "FEHLER: Marker bestaetigt das Protokoll nicht"; rm -f "$t"; return 1; }
+  mv -f "$t" "$MARK" && sync "$(dirname "$MARK")" || { say "FEHLER: Marker nicht dauerhaft gespeichert"; return 1; }; }
 drop() { # drop <step> <path> <kommando...>: loescht nur Eigenes
   local st="$1" p="$2" r; shift 2; mine "$st" "$p"; r=$?; [ "$r" = 1 ] && return 0; [ "$r" = 2 ] && return 1
   intent "drop-$st" || return 1   # Absicht dauerhaft festhalten, BEVOR geloescht wird
@@ -87,7 +98,9 @@ do_rollback() {
   grep -qF nyxa-juno "$VHOST"; st=$?
   if [ "$vfail" = 0 ] && [ "$st" = 1 ]; then drop inc "$INC" rm -f || rc=1; drop incd "$INCD" rmdir || rc=1
   elif has inc || has incd; then say "FEHLER: $VHOST ist nicht zurueckgesetzt, verweist noch auf $INC oder ist nicht lesbar - Include bleibt, damit Apache gueltig bleibt"; rc=1; fi
-  if has svc && ! has gone-unit; then
+  if has svc && [ ! -e "$UNIT" ] && [ ! -L "$UNIT" ]; then   # Unit-Datei schon weg: der Zustand zaehlt, nicht das Protokoll
+    st="$(systemctl is-active nyxa-juno-mcp-bridge 2>/dev/null)"; case "$st" in inactive|failed|unknown) ;; *) say "FEHLER: Dienst nicht nachweislich beendet (Zustand: ${st:-keine Antwort}) - Programm und Daten bleiben"; rc=1; keep=1;; esac
+  elif has svc; then
     systemctl stop nyxa-juno-mcp-bridge || say "WARN: stop nyxa-juno-mcp-bridge rc!=0"
     systemctl disable nyxa-juno-mcp-bridge || say "WARN: disable nyxa-juno-mcp-bridge rc!=0"
     st="$(systemctl is-active nyxa-juno-mcp-bridge 2>/dev/null)"   # Ergebnis zaehlt, nicht der Rueckgabewert von stop
@@ -185,7 +198,7 @@ EOP
   grep -qF "$INCLINE" "$VHOST" && die "Include-Zeile schon im vhost" 4
   mkdir -p "$BK" || die "Backup-Verzeichnis" 4
   if ! apply_steps; then say "Schritt fehlgeschlagen -> automatischer Rollback"; do_rollback || { say "ROLLBACK UNVOLLSTAENDIG"; exit 2; }; exit 1; fi
-  { echo "applied_at=$(date -u +%FT%TZ)"; echo "key_id=$KEY_ID"; echo "steps_lines=$(wc -l < "$STEPS")"; echo "steps_sha256=$(sha "$STEPS")"; } > "$BK/mark.new" && sync "$BK/mark.new" && mv -f "$BK/mark.new" "$MARK" || { say "Marker nicht schreibbar -> Rollback"; do_rollback; exit 1; }
+  seal || { say "Marker nicht geschrieben -> automatischer Rollback"; do_rollback || { say "ROLLBACK UNVOLLSTAENDIG"; exit 2; }; exit 1; }
   # Q4: das Bundle verifiziert sich selbst; FAIL -> Rollback (kein Applied-Zustand ohne bestandenen Verify)
   if ! do_verify; then say "Verify FAIL -> automatischer Rollback"; do_rollback || { say "ROLLBACK UNVOLLSTAENDIG"; exit 2; }; exit 1; fi
   say "apply fertig und verifiziert; als naechstes Junos positiver Lesezugriff (nicht Teil dieses Bundes)"

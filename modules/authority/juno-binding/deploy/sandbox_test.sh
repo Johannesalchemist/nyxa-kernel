@@ -60,6 +60,10 @@ cat > "$S/node" <<EOM
 #!/bin/bash
 [ "\${INJECT:-}" = node_check ] && exit 1; exec $(command -v node) "\$@"
 EOM
+cat > "$S/sha256sum" <<EOM
+#!/bin/bash
+[ "\${INJECT:-}" = seal_sha ] && case "\${1:-}" in */nyxa-juno-bind/steps) exit 1;; esac; exec $(command -v sha256sum) "\$@"
+EOM
 chmod +x "$S"/*
 export PATH="$S:$PATH" JR
 fail() { echo "SANDBOX FAIL: $*"; exit 1; }
@@ -88,7 +92,7 @@ EOP
 bash "$B" --apply > "$W/pre.log" 2>&1 && fail "apply must refuse when juno is already mapped"; grep -q "Kanalkarte unpassend" "$W/pre.log" || fail "precondition message"
 # ---- Q4: gezielte Fehlerinjektion an jedem relevanten Apply-Schritt: jeder Lauf MUSS mit Exit 1 enden und exakt zurueckrollen ----
 snapshot_state() { ( cd "$JR" && find . -type f -o -type d | sort; sha256sum etc/nyxa-agent-channels.json etc/apache2/sites-available/mcp.future24.eu-le-ssl.conf ) > "$1"; }
-for inj in node_check enable not_listening configtest reload_apache verify_fail ss_fail apache_only no_limit; do
+for inj in node_check enable not_listening configtest reload_apache verify_fail ss_fail apache_only no_limit seal_sha; do
   mkroot; rm -f "$W/rate"; snapshot_state "$W/state.before"; rm -f "$W/ct1" "$W/rl1"
   INJECT=$inj bash "$B" --apply > "$W/inj-$inj.log" 2>&1 && fail "inject $inj: apply must fail"
   [ "$inj" = ss_fail ] || grep -q "automatischer Rollback" "$W/inj-$inj.log" || { cat "$W/inj-$inj.log"; fail "inject $inj: no automatic rollback"; }
@@ -127,6 +131,11 @@ mkdir "$PRG"; echo KEEP > "$PRG/keep"; bash "$B" --rollback > "$W/r.log" 2>&1 &&
 fresh swapped; mv "$PRG" "$PRG.orig"; mkdir "$PRG"; echo KEEP > "$PRG/keep"; bash "$B" --rollback > "$W/r2.log" 2>&1 && fail "swapped: rollback must be incomplete"; grep -q KEEP "$PRG/keep" || fail "swapped: foreign directory deleted"
 fresh ambiguous; echo drop-br >> "$ST"; bash "$B" --rollback > "$W/am.log" 2>&1 && fail "ambiguous: an unfinished deletion must not be repeated"; [ -d "$PRG" ] && grep -q "Ausgang ist nicht protokolliert" "$W/am.log" || { cat "$W/am.log"; fail "ambiguous: directory deleted"; }
 fresh kept; echo KEEP > "$JR/var/lib/nyxa-juno-nonces/n"; bash "$B" --rollback > /dev/null 2>&1 && fail "kept: non-empty directory must block"; rm "$JR/var/lib/nyxa-juno-nonces/n"; bash "$B" --rollback > "$W/k.log" 2>&1 || { cat "$W/k.log"; fail "kept: a refused deletion can be repeated"; }
+# Codex m-0c74b307: angehaengte Eintraege duerfen kein fremdes Loeschen erlauben
+fresh suffix; mv "$PRG" "$PRG.orig"; mkdir "$PRG"; echo KEEP > "$PRG/keep"; echo "made-br $(stat -c '%d:%i' "$PRG")" >> "$ST"; bash "$B" --rollback > "$W/s.log" 2>&1 && fail "suffix: an appended ownership record must be refused"; grep -q KEEP "$PRG/keep" && [ -e "$MK" ] && [ -f "$W/up" ] || fail "suffix: something was changed"
+for l in gone-unit kept-unit "gone-br"; do fresh "suffix $l"; echo "$l" >> "$ST"; bash "$B" --rollback > "$W/s2.log" 2>&1 && fail "suffix $l: record without its drop must be refused"; [ -d "$PRG" ] && [ -f "$W/up" ] && [ -e "$MK" ] || fail "suffix $l: something was changed"; done
+fresh pair; printf 'drop-unit\ngone-unit\n' >> "$ST"; bash "$B" --rollback > "$W/s3.log" 2>&1 && fail "pair: a unit recorded as gone but present must be reported"; [ ! -f "$W/up" ] && [ -f "$JR/etc/systemd/system/nyxa-juno-mcp-bridge.service" ] || fail "pair: service must be stopped, unit must stay"
+fresh nounit; rm -f "$JR/etc/systemd/system/nyxa-juno-mcp-bridge.service"; bash "$B" --rollback > "$W/s4.log" 2>&1 && fail "nounit: running service without unit file must be reported"; [ -d "$PRG" ] || fail "nounit: program of a running service deleted"
 fresh query; INJECT=query_fail bash "$B" --rollback > "$W/e.log" 2>&1 && fail "query_fail: rollback must fail"; [ -d "$PRG" ] && [ -f "$JR/etc/systemd/system/nyxa-juno-mcp-bridge.service" ] || fail "query_fail: resources must stay"
 bash "$B" --rollback > "$W/e2.log" 2>&1 || { cat "$W/e2.log"; fail "query_fail: retry must complete"; }
 # Dienst laesst sich nicht stoppen: Rollback darf keinen Erfolg melden und laesst Unit und Programm stehen
@@ -144,4 +153,4 @@ bash "$B" --rollback > /dev/null 2>&1 || fail "rollback (symlink)"
 mkroot; rm -f "$W/rate"; printf '#!/bin/bash\nif [ "$*" = "%s" ]; then /bin/mkdir -p "$1"; echo KEEP > "$1/keep"; fi; exec /bin/mkdir "$@"\n' "$JR/opt/nyxa-claude-mcp-bridge/juno" > "$S/mkdir"; chmod +x "$S/mkdir"
 bash "$B" --apply > "$W/race.log" 2>&1 && fail "apply must fail when the target appears concurrently"; rm -f "$S/mkdir"
 grep -q KEEP "$JR/opt/nyxa-claude-mcp-bridge/juno/keep" && grep -q "nicht nachweislich von diesem Lauf" "$W/race.log" || { cat "$W/race.log"; fail "concurrently created target was deleted"; }
-echo "SANDBOX PASS (fault injection x9, include spelling, journal, replaced directory, unclear service state, stuck stop, symlink, concurrent target, pre-existing targets, third-party edit, apply, idempotence guard, verify, tamper detection, exact rollback, precondition refusal)"
+echo "SANDBOX PASS (fault injection x10, include spelling, journal, forged journal suffix, replaced directory, unclear service state, stuck stop, symlink, concurrent target, pre-existing targets, third-party edit, apply, idempotence guard, verify, tamper detection, exact rollback, precondition refusal)"
