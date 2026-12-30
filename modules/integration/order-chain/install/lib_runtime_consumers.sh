@@ -7,7 +7,7 @@ runtime_consumers() {
   [ -r "$P/${CONSUMER_SELF_PID:-$$}/cmdline" ] || { echo "CONSUMER_DISCOVERY_FAILED $P not readable" >&2; return 1; }
   ( set -o pipefail
   for p in "$P"/[0-9]*; do
-    c=$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null) || continue; w=$(readlink "$p/cwd" 2>/dev/null)
+    { c=$(tr '\0' ' ' < "$p/cmdline"); } 2>/dev/null || continue; w=$(readlink "$p/cwd" 2>/dev/null)
     case "$c|$w|" in *"$RT/"*|*"|$RT|"*) sed -n 's#^0::.*/\([^/]*\.service\)$#\1#p' "$p/cgroup" 2>/dev/null;; esac
   done | sort -u )
 }

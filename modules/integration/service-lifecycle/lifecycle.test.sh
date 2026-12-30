@@ -284,6 +284,7 @@ done
 LIB=$HERE/../order-chain/install/lib_runtime_consumers.sh; mkdir -p $W/pr/1 $W/pr/7; printf 'node\0/rt/dist/a.js\0' > $W/pr/7/cmdline; echo '0::/system.slice/a.service' > $W/pr/7/cgroup; printf 'init\0' > $W/pr/1/cmdline
 O=$(bash -c ". $LIB; RT=/rt PROC=$W/pr CONSUMER_SELF_PID=1 runtime_consumers; echo rc=\$?; RT=/rt PROC=$W/none runtime_consumers; echo rc2=\$?; RT= PROC=$W/pr CONSUMER_SELF_PID=1 runtime_consumers; echo rc3=\$?" 2>&1)
 has "$O" "^a.service" && has "$O" "rc=0" && has "$O" "rc2=1" && has "$O" "rc3=1" && ok "consumer discovery: finds by command line, unreadable /proc or missing runtime path is a failure" || bad "discovery lib" "$O"
+O=$(run 'eval "$(declare -f units | sed "1s/units/units0/")"; units() { echo "bash: /proc/4711/cmdline: No such file" >&2; units0; }; stop_all; echo rc=$?; restart_all; echo rc2=$?'); has "$O" "rc=0" && has "$O" "rc2=0" && ! has "$O" "LC_UNIT_NAME_INVALID" && ok "a message on stderr during discovery never becomes a unit name" || bad "discovery stderr" "$O"
 # 20 production variant of the limit bundle (built without --test-root; only static properties, nothing is executed)
 PROD=$W/prod-limit.sh
 if python3 -I $HERE/../agent-mailbox/install/build_mailbox_limit_bundle.py $PROD >/dev/null 2>&1; then

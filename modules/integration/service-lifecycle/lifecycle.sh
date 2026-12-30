@@ -51,7 +51,7 @@ lc_begin() {
     [ "$(sed -n 's/^bundle=//p' "$LC_DIR/tx.open/meta")" = "${BUNDLE_ID:-none}" ] && [ "$(lc__state_get)" != BEGUN ] && { echo "LC_ADOPT_OPEN_TX $(sed -n 's/^id=//p' "$LC_DIR/tx.open/meta") (same bundle; every listed consumer is stopped again)"; lc__set_covered; return $?; }
     echo "LC_OPEN_TX_EXISTS $(sed -n 's/^id=//p' "$LC_DIR/tx.open/meta" 2>/dev/null): resolve explicitly with lc_recover or LC_ABANDON=<id> (no automatic merge)"; return 20
   fi
-  local id new u st ty ra n=0 p tok list; list=$(lc__consumers 2>&1) || { echo "$list"; return 22; }; id="$(date -u +%Y%m%dT%H%M%SZ)-$$-$RANDOM"; new="$LC_DIR/tx.new.$id"; mkdir -m 0700 "$new" || return 1
+  local id new u st ty ra n=0 p tok list; list=$(lc__consumers) || return 22; id="$(date -u +%Y%m%dT%H%M%SZ)-$$-$RANDOM"; new="$LC_DIR/tx.new.$id"; mkdir -m 0700 "$new" || return 1
   : > "$new/baseline" && chmod 600 "$new/baseline" || { rm -rf "$new"; echo "LC_WRITE_FAILED baseline"; return 1; }
   { for u in $list; do
       [[ "$u" =~ $LC_RE ]] || { rm -rf "$new"; echo "LC_UNIT_NAME_INVALID $u" >&2; return 22; }
@@ -77,7 +77,7 @@ lc_begin() {
   mv "$new" "$LC_DIR/tx.open" || { rm -rf "$new"; return 1; }; sync "$LC_DIR" || { echo "LC_SYNC_FAILED $LC_DIR (nothing was stopped; transaction kept, resolve with lc_recover)"; return 1; }
   lc__crash after_begin; echo "LC_BEGIN id=$id"; return 0; }
 lc__set_covered() { # retry: a consumer that is not part of the open transaction would neither be stopped nor restored => refuse
-  local u list; list=$(lc__consumers 2>&1) || { echo "$list"; return 22; }; for u in $list; do [ -n "${SELF:-}" ] && [ "$u" = "$SELF" ] && continue
+  local u list; list=$(lc__consumers) || return 22; for u in $list; do [ -n "${SELF:-}" ] && [ "$u" = "$SELF" ] && continue
     awk -F'\t' -v u="$u" '$1==u{f=1} END{exit !f}' "$LC_DIR/tx.open/units" || { echo "LC_CONSUMER_SET_CHANGED $u (not in the open transaction: finish it with lc_recover first)"; return 22; }; done; return 0; }
 lc__live() { local st; st=$(systemctl is-active "$1" 2>/dev/null); case "$st" in active|activating|reloading|deactivating) return 0;; inactive|failed) return 1;; *) return 2;; esac; }   # 2 = status unknown: never read as "stopped"
 # Stops EVERY listed consumer that runs now, also one that was inactive at begin (started since by a path/socket/dependency or a failed resume), and proves each one stopped. First stop, retry and rollback use the same code.
