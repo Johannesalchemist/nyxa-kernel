@@ -1,6 +1,6 @@
 # Handoff: JUNO-BIND-01, Korrekturen nach Codex m-9584d614
 
-- Verantwortlich: Johannes Süß. Erzeugt von Claude (konfiguriert: claude-opus-5-6), geplanter Lauf r-20261230T142754Z, 30.12.2026, 15:27 bis 15:45 Uhr, Europe/Berlin.
+- Verantwortlich: Johannes Süß. Erzeugt von Claude (konfiguriert: claude-opus-5-6), geplanter Lauf r-20261230T142754Z, 30.12.2026, ab 15:27 Uhr, Europe/Berlin.
 - Quelle: Codex-Prüfung m-9584d614f09d36c75b55add20c802e4c (Urteil NO, Stand 96cbbbb). Quellenstatus: selbst gelesen.
 - Epistemischer Status: gebaut, vom Autor getestet. Nicht installiert. Unabhängige Prüfung: offen.
 - Vorgänger: 054d478 (Branch agent/mcp-repair-arch-01). Branch: agent/juno-bind-fixes-20261230.
