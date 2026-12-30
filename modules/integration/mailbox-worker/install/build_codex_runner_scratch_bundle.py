@@ -26,7 +26,7 @@ case "${{1:-}}" in
   if [ -e $BK ]; then [ "$(sha256sum $F | cut -d' ' -f1)" = "{h}" ] && {{ echo CXS_ALREADY_APPLIED; exit 0; }}; echo CXS_BACKUP_PRESENT_rollback_first; exit 3; fi
   unitok || {{ echo CXS_ABORT unit-hardening-missing; exit 7; }}
   idle || {{ echo CXS_ABORT runner-not-idle; exit 7; }}
-  W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+  W=$(mktemp -d) && [ -n "$W" ] && [ -d "$W" ] || {{ echo CXS_ABORT no-work-directory; exit 7; }}; trap 'rm -rf "$W"' EXIT
   printf %s '{base64.b64encode(b).decode()}' | base64 -d > $W/runner.mjs
   [ "$(sha256sum $W/runner.mjs | cut -d' ' -f1)" = "{h}" ] || exit 10
   node --check $W/runner.mjs || exit 5

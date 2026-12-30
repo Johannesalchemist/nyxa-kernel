@@ -14,7 +14,7 @@ def shell_block(bundle_id: str) -> str:
     out += "SELF=$(sed -n 's#^0::.*/\\([^/]*\\.service\\)$#\\1#p' /proc/self/cgroup)\n"
     # NO existence filter in units(): a missing unit must abort at lc_begin (Codex m-7074afd8 CRITICAL: a silent drop led to "0 units VERIFIED")
     skip = "".join(f" -e {u}" for u in NOT_CONSUMERS)
-    out += f"units() {{ {{ printf '%s\\n' {KNOWN}; runtime_consumers; }} | sort -u | grep -vxF -e \"${{SELF:-none}}\"{skip}; }}\n"
+    out += f"units() {{ local r; r=$(runtime_consumers) || return 1; ( set -o pipefail; printf '%s\\n' {KNOWN} $r | sort -u | grep -vxF -e \"${{SELF:-none}}\"{skip} ); }}\n"
     out += f"BUNDLE_ID={bundle_id}\n" + (HERE / "lifecycle.sh").read_text()
     out += '\nLC_PROBE_DIR="$LC_DIR/probes"; lc__lock || exit $?; install -d -m 0700 "$LC_PROBE_DIR" || exit 7\n'
     put = lambda data, name, mode: f"printf %s {base64.b64encode(data).decode()} | base64 -d | lc_put_probe {name} {mode} || exit 7\n"

@@ -276,6 +276,14 @@ O=$(run "stop_all >/dev/null; $NEW"'; lc_requiesce; echo rc=$?; cat $ST | grep "
 has "$O" "LC_CONSUMER_SET_CHANGED new.service" && has "$O" "rc=22" && has "$O" "tx.open" && ok "rollback with an unknown running consumer: refused, no file may be replaced underneath it" || bad "requiesce set" "$O"
 O=$(run 'eval "__orig_$(declare -f systemctl)"; eval "__u_$(declare -f units)"; units() { __u_units; [ -e $W/late ] && echo new.service; :; }; rm -f $W/late; systemctl() { [ "$1" = stop ] && [ ! -e $W/late ] && { echo "new.service active service no enabled" >> $ST; : > $W/late; }; __orig_systemctl "$@"; }; stop_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2; rm -f $W/late')
 has "$O" "LC_CONSUMER_SET_CHANGED new.service" && ! has "$O" "rc=0" && has "$O" "LC_STOP_REVERTED" && has "$O" "k1.service active" && ok "consumer that appears during the stop: refused, the others run again" || bad "late consumer" "$O"
+# 35 Codex m-9afa4e91: a failed or empty discovery never reads as "no consumers"
+for M in 'units() { echo k1.service; return 1; }' 'units() { :; }' 'units() { return 1; }'; do
+  O=$(run "$M"'; stop_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2; ls $LC_DIR | grep -c tx'); has "$O" "LC_DISCOVERY_FAILED\|LC_NO_UNITS" && has "$O" "rc=22" && has "$O" "k1.service active" && [ "$(echo "$O" | tail -1)" = 0 ] && ok "discovery '$M' at begin: refused, nothing stopped" || bad "discovery begin" "$O"
+  O=$(run "stop_all >/dev/null; $M"'; lc_requiesce; echo rc=$?; ls $LC_DIR'); has "$O" "LC_DISCOVERY_FAILED\|LC_NO_UNITS" && has "$O" "rc=22" && has "$O" "tx.open" && ok "discovery '$M' at rollback: refused, transaction kept" || bad "discovery rollback" "$O"
+done
+LIB=$HERE/../order-chain/install/lib_runtime_consumers.sh; mkdir -p $W/pr/1 $W/pr/7; printf 'node\0/rt/dist/a.js\0' > $W/pr/7/cmdline; echo '0::/system.slice/a.service' > $W/pr/7/cgroup; printf 'init\0' > $W/pr/1/cmdline
+O=$(bash -c ". $LIB; RT=/rt PROC=$W/pr CONSUMER_SELF_PID=1 runtime_consumers; echo rc=\$?; RT=/rt PROC=$W/none runtime_consumers; echo rc2=\$?; RT= PROC=$W/pr CONSUMER_SELF_PID=1 runtime_consumers; echo rc3=\$?" 2>&1)
+has "$O" "^a.service" && has "$O" "rc=0" && has "$O" "rc2=1" && has "$O" "rc3=1" && ok "consumer discovery: finds by command line, unreadable /proc or missing runtime path is a failure" || bad "discovery lib" "$O"
 # 20 production variant of the limit bundle (built without --test-root; only static properties, nothing is executed)
 PROD=$W/prod-limit.sh
 if python3 -I $HERE/../agent-mailbox/install/build_mailbox_limit_bundle.py $PROD >/dev/null 2>&1; then

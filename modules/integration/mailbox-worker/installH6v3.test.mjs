@@ -95,7 +95,7 @@ test("H6 adversarial (31d2d85 HIGH): apply checks quiescence before any write; b
   const pub = apply.indexOf("mv -T $BK.staging $BK"); assert.ok(pub > apply.indexOf("cmp -s /etc/systemd/system/$u $BK.staging/$u"), "published only after byte comparison");
   assert.ok(apply.indexOf('echo "$COMMIT" > $BK.staging/commit') < pub, "commit marker written only inside staging");
   assert.ok(apply.lastIndexOf("q=$(quiescent)") > apply.indexOf("daemon-reload") && apply.lastIndexOf("q=$(quiescent)") < apply.indexOf("touch $BK/complete"));
-  assert.ok(rb.indexOf("sha256sum -c --quiet manifest") < rb.indexOf("install -o root"), "corrupt backup is never installed");
+  assert.ok(rb.indexOf("backup_ok ||") < rb.indexOf("install -o root"), "corrupt backup is never installed");
   assert.ok(rb.indexOf("H6V3_ROLLBACK_NOT_QUIESCENT_backup_kept") < rb.indexOf("install -o root"), "nothing restored while H6 may run");
   assert.ok(rb.lastIndexOf("q=$(quiescent) || RB=1") < rb.indexOf("mv $BK"), "backup retired only when quiescent after restore");
   assert.ok(b.slice(b.indexOf("--verify)"), b.lastIndexOf("--rollback)")).includes("q=$(quiescent) ||"), "verify fails on an in-flight invocation");
@@ -122,11 +122,18 @@ test("H6 (m-ee5b5df0 HIGH): only an account exactly like our own is accepted", (
   fs.writeFileSync(path.join(d, "id"), `#!/bin/bash\ng=$(awk -F: -v u=$2 '$1==u{print $4}' $FAKE/passwd); { awk -F: -v g=$g '$3==g{print $1}' $FAKE/group; awk -F: -v u=$2 '{n=split($4,m,","); for(i=1;i<=n;i++) if(m[i]==u) print $1}' $FAKE/group; } | tr '\\n' ' '\n`, { mode: 0o755 });
   fs.writeFileSync(path.join(d, "passwd"), `#!/bin/bash\necho "$2 \${PW:-L} x"\n`, { mode: 0o755 });
   const U = "nyxa-claude-cli", own = { u: `${U}:x:900:900::/nonexistent:/usr/sbin/nologin`, g: [`${U}:x:900:`, `nyxa-claude-proxy:x:901:${U}`] };
-  const run = (us, gs, env = {}, call = `account_ok ${U} /nonexistent nyxa-claude-proxy`) => { const f = path.join(d, String(Math.random())); fs.mkdirSync(f); fs.writeFileSync(path.join(f, "passwd"), us.join("\n") + "\n"); fs.writeFileSync(path.join(f, "group"), gs.join("\n") + "\n"); return sh(b, ["account_ok", "proxy_group_ok"], call, { PATH: `${d}:/usr/bin:/bin`, FAKE: f, ...env }); };
+  const run = (us, gs, env = {}, call = `account_ok ${U} /nonexistent nyxa-claude-proxy`) => { const f = path.join(d, String(Math.random())); fs.mkdirSync(f); fs.writeFileSync(path.join(f, "passwd"), us.join("\n") + "\n"); fs.writeFileSync(path.join(f, "group"), gs.join("\n") + "\n"); return sh(b, ["gid_ok", "account_ok", "proxy_group_ok"], call, { PATH: `${d}:/usr/bin:/bin`, FAKE: f, ...env }); };
   const R = "root:x:0:0::/root:/bin/bash"; assert.equal(run([R], ["root:x:0:"])[0], 0, "absent: will be created"); assert.deepEqual(run([R, own.u], own.g), [0, ""]);
   const bad = [[[R, own.u.replace("/usr/sbin/nologin", "/bin/bash")], own.g, /login shell/], [[R, own.u.replace("/nonexistent", "/home/x")], own.g, /another home/], [[R, own.u.replace(":900:900:", ":1500:900:")], own.g, /no system account/], [[R, own.u, "eve:x:900:905::/:/bin/bash"], own.g, /shares its uid/],
-    [[R, own.u], [`${U}:x:900:eve`, own.g[1]], /not private/], [[R, own.u, "eve:x:950:900::/:/bin/bash"], own.g, /main group of another/], [[R, own.u], [...own.g, `sudo:x:27:${U}`], /foreign group sudo/], [[R], [`${U}:x:900:`], /without its account/]];
+    [[R, own.u], [`${U}:x:900:eve`, own.g[1]], /not private/], [[R, own.u, "eve:x:950:900::/:/bin/bash"], own.g, /main group of another/], [[R, own.u], [...own.g, `sudo:x:27:${U}`], /foreign group sudo/], [[R], [`${U}:x:900:`], /without its account/],
+    [[R, own.u], [...own.g, "eve:x:900:mallory"], /shares its gid/]];
   for (const [us, gs, m] of bad) { const [c, o] = run(us, gs); assert.notEqual(c, 0, String(m)); assert.match(o, m); }
   assert.match(run([R, own.u], own.g, { PW: "P" })[1], /password state/); assert.match(run([R], [], { GE_FAIL: "1" })[1], /query failed/);
-  const pg = "proxy_group_ok"; assert.equal(run([R, own.u], own.g, {}, pg)[0], 0); assert.match(run([R], [`nyxa-claude-proxy:x:901:${U},eve`], {}, pg)[1], /foreign members/); assert.match(run([R, "eve:x:950:901::/:/bin/bash"], own.g, {}, pg)[1], /main group/);
+  const pg = "proxy_group_ok"; assert.match(run([R, own.u], [...own.g, "eve:x:901:mallory"], {}, pg)[1], /shares its gid/); assert.match(run([R], ["nyxa-claude-proxy:x:0:"], {}, pg)[1], /no system group/); assert.equal(run([R, own.u], own.g, {}, pg)[0], 0); assert.match(run([R], [`nyxa-claude-proxy:x:901:${U},eve`], {}, pg)[1], /foreign members/); assert.match(run([R, "eve:x:950:901::/:/bin/bash"], own.g, {}, pg)[1], /main group/);
   fs.rmSync(d, { recursive: true, force: true }); });
+test("H6 (m-6904ab36 HIGH): the backup counts only with exactly the expected entries; the completion marker is gone before the first restore step", () => {
+  const b = bundleAt(), d = fs.mkdtempSync(path.join(os.tmpdir(), "h6b-")), N = ["nyxa-claude-runner.service", "nyxa-claude-worker.service", "runner-claude.mjs"]; for (const n of N) fs.writeFileSync(path.join(d, n), n);
+  const line = (n) => `${createHash("sha256").update(n).digest("hex")}  ${n}\n`, ok = (m) => { fs.writeFileSync(path.join(d, "manifest"), m); return sh(b, ["backup_ok"], "backup_ok", { PATH: "/usr/bin:/bin", BK: d })[0] === 0; };
+  assert.equal(ok(N.map(line).join("")), true); assert.equal(ok(N.slice(1).map(line).join("")), false, "entry missing"); assert.equal(ok(N.map(line).join("") + line(N[0])), false, "entry twice"); assert.equal(ok(N.map(line).join("") + "junk\n"), false); assert.equal(ok(""), false);
+  fs.writeFileSync(path.join(d, N[1]), "changed"); assert.equal(ok(N.map(line).join("")), false, "bytes changed"); assert.equal(sh(b, ["backup_ok"], "backup_ok", { PATH: "/usr/bin:/bin", BK: "/nonexistent" })[0] === 0, false);
+  const rb = b.slice(b.lastIndexOf("--rollback)")), m = rb.indexOf("rm -f $BK/complete"); assert.ok(m > rb.indexOf("backup_ok ||") && m < rb.indexOf("install -o root")); fs.rmSync(d, { recursive: true, force: true }); });

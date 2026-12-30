@@ -33,6 +33,7 @@ P = (lambda p: f"{test_root}{p}") if test_root else (lambda p: p)
 D, SPOOL, BK = P("/opt/nyxa-mailbox-worker"), P("/var/lib/nyxa-codex-spool/results/bindings"), P(f"/var/lib/nyxa-admin/backup-codex-binding-{commit[:7]}")
 own = "root:root" if test_root else "nyxa-codex:nyxa-codex"
 idle = "true" if test_root else '[ "$(systemctl show -p ActiveState --value $U 2>/dev/null)" = inactive ] && J=$(systemctl list-jobs --no-legend --plain 2>/dev/null) && [ -z "$(printf \'%s\' "$J" | grep nyxa-codex)" ]'
+ptmp = "true" if test_root else '[ "$(systemctl show -p PrivateTmp --value $U 2>/dev/null)" = yes ]'
 pins = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "CXB_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items())
 payload = "\n".join(f"  printf %s '{base64.b64encode(b).decode()}' | base64 -d > $W/{n}; [ \"$(sha256sum $W/{n} | cut -d' ' -f1)\" = \"{H[n]}\" ] || exit 10" for n, b in NEW.items())
 s = f"""#!/bin/bash
@@ -49,7 +50,8 @@ case "${{1:-}}" in
 {pins}
   for f in {" ".join(ADD)}; do [ ! -e $D/$f.mjs ] || {{ echo CXB_INPUT_DRIFT new-files-already-present; exit 4; }}; done
   idle || {{ echo CXB_ABORT runner-not-idle; exit 7; }}
-  W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+  {ptmp} || {{ echo CXB_ABORT unit-without-PrivateTmp; exit 7; }}   # the runner relies on it for removing the scratch
+  W=$(mktemp -d) && [ -n "$W" ] && [ -d "$W" ] || {{ echo CXB_ABORT no-work-directory; exit 7; }}; trap 'rm -rf "$W"' EXIT
 {payload}
   for f in runner {" ".join(ADD)}; do node --check $W/$f.mjs || exit 5; done
   cp $D/workerCore.mjs $W/workerCore.mjs   # the smoke test imports reviewBinding next to the (pinned, unchanged) live workerCore

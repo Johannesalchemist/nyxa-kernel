@@ -53,7 +53,7 @@ s = f"""#!/bin/bash
 readonly SUBJECT=H6 COMMIT={commit}
 # NYXA admin bundle: Claude worker H6 v3 upgrade, install only (build_claude_worker_h6v3_bundle.py); tree {tree}
 TREE={tree}
-set -u; export LC_ALL=C; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+set -u; export LC_ALL=C; W=$(mktemp -d) && [ -n "$W" ] && [ -d "$W" ] || {{ echo H6V3_NO_WORK_DIRECTORY; exit 7; }}; trap 'rm -rf "$W"' EXIT
 UV="/etc/systemd/system/nyxa-claude-proxy.service /etc/systemd/system/nyxa-claude-cli.socket nyxa-claude-cli@verify.service /etc/systemd/system/nyxa-claude-runner.service /etc/systemd/system/nyxa-claude-worker.service"
 APP=/opt/nyxa-mailbox-worker; BK=/var/lib/nyxa-admin/backup-claude-worker-h6v3; CRED=/var/lib/nyxa-claude-cred
 die() {{ echo "H6V3_ABORT $*"; exit 7; }}
@@ -62,25 +62,33 @@ paused() {{ [ "$(systemctl is-active "$1" 2>/dev/null)" = inactive ] && [ "$(sys
 # Codex m-ee5b5df0 HIGH: the proxy has no [Install] section, systemd calls it "static": nothing can enable it. Only for this unit that counts as off.
 off() {{ paused "$1" && return 0; [ "$1" = nyxa-claude-proxy.service ] && [ "$(systemctl is-active "$1" 2>/dev/null)" = inactive ] && [ "$(systemctl is-enabled "$1" 2>/dev/null)" = static ]; }}
 # Codex m-ee5b5df0 HIGH: an account or group that exists already is only accepted when it is exactly what this bundle would create.
+# gid_ok GROUP: a system gid that belongs to exactly one group name (Codex m-6904ab36 HIGH: a second group with the same number shares every right)
+gid_ok() {{ local a g; a=$(getent group) && [ -n "$a" ] || {{ echo "group list not readable"; return 1; }}; g=$(printf '%s\n' "$a" | awk -F: -v n="$1" '$1==n{{print $3}}')
+  [[ "$g" =~ ^[0-9]+$ ]] && [ "$g" -gt 0 ] && [ "$g" -lt 1000 ] || {{ echo "$1 is no system group"; return 1; }}
+  [ "$(printf '%s\n' "$a" | awk -F: -v g="$g" '$3==g' | wc -l)" = 1 ] || {{ echo "$1 shares its gid"; return 1; }}; }}
 # account_ok NAME HOME [EXTRA_GROUP]; getent answers 2 for "not there", anything else but 0 is a failed query
-account_ok() {{ local e r n p uid gid g home shell x
+account_ok() {{ local e r n p uid gid g home shell x all
   e=$(getent passwd "$1"); r=$?
   if [ $r = 2 ]; then getent group "$1" >/dev/null; [ $? = 2 ] || {{ echo "group $1 exists without its account"; return 1; }}; return 0; fi
   [ $r = 0 ] || {{ echo "account query failed $1"; return 1; }}
+  all=$(getent passwd) && [ -n "$all" ] || {{ echo "account list not readable"; return 1; }}
   IFS=: read -r n p uid gid g home shell <<< "$e"
   [ "$uid" -gt 0 ] && [ "$uid" -lt 1000 ] || {{ echo "$1 is no system account (uid $uid)"; return 1; }}
-  [ "$(getent passwd | awk -F: -v u="$uid" '$3==u' | wc -l)" = 1 ] || {{ echo "$1 shares its uid"; return 1; }}
+  [ "$(printf '%s\n' "$all" | awk -F: -v u="$uid" '$3==u' | wc -l)" = 1 ] || {{ echo "$1 shares its uid"; return 1; }}
   [ "$home" = "$2" ] && [ "$shell" = /usr/sbin/nologin ] || {{ echo "$1 has another home or a login shell"; return 1; }}
   [ "$(passwd -S "$1" 2>/dev/null | awk '{{print $2}}')" = L ] || {{ echo "$1 has a usable or unknown password state"; return 1; }}
-  x=$(getent group "$1") || {{ echo "$1 has no group of its own"; return 1; }}
+  x=$(getent group "$1") || {{ echo "$1 has no group of its own"; return 1; }}; gid_ok "$1" || return 1
   [ "$(printf %s "$x" | cut -d: -f3)" = "$gid" ] && [ -z "$(printf %s "$x" | cut -d: -f4)" ] || {{ echo "group $1 is not private"; return 1; }}
-  [ -z "$(getent passwd | awk -F: -v g="$gid" -v n="$1" '$4==g && $1!=n')" ] || {{ echo "group $1 is the main group of another account"; return 1; }}
-  for x in $(id -nG "$1"); do [ "$x" = "$1" ] || [ "$x" = "${{3:-$1}}" ] || {{ echo "$1 is in foreign group $x"; return 1; }}; done; return 0; }}
-proxy_group_ok() {{ local e r gid m; e=$(getent group nyxa-claude-proxy); r=$?; [ $r = 2 ] && return 0; [ $r = 0 ] || {{ echo "group query failed"; return 1; }}
+  [ -z "$(printf '%s\n' "$all" | awk -F: -v g="$gid" -v n="$1" '$4==g && $1!=n')" ] || {{ echo "group $1 is the main group of another account"; return 1; }}
+  x=$(id -nG "$1") && [ -n "$x" ] || {{ echo "groups of $1 not readable"; return 1; }}
+  for x in $x; do [ "$x" = "$1" ] || [ "$x" = "${{3:-$1}}" ] || {{ echo "$1 is in foreign group $x"; return 1; }}; done; return 0; }}
+proxy_group_ok() {{ local e r gid m all; e=$(getent group nyxa-claude-proxy); r=$?; [ $r = 2 ] && return 0; [ $r = 0 ] || {{ echo "group query failed"; return 1; }}
   gid=$(printf %s "$e" | cut -d: -f3); m=$(printf %s "$e" | cut -d: -f4)
-  [ "$gid" -gt 0 ] && [ "$gid" -lt 1000 ] || {{ echo "nyxa-claude-proxy is no system group"; return 1; }}
+  gid_ok nyxa-claude-proxy || return 1; all=$(getent passwd) && [ -n "$all" ] || {{ echo "account list not readable"; return 1; }}
   [ -z "$m" ] || [ "$m" = nyxa-claude-cli ] || {{ echo "nyxa-claude-proxy has foreign members: $m"; return 1; }}
-  [ -z "$(getent passwd | awk -F: -v g="$gid" '$4==g')" ] || {{ echo "nyxa-claude-proxy is the main group of an account"; return 1; }}; return 0; }}
+  [ -z "$(printf '%s\n' "$all" | awk -F: -v g="$gid" '$4==g')" ] || {{ echo "nyxa-claude-proxy is the main group of an account"; return 1; }}; return 0; }}
+# the backup is usable only with exactly the expected entries, once each, and matching bytes (Codex m-6904ab36 HIGH: sha256sum -c accepts a shortened list)
+backup_ok() {{ ( cd "$BK" 2>/dev/null && [ "$(sed -nE 's/^[0-9a-f]{{64}}  (.*)$/\\1/p' manifest | LC_ALL=C sort | tr '\n' ' ')" = "{" ".join(sorted(["runner-claude.mjs"] + OLDU))} " ] && [ "$(wc -l < manifest)" = {len(OLDU) + 1} ] && sha256sum -c --quiet --strict manifest >/dev/null 2>&1 ); }}
 # f523161 HIGH: a unit that is not installed yet (or already removed) is idle when systemd answers not-found + inactive;
 # any other answer, or a failed query, is not idle
 idle() {{ local o; o=$(systemctl show -p LoadState -p ActiveState "$1" 2>/dev/null) || return 1
@@ -122,7 +130,7 @@ case "${{1:-}}" in
   ( cd $BK.staging && sha256sum runner-claude.mjs {" ".join(OLDU)} > manifest ) || die backup-manifest
   cmp -s $APP/runner-claude.mjs $BK.staging/runner-claude.mjs || die "backup-mismatch runner-claude.mjs"
   for u in {" ".join(OLDU)}; do cmp -s /etc/systemd/system/$u $BK.staging/$u || die "backup-mismatch $u"; done
-  echo "$COMMIT" > $BK.staging/commit && sync -f $BK.staging/manifest && mv -T $BK.staging $BK && sync || die backup-publish
+  echo "$COMMIT" > $BK.staging/commit && sync -f $BK.staging/manifest && mv -T $BK.staging $BK && sync && backup_ok || die backup-publish
   getent group nyxa-claude-proxy >/dev/null || groupadd --system nyxa-claude-proxy || die group
   id nyxa-claude-cred >/dev/null 2>&1 || useradd --system --no-create-home --home-dir $CRED --shell /usr/sbin/nologin --user-group nyxa-claude-cred || die user-cred
   id nyxa-claude-cli >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin --user-group nyxa-claude-cli || die user-cli
@@ -160,11 +168,13 @@ case "${{1:-}}" in
   [ -d "$BK" ] || {{ echo H6V3_NOTHING_TO_ROLL_BACK; exit 0; }}
   [ "$(cat $BK/commit 2>/dev/null)" = "$COMMIT" ] || {{ echo H6V3_ROLLBACK_REFUSED_install_of_other_commit; exit 0; }}
   # m-096f1294 HIGH: the backup is retired ONLY after every restore step and the reload succeeded; otherwise it stays and we fail
-  ( cd $BK && sha256sum -c --quiet manifest ) || {{ echo H6V3_ROLLBACK_REFUSED_backup_corrupt_kept; exit 1; }}
+  backup_ok || {{ echo H6V3_ROLLBACK_REFUSED_backup_corrupt_kept; exit 1; }}
   # 31d2d85 HIGH: stop/disable results are not trusted; quiescence is checked, and without it nothing is touched
   systemctl disable --now nyxa-claude-cli.socket nyxa-claude-proxy.service 2>/dev/null
   systemctl stop 'nyxa-claude-cli@*.service' 2>/dev/null
   q=$(quiescent) || {{ echo "H6V3_ROLLBACK_NOT_QUIESCENT_backup_kept $q"; exit 1; }}
+  # Codex m-6904ab36 HIGH: from the first change on this is no complete install any more; a later --apply then demands the rollback first
+  rm -f $BK/complete && [ ! -e $BK/complete ] && sync -f $BK || {{ echo H6V3_ROLLBACK_REFUSED_marker_not_removed; exit 1; }}
   RB=0
   install -o root -g root -m 0644 $BK/runner-claude.mjs $APP/runner-claude.mjs || RB=1
   for u in {" ".join(OLDU)}; do install -o root -g root -m 0644 $BK/$u /etc/systemd/system/$u || RB=1; done

@@ -10,7 +10,7 @@ import { reviewJob, runVector } from "./vectorRun.mjs";
 import { startHeartbeat } from "./heartbeat.mjs";
 import { snapshotGate, blockedText, finalizeResult } from "./reviewBinding.mjs";
 const JOBS = "/var/lib/nyxa-codex-spool/jobs", RESULTS = "/var/lib/nyxa-codex-spool/results", RUNS = `${RESULTS}/runs`, HOME = "/var/lib/nyxa-codex", WORK = `${HOME}/work`;
-const CODEX = "/opt/nyxa-codex/node_modules/.bin/codex", MAX_JOBS_PER_ACTIVATION = 2, KEEP = 12000, MAX_RESULT_JSON = 15_000, BINDINGS = process.env.NYXA_BINDINGS_SPOOL ?? `${RESULTS}/bindings`;   // spool; the recorder (nyxa-runrec) moves records into the store the gate reads
+const CODEX = "/opt/nyxa-codex/node_modules/.bin/codex", MAX_JOBS_PER_ACTIVATION = 1, KEEP = 12000, MAX_RESULT_JSON = 15_000, BINDINGS = process.env.NYXA_BINDINGS_SPOOL ?? `${RESULTS}/bindings`;   // spool; the recorder (nyxa-runrec) moves records into the store the gate reads
 /** codex argv for one job: workspace = per-job scratch, network explicitly off, no other writable root. */
 export const codexArgs = (scratch, out) => ["exec", "--sandbox", "workspace-write", "-c", "sandbox_workspace_write.network_access=false",
   "-c", "sandbox_workspace_write.writable_roots=[]", "--ephemeral", "--skip-git-repo-check", "-C", scratch, "--output-last-message", out, "-"];
@@ -25,17 +25,8 @@ export function secretsFrom(authJsonText) {   // every long string value in auth
 const PATTERNS = [/sk-[A-Za-z0-9_-]{20,}/, /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /"(access|refresh|id)_token"\s*:/];
 export function leaks(text, secrets) { return secrets.some((s) => text.includes(s) || text.includes(s.slice(0, 24))) || PATTERNS.some((p) => p.test(text)); }
 const write = (id, obj) => { const p = path.join(RESULTS, `${id}.json`), tmp = `${p}.tmp-${process.pid}`; fs.writeFileSync(tmp, JSON.stringify({ message_id: id, ...obj, at: new Date().toISOString() }), { mode: 0o640, flag: "wx" }); fs.renameSync(tmp, p); };
-/** Removes a job's scratch. The model may copy the write-protected snapshot into it; such directories are opened first (never through a symlink).
- * Never throws: a failed clean-up must not cost the finished result (2026-12-27: review m-9603d1e3 was lost that way). The unit's PrivateTmp discards the rest. */
-export function removeScratch(dir) {
-  // Codex m-e8a0c35e HIGH: a surviving writer could swap a directory for a symlink between check and chmod. Every directory is therefore opened once without following a link (O_PATH: works
-  // without read permission) and only touched through that descriptor; children are opened relative to it. Linux only, like the unit.
-  const FLAGS = 0o10000000 | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW;
-  const open = (p) => { let fd; try { fd = fs.openSync(p, FLAGS); } catch { return; /* a file, a link or gone */ }
-    try { const at = `/proc/self/fd/${fd}`; fs.chmodSync(at, 0o700); for (const n of fs.readdirSync(at)) open(`${at}/${n}`); } finally { fs.closeSync(fd); } };
-  try { open(dir); } catch { /* removal below decides */ }
-  try { fs.rmSync(dir, { recursive: true, force: true }); return true; } catch (e) { console.error(`scratch not removed (${e.code ?? "error"})`); return false; }
-}
+// One job per activation and NO clean-up here (Codex m-9afa4e91 HIGH: any removal by path can be redirected by a surviving writer, and a failing one cost results on 27.12. and 30.12.).
+// The unit runs with PrivateTmp=yes: systemd ends every process of the unit first and then discards /tmp with the scratch. The poller leases one job at a time; a further spooled job starts with the next activation.
 function main() {
   let secrets = []; try { secrets = secretsFrom(fs.readFileSync(`${HOME}/.codex/auth.json`, "utf8")); } catch { /* none */ }
   const jobs = fs.readdirSync(JOBS).filter((n) => /^m-[0-9a-f]{32}\.json$/.test(n))
@@ -74,7 +65,7 @@ Use exactly this run_record hash as the \`run\` field of your tests[] line, but 
       }
       r = spawnSync(CODEX, codexArgs(scratch, out),
       { input: prompt, timeout: 600_000, encoding: "utf8", env: { HOME, CODEX_HOME: `${HOME}/.codex`, PATH: "/usr/bin:/bin", TMPDIR: scratch }, maxBuffer: 8 * 1024 * 1024 }); }
-    finally { stopHb(); if (!removeScratch(scratch)) done = MAX_JOBS_PER_ACTIVATION; /* leftovers are never visible to a next job: the unit ends, PrivateTmp goes with it */ }
+    finally { stopHb(); }
     const last = fs.existsSync(out) ? fs.readFileSync(out, "utf8") : ""; fs.rmSync(out, { force: true });
     if (r.status !== 0 || !last.trim()) write(id, { nonce: job.nonce, ok: false, error: `codex exit=${r.status} signal=${r.signal ?? "-"} ${String(r.stderr ?? "").replace(/\s+/g, " ").slice(-300)}` });
     else if (leaks(last, secrets)) write(id, { nonce: job.nonce, ok: false, error: "result withheld: credential material detected (fail closed)" });
