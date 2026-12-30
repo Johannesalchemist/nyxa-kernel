@@ -14,6 +14,10 @@ Diese Regeln gelten für GPT, Kimi und alle weiteren menschlichen oder künstlic
 6. Bestehende Mechanismen und Tools prüfen, bevor neue eingeführt werden.
 7. Vor der ersten Mailbox-Aktion (Senden, Transition, Handoff): Abschnitt INV-MAILBOX-01 ausführen. Die Aktion ohne Preflight ist verboten.
 
+## Teamregeln (verbindlich)
+
+`governance/TEAMREGELN.md` lesen: zwölf Regeln und die Selbstprüfung am Sitzungsende. Danach die Arbeitsliste lesen und die nächste freie Zeile übernehmen.
+
 ## Arbeitsregeln
 
 - Deterministische Reihenfolge.
