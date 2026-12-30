@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Die dreifache Flamme</title>
+<meta name="claude:search" content="Drehbares Modell eines gläsernen Menschen, der auf dunklem Wasser steht. In seinem Herzen brennt die dreifache Flamme in Rot, Blau und Gold, drei Ströme in denselben Farben winden sich um ihn. Man dreht ihn mit dem Finger und holt das Herz heran. Der Knopf Transmutation zeigt, wie dunkle Stellen durch einen violetten Torus verwandelt werden: Nigredo, Albedo, Citrinitas, Rubedo, mit Klang. Gehört zu Wasser des Lebens.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Fell;src:url(fell.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Alegreya;src:url(alegreya-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Alegreya;src:url(alegreya-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:dark;--bg:#01080d;--ink:#f7f0e0;--soft:#c4d3df;--flaeche:#0c2836}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Alegreya,Candara,sans-serif;overflow:hidden;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+button{font:inherit;font-weight:700;color:inherit;cursor:pointer;border:0;min-height:44px;background:#0c2836d9}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+header{position:fixed;top:0;left:18px;right:118px;height:60px;display:flex;align-items:center;pointer-events:none}
+h1{font:400 clamp(17px,5.7vw,30px)/1.1 Fell,Georgia,serif;margin:0;white-space:nowrap}
+#mus{position:fixed;top:8px;right:12px;padding:4px 18px;border-radius:99px}
+button[aria-pressed=true]{background:var(--ink);color:#16130f}
+#unten{position:fixed;inset:auto 0 0;padding:8px 12px max(10px,env(safe-area-inset-bottom))}
+#unten>*{max-width:620px;margin-inline:auto}
+#mehr{max-height:42vh;overflow:auto;padding:4px 4px 12px}
+#wort{font:400 clamp(19px,5vw,24px)/1.2 Fell,Georgia,serif;text-align:center;margin-block:0 8px;text-wrap:balance}
+ul{list-style:none;padding:0;display:flex;justify-content:center;gap:4px 20px;flex-wrap:wrap;margin-block:0 8px}
+li::before{content:"";display:inline-block;width:11px;height:15px;margin-right:7px;border-radius:50% 50% 50% 50%/72% 72% 28% 28%;background:var(--f);vertical-align:-1px}li span{color:var(--soft)}
+#wahl{display:grid;grid-template-columns:1.7fr 1fr 1.1fr;gap:4px}#wahl button{padding:4px 6px}
+#tr{background:#5b22a8;color:#fff;position:relative;overflow:hidden}#tr::before{content:"";position:absolute;inset:0;background:#ffffff38;transform-origin:0 0;transform:scaleX(var(--p,0))}#unter{color:var(--soft);text-align:center;margin-block:-4px 8px}#fuss{font-size:14px;color:var(--soft);text-align:center;margin-block:0}
+#lade{position:fixed;top:50%;left:0;right:0;text-align:center;margin:0;pointer-events:none}[hidden]{display:none!important}
+</style></head><body>
+<canvas id="bild" tabindex="0" role="img" aria-label="Ein gläserner Mensch auf dunklem Wasser, in seinem Herzen drei Flammen in Rot, Blau und Gold, umwunden von drei Strömen in denselben Farben. Ziehen oder Pfeiltasten drehen ihn."></canvas>
+<header><h1 id="titel" aria-live="polite">Die dreifache Flamme</h1></header><button id="mus" aria-pressed="false">Musik</button>
+<p id="lade">Der Mensch erscheint …</p>
+<div id="unten"><div id="mehr" hidden><p id="wort">Drei Ströme um den Menschen, drei Flammen in seinem Herzen.</p>
+<p id="unter" hidden></p><ul><li style="--f:#ff5b40">Sulfur <span>Liebe</span></li><li style="--f:#7cc4ff">Mercurius <span>Wille</span></li><li style="--f:#ffd34a">Sal <span>Weisheit</span></li></ul>
+<p id="fuss">Die dreifache Flamme ist aus der I-AM-Lehre des 20. Jahrhunderts bekannt, dort in Blau, Gold und Rosa. Auch die violette Flamme stammt von dort. Die Verbindung mit Sulfur, Mercurius und Sal ist Deutung.</p></div>
+<div id="wahl"><button id="tr">Transmutation</button><button id="herz" aria-pressed="false">Herz</button><button id="auf" aria-expanded="false" aria-controls="mehr">Mehr</button></div></div>
+<script src="musik.js"></script><script src="klang.js"></script>
+<script>
+{
+// Gerechnete Rundgänge: r = ganzer Mensch (180 Bilder, je 2 Grad), n = Herz. Bildnummer = Winkel / 2.
+const $=i=>document.getElementById(i),cv=$('bild'),c=cv.getContext('2d'),M=Musik(),N=180,ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// hx, hy: Lage des Herzens im Bild; z: Vergrößerung
+const S={r:{b:[],an:0,hx:.5,hy:.455},n:{b:[],an:0,hx:.5,hy:.50},t:{b:[],an:0,hx:.5,hy:.455}},K=Klang(),TN=320,BE=134;
+let sicht='r',nah=0,w=0,v=ruhig?0:15,zieh=null,letzte=0,ctx=null,D=1,W=0,H=0;
+function lade(k){const s=S[k];if(s.start)return;s.start=1;// Je Paket 1/9 aller Bilder, gleichmäßig rundum: Schon das erste Paket lässt sich drehen
+ const l=[0,4,2,6,8,1,3,5,7];let fehl=0;const weiter=async()=>{const j=l.shift();if(j==null)return;try{const a=await fetch(`${k}${j}.json`);if(!a.ok)throw 0;const o=await a.json();await Promise.all(Object.keys(o).map(i=>new Promise(f=>{const B=atob(o[i]),u=new Uint8Array(B.length);for(let q=0;q<u.length;q++)u[q]=B.charCodeAt(q);const b=new Image();b.onload=()=>{s.b[i]=b;s.an++;if(k==='r')$('lade').hidden=true;f()};b.onerror=f;b.src=URL.createObjectURL(new Blob([u],{type:'image/webp'}))})))}catch(e){if(++fehl===9&&k==='r')$('lade').textContent='Das Bild lädt nicht. Bitte die Seite neu laden.'}if(k==='r'&&l.length===4)lade('n');return weiter()};weiter();weiter()}
+// Transmutation: ein gerechneter Ablauf, beginnt und endet im selben Bild wie der Rundgang
+let tr=null;const PH=[[0,'Nigredo','Blinde Stellen im Feld der drei Flammen'],[62,'Nigredo','Die Spirale dreht sich, bis sie ein Torus ist'],[104,'Albedo','Das violette Feuer verwandelt, was dunkel war'],[214,'Citrinitas','Das Feuer stülpt sich zum goldenen Feld'],[254,'Rubedo','Alles sammelt sich in der Glut des Herzens'],[296,'Rubedo','Drei Flammen aus einem goldenen Kern']];let phase=-1;
+function text(){let a=null;if(tr&&tr.f>=0)for(const p of PH)if(tr.f>=p[0])a=p;const k=a?a[0]:-1;if(phase===k)return;phase=k;$('unter').hidden=!a;document.querySelector('ul').hidden=!!a;if(a){$('wort').textContent=a[1];$('unter').textContent=a[2];$('titel').textContent=a[1]}else{$('titel').textContent='Die dreifache Flamme';zeig(sicht)}}
+function ende(){if(!tr)return;if(tr.f>=0)w=tr.f;tr=null;K.stop();M.dicht(.85);$('tr').textContent='Transmutation';$('tr').style.setProperty('--p',0);v=ruhig?0:15;text()}
+$('tr').onclick=()=>{if(tr)return ende();ton();zeig('r');lade('t');K.vor(ctx);M.dicht(0);tr={f:-1};$('tr').textContent='Lädt …'};
+function ton(){ctx=ctx||new(window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});ctx.resume()}
+function finde(k){if(k==='t'){const b=S.t.b,m=Math.round(Math.max(0,Math.min(TN-1,tr.f)));for(let d=0;d<=24;d++){const x=b[m-d]||b[m+d];if(x)return x}return null}
+ const b=S[k].b,m=((Math.round(w)%N)+N)%N;for(let d=0;d<=20;d++){const x=b[(m+d)%N]||b[(m-d+N)%N];if(x)return x}return b.find(Boolean)}
+function mass(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;frei()}
+// Freier Bereich für das Bild: zwischen Kopfzeile und unterer Leiste. Klappt der Text auf, rückt das Bild nach oben, statt verdeckt zu werden
+let OB=60,UN=0,un=0;function frei(){UN=$('unten').getBoundingClientRect().top;if(!un)un=UN}addEventListener('resize',mass);mass();new ResizeObserver(frei).observe($('unten'));
+const mk=document.createElement('canvas');mk.width=720;mk.height=1280;const mc=mk.getContext('2d'),mg=mc.createLinearGradient(0,0,720,0),mh=mc.createLinearGradient(0,0,0,1280);[[0,0],[.22,1],[.78,1],[1,0]].forEach(([p,a])=>mg.addColorStop(p,`rgba(0,0,0,${a})`));[[0,0],[.07,1],[.93,1],[1,0]].forEach(([p,a])=>mh.addColorStop(p,`rgba(0,0,0,${a})`));
+function maske(b,seiten){mc.globalCompositeOperation='copy';mc.drawImage(b,0,0,720,1280);mc.globalCompositeOperation='destination-in';for(const g of seiten?[mh,mg]:[mh]){mc.fillStyle=g;mc.fillRect(0,0,720,1280)}return mk}
+function male(k,al){const b=finde(k);if(!b||al<.01)return;const s=S[k],A=un-OB,h=k!=='n'?Math.min(A*1.03,W*1.06*16/9):Math.max(A*1.3,Math.min(W*1.3,A)*16/9),b0=h*9/16,x=W/2-b0*s.hx,y=k!=='n'?OB+(A-h)/2:OB+A*.5-h*s.hy;
+ const m=maske(b,x>-b0*.02);c.globalAlpha=al;c.drawImage(m,x,y,b0,h);
+ // Die Musik lässt das Herz aufleuchten
+ if(M.an&&k!=='t'){c.globalCompositeOperation='lighter';const X=x+b0*s.hx,Y=y+h*s.hy,r=h*(k==='r'?.085:.17);M.pe.forEach((p,i)=>{if(p<.03)return;const g=c.createRadialGradient(X,Y,0,X,Y,r),f=[[255,91,64],[124,196,255],[255,211,74]][i];g.addColorStop(0,`rgba(${f},${.38*p})`);g.addColorStop(1,`rgba(${f},0)`);c.fillStyle=g;c.fillRect(X-r,Y-r,2*r,2*r)});c.globalCompositeOperation='source-over'}
+ c.globalAlpha=1}
+// Herzblick: nach unten ins Dunkel. Breite Fenster: Himmel und Wasser weich zu den Seiten weiterführen
+function dunkel(al){const a=un-(un-OB)*.2,g=c.createLinearGradient(0,a,0,un);g.addColorStop(0,'#01080d00');g.addColorStop(1,'#01080d');c.globalAlpha=al;c.fillStyle=g;c.fillRect(0,a,W,H-a+1);const o=c.createLinearGradient(0,0,0,OB*1.6);o.addColorStop(0,'#01080d');o.addColorStop(1,'#01080d00');c.fillStyle=o;c.fillRect(0,0,W,OB*1.6);c.globalAlpha=1}
+function weite(){const g=c.createLinearGradient(0,0,0,H);[[0,'#022128'],[.30,'#010d14'],[.46,'#01050a'],[.62,'#010a13'],[1,'#02131d']].forEach(q=>g.addColorStop(...q));c.fillStyle=g;c.fillRect(0,0,W,H)}
+function tick(t){t/=1000;const dt=Math.min(.05,t-letzte);letzte=t;M.tick(dt);if(tr){const da=S.t.an>=BE;if(tr.f<0){// erst zum Anfangswinkel drehen
+   const z=((-w%N)+N)%N;if(!zieh)w+=Math.min(z,dt*Math.max(20,z*2.2));$('tr').textContent=da?'Beenden':'Lädt …';$('tr').style.setProperty('--p',da?0:S.t.an/BE);if(da&&(z<.6||z>N-.6)){tr.f=0;K.start(ctx)}}
+  else{if(!zieh)tr.f+=dt*20;K.bei(tr.f);w=tr.f;$('tr').style.setProperty('--p',tr.f/TN);if(tr.f>=TN)ende()}text()}
+ else if(!zieh){w+=v*dt;const z=ruhig?0:15*Math.sign(v||1);v+=(z-v)*Math.min(1,dt*1.4)}
+ un+=(UN-un)*(ruhig?1:Math.min(1,dt*9));const da=S.n.an>0;nah+=((sicht==='n'&&da?1:0)-nah)*Math.min(1,dt*5);c.setTransform(D,0,0,D,0,0);c.fillStyle='#01080d';c.fillRect(0,0,W,H);weite();if(nah<.99)male(tr&&tr.f>=0?'t':'r',1-nah*.6);if(nah>.01){male('n',nah);dunkel(nah)}requestAnimationFrame(tick)}
+cv.onpointerdown=e=>{zieh={x:e.clientX,t:e.timeStamp};v=0;cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!zieh)return;const d=(e.clientX-zieh.x)*110/Math.min(W,620),z=Math.max(8,e.timeStamp-zieh.t)/1000;if(tr&&tr.f>=0)tr.f=Math.max(0,Math.min(TN-1,tr.f+d*.8));else w+=d;v=v*.6+.4*Math.max(-160,Math.min(160,d/z));zieh={x:e.clientX,t:e.timeStamp}};
+cv.onpointerup=cv.onpointercancel=()=>{zieh=null};
+cv.onkeydown=e=>{const d={ArrowLeft:-4,ArrowRight:4}[e.key];if(d){if(tr&&tr.f>=0)tr.f=Math.max(0,Math.min(TN-1,tr.f+d));else w+=d;v=0;e.preventDefault()}};
+function zeig(k){sicht=k;lade(k);$('herz').setAttribute('aria-pressed',k==='n');$('wort').textContent=k==='r'?'Drei Ströme um den Menschen, drei Flammen in seinem Herzen.':'Was dich umkreist, brennt auch in dir.'}
+$('herz').onclick=()=>{const n=sicht==='n'&&!tr;ende();zeig(n?'r':'n')};
+$('auf').onclick=()=>{const z=$('mehr').hidden;$('mehr').hidden=!z;$('auf').textContent=z?'Weniger':'Mehr';$('auf').setAttribute('aria-expanded',z)};
+$('mus').onclick=()=>{ton();if(M.an)M.stop();else{M.start(ctx);M.dicht(tr?0:.85)}$('mus').setAttribute('aria-pressed',M.an)};
+window.__f=x=>{if(tr)tr.f=x};window.__z=()=>({w,tf:tr?tr.f:null,ph:$('wort').textContent,t:S.t.an,r:S.r.an,n:S.n.an,nah});lade('r');requestAnimationFrame(tick);
+}
+</script></body></html>
