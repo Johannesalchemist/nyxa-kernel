@@ -1,7 +1,6 @@
 [Unit]
 Description=NYXA mailbox worker (poller, principal claude, shadow by default; no model call while idle)
 After=network-online.target
-ConditionPathExists=/var/lib/nyxa-claude/.claude/.credentials.json
 [Service]
 Type=oneshot
 User=nyxamcp

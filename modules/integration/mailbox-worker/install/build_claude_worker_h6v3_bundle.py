@@ -7,8 +7,9 @@ INSTALL ONLY, never enables: worker timer stays paused (H4), runner.path / CLI s
 receipts at fixed system paths; no evidence can be passed in). Installs:
   identities  nyxa-claude-cli (own group + supplementary nyxa-claude-proxy), nyxa-claude-cred (own group), group nyxa-claude-proxy
   dirs        /var/lib/nyxa-claude-cred 0700 nyxa-claude-cred (token placed later by the owner via `claude setup-token`, never here)
-  files       cliSandbox.mjs, credProxy.mjs, runner-claude.mjs, runner.mjs -> /opt/nyxa-mailbox-worker
-  units       nyxa-claude-proxy.service, nyxa-claude-cli.socket, nyxa-claude-cli@.service, nyxa-claude-runner.service
+  files       cliSandbox.mjs, credProxy.mjs, leakScan.mjs, runner-claude.mjs -> /opt/nyxa-mailbox-worker (the Codex runner.mjs is never touched)
+  units       nyxa-claude-proxy.service, nyxa-claude-cli.socket, nyxa-claude-cli@.service, nyxa-claude-runner.service, nyxa-claude-worker.service
+              (worker: no longer waits for the legacy credentials file)
 --verify: hashes, identities, permissions, `systemd-analyze verify`, nothing enabled, timer still paused.
 --rollback: restores the previous runner files/unit from backup, removes the new units/files; identities and cred dir kept.
 Snapshot binding (Codex m-b8614b8e HIGH): every packaged byte is read with `git show <commit>:<path>` from the given repository,
@@ -29,9 +30,11 @@ git = lambda *a: subprocess.run(["git", "--no-replace-objects", "-C", repo, *a],
 assert git("rev-parse", "--verify", f"{commit}^{{commit}}").decode().strip() == commit, "commit not in repo"
 tree = git("rev-parse", f"{commit}^{{tree}}").decode().strip()
 at = lambda p: git("show", f"{commit}:{p}")   # bytes exactly as committed, independent of any working tree
-APPF = ["cliSandbox.mjs", "credProxy.mjs", "runner-claude.mjs", "runner.mjs"]
+NEWF = ["cliSandbox.mjs", "credProxy.mjs", "leakScan.mjs"]
+APPF = NEWF + ["runner-claude.mjs"]
 NEWU = ["nyxa-claude-proxy.service", "nyxa-claude-cli.socket", "nyxa-claude-cli@.service"]
-UNITS = NEWU + ["nyxa-claude-runner.service"]
+OLDU = ["nyxa-claude-runner.service", "nyxa-claude-worker.service"]   # present before, backed up and restored
+UNITS = NEWU + OLDU
 GATE = ["modules/governance/status-ledger/releaseGate.mjs", "modules/governance/status-ledger/evidenceVerifiers.mjs",
         "modules/governance/status-ledger/statusLedger.mjs", "modules/integration/agent-mailbox/agentMailboxV1.mjs"]
 files = {f"app/{n}": at(f"{MW}/{n}") for n in APPF}
@@ -51,11 +54,33 @@ readonly SUBJECT=H6 COMMIT={commit}
 # NYXA admin bundle: Claude worker H6 v3 upgrade, install only (build_claude_worker_h6v3_bundle.py); tree {tree}
 TREE={tree}
 set -u; export LC_ALL=C; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
-UV="/etc/systemd/system/nyxa-claude-proxy.service /etc/systemd/system/nyxa-claude-cli.socket nyxa-claude-cli@verify.service /etc/systemd/system/nyxa-claude-runner.service"
+UV="/etc/systemd/system/nyxa-claude-proxy.service /etc/systemd/system/nyxa-claude-cli.socket nyxa-claude-cli@verify.service /etc/systemd/system/nyxa-claude-runner.service /etc/systemd/system/nyxa-claude-worker.service"
 APP=/opt/nyxa-mailbox-worker; BK=/var/lib/nyxa-admin/backup-claude-worker-h6v3; CRED=/var/lib/nyxa-claude-cred
 die() {{ echo "H6V3_ABORT $*"; exit 7; }}
 # exact expected states only: a failed query (bus error, missing unit) never counts as "paused" or "inactive"
 paused() {{ [ "$(systemctl is-active "$1" 2>/dev/null)" = inactive ] && [ "$(systemctl is-enabled "$1" 2>/dev/null)" = disabled ]; }}
+# Codex m-ee5b5df0 HIGH: the proxy has no [Install] section, systemd calls it "static": nothing can enable it. Only for this unit that counts as off.
+off() {{ paused "$1" && return 0; [ "$1" = nyxa-claude-proxy.service ] && [ "$(systemctl is-active "$1" 2>/dev/null)" = inactive ] && [ "$(systemctl is-enabled "$1" 2>/dev/null)" = static ]; }}
+# Codex m-ee5b5df0 HIGH: an account or group that exists already is only accepted when it is exactly what this bundle would create.
+# account_ok NAME HOME [EXTRA_GROUP]; getent answers 2 for "not there", anything else but 0 is a failed query
+account_ok() {{ local e r n p uid gid g home shell x
+  e=$(getent passwd "$1"); r=$?
+  if [ $r = 2 ]; then getent group "$1" >/dev/null; [ $? = 2 ] || {{ echo "group $1 exists without its account"; return 1; }}; return 0; fi
+  [ $r = 0 ] || {{ echo "account query failed $1"; return 1; }}
+  IFS=: read -r n p uid gid g home shell <<< "$e"
+  [ "$uid" -gt 0 ] && [ "$uid" -lt 1000 ] || {{ echo "$1 is no system account (uid $uid)"; return 1; }}
+  [ "$(getent passwd | awk -F: -v u="$uid" '$3==u' | wc -l)" = 1 ] || {{ echo "$1 shares its uid"; return 1; }}
+  [ "$home" = "$2" ] && [ "$shell" = /usr/sbin/nologin ] || {{ echo "$1 has another home or a login shell"; return 1; }}
+  [ "$(passwd -S "$1" 2>/dev/null | awk '{{print $2}}')" = L ] || {{ echo "$1 has a usable or unknown password state"; return 1; }}
+  x=$(getent group "$1") || {{ echo "$1 has no group of its own"; return 1; }}
+  [ "$(printf %s "$x" | cut -d: -f3)" = "$gid" ] && [ -z "$(printf %s "$x" | cut -d: -f4)" ] || {{ echo "group $1 is not private"; return 1; }}
+  [ -z "$(getent passwd | awk -F: -v g="$gid" -v n="$1" '$4==g && $1!=n')" ] || {{ echo "group $1 is the main group of another account"; return 1; }}
+  for x in $(id -nG "$1"); do [ "$x" = "$1" ] || [ "$x" = "${{3:-$1}}" ] || {{ echo "$1 is in foreign group $x"; return 1; }}; done; return 0; }}
+proxy_group_ok() {{ local e r gid m; e=$(getent group nyxa-claude-proxy); r=$?; [ $r = 2 ] && return 0; [ $r = 0 ] || {{ echo "group query failed"; return 1; }}
+  gid=$(printf %s "$e" | cut -d: -f3); m=$(printf %s "$e" | cut -d: -f4)
+  [ "$gid" -gt 0 ] && [ "$gid" -lt 1000 ] || {{ echo "nyxa-claude-proxy is no system group"; return 1; }}
+  [ -z "$m" ] || [ "$m" = nyxa-claude-cli ] || {{ echo "nyxa-claude-proxy has foreign members: $m"; return 1; }}
+  [ -z "$(getent passwd | awk -F: -v g="$gid" '$4==g')" ] || {{ echo "nyxa-claude-proxy is the main group of an account"; return 1; }}; return 0; }}
 # f523161 HIGH: a unit that is not installed yet (or already removed) is idle when systemd answers not-found + inactive;
 # any other answer, or a failed query, is not idle
 idle() {{ local o; o=$(systemctl show -p LoadState -p ActiveState "$1" 2>/dev/null) || return 1
@@ -88,13 +113,15 @@ case "${{1:-}}" in
   # ADR-0006: no deploy without an independently verified commit; the gate reads its sources itself
   node $W/gate/modules/governance/status-ledger/releaseGate.mjs H6 $COMMIT || {{ echo H6V3_RELEASE_GATE_BLOCK; exit 6; }}
   for u in {" ".join(NEWU)}; do [ -e /etc/systemd/system/$u ] && die "$u already exists"; done
-  for f in cliSandbox.mjs credProxy.mjs; do [ -e $APP/$f ] && die "$APP/$f already exists"; done
+  for f in {" ".join(NEWF)}; do [ -e $APP/$f ] && die "$APP/$f already exists"; done
+  q=$(account_ok nyxa-claude-cred $CRED) || die "identity: $q"; q=$(account_ok nyxa-claude-cli /nonexistent nyxa-claude-proxy) || die "identity: $q"; q=$(proxy_group_ok) || die "identity: $q"
+  if [ -e $CRED ] || [ -L $CRED ]; then [ ! -L $CRED ] && [ -d $CRED ] && [ "$(stat -c '%U %a' $CRED)" = "nyxa-claude-cred 700" ] || die "identity: $CRED is not the expected directory"; fi
   # 31d2d85 HIGH: the backup is staged, checked byte-for-byte against the originals, and only then published with one rename;
   # $BK therefore always holds a complete backup plus its manifest, or does not exist
-  mkdir -m 700 $BK.staging && cp -a $APP/runner-claude.mjs $APP/runner.mjs /etc/systemd/system/nyxa-claude-runner.service $BK.staging/ || die backup-copy
-  ( cd $BK.staging && sha256sum runner-claude.mjs runner.mjs nyxa-claude-runner.service > manifest ) || die backup-manifest
-  for f in runner-claude.mjs runner.mjs; do cmp -s $APP/$f $BK.staging/$f || die "backup-mismatch $f"; done
-  cmp -s /etc/systemd/system/nyxa-claude-runner.service $BK.staging/nyxa-claude-runner.service || die backup-mismatch-unit
+  mkdir -m 700 $BK.staging && cp -a $APP/runner-claude.mjs {" ".join("/etc/systemd/system/" + u for u in OLDU)} $BK.staging/ || die backup-copy
+  ( cd $BK.staging && sha256sum runner-claude.mjs {" ".join(OLDU)} > manifest ) || die backup-manifest
+  cmp -s $APP/runner-claude.mjs $BK.staging/runner-claude.mjs || die "backup-mismatch runner-claude.mjs"
+  for u in {" ".join(OLDU)}; do cmp -s /etc/systemd/system/$u $BK.staging/$u || die "backup-mismatch $u"; done
   echo "$COMMIT" > $BK.staging/commit && sync -f $BK.staging/manifest && mv -T $BK.staging $BK && sync || die backup-publish
   getent group nyxa-claude-proxy >/dev/null || groupadd --system nyxa-claude-proxy || die group
   id nyxa-claude-cred >/dev/null 2>&1 || useradd --system --no-create-home --home-dir $CRED --shell /usr/sbin/nologin --user-group nyxa-claude-cred || die user-cred
@@ -108,7 +135,7 @@ case "${{1:-}}" in
   for u in {" ".join(UNITS)}; do install -o root -g root -m 0644 $W/unit/$u /etc/systemd/system/$u || die "unit $u"; done
   systemctl daemon-reload || die daemon-reload
   systemd-analyze verify $UV >/dev/null 2>&1 || die "systemd-analyze verify exit $?"
-  for u in nyxa-claude-proxy.service nyxa-claude-cli.socket nyxa-claude-runner.path nyxa-claude-worker.timer; do paused $u || die "$u not inactive+disabled"; done
+  for u in nyxa-claude-proxy.service nyxa-claude-cli.socket nyxa-claude-runner.path nyxa-claude-worker.timer; do off $u || die "$u not off"; done
   q=$(quiescent) || die "H6 not quiescent after install: $q"
   touch $BK/complete && sync || die marker
   echo "H6V3_INSTALLED commit=$COMMIT nothing enabled; token present: $([ -s $CRED/oauth-token ] && echo yes || echo no)";;
@@ -121,7 +148,7 @@ case "${{1:-}}" in
   runuser -u nyxa-claude-cli -- test -r $CRED/oauth-token 2>/dev/null && {{ echo H6V3_VERIFY_FAIL cli-reads-credential; exit 1; }}
   runuser -u nyxa-claude-cli -- test -r /var/lib/nyxa-claude-spool/jobs 2>/dev/null && {{ echo H6V3_VERIFY_FAIL cli-reads-spool; exit 1; }}
   # m-096f1294 HIGH: every unit of the install provably inactive AND disabled; verifier judged by its exit status
-  for u in nyxa-claude-proxy.service nyxa-claude-cli.socket nyxa-claude-runner.path nyxa-claude-worker.timer; do paused $u || {{ echo "H6V3_VERIFY_FAIL $u not inactive+disabled"; exit 1; }}; done
+  for u in nyxa-claude-proxy.service nyxa-claude-cli.socket nyxa-claude-runner.path nyxa-claude-worker.timer; do off $u || {{ echo "H6V3_VERIFY_FAIL $u not off"; exit 1; }}; done
   q=$(quiescent) || {{ echo "H6V3_VERIFY_FAIL not quiescent: $q"; exit 1; }}
   systemd-analyze verify $UV >/dev/null 2>&1 || {{ echo "H6V3_VERIFY_FAIL systemd-analyze exit $?"; exit 1; }}
   [ "$(cat $BK/commit 2>/dev/null)" = "$COMMIT" ] && [ -e $BK/complete ] || {{ echo H6V3_VERIFY_FAIL install-incomplete-or-other-commit; exit 1; }}
@@ -139,12 +166,12 @@ case "${{1:-}}" in
   systemctl stop 'nyxa-claude-cli@*.service' 2>/dev/null
   q=$(quiescent) || {{ echo "H6V3_ROLLBACK_NOT_QUIESCENT_backup_kept $q"; exit 1; }}
   RB=0
-  for f in runner-claude.mjs runner.mjs; do [ -e $BK/$f ] && {{ install -o root -g root -m 0644 $BK/$f $APP/$f || RB=1; }}; done
-  [ -e $BK/nyxa-claude-runner.service ] && {{ install -o root -g root -m 0644 $BK/nyxa-claude-runner.service /etc/systemd/system/nyxa-claude-runner.service || RB=1; }}
-  rm -f {" ".join("/etc/systemd/system/" + u for u in NEWU)} $APP/cliSandbox.mjs $APP/credProxy.mjs || RB=1
+  install -o root -g root -m 0644 $BK/runner-claude.mjs $APP/runner-claude.mjs || RB=1
+  for u in {" ".join(OLDU)}; do install -o root -g root -m 0644 $BK/$u /etc/systemd/system/$u || RB=1; done
+  rm -f {" ".join("/etc/systemd/system/" + u for u in NEWU)} {" ".join("$APP/" + f for f in NEWF)} || RB=1
   systemctl daemon-reload || RB=1
-  for f in runner-claude.mjs runner.mjs; do cmp -s $BK/$f $APP/$f || RB=1; done
-  cmp -s $BK/nyxa-claude-runner.service /etc/systemd/system/nyxa-claude-runner.service || RB=1
+  cmp -s $BK/runner-claude.mjs $APP/runner-claude.mjs || RB=1
+  for u in {" ".join(OLDU)}; do cmp -s $BK/$u /etc/systemd/system/$u || RB=1; done
   q=$(quiescent) || RB=1
   [ $RB = 0 ] || {{ echo H6V3_ROLLBACK_INCOMPLETE_backup_kept; exit 1; }}
   mv $BK $BK.rolled-back-$(date -u +%s) || {{ echo H6V3_ROLLBACK_RETIRE_FAILED; exit 1; }}; echo H6V3_ROLLED_BACK_identities_and_cred_dir_kept;;
