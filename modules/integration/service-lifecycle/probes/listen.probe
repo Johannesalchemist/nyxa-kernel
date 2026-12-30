@@ -1,15 +1,18 @@
 #!/bin/bash
-# Functional probe: every TCP port the unit's processes listened on BEFORE the change (baseline recorded by lc_begin) listens again AND accepts a connection.
+# Functional probe: every TCP address:port the unit's processes listened on BEFORE the change (baseline recorded by lc_begin) listens again AND accepts a connection there.
+# Found live 2026-12-30: both bridges listen on the Tailscale address only; asking 127.0.0.1 could never succeed.
 # Virtual cgroup files report size 0: they are read, never tested with -s. No baseline => fail closed (an arbitrary listener proves nothing).
 U=$(basename "$0" .probe); CG=$(systemctl show -p ControlGroup --value "$U" 2>/dev/null); P=${CG_ROOT:-/sys/fs/cgroup}$CG/cgroup.procs
 pids() { [ -n "$CG" ] && [ -r "$P" ] && cat "$P"; }
-ports() { local pid; for pid in $(pids); do ss -H -tlnp 2>/dev/null | grep "pid=$pid," | awk '{print $4}' | sed 's/.*://'; done | sort -un; }
-if [ "${1:-}" = baseline ]; then ports; exit 0; fi
+listeners() { local pid; for pid in $(pids); do ss -H -tlnp 2>/dev/null | grep "pid=$pid," | awk '{print $4}'; done | sort -u; }
+if [ "${1:-}" = baseline ]; then listeners; exit 0; fi
 [ -n "$(pids)" ] || { echo NO_PROCESS >&2; exit 1; }
 [ -n "${LC_BASELINE:-}" ] || { echo NO_BASELINE >&2; exit 1; }
-for want in $LC_BASELINE; do   # empty/invalid patterns never pass (an empty pattern would match every line)
-  [[ "$want" =~ ^[0-9]+$ ]] && [ "$want" -ge 1 ] && [ "$want" -le 65535 ] || { echo "INVALID_BASELINE_PORT $want" >&2; exit 1; }
-  ports | grep -qx "$want" || { echo "BASELINE_PORT_MISSING $want" >&2; exit 1; }
-  timeout 3 bash -c "exec 3<>/dev/tcp/127.0.0.1/$want" 2>/dev/null || { echo "PORT_NOT_ACCEPTING $want" >&2; exit 1; }
+RE='^(\*|[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+|\[[0-9A-Fa-f:.]+\])(%[A-Za-z0-9._-]+)?:([0-9]{1,5})$'
+set -f; for want in $LC_BASELINE; do   # set -f: "*:80" is an address, not a file pattern; empty/invalid patterns never pass
+  [[ "$want" =~ $RE ]] && [ "${BASH_REMATCH[3]}" -ge 1 ] && [ "${BASH_REMATCH[3]}" -le 65535 ] || { echo "INVALID_BASELINE_LISTENER $want" >&2; exit 1; }
+  port=${BASH_REMATCH[3]}; host=${BASH_REMATCH[1]}; case "$host" in '*'|0.0.0.0) host=127.0.0.1;; '[::]') host=::1;; '['*) host=${host#[}; host=${host%]};; esac
+  listeners | grep -qxF -- "$want" || { echo "BASELINE_LISTENER_MISSING $want" >&2; exit 1; }
+  timeout 3 bash -c 'exec 3<>"/dev/tcp/$1/$2"' x "$host" "$port" 2>/dev/null || { echo "LISTENER_NOT_ACCEPTING $want" >&2; exit 1; }
 done
 exit 0

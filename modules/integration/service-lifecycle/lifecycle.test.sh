@@ -98,7 +98,7 @@ cat > $PB/bin/systemctl <<'EOS'
 EOS
 cat > $PB/bin/ss <<'EOS'
 #!/bin/bash
-case "$*" in *-tlnp*) echo "LISTEN 0 4096 127.0.0.1:${FAKE_PORT:-1} 0.0.0.0:* users:((\"node\",pid=4242,fd=3))";; *established*) [ -n "${FAKE_EST:-}" ] && echo "0 0 10.0.0.1:5 ${FAKE_PEER:-1.2.3.4}:${FAKE_EST} users:((\"node\",pid=4242,fd=3))";; esac
+case "$*" in *-tlnp*) echo "LISTEN 0 4096 ${FAKE_ADDR:-127.0.0.1}:${FAKE_PORT:-1} 0.0.0.0:* users:((\"node\",pid=4242,fd=3))";; *established*) [ -n "${FAKE_EST:-}" ] && echo "0 0 10.0.0.1:5 ${FAKE_PEER:-1.2.3.4}:${FAKE_EST} users:((\"node\",pid=4242,fd=3))";; esac
 EOS
 cat > $PB/bin/journalctl <<'EOS'
 #!/bin/bash
@@ -111,15 +111,15 @@ for i in 1 2 3 4 5 6 7 8 9 10; do [ -s $PB/port ] && break; /bin/sleep 0.2; done
 PORT=$(cat $PB/port 2>/dev/null); PX="PATH=$PB/bin:$PATH CG_ROOT=$PB/cg"
 if [ -n "$PORT" ]; then   # positive socket tests need a working loopback listener; an empty port must never turn into an accidental pass (Codex m-c853b3bb)
 O=$(env $PX FAKE_PORT=$PORT bash $PB/x.service.probe baseline 2>&1; echo rc=$?)
-[ "$(echo "$O" | head -1)" = "$PORT" ] && ok "listen probe: baseline mode reports the unit's own listening port (exact)" || bad "listen baseline" "$O"
-O=$(env $PX FAKE_PORT=$PORT LC_BASELINE=$PORT bash $PB/x.service.probe 2>&1; echo rc=$?)
+[ "$(echo "$O" | head -1)" = "127.0.0.1:$PORT" ] && ok "listen probe: baseline mode reports the unit's own listening address and port (exact)" || bad "listen baseline" "$O"
+O=$(env $PX FAKE_PORT=$PORT LC_BASELINE=127.0.0.1:$PORT bash $PB/x.service.probe 2>&1; echo rc=$?)
 has "$O" rc=0 && ok "listen probe: baseline port listens again and accepts" || bad "listen probe" "$O"
-O=$(env $PX FAKE_PORT=$PORT LC_BASELINE="$PORT 9" bash $PB/x.service.probe 2>&1; echo rc=$?)
-has "$O" "BASELINE_PORT_MISSING 9" && has "$O" rc=1 && ok "listen probe: a different/other listener than before is refused" || bad "listen other" "$O"
+O=$(env $PX FAKE_PORT=$PORT LC_BASELINE="127.0.0.1:$PORT 127.0.0.1:9" bash $PB/x.service.probe 2>&1; echo rc=$?)
+has "$O" "BASELINE_LISTENER_MISSING 127.0.0.1:9" && has "$O" rc=1 && ok "listen probe: a different/other listener than before is refused" || bad "listen other" "$O"
 else skip "listen probe positive/accept tests (3)" "no loopback listener could be opened in this environment (socket EPERM)"; fi
 O=$(env $PX FAKE_PORT=${PORT:-1} bash $PB/x.service.probe 2>&1; echo rc=$?)
 has "$O" "NO_BASELINE" && has "$O" rc=1 && ok "listen probe: no baseline => fail closed (an arbitrary listener is not proof)" || bad "listen nobaseline" "$O"
-O=$(env $PX FAKE_PORT=1 LC_BASELINE=1 bash $PB/x.service.probe 2>&1; echo rc=$?)
+O=$(env $PX FAKE_PORT=1 LC_BASELINE=127.0.0.1:1 bash $PB/x.service.probe 2>&1; echo rc=$?)
 has "$O" rc=1 && ok "listen probe: listener that does not answer fails" || bad "listen probe neg" "$O"
 O=$(env $PX FAKE_UNIT=y FAKE_EST=443 bash $PB/y.service.probe baseline 2>&1; echo rc=$?)
 [ "$(echo "$O" | head -1)" = "1.2.3.4:443" ] && ok "established probe: baseline records the exact peer address:port" || bad "est baseline" "$O"
@@ -229,8 +229,8 @@ has "$O" "LC_WRITE_FAILED baseline" && ! has "$O" "rc=0" && has "$O" "k1.service
 O=$(run 'chmod() { case "$*" in *meta) return 1;; esac; command chmod "$@"; }; stop_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2; ls $LC_DIR | grep -c "tx"')
 has "$O" "LC_WRITE_FAILED meta/state" && ! has "$O" "rc=0" && has "$O" "k1.service active" && ok "meta/state write failure at begin: no consumer stopped, no transaction left" || bad "meta write inj" "$O"
 # 28 invalid listen baseline patterns are refused explicitly (no empty-pattern pass)
-if [ -n "$PORT" ]; then for BADP in "abc" "0" "70000" "1.2" ; do O=$(env $PX FAKE_PORT=$PORT LC_BASELINE="$BADP" bash $PB/x.service.probe 2>&1; echo rc=$?); has "$O" "INVALID_BASELINE_PORT" && has "$O" rc=1 && ok "listen probe: invalid baseline '$BADP' refused" || bad "listen invalid $BADP" "$O"; done
-else for BADP in "abc" "0" "70000" "1.2"; do O=$(env $PX FAKE_PORT=1 LC_BASELINE="$BADP" bash $PB/x.service.probe 2>&1; echo rc=$?); has "$O" "INVALID_BASELINE_PORT" && ok "listen probe: invalid baseline '$BADP' refused (no socket needed)" || bad "listen invalid $BADP" "$O"; done; fi
+if [ -n "$PORT" ]; then for BADP in "abc" "4711" "127.0.0.1:0" "127.0.0.1:70000" "1.2:80" "*" ; do O=$(env $PX FAKE_PORT=$PORT LC_BASELINE="$BADP" bash $PB/x.service.probe 2>&1; echo rc=$?); has "$O" "INVALID_BASELINE_LISTENER" && has "$O" rc=1 && ok "listen probe: invalid baseline '$BADP' refused" || bad "listen invalid $BADP" "$O"; done
+else for BADP in "abc" "4711" "127.0.0.1:0" "127.0.0.1:70000" "1.2:80" "*"; do O=$(env $PX FAKE_PORT=1 LC_BASELINE="$BADP" bash $PB/x.service.probe 2>&1; echo rc=$?); has "$O" "INVALID_BASELINE_LISTENER" && ok "listen probe: invalid baseline '$BADP' refused (no socket needed)" || bad "listen invalid $BADP" "$O"; done; fi
 # 29 a stop that fails half way starts the already stopped consumers again (2026-12-27)
 SF='eval "__orig_$(declare -f systemctl)"; systemctl() { if [ "$1" = stop ] && [ "$2" = rem.service ]; then return ${SRC:-1}; fi; __orig_systemctl "$@"; }'
 O=$(run "$SF"'; stop_all; echo rc=$?; cat $ST | cut -d" " -f1,2; ls $LC_DIR')
@@ -285,6 +285,17 @@ LIB=$HERE/../order-chain/install/lib_runtime_consumers.sh; mkdir -p $W/pr/1 $W/p
 O=$(bash -c ". $LIB; RT=/rt PROC=$W/pr CONSUMER_SELF_PID=1 runtime_consumers; echo rc=\$?; RT=/rt PROC=$W/none runtime_consumers; echo rc2=\$?; RT= PROC=$W/pr CONSUMER_SELF_PID=1 runtime_consumers; echo rc3=\$?" 2>&1)
 has "$O" "^a.service" && has "$O" "rc=0" && has "$O" "rc2=1" && has "$O" "rc3=1" && ok "consumer discovery: finds by command line, unreadable /proc or missing runtime path is a failure" || bad "discovery lib" "$O"
 O=$(run 'eval "$(declare -f units | sed "1s/units/units0/")"; units() { echo "bash: /proc/4711/cmdline: No such file" >&2; units0; }; stop_all; echo rc=$?; restart_all; echo rc2=$?'); has "$O" "rc=0" && has "$O" "rc2=0" && ! has "$O" "LC_UNIT_NAME_INVALID" && ok "a message on stderr during discovery never becomes a unit name" || bad "discovery stderr" "$O"
+# 36 found live 2026-12-30 while preparing the gate package
+O=$(run 'setf k1.service 5 disabled; stop_all >/dev/null; [ "$(f k1.service 2)" = inactive ] || echo NOTSTOPPED; restart_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2')
+has "$O" "START k1.service" && has "$O" "rc=0" && has "$O" "k1.service active" && ! has "$O" "ADMIN_DECISION" && ok "a unit that ran with autostart off before the change is started again" || bad "disabled before" "$O"
+O=$(run 'stop_all >/dev/null; setf k1.service 5 disabled; restart_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2')
+has "$O" "ADMIN_DECISION_RESPECTED k1.service" && has "$O" "rc=3" && has "$O" "k1.service inactive" && ok "a unit disabled DURING the change stays off (admin decision)" || bad "disabled during" "$O"
+O=$(run 'setf k1.service 5 masked; stop_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2; ls $LC_DIR | grep -c tx')
+has "$O" "LC_NOT_RESTARTABLE k1.service" && has "$O" "rc=22" && has "$O" "k1.service active" && [ "$(echo "$O" | tail -1)" = 0 ] && ok "a running unit that could not be started again: refused, nothing stopped" || bad "masked before" "$O"
+O=$(run 'printf "#!/bin/sh\n[ \"\$1\" = baseline ] && { echo x; exit 0; }\nexit 1\n" > $LC_PROBE_DIR/k1.service.probe; chmod +x $LC_PROBE_DIR/k1.service.probe; stop_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2; ls $LC_DIR | grep -c tx')
+has "$O" "LC_PROBE_FAILS_BEFORE_CHANGE k1.service" && has "$O" "rc=22" && has "$O" "k1.service active" && [ "$(echo "$O" | tail -1)" = 0 ] && ok "a check that rejects the unchanged service: refused, nothing stopped" || bad "probe before" "$O"
+if [ -n "$PORT" ]; then O=$(env $PX FAKE_ADDR='*' FAKE_PORT=$PORT LC_BASELINE="*:$PORT" bash $PB/x.service.probe 2>&1; echo rc=$?); has "$O" rc=0 && ok "listen probe: wildcard listener is asked on loopback" || bad "listen wildcard" "$O"
+O=$(env $PX FAKE_PORT=$PORT LC_BASELINE="100.64.0.9:$PORT" bash $PB/x.service.probe 2>&1; echo rc=$?); has "$O" "BASELINE_LISTENER_MISSING" && ok "listen probe: same port on another address than before is refused" || bad "listen address" "$O"; fi
 # 20 production variant of the limit bundle (built without --test-root; only static properties, nothing is executed)
 PROD=$W/prod-limit.sh
 if python3 -I $HERE/../agent-mailbox/install/build_mailbox_limit_bundle.py $PROD >/dev/null 2>&1; then

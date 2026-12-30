@@ -22,6 +22,9 @@ Status: ENTWICKLUNGSNACHWEIS, **nicht installiert**. Freigabe zum Bauen und Test
 4. `m-dbaf655e…` (Commit `9cc6e5a`): REVIEW_COMPLETED. **Gate:** beide Prüfsummen nachvollzogen, kein blockierender Befund. **Paket:** Nein, vier Befunde (Sicherung bei gleichzeitigen Läufen, Verknüpfungen statt Dateien, ungeprüftes Arbeitsverzeichnis und Verhaltensprobe, falsche Erfolgsmeldung bei der Rücknahme). Alle behoben und mit Tests belegt, von Codex noch nicht nachgeprüft.
 5. `m-e8a0c35e…` (Commit `96cbbbb`): REVIEW_COMPLETED. Die vier Befunde aus Nr. 4 sind geschlossen. **Nein** wegen zweier neuer: Die Verhaltensprobe übersah einen Fehlercode von Node (mittel), und die automatische Rücknahme konnte unter einem unbekannten Dienst arbeiten (schwer, in `service-lifecycle`). Beide behoben mit Tests, von Codex noch nicht nachgeprüft.
 
+6. `m-9afa4e91…`, `m-153c937a…` (Commits `e6af42e`, `019b610`): **GO** für Gate-Paket und Lifecycle.
+**Trotz GO nicht vorgelegt (30.12.2026):** Beim Abgleich mit den laufenden Diensten fand Claude zwei Fehler im Lifecycle, die weder Codex noch die Tests zeigten. `nyxa-claude-mcp-bridge-bound` läuft mit ausgeschaltetem Autostart und wäre gestoppt, aber nicht wieder gestartet worden. Und die Funktionsprobe fragte 127.0.0.1, beide Bridges lauschen nur auf der Tailscale-Adresse. Beide behoben; zusätzlich muss jede Probe jetzt VOR dem Stoppen am laufenden Dienst bestehen. Neue Prüfung durch Codex offen.
+
 ## Installationspaket (vorbereitet, nicht installiert)
 `build_gamma_hardening_bundle.py <out.sh>` erzeugt das Admin-Paket. Es enthält nur `harden_gamma.py`, patcht die Live-Datei und nimmt ausschließlich das geprüfte Ergebnis an. Vorher und nachher laufen 13 Verhaltensproben, bei Fehlern kommt das alte Gate byte-genau zurück. Sandbox-Test: `bundle.test.sh <Live-Runtime>` 28/28 auf Server B.
 
