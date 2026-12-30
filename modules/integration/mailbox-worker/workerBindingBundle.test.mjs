@@ -29,3 +29,10 @@ test("WORKER BUNDLE: same inputs give identical bundle bytes", () => {
   const c = setup(), o2 = path.join(c.root, "b2.sh"); assert.equal(spawnSync("python3", ["-I", path.join(HERE, "install/build_codex_binding_bundle.py"), REPO, COMMIT, o2, "--test-root", c.root]).status, 0);
   assert.equal(fs.readFileSync(o2, "utf8"), fs.readFileSync(c.out, "utf8"));
 });
+test("rolling back the timer can be repeated after every partial failure, and the reload is never skipped (Codex m-3bb3e804)", () => {
+  const c = setup(), tf = path.join(c.root, "etc/systemd/system/nyxa-codex-runner.timer"), log = path.join(c.root, "sc.log"), sc = path.join(c.root, "sc.sh"); assert.equal(sh(c.out, "--apply").status, 0);
+  const run = (fail) => { fs.writeFileSync(sc, `#!/bin/sh\necho "$1" >> ${log}\n[ "$1" = "${fail}" ] && exit 1\nexit 0\n`, { mode: 0o755 }); fs.writeFileSync(log, ""); const r = spawnSync("bash", [c.out, "--rollback"], { encoding: "utf8", env: { ...process.env, CXB_TEST_SC: sc } }); return [r.status, r.stdout, fs.readFileSync(log, "utf8")]; };
+  fs.writeFileSync(tf + ".cxb-new", "partial");
+  let [s, o] = run("disable"); assert.equal(s, 1); assert.match(o, /timer-not-switched-off/); assert.ok(fs.existsSync(tf), "file kept for the next attempt"); assert.equal(fs.existsSync(tf + ".cxb-new"), false);
+  let l; [s, o, l] = run("daemon-reload"); assert.equal(s, 1); assert.match(o, /INCOMPLETE daemon-reload/); assert.equal(fs.existsSync(tf), false);
+  [s, o, l] = run("none"); assert.equal(s, 0, o); assert.match(l, /daemon-reload/, "reload runs although the file is already gone"); assert.match(o, /CXB_ROLLED_BACK/); });
