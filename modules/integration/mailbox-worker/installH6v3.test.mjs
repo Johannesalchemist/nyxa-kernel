@@ -142,3 +142,17 @@ test("H6 (m-99a45fde HIGH): an empty answer is a failed query, and created ident
   assert.match(sh(b, ["gid_ok", "proxy_group_ok"], "proxy_group_ok", env)[1], /query failed/); assert.equal(sh(b, ["gid_ok", "proxy_group_ok"], "proxy_group_ok", env)[0], 1);
   assert.equal(sh(b, ["gid_ok", "account_ok"], "account_ok nyxa-claude-cred /x", env)[0], 1); assert.match(sh(b, ["gid_ok", "account_ok", "proxy_group_ok", "identities_ok"], "identities_ok", env)[1], /missing/);
   const ap = b.slice(b.indexOf("--apply)"), b.indexOf("--verify)")); assert.ok(ap.indexOf("identities_ok") > ap.indexOf("usermod -a") && ap.indexOf("identities_ok") < ap.indexOf("$CRED || die cred-dir")); assert.match(b.slice(b.indexOf("--verify)")), /identities_ok/); fs.rmSync(d, { recursive: true, force: true }); });
+// Codex m-5c0e6bba HIGH: the group list shows the proxy group with a foreign member while the lookup by name answers 2 ("not there")
+test("H6 (m-5c0e6bba HIGH): after creation a lookup by name that finds nothing is a failure, before creation it is not", () => {
+  const b = bundleAt(), d = fs.mkdtempSync(path.join(os.tmpdir(), "h6m-")), names = ["gid_ok", "account_ok", "proxy_group_ok", "identities_ok"], A = "nyxa-claude-cred", C = "nyxa-claude-cli", P = "nyxa-claude-proxy";
+  // MISS names a lookup ("group nyxa-claude-proxy") that answers 2; MISS_AFTER lets the first n lookups of it succeed
+  fs.writeFileSync(path.join(d, "getent"), `#!/bin/bash\nf=$FAKE/$1; [ -z "\${2:-}" ] && { cat $f; exit 0; }\nif [ "$1 $2" = "\${MISS:-}" ]; then n=$(cat $FAKE/n 2>/dev/null || echo 0); echo $((n+1)) > $FAKE/n; [ $n -lt \${MISS_AFTER:-0} ] || exit 2; fi\ngrep "^$2:" $f || exit 2\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(d, "id"), `#!/bin/bash\ncase "$2" in ${C}) echo "${C} ${P}";; *) echo "$2";; esac\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(d, "passwd"), `#!/bin/bash\necho "$2 L x"\n`, { mode: 0o755 });
+  const run = (member, env = {}, call = "identities_ok") => { const f = path.join(d, String(Math.random())); fs.mkdirSync(f);
+    fs.writeFileSync(path.join(f, "passwd"), `root:x:0:0::/root:/bin/bash\n${A}:x:899:899::/cred:/usr/sbin/nologin\n${C}:x:900:900::/nonexistent:/usr/sbin/nologin\n`); fs.writeFileSync(path.join(f, "group"), `root:x:0:\n${A}:x:899:\n${C}:x:900:\n${P}:x:901:${member}\n`);
+    return sh(b, names, call, { PATH: `${d}:/usr/bin:/bin`, FAKE: f, CRED: "/cred", ...env }); };
+  assert.deepEqual(run(C), [0, ""], "positive control"); assert.match(run(`${C},mallory`)[1], /foreign members/);
+  const [c, o] = run(`${C},mallory`, { MISS: `group ${P}` }); assert.notEqual(c, 0); assert.match(o, /group query failed/);
+  for (const n of [A, C]) { const [c2, o2] = run(C, { MISS: `passwd ${n}`, MISS_AFTER: "1" }); assert.notEqual(c2, 0, n); assert.match(o2, /account query failed/); }
+  assert.equal(run(C, { MISS: `group ${P}` }, "proxy_group_ok")[0], 0, "before creation: absent is fine"); fs.rmSync(d, { recursive: true, force: true }); });

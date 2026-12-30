@@ -66,10 +66,11 @@ off() {{ paused "$1" && return 0; [ "$1" = nyxa-claude-proxy.service ] && [ "$(s
 gid_ok() {{ local a g; a=$(getent group) && [ -n "$a" ] || {{ echo "group list not readable"; return 1; }}; g=$(printf '%s\n' "$a" | awk -F: -v n="$1" '$1==n{{print $3}}')
   [[ "$g" =~ ^[0-9]+$ ]] && [ "$g" -gt 0 ] && [ "$g" -lt 1000 ] || {{ echo "$1 is no system group"; return 1; }}
   [ "$(printf '%s\n' "$a" | awk -F: -v g="$g" '$3==g' | wc -l)" = 1 ] || {{ echo "$1 shares its gid"; return 1; }}; }}
+# Codex m-5c0e6bba HIGH: "not there" is a good answer only before creation. identities_ok sets MUST=1, then the lookup by name has to succeed.
 # account_ok NAME HOME [EXTRA_GROUP]; getent answers 2 for "not there", anything else but 0 is a failed query
 account_ok() {{ local e r n p uid gid g home shell x all
   e=$(getent passwd "$1"); r=$?
-  if [ $r = 2 ]; then getent group "$1" >/dev/null; [ $? = 2 ] || {{ echo "group $1 exists without its account"; return 1; }}; return 0; fi
+  if [ $r = 2 ] && [ -z "${{MUST:-}}" ]; then getent group "$1" >/dev/null; [ $? = 2 ] || {{ echo "group $1 exists without its account"; return 1; }}; return 0; fi
   [ $r = 0 ] && [ -n "$e" ] || {{ echo "account query failed $1"; return 1; }}
   all=$(getent passwd) && [ -n "$all" ] || {{ echo "account list not readable"; return 1; }}
   IFS=: read -r n p uid gid g home shell <<< "$e"
@@ -82,13 +83,13 @@ account_ok() {{ local e r n p uid gid g home shell x all
   [ -z "$(printf '%s\n' "$all" | awk -F: -v g="$gid" -v n="$1" '$4==g && $1!=n')" ] || {{ echo "group $1 is the main group of another account"; return 1; }}
   x=$(id -nG "$1") && [ -n "$x" ] || {{ echo "groups of $1 not readable"; return 1; }}
   for x in $x; do [ "$x" = "$1" ] || [ "$x" = "${{3:-$1}}" ] || {{ echo "$1 is in foreign group $x"; return 1; }}; done; return 0; }}
-proxy_group_ok() {{ local e r gid m all; e=$(getent group nyxa-claude-proxy); r=$?; [ $r = 2 ] && return 0; [ $r = 0 ] && [ -n "$e" ] || {{ echo "group query failed"; return 1; }}
+proxy_group_ok() {{ local e r gid m all; e=$(getent group nyxa-claude-proxy); r=$?; [ $r = 2 ] && [ -z "${{MUST:-}}" ] && return 0; [ $r = 0 ] && [ -n "$e" ] || {{ echo "group query failed"; return 1; }}
   gid=$(printf %s "$e" | cut -d: -f3); m=$(printf %s "$e" | cut -d: -f4)
   gid_ok nyxa-claude-proxy || return 1; all=$(getent passwd) && [ -n "$all" ] || {{ echo "account list not readable"; return 1; }}
   [ -z "$m" ] || [ "$m" = nyxa-claude-cli ] || {{ echo "nyxa-claude-proxy has foreign members: $m"; return 1; }}
   [ -z "$(printf '%s\n' "$all" | awk -F: -v g="$gid" '$4==g')" ] || {{ echo "nyxa-claude-proxy is the main group of an account"; return 1; }}; return 0; }}
 # Codex m-99a45fde HIGH: after creation everything must exist and pass the same checks again; an empty answer is a failed query
-identities_ok() {{ local n x; for n in nyxa-claude-cred nyxa-claude-cli; do x=$(getent passwd $n) && [ -n "$x" ] || {{ echo "$n missing"; return 1; }}; done
+identities_ok() {{ local n x MUST=1; for n in nyxa-claude-cred nyxa-claude-cli; do x=$(getent passwd $n) && [ -n "$x" ] || {{ echo "$n missing"; return 1; }}; done
   gid_ok nyxa-claude-proxy && gid_ok nyxa-claude-cred && gid_ok nyxa-claude-cli && account_ok nyxa-claude-cred $CRED && account_ok nyxa-claude-cli /nonexistent nyxa-claude-proxy && proxy_group_ok || return 1
   x=$(id -nG nyxa-claude-cred) && [ "$x" = nyxa-claude-cred ] || {{ echo "nyxa-claude-cred groups"; return 1; }}
   x=$(id -nG nyxa-claude-cli) && [ "$(printf '%s\\n' $x | sort | tr '\\n' ' ')" = "nyxa-claude-cli nyxa-claude-proxy " ] || {{ echo "nyxa-claude-cli groups"; return 1; }}
