@@ -10,6 +10,7 @@ for n in $DIRS; do s=$H/$n; t=$D/$n
   [ -d "$s" ] || { echo "FEHLT $n"; rc=1; continue; }
   if find /proc/[0-9]*/fd /proc/[0-9]*/cwd -maxdepth 1 -lname "$s*" 2>/dev/null | grep -q .; then echo "IN_BENUTZUNG $n"; rc=1; continue; fi
   if [ -n "$(find "$s" ! -readable -print -quit 2>/dev/null)" ]; then echo "NICHT_LESBAR $n"; rc=1; continue; fi
+  if [ -n "$(find "$s" ! -user "$(id -un)" -print -quit)" ]; then echo "FREMDER_BESITZER $n"; rc=1; continue; fi   # jo cannot keep another owner
   rsync -aHAX --delete "$s/" "$t/" || { echo "KOPIE_FEHLER $n"; rc=1; continue; }
   diff=$(rsync -aHAXnci --delete "$s/" "$t/") || { echo "VERGLEICH_FEHLER $n"; rc=1; continue; }
   [ -z "$diff" ] || { echo "UNGLEICH $n"; rc=1; continue; }
