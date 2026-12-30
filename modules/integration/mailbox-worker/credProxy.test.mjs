@@ -10,8 +10,9 @@ async function withProxy(upstream, fn, extra = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cp-")); const sock = path.join(dir, "s"); const logs = [];
   const s = createProxy({ loadToken: () => TOKEN, upstream, log: (o) => logs.push(JSON.stringify(o)), ...extra });
   await new Promise((r) => s.listen(sock, r));
+  // one connection per call: node sends a GET body without length, the server reads it as a second, broken request and closes; a reused connection would then fail the next call
   const call = (method, p, body = VALID, headers = {}) => new Promise((resolve) => {
-    const q = http.request({ socketPath: sock, method, path: p, headers: { "content-type": "application/json", ...headers } }, (r) => {
+    const q = http.request({ agent: false, socketPath: sock, method, path: p, headers: { "content-type": "application/json", ...headers } }, (r) => {
       const c = []; r.on("data", (d) => c.push(d)); r.on("end", () => resolve({ status: r.statusCode, headers: r.headers, body: Buffer.concat(c).toString() })); });
     q.on("error", (e) => resolve({ status: 0, body: String(e) })); q.end(body); });
   try { await fn(call, logs); } finally { s.close(); fs.rmSync(dir, { recursive: true, force: true }); }

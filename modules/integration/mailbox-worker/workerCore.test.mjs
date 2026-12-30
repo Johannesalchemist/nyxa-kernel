@@ -71,7 +71,7 @@ test("fail closed: wrong identity, inbox error, unreadable budget", async () => 
   assert.equal((await pollOnce({ client: client(mb), spool })).budget_exhausted, true);
 });
 test("RT M5: retries count against the daily budget; oversize body declined; notices ignored", async () => {
-  const { mb, spool } = setup(); const s = await ask(mb); let t = Date.now();
+  const { mb, spool } = setup(); const s = await ask(mb); let t = Date.now(); if (new Date(t + 40 * 60_000).getUTCDate() !== new Date(t).getUTCDate()) t += 41 * 60_000;   // the budget is per UTC day: do not cross midnight in the middle of the test
   await pollOnce({ client: client(mb), spool, now: t, opts: { maxRunsPerDay: 2 } });
   t += 16 * 60_000; await pollOnce({ client: client(mb), spool, now: t, opts: { maxRunsPerDay: 2 } }); await pollOnce({ client: client(mb), spool, now: t + 1, opts: { maxRunsPerDay: 2 } });
   t += 16 * 60_000; await pollOnce({ client: client(mb), spool, now: t, opts: { maxRunsPerDay: 2 } });
