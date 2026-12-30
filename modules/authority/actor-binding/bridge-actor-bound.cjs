@@ -281,6 +281,7 @@ app.post("/mcp", async (req, res) => {
   }
   touchSession(existing);
   if (!sid && (req.body?.method !== "initialize" || req.body?.jsonrpc !== "2.0")) {
+    audit("session_missing", { node: ident.nodeStableId, method: req.method });
     res.status(400).json({ jsonrpc: "2.0", error: { code: -32600, message: "Initialize first" }, id: null });
     return;
   }

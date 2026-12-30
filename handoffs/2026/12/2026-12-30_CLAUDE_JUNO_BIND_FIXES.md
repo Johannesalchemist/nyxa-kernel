@@ -24,5 +24,16 @@ Grenze: Apache, systemd und curl sind in der Sandbox nachgebildet. Der echte Weg
 modules/authority/actor-binding: bridge-actor-bound.cjs, tailscaleIdentity.cjs, attestedTransport.test.mjs, SHA256SUMS (enthielt für zwei Dateien schon veraltete Werte)
 modules/authority/juno-binding/deploy: juno_access_bundle.sh.tmpl, sandbox_test.sh
 
+## Zweite Prüfung: Codex m-a80c0283 zu 682127d, Urteil NO
+Geschlossen: Begrenzung der Anfragen, .new-Datei, Unterscheidung der 403-Antworten. Codex hat den Sandbox-Test selbst ausgeführt (PASS). Danach geändert, vom Autor getestet:
+| Befund | Änderung |
+|---|---|
+| HIGH, Include in anderer Schreibweise | Include bleibt immer, wenn der vhost nicht zurückgesetzt wurde |
+| HIGH, fehlendes Protokoll gilt als Erfolg | Protokoll wird geprüft; fehlt es oder ist es ungültig, ändert der Rollback nichts und der Marker bleibt |
+| HIGH, ersetztes Verzeichnis wird beim zweiten Rollback gelöscht | made-* hält Gerät und Inode fest, gone-* das Löschen |
+| MEDIUM, unklare Antwort von is-enabled | nur "disabled" und "inactive" oder "failed" gelten als beendet |
+| PARTIAL, POST ohne Sitzung | session_missing wird protokolliert |
+Eigene Protokollierung im Mailbox-Modul blockiert laut Codex die Freigabe nicht.
+
 ## Blocker und nächster zulässiger Schritt
-Neuer Codex-Snapshot dieses Standes (Passkey durch Johannes, gemeinsam mit a01 und a14), dann Nachprüfung. Keine Installation davor.
+Neuer Codex-Snapshot (Passkey durch Johannes), erst gemeinsam mit den Korrekturen aus a01 und a14 (Codex m-6904ab36, m-9afa4e91). Dann Nachprüfung. Keine Installation davor.
