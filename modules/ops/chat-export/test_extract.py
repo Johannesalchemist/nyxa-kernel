@@ -27,5 +27,24 @@ class T(unittest.TestCase):
     def test_truncated_file_is_reported_not_hidden(self):
         p, r, c = run({"conversations.json": json.dumps([conv("1"), conv("2")])[:-40]})
         self.assertEqual((p.returncode, r["complete"], len(c)), (1, False, 1))
+    def test_remote_ranges_fetch_only_what_is_needed(self):
+        import http.server, threading
+        d = tempfile.mkdtemp(); z = d + "/e.zip"
+        with zipfile.ZipFile(z, "w") as f: f.writestr("a.bin", os.urandom(40 << 20)); f.writestr("conversations.json", json.dumps([conv("1"), conv("2")])); f.writestr("z.bin", os.urandom(30 << 20))
+        data = open(z, "rb").read()
+        class S(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a): pass
+            def do_GET(self):
+                if "gone" in self.path: self.send_error(403); return
+                a, b = map(int, self.headers["Range"][6:].split("-")); p = data[a:b + 1]
+                self.send_response(206 if "norange" not in self.path else 200); self.send_header("Content-Range", f"bytes {a}-{a + len(p) - 1}/{len(data)}"); self.send_header("Content-Length", str(len(p))); self.end_headers(); self.wfile.write(p)
+        s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S); threading.Thread(target=s.serve_forever, daemon=True).start()
+        def go(path):
+            open(d + "/u", "w").write(f"http://127.0.0.1:{s.server_port}/{path}?sig=geheim"); return subprocess.run([sys.executable, H + "/extract.py", "-", d + "/o", "--url-file", d + "/u"], capture_output=True, text=True)
+        p = go("ok"); r = json.load(open(d + "/o/report.json"))
+        self.assertEqual((p.returncode, r["written"]), (0, 2)); self.assertLess(r["remote"]["fetched"], len(data) // 2)
+        for x, why in (("gone", "http_403"), ("norange", "server_has_no_ranges")):
+            p = go(x); self.assertNotEqual(p.returncode, 0); self.assertIn(why, p.stderr); self.assertNotIn("geheim", p.stdout + p.stderr)
+        s.shutdown()
     def test_wrong_zip(self): self.assertNotEqual(run({"a.txt": "x"})[0].returncode, 0)
 if __name__ == "__main__": unittest.main()
