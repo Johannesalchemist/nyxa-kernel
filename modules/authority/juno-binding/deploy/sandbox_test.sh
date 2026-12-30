@@ -120,11 +120,13 @@ fresh() { mkroot; rm -f "$W/rate"; bash "$B" --apply > "$W/f.log" 2>&1 || { cat 
 VH="$JR/etc/apache2/sites-available/mcp.future24.eu-le-ssl.conf"; PRG="$JR/opt/nyxa-claude-mcp-bridge/juno"; ST="$JR/var/backups/nyxa-juno-bind/steps"; MK="$JR/var/lib/nyxa-juno-bind.applied"
 for q in 's#Include \(/etc/apache2/nyxa-juno/juno-mcp.conf\)#Include "\1"#' 's#Include /etc/apache2/nyxa-juno/juno-mcp.conf#IncludeOptional /etc/apache2/nyxa-*/*.conf#'; do
   fresh quoted; sed -i "$q" "$VH"; bash "$B" --rollback > "$W/q.log" 2>&1 && fail "quoted include: rollback must fail"; [ -f "$JR/etc/apache2/nyxa-juno/juno-mcp.conf" ] || fail "quoted include: referenced file deleted"; done
-for how in missing garbage; do fresh "journal $how"; if [ $how = missing ]; then rm -f "$ST"; else echo garbage >> "$ST"; fi
+for how in missing garbage truncated middle; do fresh "journal $how"; case $how in missing) rm -f "$ST";; garbage) echo garbage >> "$ST";; truncated) head -n 2 "$ST" > "$W/st"; cat "$W/st" > "$ST";; middle) sed -i "/^unit$/d" "$ST";; esac
   bash "$B" --rollback > "$W/j.log" 2>&1 && fail "journal $how: rollback must fail"; [ -e "$MK" ] && [ -d "$PRG" ] || fail "journal $how: marker or program lost"; done
 fresh replaced; echo "# third party edit" >> "$VH"; bash "$B" --rollback > /dev/null 2>&1 && fail "replaced: first rollback must be incomplete"; [ ! -e "$PRG" ] || fail "replaced: program should be gone"
 mkdir "$PRG"; echo KEEP > "$PRG/keep"; bash "$B" --rollback > "$W/r.log" 2>&1 && fail "replaced: retry must report the foreign directory"; grep -q KEEP "$PRG/keep" || fail "replaced: foreign directory deleted on retry"
 fresh swapped; mv "$PRG" "$PRG.orig"; mkdir "$PRG"; echo KEEP > "$PRG/keep"; bash "$B" --rollback > "$W/r2.log" 2>&1 && fail "swapped: rollback must be incomplete"; grep -q KEEP "$PRG/keep" || fail "swapped: foreign directory deleted"
+fresh ambiguous; echo drop-br >> "$ST"; bash "$B" --rollback > "$W/am.log" 2>&1 && fail "ambiguous: an unfinished deletion must not be repeated"; [ -d "$PRG" ] && grep -q "Ausgang ist nicht protokolliert" "$W/am.log" || { cat "$W/am.log"; fail "ambiguous: directory deleted"; }
+fresh kept; echo KEEP > "$JR/var/lib/nyxa-juno-nonces/n"; bash "$B" --rollback > /dev/null 2>&1 && fail "kept: non-empty directory must block"; rm "$JR/var/lib/nyxa-juno-nonces/n"; bash "$B" --rollback > "$W/k.log" 2>&1 || { cat "$W/k.log"; fail "kept: a refused deletion can be repeated"; }
 fresh query; INJECT=query_fail bash "$B" --rollback > "$W/e.log" 2>&1 && fail "query_fail: rollback must fail"; [ -d "$PRG" ] && [ -f "$JR/etc/systemd/system/nyxa-juno-mcp-bridge.service" ] || fail "query_fail: resources must stay"
 bash "$B" --rollback > "$W/e2.log" 2>&1 || { cat "$W/e2.log"; fail "query_fail: retry must complete"; }
 # Dienst laesst sich nicht stoppen: Rollback darf keinen Erfolg melden und laesst Unit und Programm stehen

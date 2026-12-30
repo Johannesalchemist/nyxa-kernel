@@ -34,6 +34,10 @@ D, SPOOL, BK = P("/opt/nyxa-mailbox-worker"), P("/var/lib/nyxa-codex-spool/resul
 own = "root:root" if test_root else "nyxa-codex:nyxa-codex"
 idle = "true" if test_root else '[ "$(systemctl show -p ActiveState --value $U 2>/dev/null)" = inactive ] && J=$(systemctl list-jobs --no-legend --plain 2>/dev/null) && [ -z "$(printf \'%s\' "$J" | grep nyxa-codex)" ]'
 ptmp = "true" if test_root else '[ "$(systemctl show -p PrivateTmp --value $U 2>/dev/null)" = yes ]'
+TIMER = git("show", f"{commit}:{SRC}/systemd/nyxa-codex-runner.timer"); TH = hashlib.sha256(TIMER).hexdigest(); TF = P("/etc/systemd/system/nyxa-codex-runner.timer")
+sc = ":" if test_root else 'systemctl "$@"'   # test variant: no systemd
+timer_on = "true" if test_root else '[ "$(systemctl is-active nyxa-codex-runner.timer 2>/dev/null)" = active ] && [ "$(systemctl is-enabled nyxa-codex-runner.timer 2>/dev/null)" = enabled ]'
+timer_off = "true" if test_root else '[ "$(systemctl show -p ActiveState --value nyxa-codex-runner.timer 2>/dev/null)" = inactive ]'
 pins = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "CXB_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items())
 payload = "\n".join(f"  printf %s '{base64.b64encode(b).decode()}' | base64 -d > $W/{n}; [ \"$(sha256sum $W/{n} | cut -d' ' -f1)\" = \"{H[n]}\" ] || exit 10" for n, b in NEW.items())
 s = f"""#!/bin/bash
@@ -43,33 +47,43 @@ readonly SUBJECT=CODEX-BINDING COMMIT={commit}
 set -u; export LC_ALL=C
 D={D}; SPOOL={SPOOL}; BK={BK}; U=nyxa-codex-runner.service; OWN={own}
 idle() {{ {idle}; }}
+sc() {{ {sc}; }}
+TF={TF}   # Codex m-153c937a: one job per activation needs a trigger that does not depend on a change in the spool
 want() {{ case "$1" in {" ".join(f"{n[:-4]}) echo {h};;" for n, h in H.items())} esac; }}
 case "${{1:-}}" in
 --apply)
   [ -e $BK ] && {{ echo CXB_ALREADY_APPLIED_OR_BACKUP_PRESENT; exit 3; }}
 {pins}
   for f in {" ".join(ADD)}; do [ ! -e $D/$f.mjs ] || {{ echo CXB_INPUT_DRIFT new-files-already-present; exit 4; }}; done
+  [ ! -e $TF ] && [ ! -L $TF ] || {{ echo CXB_INPUT_DRIFT timer-already-present; exit 4; }}
   idle || {{ echo CXB_ABORT runner-not-idle; exit 7; }}
   {ptmp} || {{ echo CXB_ABORT unit-without-PrivateTmp; exit 7; }}   # the runner relies on it for removing the scratch
   W=$(mktemp -d) && [ -n "$W" ] && [ -d "$W" ] || {{ echo CXB_ABORT no-work-directory; exit 7; }}; trap 'rm -rf "$W"' EXIT
 {payload}
+  printf %s '{base64.b64encode(TIMER).decode()}' | base64 -d > $W/timer; [ "$(sha256sum $W/timer | cut -d' ' -f1)" = "{TH}" ] || exit 10
   for f in runner {" ".join(ADD)}; do node --check $W/$f.mjs || exit 5; done
   cp $D/workerCore.mjs $W/workerCore.mjs   # the smoke test imports reviewBinding next to the (pinned, unchanged) live workerCore
   node --input-type=module -e 'const b = await import(process.argv[2]); const r = await import(process.argv[3]); const g = b.snapshotGate("commit: " + "a".repeat(40) + "\\nsnapshot_files_sha256: " + "b".repeat(64), {{commit: "a".repeat(40), files_sha256: "b".repeat(64)}}); if (g.status !== "MATCH" || typeof b.finalizeResult !== "function" || typeof b.stripModelConfirmations !== "function" || typeof r.codexArgs !== "function") process.exit(1);' x "file://$W/reviewBinding.mjs" "file://$W/runner.mjs" || {{ echo CXB_ABORT smoke; exit 5; }}
   rm -rf $BK.staging; mkdir -m 700 $BK.staging && cp -a $D/runner.mjs $BK.staging/runner.mjs && cmp -s $D/runner.mjs $BK.staging/runner.mjs && (cd $BK.staging && sha256sum runner.mjs > manifest) && mv -T $BK.staging $BK || {{ echo CXB_ABORT backup; exit 7; }}
   for f in {" ".join(ADD)} runner; do install -o root -g root -m 0644 $W/$f.mjs $D/$f.mjs.new && mv -f $D/$f.mjs.new $D/$f.mjs || {{ echo CXB_ABORT install-$f; exit 7; }}; done   # runner last: it needs the others
   install -d -o ${{OWN%%:*}} -g ${{OWN##*:}} -m 0750 $SPOOL || {{ echo CXB_ABORT spool-dir; exit 7; }}
+  install -o root -g root -m 0644 $W/timer $TF && sc daemon-reload && sc enable --now nyxa-codex-runner.timer || {{ echo CXB_ABORT timer; exit 7; }}
   echo CXB_APPLIED;;
 --verify)
   for f in runner {" ".join(ADD)}; do [ "$(sha256sum $D/$f.mjs | cut -d' ' -f1)" = "$(want $f)" ] || {{ echo "CXB_VERIFY_FAIL hash $f"; exit 1; }}; done
   [ "$(sha256sum $D/workerCore.mjs | cut -d' ' -f1)" = "{LIVE['workerCore.mjs']}" ] && [ "$(sha256sum $D/worker.mjs | cut -d' ' -f1)" = "{LIVE['worker.mjs']}" ] || {{ echo CXB_VERIFY_FAIL pinned-files-changed; exit 1; }}
   node --input-type=module -e 'const r = await import(process.argv[2]); if (typeof r.codexArgs !== "function") process.exit(1);' x "file://$D/runner.mjs" || {{ echo CXB_VERIFY_FAIL import; exit 1; }}
+  [ "$(sha256sum $TF 2>/dev/null | cut -d' ' -f1)" = "{TH}" ] && {timer_on} || {{ echo CXB_VERIFY_FAIL timer; exit 1; }}
   [ -d $SPOOL ] && [ "$(stat -c %a $SPOOL)" = 750 ] || {{ echo CXB_VERIFY_FAIL spool; exit 1; }}
   [ -d $BK ] || {{ echo CXB_VERIFY_FAIL no-backup; exit 1; }}
   echo "CXB_VERIFIED runner sha256={H['runner.mjs']}";;
 --rollback)
   [ -d $BK ] || {{ echo CXB_NOTHING_TO_ROLL_BACK; exit 0; }}
   (cd $BK && sha256sum -c --quiet manifest) || {{ echo CXB_ROLLBACK_REFUSED_backup_corrupt; exit 1; }}
+  if [ -e $TF ] || [ -L $TF ]; then
+    [ ! -L $TF ] && [ "$(sha256sum $TF | cut -d' ' -f1)" = "{TH}" ] || {{ echo CXB_ROLLBACK_INCOMPLETE timer-modified; exit 1; }}
+    sc disable --now nyxa-codex-runner.timer; {timer_off} || {{ echo CXB_ROLLBACK_INCOMPLETE timer-still-active; exit 1; }}
+    rm -f $TF && sc daemon-reload || {{ echo CXB_ROLLBACK_INCOMPLETE timer; exit 1; }}; fi
   idle || {{ echo CXB_ROLLBACK_NOT_IDLE_backup_kept; exit 1; }}
   install -o root -g root -m 0644 $BK/runner.mjs $D/runner.mjs.new && mv -f $D/runner.mjs.new $D/runner.mjs && cmp -s $BK/runner.mjs $D/runner.mjs || {{ echo CXB_ROLLBACK_INCOMPLETE_backup_kept; exit 1; }}
   for f in {" ".join(ADD)}; do [ ! -e $D/$f.mjs ] || [ "$(sha256sum $D/$f.mjs | cut -d' ' -f1)" = "$(want $f)" ] && rm -f $D/$f.mjs || {{ echo CXB_ROLLBACK_INCOMPLETE $f-modified; exit 1; }}; done

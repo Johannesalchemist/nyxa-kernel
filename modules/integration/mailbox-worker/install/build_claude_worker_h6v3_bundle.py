@@ -70,25 +70,32 @@ gid_ok() {{ local a g; a=$(getent group) && [ -n "$a" ] || {{ echo "group list n
 account_ok() {{ local e r n p uid gid g home shell x all
   e=$(getent passwd "$1"); r=$?
   if [ $r = 2 ]; then getent group "$1" >/dev/null; [ $? = 2 ] || {{ echo "group $1 exists without its account"; return 1; }}; return 0; fi
-  [ $r = 0 ] || {{ echo "account query failed $1"; return 1; }}
+  [ $r = 0 ] && [ -n "$e" ] || {{ echo "account query failed $1"; return 1; }}
   all=$(getent passwd) && [ -n "$all" ] || {{ echo "account list not readable"; return 1; }}
   IFS=: read -r n p uid gid g home shell <<< "$e"
   [ "$uid" -gt 0 ] && [ "$uid" -lt 1000 ] || {{ echo "$1 is no system account (uid $uid)"; return 1; }}
   [ "$(printf '%s\n' "$all" | awk -F: -v u="$uid" '$3==u' | wc -l)" = 1 ] || {{ echo "$1 shares its uid"; return 1; }}
   [ "$home" = "$2" ] && [ "$shell" = /usr/sbin/nologin ] || {{ echo "$1 has another home or a login shell"; return 1; }}
   [ "$(passwd -S "$1" 2>/dev/null | awk '{{print $2}}')" = L ] || {{ echo "$1 has a usable or unknown password state"; return 1; }}
-  x=$(getent group "$1") || {{ echo "$1 has no group of its own"; return 1; }}; gid_ok "$1" || return 1
+  x=$(getent group "$1") && [ -n "$x" ] || {{ echo "$1 has no group of its own"; return 1; }}; gid_ok "$1" || return 1
   [ "$(printf %s "$x" | cut -d: -f3)" = "$gid" ] && [ -z "$(printf %s "$x" | cut -d: -f4)" ] || {{ echo "group $1 is not private"; return 1; }}
   [ -z "$(printf '%s\n' "$all" | awk -F: -v g="$gid" -v n="$1" '$4==g && $1!=n')" ] || {{ echo "group $1 is the main group of another account"; return 1; }}
   x=$(id -nG "$1") && [ -n "$x" ] || {{ echo "groups of $1 not readable"; return 1; }}
   for x in $x; do [ "$x" = "$1" ] || [ "$x" = "${{3:-$1}}" ] || {{ echo "$1 is in foreign group $x"; return 1; }}; done; return 0; }}
-proxy_group_ok() {{ local e r gid m all; e=$(getent group nyxa-claude-proxy); r=$?; [ $r = 2 ] && return 0; [ $r = 0 ] || {{ echo "group query failed"; return 1; }}
+proxy_group_ok() {{ local e r gid m all; e=$(getent group nyxa-claude-proxy); r=$?; [ $r = 2 ] && return 0; [ $r = 0 ] && [ -n "$e" ] || {{ echo "group query failed"; return 1; }}
   gid=$(printf %s "$e" | cut -d: -f3); m=$(printf %s "$e" | cut -d: -f4)
   gid_ok nyxa-claude-proxy || return 1; all=$(getent passwd) && [ -n "$all" ] || {{ echo "account list not readable"; return 1; }}
   [ -z "$m" ] || [ "$m" = nyxa-claude-cli ] || {{ echo "nyxa-claude-proxy has foreign members: $m"; return 1; }}
   [ -z "$(printf '%s\n' "$all" | awk -F: -v g="$gid" '$4==g')" ] || {{ echo "nyxa-claude-proxy is the main group of an account"; return 1; }}; return 0; }}
+# Codex m-99a45fde HIGH: after creation everything must exist and pass the same checks again; an empty answer is a failed query
+identities_ok() {{ local n x; for n in nyxa-claude-cred nyxa-claude-cli; do x=$(getent passwd $n) && [ -n "$x" ] || {{ echo "$n missing"; return 1; }}; done
+  gid_ok nyxa-claude-proxy && gid_ok nyxa-claude-cred && gid_ok nyxa-claude-cli && account_ok nyxa-claude-cred $CRED && account_ok nyxa-claude-cli /nonexistent nyxa-claude-proxy && proxy_group_ok || return 1
+  x=$(id -nG nyxa-claude-cred) && [ "$x" = nyxa-claude-cred ] || {{ echo "nyxa-claude-cred groups"; return 1; }}
+  x=$(id -nG nyxa-claude-cli) && [ "$(printf '%s\\n' $x | sort | tr '\\n' ' ')" = "nyxa-claude-cli nyxa-claude-proxy " ] || {{ echo "nyxa-claude-cli groups"; return 1; }}
+  x=$(id -nG nyxa-claude) && [ "$x" = nyxa-claude ] || {{ echo "runner user nyxa-claude must exist and have no extra groups"; return 1; }}; }}
 # the backup is usable only with exactly the expected entries, once each, and matching bytes (Codex m-6904ab36 HIGH: sha256sum -c accepts a shortened list)
-backup_ok() {{ ( cd "$BK" 2>/dev/null && [ "$(sed -nE 's/^[0-9a-f]{{64}}  (.*)$/\\1/p' manifest | LC_ALL=C sort | tr '\n' ' ')" = "{" ".join(sorted(["runner-claude.mjs"] + OLDU))} " ] && [ "$(wc -l < manifest)" = {len(OLDU) + 1} ] && sha256sum -c --quiet --strict manifest >/dev/null 2>&1 ); }}
+backup_ok() {{ ( cd "$BK" 2>/dev/null || exit 1; for f in manifest runner-claude.mjs {" ".join(OLDU)}; do [ -f $f ] && [ ! -L $f ] || exit 1; done   # Codex m-99a45fde HIGH: the manifest must be exactly the freshly computed list, compared as a whole
+  m=$(sha256sum runner-claude.mjs {" ".join(OLDU)}) && [ -n "$m" ] && printf '%s\\n' "$m" | cmp -s - manifest ); }}
 # f523161 HIGH: a unit that is not installed yet (or already removed) is idle when systemd answers not-found + inactive;
 # any other answer, or a failed query, is not idle
 idle() {{ local o; o=$(systemctl show -p LoadState -p ActiveState "$1" 2>/dev/null) || return 1
@@ -135,9 +142,7 @@ case "${{1:-}}" in
   id nyxa-claude-cred >/dev/null 2>&1 || useradd --system --no-create-home --home-dir $CRED --shell /usr/sbin/nologin --user-group nyxa-claude-cred || die user-cred
   id nyxa-claude-cli >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin --user-group nyxa-claude-cli || die user-cli
   usermod -a -G nyxa-claude-proxy nyxa-claude-cli || die usermod
-  [ "$(id -nG nyxa-claude-cli | tr ' ' '\\n' | sort | tr '\\n' ' ')" = "nyxa-claude-cli nyxa-claude-proxy " ] || die "nyxa-claude-cli groups"
-  [ "$(id -nG nyxa-claude-cred)" = nyxa-claude-cred ] || die "nyxa-claude-cred groups"
-  [ -z "$(id -nG nyxa-claude | tr ' ' '\\n' | grep -vx nyxa-claude)" ] || die "runner user nyxa-claude must have no extra groups"
+  q=$(identities_ok) || die "identity after creation: $q"
   install -d -o nyxa-claude-cred -g nyxa-claude-cred -m 0700 $CRED || die cred-dir
   for f in {" ".join(APPF)}; do install -o root -g root -m 0644 $W/app/$f $APP/$f || die "app $f"; done
   for u in {" ".join(UNITS)}; do install -o root -g root -m 0644 $W/unit/$u /etc/systemd/system/$u || die "unit $u"; done
@@ -151,8 +156,7 @@ case "${{1:-}}" in
 {appchk}
 {unitchk}
   [ "$(stat -c '%U:%G %a' $CRED)" = "nyxa-claude-cred:nyxa-claude-cred 700" ] || {{ echo H6V3_VERIFY_FAIL cred-dir; exit 1; }}
-  [ "$(id -nG nyxa-claude-cli | tr ' ' '\\n' | sort | tr '\\n' ' ')" = "nyxa-claude-cli nyxa-claude-proxy " ] || exit 1
-  [ -z "$(id -nG nyxa-claude | tr ' ' '\\n' | grep -vx nyxa-claude)" ] || exit 1
+  q=$(identities_ok) || {{ echo "H6V3_VERIFY_FAIL identity: $q"; exit 1; }}
   runuser -u nyxa-claude-cli -- test -r $CRED/oauth-token 2>/dev/null && {{ echo H6V3_VERIFY_FAIL cli-reads-credential; exit 1; }}
   runuser -u nyxa-claude-cli -- test -r /var/lib/nyxa-claude-spool/jobs 2>/dev/null && {{ echo H6V3_VERIFY_FAIL cli-reads-spool; exit 1; }}
   # m-096f1294 HIGH: every unit of the install provably inactive AND disabled; verifier judged by its exit status
@@ -169,12 +173,12 @@ case "${{1:-}}" in
   [ "$(cat $BK/commit 2>/dev/null)" = "$COMMIT" ] || {{ echo H6V3_ROLLBACK_REFUSED_install_of_other_commit; exit 0; }}
   # m-096f1294 HIGH: the backup is retired ONLY after every restore step and the reload succeeded; otherwise it stays and we fail
   backup_ok || {{ echo H6V3_ROLLBACK_REFUSED_backup_corrupt_kept; exit 1; }}
+  # Codex m-6904ab36 HIGH: from the first change on (stopping included, m-99a45fde) this is no complete install any more; a later --apply then demands the rollback first
+  rm -f $BK/complete && [ ! -e $BK/complete ] && sync -f $BK || {{ echo H6V3_ROLLBACK_REFUSED_marker_not_removed; exit 1; }}
   # 31d2d85 HIGH: stop/disable results are not trusted; quiescence is checked, and without it nothing is touched
   systemctl disable --now nyxa-claude-cli.socket nyxa-claude-proxy.service 2>/dev/null
   systemctl stop 'nyxa-claude-cli@*.service' 2>/dev/null
   q=$(quiescent) || {{ echo "H6V3_ROLLBACK_NOT_QUIESCENT_backup_kept $q"; exit 1; }}
-  # Codex m-6904ab36 HIGH: from the first change on this is no complete install any more; a later --apply then demands the rollback first
-  rm -f $BK/complete && [ ! -e $BK/complete ] && sync -f $BK || {{ echo H6V3_ROLLBACK_REFUSED_marker_not_removed; exit 1; }}
   RB=0
   install -o root -g root -m 0644 $BK/runner-claude.mjs $APP/runner-claude.mjs || RB=1
   for u in {" ".join(OLDU)}; do install -o root -g root -m 0644 $BK/$u /etc/systemd/system/$u || RB=1; done

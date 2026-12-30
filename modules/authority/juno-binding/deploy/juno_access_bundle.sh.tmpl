@@ -41,7 +41,7 @@ units_state() { for u in nyxa-claude-mcp-bridge nyxa-claude-mcp-bridge-bound nyx
 # ---- Apply/Rollback (Q4-Fix: keine Abhaengigkeit von errexit; jeder Schritt wird einzeln geprueft, protokolliert und exakt zurueckgenommen) ----
 STEPS="$BK/steps"; VHOST_NEW_SHA="$BK/vhost.new.sha"; MAP_NEW_SHA="$BK/channels.new.sha"
 E() { "$@" || { say "FEHLER bei: $*"; return 1; }; }
-intent() { printf '%s\n' "$1" >> "$STEPS" || { say "FEHLER: Schrittprotokoll nicht schreibbar"; return 1; }; sync "$STEPS" 2>/dev/null || true; }   # Absicht VOR dem Schritt: ein halber Schritt wird mit zurueckgenommen
+intent() { printf '%s\n' "$1" >> "$STEPS" || { say "FEHLER: Schrittprotokoll nicht schreibbar"; return 1; }; sync "$STEPS" || { say "FEHLER: Schrittprotokoll nicht dauerhaft gespeichert"; return 1; }; }   # Absicht VOR dem Schritt: ein halber Schritt wird mit zurueckgenommen
 has() { [ -f "$STEPS" ] && grep -qx "$1" "$STEPS"; }
 put_new() { # put_new <mode> <owner:group> <dest>: Ziel darf nicht existieren (kein stilles Ueberschreiben)
   local m="$1" og="$2" d="$3" t; [ ! -e "$d" ] || { say "FEHLER: Ziel existiert: $d"; return 1; }
@@ -52,14 +52,21 @@ ident() { stat -c '%d:%i' "$1" 2>/dev/null; }
 made() { local id; id="$(ident "$2")" && [ -n "$id" ] && intent "made-$1 $id"; }   # NACH dem Anlegen, mit Geraet und Inode: nur genau dieses Objekt darf der Rollback loeschen
 mine() { # mine <step> <path>: 0 = genau das von uns angelegte Objekt; 1 = nichts zu tun; 2 = Ziel existiert, ist aber nicht (mehr) belegbar von uns -> bleibt
   has "$1" || return 1; [ -e "$2" ] || [ -L "$2" ] || return 1
+  # Codex m-13a8bdef HIGH: ein begonnenes, nie abgeschlossenes Loeschen ist mehrdeutig (Geraet und Inode koennen neu vergeben sein) -> bleibt, manuelle Pruefung
+  if [ "$(grep -cx "drop-$1" "$STEPS")" != "$(grep -cx "kept-$1" "$STEPS")" ]; then say "FEHLER: Loeschen von $2 wurde begonnen, der Ausgang ist nicht protokolliert - bleibt"; return 2; fi
   if ! has "gone-$1" && has "made-$1 $(ident "$2")"; then return 0; fi
   say "FEHLER: $2 existiert, wurde aber nicht nachweislich von diesem Lauf angelegt - bleibt"; return 2; }
 journal_ok() { # nur bekannte Eintraege, nicht leer, lesbar
   [ -f "$STEPS" ] && [ ! -L "$STEPS" ] && [ -r "$STEPS" ] && [ -s "$STEPS" ] || return 1
-  ! grep -qvE '^((br|reg|nonce|data|tmpf|unit|map|svc|incd|inc|vhost)|made-(br|reg|nonce|data|tmpf|unit|incd|inc) [0-9]+:[0-9]+|gone-(br|reg|nonce|data|tmpf|unit|incd|inc))$' "$STEPS"; }
+  ! grep -qvE '^((br|reg|nonce|data|tmpf|unit|map|svc|incd|inc|vhost)|made-(br|reg|nonce|data|tmpf|unit|incd|inc) [0-9]+:[0-9]+|(gone|drop|kept)-(br|reg|nonce|data|tmpf|unit|incd|inc))$' "$STEPS"; }
+sealed() { # Marker vorhanden: die Zeilen des Apply muessen vollstaendig und unveraendert am Anfang stehen (Codex m-13a8bdef HIGH: gekuerztes Protokoll)
+  local n h; n="$(sed -n 's/^steps_lines=\([1-9][0-9]*\)$/\1/p' "$MARK")"; h="$(sed -n 's/^steps_sha256=\([0-9a-f]\{64\}\)$/\1/p' "$MARK")"
+  [ -n "$n" ] && [ -n "$h" ] && [ "$(wc -l < "$STEPS")" -ge "$n" ] && [ "$(head -n "$n" "$STEPS" | sha256sum | cut -d' ' -f1)" = "$h" ]; }
 drop() { # drop <step> <path> <kommando...>: loescht nur Eigenes
   local st="$1" p="$2" r; shift 2; mine "$st" "$p"; r=$?; [ "$r" = 1 ] && return 0; [ "$r" = 2 ] && return 1
-  "$@" "$p" || { say "FEHLER: $p nicht entfernbar (Inhalt bleibt)"; return 1; }; intent "gone-$st"; }
+  intent "drop-$st" || return 1   # Absicht dauerhaft festhalten, BEVOR geloescht wird
+  if ! "$@" "$p"; then say "FEHLER: $p nicht entfernbar (Inhalt bleibt)"; has "made-$st $(ident "$p")" && intent "kept-$st"; return 1; fi
+  intent "gone-$st"; }
 restore_exact() { # restore_exact <backup> <live> <sha-file unseres Stands>: unveraendert -> nichts tun; unser Stand -> zuruecksetzen; sonst nie ueberschreiben
   local bk="$1" live="$2" shf="$3" t
   [ -f "$bk" ] || { say "FEHLER: Backup fehlt: $bk"; return 1; }
@@ -72,9 +79,9 @@ do_rollback() {
   local rc=0 keep=0 vfail=0 st
   say "rollback (nur protokollierte Schritte; Backups bleiben unter $BK)"
   if [ ! -f "$STEPS" ] && [ ! -e "$MARK" ]; then say "nichts zu tun: kein Apply-Protokoll"; return 0; fi
-  if ! journal_ok; then
+  if ! journal_ok || { [ -e "$MARK" ] && ! sealed; }; then
     if [ ! -e "$MARK" ] && [ -f "$STEPS" ] && [ ! -s "$STEPS" ]; then rm -f "$STEPS"; say "nichts zu tun: Protokoll leer, kein Schritt begonnen"; return 0; fi
-    say "FEHLER: Schrittprotokoll $STEPS fehlt, ist nicht lesbar oder ungueltig - nichts geaendert, Marker bleibt, manuelle Pruefung noetig"; return 1; fi
+    say "FEHLER: Schrittprotokoll $STEPS fehlt, ist nicht lesbar, unvollstaendig oder ungueltig - nichts geaendert, Marker bleibt, manuelle Pruefung noetig"; return 1; fi
   if has vhost; then E restore_exact "$BK/vhost.conf" "$VHOST" "$VHOST_NEW_SHA" || { rc=1; vfail=1; }; fi
   # Include-Datei nur loeschen, wenn der vhost nachweislich zurueckgesetzt ist UND nichts mehr darauf verweist (auch in anderer Schreibweise): sonst startet Apache nicht mehr.
   grep -qF nyxa-juno "$VHOST"; st=$?
@@ -178,7 +185,7 @@ EOP
   grep -qF "$INCLINE" "$VHOST" && die "Include-Zeile schon im vhost" 4
   mkdir -p "$BK" || die "Backup-Verzeichnis" 4
   if ! apply_steps; then say "Schritt fehlgeschlagen -> automatischer Rollback"; do_rollback || { say "ROLLBACK UNVOLLSTAENDIG"; exit 2; }; exit 1; fi
-  { echo "applied_at=$(date -u +%FT%TZ)"; echo "key_id=$KEY_ID"; } > "$MARK" || { say "Marker nicht schreibbar -> Rollback"; do_rollback; exit 1; }
+  { echo "applied_at=$(date -u +%FT%TZ)"; echo "key_id=$KEY_ID"; echo "steps_lines=$(wc -l < "$STEPS")"; echo "steps_sha256=$(sha "$STEPS")"; } > "$BK/mark.new" && sync "$BK/mark.new" && mv -f "$BK/mark.new" "$MARK" || { say "Marker nicht schreibbar -> Rollback"; do_rollback; exit 1; }
   # Q4: das Bundle verifiziert sich selbst; FAIL -> Rollback (kein Applied-Zustand ohne bestandenen Verify)
   if ! do_verify; then say "Verify FAIL -> automatischer Rollback"; do_rollback || { say "ROLLBACK UNVOLLSTAENDIG"; exit 2; }; exit 1; fi
   say "apply fertig und verifiziert; als naechstes Junos positiver Lesezugriff (nicht Teil dieses Bundes)"

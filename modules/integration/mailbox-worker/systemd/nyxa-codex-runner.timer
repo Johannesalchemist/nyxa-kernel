@@ -1,0 +1,7 @@
+[Unit]
+Description=Look for waiting Codex jobs every minute (the path unit only sees changes; the runner takes one job per activation)
+[Timer]
+OnCalendar=minutely
+AccuracySec=5s
+[Install]
+WantedBy=timers.target

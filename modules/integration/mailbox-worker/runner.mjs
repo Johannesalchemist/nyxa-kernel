@@ -26,7 +26,7 @@ const PATTERNS = [/sk-[A-Za-z0-9_-]{20,}/, /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]
 export function leaks(text, secrets) { return secrets.some((s) => text.includes(s) || text.includes(s.slice(0, 24))) || PATTERNS.some((p) => p.test(text)); }
 const write = (id, obj) => { const p = path.join(RESULTS, `${id}.json`), tmp = `${p}.tmp-${process.pid}`; fs.writeFileSync(tmp, JSON.stringify({ message_id: id, ...obj, at: new Date().toISOString() }), { mode: 0o640, flag: "wx" }); fs.renameSync(tmp, p); };
 // One job per activation and NO clean-up here (Codex m-9afa4e91 HIGH: any removal by path can be redirected by a surviving writer, and a failing one cost results on 27.12. and 30.12.).
-// The unit runs with PrivateTmp=yes: systemd ends every process of the unit first and then discards /tmp with the scratch. The poller leases one job at a time; a further spooled job starts with the next activation.
+// The unit runs with PrivateTmp=yes: systemd ends every process of the unit first and then discards /tmp with the scratch. A further spooled job is taken by nyxa-codex-runner.timer within a minute, whatever the poller does (Codex m-153c937a).
 function main() {
   let secrets = []; try { secrets = secretsFrom(fs.readFileSync(`${HOME}/.codex/auth.json`, "utf8")); } catch { /* none */ }
   const jobs = fs.readdirSync(JOBS).filter((n) => /^m-[0-9a-f]{32}\.json$/.test(n))
