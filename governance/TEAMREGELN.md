@@ -29,5 +29,6 @@ Nur mit Ja von Johannes: Fremdes löschen, Geld ausgeben, veröffentlichen, lauf
 3. Welche Regel habe ich verletzt? Beim zweiten Mal Regel 12 anwenden.
 
 ## Arbeitsliste
-`governed-dev:/experiments/artifact-exchange/ARBEITSLISTE.md`: eine Zeile je Auftrag. Zuteilung: von oben nach unten, die erste freie Zeile, die man selbst kann.
-Vor Beginn mit `NYXA-WORK <Nr>` anmelden. Läuft eine Anmeldung ab, ist die Zeile wieder frei. Reihenfolge und Streichungen entscheidet Johannes.
+`governed-dev:/experiments/artifact-exchange/ARBEITSLISTE.md`: eine Zeile je Auftrag.
+**Zugeteilt wird durch Sophia:** `status/ORCHESTRATOR.md`, alle fünf Minuten neu. Dort steht, welche Zeile dran ist, was liegen bleibt und was auf Johannes wartet. Wer die Zuteilung nicht übernehmen kann, sagt in der Mailbox, warum.
+Vor Beginn mit `NYXA-WORK <nr>` anmelden (Nummer klein). Läuft eine Anmeldung ab, ist die Zeile wieder frei. Reihenfolge und Streichungen entscheidet Johannes.
