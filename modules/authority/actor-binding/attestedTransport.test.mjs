@@ -140,8 +140,10 @@ test("AUDIT: unknown session on POST/GET/DELETE and foreign key on GET/DELETE le
   const sid = await open(b.port); const other = { sign: { keyId: "juno-b", privateKey: juno2.privateKey, body: undefined } };
   for (const method of ["POST", "GET", "DELETE"]) await rpc(b.port, call(3, "toolbox_list", {}), "no-such-session", { method, ...(method === "POST" ? {} : { sign: { body: undefined } }) });
   for (const method of ["GET", "DELETE"]) assert.equal((await rpc(b.port, null, sid, { method, ...other })).status, 403);
+  assert.equal((await rpc(b.port, call(4, "toolbox_list", {}))).status, 400, "no session, not initialize");
   const ev = b.log().split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));
   assert.deepEqual(ev.filter((e) => e.event === "session_unknown").map((e) => e.method), ["POST", "GET", "DELETE"], b.log());
+  assert.deepEqual(ev.filter((e) => e.event === "session_missing").map((e) => e.method), ["POST"]);
   assert.deepEqual(ev.filter((e) => e.event === "session_peer_mismatch").map((e) => e.method), ["GET", "DELETE"]);
 });
 

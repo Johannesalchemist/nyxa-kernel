@@ -36,7 +36,7 @@ cat > "$S/systemctl" <<EOM
 [ "\${INJECT:-}" = "\$1" ] && exit 1
 [ "\${INJECT:-}" = stop_stuck ] && case "\$1" in stop|disable) exit 1;; esac
 case "\$1" in is-active) [ "\$2" = nyxa-juno-mcp-bridge ] && { [ -f "$W/up" ] && echo active || { echo inactive; exit 3; }; } || echo active;;
- is-enabled) [ -f "$W/up" ] || exit 1;;
+ is-enabled) [ "\${INJECT:-}" = query_fail ] && exit 1; [ -f "$W/up" ] || { echo disabled; exit 1; }; echo enabled;;
  enable) touch "$W/up";; stop|disable) rm -f "$W/up";; reload) if [ "\${INJECT:-}" = reload_apache ] && [ ! -f "$W/rl1" ]; then touch "$W/rl1"; exit 1; fi;; esac; exit 0
 EOM
 cat > "$S/ss" <<EOM
@@ -115,6 +115,18 @@ echo "# third party edit" >> "$JR/etc/apache2/sites-available/mcp.future24.eu-le
 bash "$B" --rollback > "$W/tp.log" 2>&1 && fail "rollback must not overwrite a third-party vhost edit"; grep -q "anderweitig geaendert" "$W/tp.log" || fail "third-party message"
 [ -f "$JR/etc/apache2/nyxa-juno/juno-mcp.conf" ] || fail "include removed although the vhost still references it (Apache would not start)"
 grep -q "third party edit" "$JR/etc/apache2/sites-available/mcp.future24.eu-le-ssl.conf" || fail "third-party edit lost"
+# Codex m-a80c0283: Include in anderer Schreibweise, fehlendes/ungueltiges Protokoll, ersetztes Verzeichnis beim zweiten Rollback, unklare Antwort von is-enabled
+fresh() { mkroot; rm -f "$W/rate"; bash "$B" --apply > "$W/f.log" 2>&1 || { cat "$W/f.log"; fail "apply ($1)"; }; }
+VH="$JR/etc/apache2/sites-available/mcp.future24.eu-le-ssl.conf"; PRG="$JR/opt/nyxa-claude-mcp-bridge/juno"; ST="$JR/var/backups/nyxa-juno-bind/steps"; MK="$JR/var/lib/nyxa-juno-bind.applied"
+for q in 's#Include \(/etc/apache2/nyxa-juno/juno-mcp.conf\)#Include "\1"#' 's#Include /etc/apache2/nyxa-juno/juno-mcp.conf#IncludeOptional /etc/apache2/nyxa-*/*.conf#'; do
+  fresh quoted; sed -i "$q" "$VH"; bash "$B" --rollback > "$W/q.log" 2>&1 && fail "quoted include: rollback must fail"; [ -f "$JR/etc/apache2/nyxa-juno/juno-mcp.conf" ] || fail "quoted include: referenced file deleted"; done
+for how in missing garbage; do fresh "journal $how"; if [ $how = missing ]; then rm -f "$ST"; else echo garbage >> "$ST"; fi
+  bash "$B" --rollback > "$W/j.log" 2>&1 && fail "journal $how: rollback must fail"; [ -e "$MK" ] && [ -d "$PRG" ] || fail "journal $how: marker or program lost"; done
+fresh replaced; echo "# third party edit" >> "$VH"; bash "$B" --rollback > /dev/null 2>&1 && fail "replaced: first rollback must be incomplete"; [ ! -e "$PRG" ] || fail "replaced: program should be gone"
+mkdir "$PRG"; echo KEEP > "$PRG/keep"; bash "$B" --rollback > "$W/r.log" 2>&1 && fail "replaced: retry must report the foreign directory"; grep -q KEEP "$PRG/keep" || fail "replaced: foreign directory deleted on retry"
+fresh swapped; mv "$PRG" "$PRG.orig"; mkdir "$PRG"; echo KEEP > "$PRG/keep"; bash "$B" --rollback > "$W/r2.log" 2>&1 && fail "swapped: rollback must be incomplete"; grep -q KEEP "$PRG/keep" || fail "swapped: foreign directory deleted"
+fresh query; INJECT=query_fail bash "$B" --rollback > "$W/e.log" 2>&1 && fail "query_fail: rollback must fail"; [ -d "$PRG" ] && [ -f "$JR/etc/systemd/system/nyxa-juno-mcp-bridge.service" ] || fail "query_fail: resources must stay"
+bash "$B" --rollback > "$W/e2.log" 2>&1 || { cat "$W/e2.log"; fail "query_fail: retry must complete"; }
 # Dienst laesst sich nicht stoppen: Rollback darf keinen Erfolg melden und laesst Unit und Programm stehen
 mkroot; rm -f "$W/rate"; bash "$B" --apply > "$W/a2.log" 2>&1 || { cat "$W/a2.log"; fail "apply (stuck stop)"; }
 INJECT=stop_stuck bash "$B" --rollback > "$W/stuck.log" 2>&1 && fail "rollback must fail while the service still runs"
@@ -130,4 +142,4 @@ bash "$B" --rollback > /dev/null 2>&1 || fail "rollback (symlink)"
 mkroot; rm -f "$W/rate"; printf '#!/bin/bash\nif [ "$*" = "%s" ]; then /bin/mkdir -p "$1"; echo KEEP > "$1/keep"; fi; exec /bin/mkdir "$@"\n' "$JR/opt/nyxa-claude-mcp-bridge/juno" > "$S/mkdir"; chmod +x "$S/mkdir"
 bash "$B" --apply > "$W/race.log" 2>&1 && fail "apply must fail when the target appears concurrently"; rm -f "$S/mkdir"
 grep -q KEEP "$JR/opt/nyxa-claude-mcp-bridge/juno/keep" && grep -q "nicht nachweislich von diesem Lauf" "$W/race.log" || { cat "$W/race.log"; fail "concurrently created target was deleted"; }
-echo "SANDBOX PASS (fault injection x9, stuck stop, symlink, concurrent target, pre-existing targets, third-party edit, apply, idempotence guard, verify, tamper detection, exact rollback, precondition refusal)"
+echo "SANDBOX PASS (fault injection x9, include spelling, journal, replaced directory, unclear service state, stuck stop, symlink, concurrent target, pre-existing targets, third-party edit, apply, idempotence guard, verify, tamper detection, exact rollback, precondition refusal)"
