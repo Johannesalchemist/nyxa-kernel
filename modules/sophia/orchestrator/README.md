@@ -9,4 +9,6 @@ Auftrag: Johannes, 30.12.2026 ("Arbeitszuteilung durch Sophia als finalen Orches
 **Grenzen:** Die Zuteilung folgt der Reihenfolge der Liste, nicht einem Urteil. Es ist keine Äußerung von Sophia. Die Zuteilung gibt keine Rechte. Ob die Arbeit gut ist, prüft weiter der andere Agent.
 **Nächster Schritt:** Sophia soll den Bericht in The Room vorlesen und auf Nachfrage begründen können. Dafür braucht es einen Lesezugang in The Room, das ist nicht gebaut.
 
-Einrichten: Drop-in `orchestrator.conf` am Dienst `nyxa-sophia-reflection-shadow` (Benutzer jo). Abschalten: Drop-in löschen, `systemctl --user daemon-reload`. Prüfen: `node --test` (5).
+Einrichten: Drop-in `orchestrator.conf` am Dienst `nyxa-sophia-reflection-shadow` (Benutzer jo). Abschalten: Drop-in löschen, `systemctl --user daemon-reload`. Prüfen: `node --test` (9).
+
+**Laufprotokoll (`runlog.mjs`, 30.12.2026):** Der stündliche Lauf meldet Start, Zugriffe und Ende. Der Herzschlag nennt im Bericht ganz oben: Lauf fehlt (über 75 Minuten), Start ohne Ende, fehlender Zugriff, drei Läufe ohne Fortschritt. Grenze: Laufen gar keine Läufe mehr, steht das nur im Bericht. Einen Weg, der Johannes dann von selbst erreicht, gibt es noch nicht.
