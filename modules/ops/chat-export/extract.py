@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Reads the conversations of a ChatGPT data export straight from the ZIP: nothing is unpacked, no network, standard library only.
+
+  python3 extract.py export.zip out/ [--from-date 2025-01-01]
+
+Writes out/chats.jsonl.gz (one conversation per line, text only), out/index.csv and out/report.json.
+Every conversation the ZIP holds is either in the output or named in the report: nothing is dropped silently.
+Only the visible branch (current_node back to the root) is kept; the number of messages on other branches is counted."""
+import argparse, csv, gzip, json, os, re, sys, zipfile
+from datetime import datetime, timezone
+
+NAME = re.compile(r"(^|/)conversations(-\d+)?\.json$")
+CHUNK = 1 << 20
+
+def objects(f):
+    """Yields the elements of a top-level JSON array one by one, so that a file of several GB needs little memory."""
+    import codecs
+    dec, js = codecs.getincrementaldecoder("utf-8-sig")(), json.JSONDecoder()
+    buf, pos, started, need = "", 0, False, 0
+    while True:
+        raw = f.read(CHUNK); buf = buf[pos:] + dec.decode(raw, not raw); pos = 0
+        if raw and len(buf) < need: continue
+        while True:
+            while pos < len(buf) and buf[pos] in " \r\n\t,": pos += 1
+            if pos == len(buf): break
+            if not started:
+                if buf[pos] != "[": raise ValueError("not_an_array")
+                started = True; pos += 1; continue
+            if buf[pos] == "]": return
+            try: o, pos = js.raw_decode(buf, pos)
+            except json.JSONDecodeError:
+                need = 2 * (len(buf) - pos); break   # incomplete element: read on, in doubling steps
+            need = 0; yield o
+        if not raw: raise ValueError("truncated")
+
+def text_of(m):
+    c = m.get("content") or {}; out, media = [], 0
+    for p in c.get("parts") or ([c["text"]] if isinstance(c.get("text"), str) else []):
+        if isinstance(p, str): out.append(p)
+        elif isinstance(p, dict):
+            if isinstance(p.get("text"), str): out.append(p["text"])   # voice transcripts
+            else: media += 1
+    return "\n".join(x for x in out if x.strip()), media
+
+def iso(t): return datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if isinstance(t, (int, float)) else None
+
+def convert(c):
+    mp = c.get("mapping") or {}; path, seen, n = [], set(), c.get("current_node")
+    while n in mp and n not in seen: seen.add(n); path.append(n); n = mp[n].get("parent")
+    if not path: path = sorted(mp, key=lambda k: ((mp[k].get("message") or {}).get("create_time") or 0))
+    msgs, media = [], 0
+    for k in reversed(path):
+        m = mp[k].get("message")
+        if not m or (m.get("author") or {}).get("role") not in ("user", "assistant"): continue
+        t, x = text_of(m); media += x
+        if t: msgs.append({"id": m.get("id") or k, "role": m["author"]["role"], "at": iso(m.get("create_time")), "model": (m.get("metadata") or {}).get("model_slug"), "text": t})
+    other = sum(1 for k in mp if k not in set(path) and ((mp[k].get("message") or {}).get("author") or {}).get("role") in ("user", "assistant"))
+    return {"id": c.get("conversation_id") or c.get("id"), "title": c.get("title") or "", "created": iso(c.get("create_time")), "updated": iso(c.get("update_time")),
+            "project": c.get("gizmo_id") or c.get("conversation_template_id"), "messages": msgs, "media": media, "other_branches": other}
+
+def main(argv=None):
+    a = argparse.ArgumentParser(); a.add_argument("zip"); a.add_argument("out"); a.add_argument("--from-date", default="")
+    a = a.parse_args(argv); os.makedirs(a.out, exist_ok=True)
+    rep = {"files": {}, "read": 0, "written": 0, "empty": [], "too_old": 0, "duplicates": 0, "errors": [], "messages": 0, "characters": 0, "media": 0, "other_branches": 0}
+    seen = set()
+    with zipfile.ZipFile(a.zip) as z, gzip.open(os.path.join(a.out, "chats.jsonl.gz"), "wt", encoding="utf-8") as g, open(os.path.join(a.out, "index.csv"), "w", newline="", encoding="utf-8") as ix:
+        w = csv.writer(ix); w.writerow(["id", "created", "updated", "messages", "characters", "media", "project", "title"])
+        names = sorted(i.filename for i in z.infolist() if NAME.search(i.filename))
+        if not names: sys.exit("no_conversations_json_in_zip")
+        for name in names:
+            n = 0
+            try:
+                with z.open(name) as f:
+                    for c in objects(f):
+                        n += 1; rep["read"] += 1
+                        try: r = convert(c)
+                        except Exception as e: rep["errors"].append([name, str(c.get("id") if isinstance(c, dict) else n), type(e).__name__]); continue
+                        if r["id"] in seen: rep["duplicates"] += 1; continue
+                        seen.add(r["id"])
+                        if a.from_date and (r["updated"] or "9") < a.from_date: rep["too_old"] += 1; continue
+                        if not r["messages"]: rep["empty"].append(r["id"]); continue
+                        ch = sum(len(m["text"]) for m in r["messages"])
+                        g.write(json.dumps(r, ensure_ascii=False) + "\n"); w.writerow([r["id"], r["created"], r["updated"], len(r["messages"]), ch, r["media"], r["project"] or "", r["title"]])
+                        rep["written"] += 1; rep["messages"] += len(r["messages"]); rep["characters"] += ch; rep["media"] += r["media"]; rep["other_branches"] += r["other_branches"]
+            except (ValueError, zipfile.BadZipFile, EOFError) as e: rep["errors"].append([name, "file", str(e)[:200]])
+            rep["files"][name] = n
+    rep["complete"] = not rep["errors"] and rep["read"] == rep["written"] + len(rep["empty"]) + rep["too_old"] + rep["duplicates"]
+    json.dump(rep, open(os.path.join(a.out, "report.json"), "w"), indent=1)
+    print(json.dumps({k: (len(v) if isinstance(v, list) else v) for k, v in rep.items()})); return 0 if rep["complete"] else 1
+
+if __name__ == "__main__": sys.exit(main())
