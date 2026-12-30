@@ -28,3 +28,16 @@ test("run writes report and memory only, and survives a missing list without los
   const r = run({ exchange: d, state: s, now }); assert.equal(r.lying[0].tage, 2); assert.deepEqual(fs.readdirSync(path.join(d, "status")).sort(), ["ORCHESTRATOR.md", "orchestrator.json"]);
   const md = fs.readFileSync(path.join(d, "status", "ORCHESTRATOR.md"), "utf8"); assert.match(md, /Keine Äußerung von Sophia selbst/); assert.match(md, /Bleibt liegen/); assert.equal(parseList(fs.readFileSync(path.join(d, "ARBEITSLISTE.md"), "utf8")).rows.length, 6);
 });
+test("a line waiting for one agent goes to that agent only, and is named in the report", () => {
+  const l = [row("a02", "Claude und Ari", "wartet auf Ari: entscheiden, was noch gewollt ist"), row("a06", "frei (Ari kennt den Anfang)"), row("a07", "frei", "wartet auf Juno: Gegenprüfung"), row("a14", "Claude")].join("\n");
+  const r = assess({ list: l, work: work(), mail, now }).report;
+  assert.equal(r.assign.claude.nr, "a14"); assert.deepEqual(r.assign.ari, { nr: "a02", why: "wartet auf dich" }); assert.deepEqual(r.waiting_for_agent.map((x) => [x.nr, x.agent]), [["a02", "ari"], ["a07", "juno"]]);
+  assert.match(render(r, parseList(l).rows), /## Wartet auf einen Agenten\n- a02 Auftrag a02 \(ari\)/);
+  assert.equal(assess({ list: row("a02", "Claude und Ari", "wartet auf Ari: x"), work: work(), mail, now }).report.assign.claude, null);
+});
+test("quoted waits and a later mention of the owner do not count as waiting for him", () => {
+  const own = (s) => assess({ list: row("a15", "Claude", s), work: work(), mail, now }).report;
+  const q = own('Regel für "wartet auf Ari" entwerfen, Einbau nur mit Ja von Johannes'); assert.equal(q.assign.claude.nr, "a15"); assert.equal(q.waiting_for_owner.length, 0); assert.equal(q.waiting_for_agent.length, 0);
+  const a = own("wartet auf Ari: Text prüfen, danach Ja von Johannes"); assert.equal(a.waiting_for_owner.length, 0); assert.equal(a.waiting_for_agent[0].agent, "ari");
+  for (const s of ["wartet auf Johannes: Datei laden", "gebaut. wartet auf Passkey für den Ordner", "wartet auf den Passkey"]) assert.equal(own(s).waiting_for_owner.length, 1, s);
+});

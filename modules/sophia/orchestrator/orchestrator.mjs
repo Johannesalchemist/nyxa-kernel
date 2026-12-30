@@ -16,9 +16,13 @@ export function parseList(text) {
   return { rows, bad };
 }
 const done = (r) => /^(wirkung belegt|zurückgestellt|gestrichen|erledigt)/i.test(r.stufe);
-const waitsOwner = (r) => /wartet auf .*(passkey|johannes)/i.test(r.schritt);
+// Quoted text talks about a wait, it is none. The name must follow directly, otherwise "wartet auf Ari ... Ja von Johannes" counts as waiting for the owner.
+const plain = (r) => r.schritt.replace(/"[^"]*"|„[^“"]*[“"]/g, "");
+const waitsOwner = (r) => /wartet auf (den |einen )?(passkey|johannes)\b/i.test(plain(r));
+/** the agent whose turn it is ("wartet auf Ari"), or null */
+export const waitsAgent = (r) => waitsOwner(r) ? null : /wartet auf (ari|claude|codex|juno)\b/i.exec(plain(r))?.[1].toLowerCase() ?? null;
 const waitsReview = (r) => /liegt bei codex/i.test(r.schritt);
-const may = (r, a) => { const w = r.wer.toLowerCase(); return w.startsWith("frei") ? !w.includes(`nicht ${a}`) : w.includes(a); };
+const may = (r, a) => { const turn = waitsAgent(r); if (turn) return turn === a; const w = r.wer.toLowerCase(); return w.startsWith("frei") ? !w.includes(`nicht ${a}`) : w.includes(a); };
 export function assess({ list, work, mail, memory = {}, runs = null, now }) {
   const { rows, bad } = parseList(list); const t = Date.parse(now); const fresh = (x) => x && t - Date.parse(x.checked_at) < 15 * 60_000 && t >= Date.parse(x.checked_at) - 60_000;
   const next = {}; for (const r of rows) { const h = sha(JSON.stringify(r)); next[r.nr] = memory[r.nr]?.h === h ? memory[r.nr] : { h, since: now }; }
@@ -30,8 +34,8 @@ export function assess({ list, work, mail, memory = {}, runs = null, now }) {
     const mine = [...running.values()].find((c) => c.author === a && rows.some((r) => r.nr === c.key.toLowerCase()));
     if (mine) { assign[a] = { nr: mine.key.toLowerCase(), why: "läuft bereits" }; continue; }
     const free = todo.filter((r) => !taken.has(r.nr) && may(r, a));
-    const r = free.find((x) => !x.wer.toLowerCase().startsWith("frei")) ?? free.find((x) => x.wer.toLowerCase().includes(a)) ?? free.find((x) => !AGENTS.some((b) => b !== a && new RegExp(`\\(${b}`, "i").test(x.wer)));
-    if (r) { taken.add(r.nr); assign[a] = { nr: r.nr, why: r.wer.toLowerCase().startsWith("frei") ? "nächste freie Zeile" : "eigene Zeile" }; } else assign[a] = null;
+    const r = free.find((x) => waitsAgent(x) === a) ?? free.find((x) => !x.wer.toLowerCase().startsWith("frei")) ?? free.find((x) => x.wer.toLowerCase().includes(a)) ?? free.find((x) => !AGENTS.some((b) => b !== a && new RegExp(`\\(${b}`, "i").test(x.wer)));
+    if (r) { taken.add(r.nr); assign[a] = { nr: r.nr, why: waitsAgent(r) === a ? "wartet auf dich" : r.wer.toLowerCase().startsWith("frei") ? "nächste freie Zeile" : "eigene Zeile" }; } else assign[a] = null;
   }
   const lying = open.map((r) => ({ nr: r.nr, was: r.was, wer: r.wer, tage: Math.floor((t - Date.parse(next[r.nr].since)) / DAY) })).filter((x) => x.tage >= 1 && !running.has(x.nr)).sort((x, y) => y.tage - x.tage);
   const count = {}; for (const m of fresh(mail) ? mail.open ?? [] : []) if (AGENTS.includes(m.waiting)) count[m.waiting] = (count[m.waiting] ?? 0) + 1;
@@ -39,7 +43,7 @@ export function assess({ list, work, mail, memory = {}, runs = null, now }) {
   if (!fresh(work)) warn.push("Arbeitsprotokoll veraltet"); if (!fresh(mail)) warn.push("Mailbox-Übersicht veraltet");
   const hourly = runs === null ? null : assessRuns(runs, now, memory._runs_since ?? now); if (runs !== null) next._runs_since = memory._runs_since ?? now; if (hourly) warn.unshift(...hourly.warnings);
   return { memory: next, report: { schema: "nyxa-orchestrator-report-v1", checked_at: now, by: "Sophia-Herzschlag, feste Regeln, kein Sprachmodell", open: open.length, done: rows.length - open.length,
-    assign, hourly_run: hourly, waiting_for_review: open.filter(waitsReview).map((r) => ({ nr: r.nr, was: r.was, schritt: r.schritt })), waiting_for_owner: owner.map((r) => ({ nr: r.nr, was: r.was, schritt: r.schritt })), lying, expired, unread: count, warnings: warn } };
+    assign, hourly_run: hourly, waiting_for_review: open.filter(waitsReview).map((r) => ({ nr: r.nr, was: r.was, schritt: r.schritt })), waiting_for_agent: open.filter(waitsAgent).map((r) => ({ nr: r.nr, was: r.was, agent: waitsAgent(r), schritt: r.schritt })), waiting_for_owner: owner.map((r) => ({ nr: r.nr, was: r.was, schritt: r.schritt })), lying, expired, unread: count, warnings: warn } };
 }
 export function render(r, rows) {
   const name = (nr) => rows.find((x) => x.nr === nr)?.was ?? "", L = [];
@@ -51,6 +55,7 @@ export function render(r, rows) {
   const sec = (t, x, f) => { if (x.length) L.push("", `## ${t}`, ...x.map(f)); };
   sec("Wartet auf Johannes", r.waiting_for_owner, (x) => `- ${x.nr} ${x.was}: ${x.schritt}`);
   sec("Wartet auf Prüfung", r.waiting_for_review, (x) => `- ${x.nr} ${x.was}: ${x.schritt}`);
+  sec("Wartet auf einen Agenten", r.waiting_for_agent, (x) => `- ${x.nr} ${x.was} (${x.agent}): ${x.schritt}`);
   sec("Bleibt liegen", r.lying, (x) => `- ${x.nr} ${x.was}: seit ${x.tage} Tag${x.tage === 1 ? "" : "en"} unverändert, zuständig: ${x.wer}`);
   sec("Anmeldung abgelaufen", r.expired, (x) => `- ${x.key} von ${x.author}, bis ${x.until}`);
   sec("Offene Post", Object.entries(r.unread), ([a, n]) => `- ${a}: ${n}`);

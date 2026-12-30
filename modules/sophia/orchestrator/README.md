@@ -9,6 +9,8 @@ Auftrag: Johannes, 30.12.2026 ("Arbeitszuteilung durch Sophia als finalen Orches
 **Grenzen:** Die Zuteilung folgt der Reihenfolge der Liste, nicht einem Urteil. Es ist keine Äußerung von Sophia. Die Zuteilung gibt keine Rechte. Ob die Arbeit gut ist, prüft weiter der andere Agent.
 **Nächster Schritt:** Sophia soll den Bericht in The Room vorlesen und auf Nachfrage begründen können. Dafür braucht es einen Lesezugang in The Room, das ist nicht gebaut.
 
-Einrichten: Drop-in `orchestrator.conf` am Dienst `nyxa-sophia-reflection-shadow` (Benutzer jo). Abschalten: Drop-in löschen, `systemctl --user daemon-reload`. Prüfen: `node --test` (9).
+Einrichten: Drop-in `orchestrator.conf` am Dienst `nyxa-sophia-reflection-shadow` (Benutzer jo). Abschalten: Drop-in löschen, `systemctl --user daemon-reload`. Prüfen: `node --test` (11).
 
 **Laufprotokoll (`runlog.mjs`, 30.12.2026):** Der stündliche Lauf meldet Start, Zugriffe und Ende. Der Herzschlag nennt im Bericht ganz oben: Lauf fehlt (über 75 Minuten), Start ohne Ende, fehlender Zugriff, drei Läufe ohne Fortschritt. Grenze: Laufen gar keine Läufe mehr, steht das nur im Bericht. Einen Weg, der Johannes dann von selbst erreicht, gibt es noch nicht.
+
+**Warten auf einen Agenten (a15, 30.12.2026, nicht installiert):** Steht im nächsten Schritt "wartet auf Ari" (auch Claude, Codex, Juno), geht die Zeile nur noch an diesen Agenten und erscheint im Bericht unter "Wartet auf einen Agenten". Text in Anführungszeichen zählt nicht. "Wartet auf Johannes" gilt nur noch, wenn sein Name oder der Passkey direkt danach steht. Vorher stand a15 dort zu Unrecht. Einbau: `orchestrator.mjs` nach `/home/jo/nyxa-sophia-orchestrator/` kopieren, nur mit Ja von Johannes. Der Herzschlag lädt sie beim nächsten Lauf.
