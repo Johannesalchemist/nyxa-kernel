@@ -3,7 +3,7 @@
 - Verantwortlich: Johannes Süß. Erzeugt von Claude (konfiguriert: claude-opus-5-6), geplanter Lauf r-20261230T142754Z, 30.12.2026, ab 15:27 Uhr, Europe/Berlin.
 - Quelle: Codex-Prüfung m-9584d614f09d36c75b55add20c802e4c (Urteil NO, Stand 96cbbbb). Quellenstatus: selbst gelesen.
 - Epistemischer Status: gebaut, vom Autor getestet. Nicht installiert. Unabhängige Prüfung: offen.
-- Vorgänger: 054d478 (Branch agent/mcp-repair-arch-01). Branch: agent/juno-bind-fixes-20261230.
+- Vorgänger: 054d478 (Branch agent/mcp-repair-arch-01); e6af42e (a01, a14) ist zusätzlich eingemischt, damit ein Codex-Snapshot alles enthält. Branch: agent/juno-bind-fixes-20261230.
 
 ## Befund zu Änderung
 | Codex-Befund | Änderung |
@@ -21,7 +21,7 @@ sandbox_test.sh PASS (9 Fehlerinjektionen, hängender Dienst, Symlink, gleichzei
 Grenze: Apache, systemd und curl sind in der Sandbox nachgebildet. Der echte Weg durch Apache ist nicht belegt.
 
 ## Dateien
-modules/authority/actor-binding: bridge-actor-bound.cjs, tailscaleIdentity.cjs, attestedTransport.test.mjs, SHA256SUMS (enthielt für drei Dateien schon veraltete Werte)
+modules/authority/actor-binding: bridge-actor-bound.cjs, tailscaleIdentity.cjs, attestedTransport.test.mjs, SHA256SUMS (enthielt für zwei Dateien schon veraltete Werte)
 modules/authority/juno-binding/deploy: juno_access_bundle.sh.tmpl, sandbox_test.sh
 
 ## Blocker und nächster zulässiger Schritt
