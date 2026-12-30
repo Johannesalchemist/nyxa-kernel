@@ -29,7 +29,7 @@ const { createMcpExpressApp } = require("@modelcontextprotocol/sdk/server/expres
 const { ListToolsRequestSchema, CallToolRequestSchema } = require("@modelcontextprotocol/sdk/types.js");
 const { pathToFileURL } = require("node:url");
 const { createHash } = require("node:crypto");
-const { loadActorBinding, whois, authorizePeer, localSelfStableId, collectProposals, readOnlyDenial, READ_ONLY_ACTORS } = require("./tailscaleIdentity.cjs");
+const { loadActorBinding, whois, authorizePeer, localSelfStableId, collectProposals, readOnlyDenial, READ_ONLY_ACTORS, createRateLimiter, clientKey } = require("./tailscaleIdentity.cjs");
 
 const BIND_HOST = process.env.BRIDGE_BIND_HOST || "127.0.0.1";
 if (BIND_HOST === "0.0.0.0" || BIND_HOST === "::") {
@@ -248,6 +248,17 @@ const app = BIND_HOST === "127.0.0.1"
   ? createMcpExpressApp()
   : createMcpExpressApp({ host: BIND_HOST, allowedHosts: [BIND_HOST] });
 
+// Codex m-9584d614 (HIGH): the attested route is public, so requests are limited per client address before any signature, registry or
+// nonce work. Apache 2.4 on the host has no request-rate module; mod_ratelimit only limits bandwidth. Other (tailnet) modes are unchanged.
+if (ATTESTED) {
+  const limiter = createRateLimiter({ ratePerSec: Number(process.env.BRIDGE_RATE_PER_SEC || 2), burst: Number(process.env.BRIDGE_RATE_BURST || 40) });
+  app.use((req, res, next) => {
+    const client = clientKey(req.headers["x-forwarded-for"], req.socket.remoteAddress); const r = limiter.take(client);
+    if (r.ok) return next();
+    if (r.first) audit("rate_limited", { client });
+    res.set("Retry-After", "5").status(429).json({ jsonrpc: "2.0", error: { code: -32029, message: "rate_limited" }, id: null });
+  });
+}
 app.post("/mcp", async (req, res) => {
   const ident = await authenticate(req);
   if (!ident) return denyIdentity(res, "transport_identity_denied");
@@ -260,6 +271,7 @@ app.post("/mcp", async (req, res) => {
   const sid = req.headers["mcp-session-id"];
   const existing = sid ? sessionEntry(sid) : null;
   if (sid && !existing) {
+    audit("session_unknown", { session: String(sid).slice(0, 80), node: ident.nodeStableId, method: req.method });
     res.status(404).json({ jsonrpc: "2.0", error: { code: -32001, message: "Session not found" }, id: null });
     return;
   }
@@ -292,11 +304,15 @@ async function sessionScoped(req, res, missingStatus, label) {
   const sid = req.headers["mcp-session-id"];
   const s = sid ? sessionEntry(sid) : null;
   if (!s) {
+    audit(sid ? "session_unknown" : "session_missing", { session: sid ? String(sid).slice(0, 80) : undefined, node: ident.nodeStableId, method: req.method });
     res.status(missingStatus).json({ jsonrpc: "2.0", error: { code: missingStatus === 404 ? -32001 : -32000,
       message: missingStatus === 404 ? "Session not found" : "No valid session" }, id: null });
     return;
   }
-  if (s.nodeStableId !== ident.nodeStableId) return denyIdentity(res, "session_peer_mismatch");
+  if (s.nodeStableId !== ident.nodeStableId) {
+    audit("session_peer_mismatch", { session: sid, node: ident.nodeStableId, method: req.method });
+    return denyIdentity(res, "session_peer_mismatch");
+  }
   touchSession(s);
   try { await s.transport.handleRequest(req, res); }
   catch (e) {
