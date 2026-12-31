@@ -33,6 +33,14 @@ test("H6 v3 installer: carries CLI socket/template, sandbox, proxy, identities; 
   for (const u of ["nyxa-claude-proxy.service", "nyxa-claude-cli.socket", "nyxa-claude-runner.path", "nyxa-claude-worker.timer"]) assert.ok(ver.includes(u), u);
   assert.ok(b.includes('paused() { [ "$(systemctl is-active "$1" 2>/dev/null)" = inactive ] && [ "$(systemctl is-enabled "$1" 2>/dev/null)" = disabled ]; }'));
 });
+// 2026-12-31: the packaged gate missed reviewBinding.mjs and crashed on import; run it from the package alone and expect a verdict
+test("H6 installer: the release gate runs from the packaged files alone and answers BLOCK, not a module error", () => {
+  const b = bundleAt(), d = fs.mkdtempSync(path.join(os.tmpdir(), "h6g-"));
+  for (const m of b.matchAll(/printf %s '([^']*)' \| base64 -d > \$W\/(gate\/[^;]+);/g)) { const p = path.join(d, m[2]); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, Buffer.from(m[1], "base64")); }
+  const r = spawnSync("node", [path.join(d, "gate/modules/governance/status-ledger/releaseGate.mjs"), "H6-packaged-gate-test", "0".repeat(40)], { encoding: "utf8" });
+  assert.equal(r.status, 1, r.stderr); assert.equal(r.stderr, ""); const v = JSON.parse(r.stdout); assert.equal(v.gate, "BLOCK"); assert.equal(v.why, "state:none");
+  fs.rmSync(d, { recursive: true, force: true });
+});
 test("H6 installer (m-096f1294 HIGH): git replacement refs cannot substitute the packaged bytes or TREE", () => {
   const repo = execFileSync("git", ["-C", here, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim(), C = execFileSync("git", ["-C", repo, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "h6r-")), clone = path.join(d, "r");

@@ -36,7 +36,14 @@ NEWU = ["nyxa-claude-proxy.service", "nyxa-claude-cli.socket", "nyxa-claude-cli@
 OLDU = ["nyxa-claude-runner.service", "nyxa-claude-worker.service"]   # present before, backed up and restored
 UNITS = NEWU + OLDU
 GATE = ["modules/governance/status-ledger/releaseGate.mjs", "modules/governance/status-ledger/evidenceVerifiers.mjs",
-        "modules/governance/status-ledger/statusLedger.mjs", "modules/integration/agent-mailbox/agentMailboxV1.mjs"]
+        "modules/governance/status-ledger/statusLedger.mjs", "modules/integration/agent-mailbox/agentMailboxV1.mjs",
+        f"{MW}/reviewBinding.mjs", f"{MW}/workerCore.mjs"]
+# 2026-12-31: reviewBinding.mjs was missing, so the packaged gate died with ERR_MODULE_NOT_FOUND and no install could ever pass.
+# Every relative import of a packaged gate file must be packaged too; otherwise the build stops here, not on the server.
+for g in GATE:
+    for m in re.findall(r"""(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.[^"']+)["']""", at(g).decode()):
+        dep = os.path.normpath(os.path.join(os.path.dirname(g), m))
+        assert dep in GATE, f"release gate incomplete: {g} imports {dep}"
 files = {f"app/{n}": at(f"{MW}/{n}") for n in APPF}
 files.update({f"unit/{n}": at(f"{MW}/systemd/{n}") for n in UNITS})
 files.update({f"gate/{p}": at(p) for p in GATE})
