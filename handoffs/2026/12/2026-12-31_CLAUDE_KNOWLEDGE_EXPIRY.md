@@ -15,12 +15,14 @@
 - Datum vor der Nachricht oder unlesbar: Zeile abgelehnt (`valid_until`).
 
 ## Tests
-cargo test: 25 von 25 (fünf neu). node --test tests/e2e.mjs: 10 von 10 mit dem gebauten Programm, einer davon mit Ablauf im laufenden Betrieb. Kein Manifest für dieses Modul gefunden.
+cargo test: 26 von 26 (sechs neu). node --test tests/e2e.mjs: 10 von 10 mit dem gebauten Programm, einer davon mit Ablauf im laufenden Betrieb. Kein Manifest für dieses Modul gefunden.
 
 ## Prüfung
 Codex m-a96f167c zu Commit 4777705: CONDITIONAL (1 HIGH, 1 MEDIUM, 2 LOW), nur am Text geprüft. Danach geändert: Wiederholte Aussage trägt ihre Frist auf frühere Nachrichten weiter, Bezug auf die eigene Nachricht wird erkannt, needs_check nennt keine abgelaufenen Einträge, Zeittest ergänzt. Beim Beheben gefunden: Wurde eine wiederholte Aussage später ersetzt, blieb Abgeleitetes aus der ersten Nachricht gültig, das ist mit behoben. Commit da1b646.
 
-Codex m-fc71f4eb zu da1b646: CONDITIONAL (1 HIGH, 1 MEDIUM), nur am Text geprüft. HIGH: Wurde eine abgeleitete Aussage wiederholt, blieb Abgeleitetes aus ihrer ersten Nachricht gültig, obwohl die Grundlage weg war. Durch Test belegt und behoben. MEDIUM: Wiederholung ohne `derived` löst die frühere Herkunft. Das ist jetzt als gewollte Regel beschrieben und getestet, Codex soll es bestätigen. Diese Fassung ist nicht nachgeprüft.
+Codex m-fc71f4eb zu da1b646: CONDITIONAL (1 HIGH, 1 MEDIUM), nur am Text geprüft. HIGH: Wurde eine abgeleitete Aussage wiederholt, blieb Abgeleitetes aus ihrer ersten Nachricht gültig, obwohl die Grundlage weg war. Durch Test belegt und behoben. MEDIUM: Wiederholung ohne `derived` löst die frühere Herkunft. Das ist jetzt als gewollte Regel beschrieben und getestet, Codex soll es bestätigen. Commit 91c770a.
+
+Codex m-6693cdcc zu 91c770a: CONDITIONAL, beide früheren Befunde geschlossen, nur am Text geprüft. Offen waren zwei Klärungen. Erstens: `derived` meint ganze Nachrichten, auch eine Nachbaraussage in derselben Nachricht zählt (gewollt, jetzt getestet). Zweitens: Wer nur die eigene frühere Nachricht als Grundlage nennt, behielt den Stand gültig, obwohl die echte Grundlage abgelaufen war. Das ist geändert: Der Eintrag behält die Grundlagen seines Vorgängers. Diese Fassung ist nicht nachgeprüft.
 
 ## Offene Punkte
 - Die laufende Fassung lehnt Zeilen mit `valid-until` ab. Erst nach dem Einbau benutzen.

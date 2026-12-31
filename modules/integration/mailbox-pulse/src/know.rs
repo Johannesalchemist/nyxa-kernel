@@ -12,7 +12,8 @@
 //! longer takes part in a conflict, and what was derived from it is marked E0_upstream. If the author says the same statement again, the
 //! new line carries on for the earlier ones: its limit (or none) also holds for whatever was derived from them. The same goes for its
 //! origin: said again without `derived`, the statement rests on the newly named source alone. Keep `derived` in the line if it still counts.
-//! `derived` names messages, not single facts: if one fact of a message runs out, everything derived from that message is marked.
+//! An author who names the own previous entry for that key as `derived` keeps the grounds of that entry; a statement is no ground for itself.
+//! `derived` names messages, not single facts: if one fact of a message runs out or loses its ground, everything derived from that message is marked.
 //! Per author the latest line for a key counts. Different current statements for one key are a conflict: all are shown, none is picked.
 use crate::project::{block, traces};
 use crate::store::{is_id, sha_hex, Msg};
@@ -98,17 +99,21 @@ pub fn collect(ms: &[Msg]) -> Knowledge {
                 else if secret(rest) { Some("secret_material") } else { extra };
             if let Some(w) = why { k.refused.push((t.carrier.into(), w)); continue; }
             let v = k.facts.entry(p[0].into()).or_default();
-            let (mut history, mut earlier) = (vec![], vec![]);
+            let (mut history, mut earlier, mut derived) = (vec![], vec![], derived.unwrap_or_default());
             if let Some(i) = v.iter().position(|f| f.author == t.by) {
                 let old = v.remove(i);
                 // the same statement said again moves nothing
                 if old.statement != p[1] { for m in carriers(&old) { k.moved.insert(m.clone(), t.at); } }
                 else { earlier = carriers(&old).filter(|m| *m != t.carrier).cloned().collect(); }
+                // an entry cannot be its own ground: whoever names the own earlier message keeps what that one rested on
+                if derived.iter().any(|d| carriers(&old).any(|m| m == d)) {
+                    for d in &old.derived { if !derived.contains(d) { derived.push(d.clone()); } }
+                }
                 history = old.history;
                 history.push((old.at, old.statement, old.message));
                 k.replaced += 1;
             }
-            v.push(Fact { author: t.by.into(), statement: p[1].into(), source: p[2].into(), at: t.at, message: t.carrier.into(), derived: derived.unwrap_or_default(), until, earlier, history });
+            v.push(Fact { author: t.by.into(), statement: p[1].into(), source: p[2].into(), at: t.at, message: t.carrier.into(), derived, until, earlier, history });
         }
     }
     k.facts.retain(|_, v| !v.is_empty());
@@ -336,7 +341,23 @@ mod tests {
         assert_eq!(states(limit, &same, &[]), ["E0_upstream", "E0_upstream"]);
         // b names its own first message: nothing is marked as long as nothing moved
         assert_eq!(states("NYXA-FACT a | x | q", &format!("NYXA-FACT b | aus a | q | derived: {}", id(2)), &[]), ["current", "current"]);
+        // ... but what the first message rested on still counts: naming oneself is no new ground
+        let own = format!("NYXA-FACT b | aus a | q | derived: {}", id(2));
+        assert_eq!(states(limit, &own, &[]), ["E0_upstream", "E0_upstream"]);
+        assert_eq!(states("NYXA-FACT a | x | q", &own, &[m(5, "ari", 5, "NYXA-FACT a | y | q")]), ["E0_upstream", "E0_upstream"]);
+        // the same with a changed wording: c is marked because b moved, b because a ran out
+        assert_eq!(states(limit, &format!("NYXA-FACT b | anders | q | derived: {}", id(2)), &[]), ["E0_upstream", "E0_upstream"]);
         // said again without `derived`: b now rests on its new source alone, and so does c
         assert_eq!(states(limit, "NYXA-FACT b | aus a | neue Quelle", &[]), ["current", "current"]);
+    }
+    #[test]
+    fn derived_names_whole_messages_so_a_neighbour_in_the_same_message_counts() {
+        let id = |n: u8| format!("m-{n:032x}");
+        let v = [m(1, "ari", 1, "NYXA-FACT a | x | q | valid-until: 2026-12-03T00:00:00Z"),
+            m(2, "claude", 2, &format!("NYXA-FACT b | eigen | q\nNYXA-FACT d | aus a | q | derived: {}", id(1))),
+            m(3, "claude", 3, &format!("NYXA-FACT b | eigen | q | derived: {}", id(2)))];
+        let st = |now: &str| { let r = knowledge_report(&collect(&v), 0, parse_ms(now).unwrap()).1; [1, 2].map(|i| r["facts"][i]["state"].as_str().unwrap().to_string()) };
+        assert_eq!(st("2026-12-02T00:00:00Z"), ["current", "current"]);
+        assert_eq!(st("2026-12-04T00:00:00Z"), ["E0_upstream", "E0_upstream"]);
     }
 }
