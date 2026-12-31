@@ -6,7 +6,7 @@ const COMMIT = execFileSync("git", ["-C", REPO, "rev-parse", "HEAD"]).toString()
 const blob = (c, n) => execFileSync("git", ["-C", REPO, "show", `${c}:modules/integration/mailbox-worker/${n}`]);
 const sha = (f) => execFileSync("sha256sum", [f]).toString().split(" ")[0], sh = (f, ...a) => spawnSync("bash", [f, ...a], { encoding: "utf8" });
 function setup() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cxb-")), D = path.join(root, "opt/nyxa-mailbox-worker"); fs.mkdirSync(D, { recursive: true }); fs.mkdirSync(path.join(root, "var/lib/nyxa-admin"), { recursive: true }); fs.mkdirSync(path.join(root, "etc/systemd/system"), { recursive: true }); fs.mkdirSync(path.join(root, "var/lib/nyxa-codex-spool/results"), { recursive: true });
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cxb-")), D = path.join(root, "opt/nyxa-mailbox-worker"); fs.mkdirSync(D, { recursive: true }); fs.mkdirSync(path.join(root, "var/lib/nyxa-admin"), { recursive: true }); fs.mkdirSync(path.join(root, "etc/systemd/system"), { recursive: true }); fs.mkdirSync(path.join(root, "var/lib/nyxa-codex-spool/results"), { recursive: true }); fs.chmodSync(path.join(root, "var/lib/nyxa-codex-spool/results"), 0o2770);   // as on server B: new directories inherit the setgid bit
   fs.writeFileSync(path.join(D, "runner.mjs"), blob("6295076", "runner.mjs")); fs.writeFileSync(path.join(D, "workerCore.mjs"), blob(COMMIT, "workerCore.mjs")); fs.writeFileSync(path.join(D, "worker.mjs"), blob(COMMIT, "worker.mjs"));
   const out = path.join(root, "bundle.sh"), g = spawnSync("python3", ["-I", path.join(HERE, "install/build_codex_binding_bundle.py"), REPO, COMMIT, out, "--test-root", root], { encoding: "utf8" });
   assert.equal(g.status, 0, g.stderr); return { root, D, out, spool: path.join(root, "var/lib/nyxa-codex-spool/results/bindings"), old: sha(path.join(D, "runner.mjs")) };
@@ -41,3 +41,7 @@ test("a file under the temporary timer name that is not ours is refused before a
   assert.equal(a.status, 4); assert.match(a.stdout, /already-present/); assert.equal(fs.readFileSync(tmp, "utf8"), "FOREIGN"); assert.equal(sha(path.join(c.D, "runner.mjs")), c.old);
   fs.rmSync(tmp); assert.equal(sh(c.out, "--apply").status, 0); fs.mkdirSync(tmp); const r = sh(c.out, "--rollback"); assert.equal(r.status, 1); assert.match(r.stdout, /timer-temporary-file/);
   fs.rmdirSync(tmp); assert.match(sh(c.out, "--rollback").stdout, /CXB_ROLLED_BACK/); });
+test("the spool directory inherits setgid from its parent as on server B: verify accepts exactly 0750 with or without it, nothing wider (rollback of 31.12.2026)", () => {
+  const c = setup(), mode = () => fs.statSync(c.spool).mode & 0o7777; assert.equal(sh(c.out, "--apply").status, 0); assert.equal(mode(), 0o2750); assert.match(sh(c.out, "--verify").stdout, /CXB_VERIFIED/);
+  fs.chmodSync(c.spool, 0o750); assert.match(sh(c.out, "--verify").stdout, /CXB_VERIFIED/);
+  for (const m of [0o770, 0o2770, 0o755, 0o4750, 0o1750, 0o700]) { fs.chmodSync(c.spool, m); const v = sh(c.out, "--verify"); assert.equal(v.status, 1, m.toString(8)); assert.match(v.stdout, /CXB_VERIFY_FAIL spool/); } });

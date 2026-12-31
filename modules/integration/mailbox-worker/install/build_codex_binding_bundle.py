@@ -74,7 +74,7 @@ case "${{1:-}}" in
   [ "$(sha256sum $D/workerCore.mjs | cut -d' ' -f1)" = "{LIVE['workerCore.mjs']}" ] && [ "$(sha256sum $D/worker.mjs | cut -d' ' -f1)" = "{LIVE['worker.mjs']}" ] || {{ echo CXB_VERIFY_FAIL pinned-files-changed; exit 1; }}
   node --input-type=module -e 'const r = await import(process.argv[2]); if (typeof r.codexArgs !== "function") process.exit(1);' x "file://$D/runner.mjs" || {{ echo CXB_VERIFY_FAIL import; exit 1; }}
   [ "$(sha256sum $TF 2>/dev/null | cut -d' ' -f1)" = "{TH}" ] && {timer_on} || {{ echo CXB_VERIFY_FAIL timer; exit 1; }}
-  [ -d $SPOOL ] && [ "$(stat -c %a $SPOOL)" = 750 ] || {{ echo CXB_VERIFY_FAIL spool; exit 1; }}
+  [ -d $SPOOL ] && case "$(stat -c %a $SPOOL)" in 750|2750) true;; *) false;; esac || {{ echo CXB_VERIFY_FAIL spool; exit 1; }}   # 2750: setgid inherited from the results directory
   [ -d $BK ] || {{ echo CXB_VERIFY_FAIL no-backup; exit 1; }}
   echo "CXB_VERIFIED runner sha256={H['runner.mjs']}";;
 --rollback)
