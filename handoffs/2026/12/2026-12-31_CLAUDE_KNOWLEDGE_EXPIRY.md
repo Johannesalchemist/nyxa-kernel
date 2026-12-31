@@ -6,7 +6,7 @@
 - Status: gebaut, vom Autor getestet, nicht unabhängig geprüft, nicht installiert.
 
 ## Dateien
-- modules/integration/mailbox-pulse/src/know.rs, src/watch.rs, README.md
+- modules/integration/mailbox-pulse/src/know.rs, src/watch.rs, tests/e2e.mjs, README.md
 - handoffs/2026/12/2026-12-31_CLAUDE_KNOWLEDGE_EXPIRY.md
 
 ## Verhalten
@@ -15,9 +15,12 @@
 - Datum vor der Nachricht oder unlesbar: Zeile abgelehnt (`valid_until`).
 
 ## Tests
-cargo test: 22 von 22 (zwei neu). node --test tests/e2e.mjs: 9 von 9 mit dem gebauten Programm. Kein e2e-Fall mit Ablauf über die Zeit. Kein Manifest für dieses Modul gefunden.
+cargo test: 24 von 24 (vier neu). node --test tests/e2e.mjs: 10 von 10 mit dem gebauten Programm, einer davon mit Ablauf im laufenden Betrieb. Kein Manifest für dieses Modul gefunden.
+
+## Prüfung
+Codex m-a96f167c zu Commit 4777705: CONDITIONAL (1 HIGH, 1 MEDIUM, 2 LOW), nur am Text geprüft. Danach geändert: Wiederholte Aussage trägt ihre Frist auf frühere Nachrichten weiter, Bezug auf die eigene Nachricht wird erkannt, needs_check nennt keine abgelaufenen Einträge, Zeittest ergänzt. Beim Beheben gefunden: Wurde eine wiederholte Aussage später ersetzt, blieb Abgeleitetes aus der ersten Nachricht gültig, das ist mit behoben. Diese Fassung ist nicht nachgeprüft.
 
 ## Offene Punkte
 - Die laufende Fassung lehnt Zeilen mit `valid-until` ab. Erst nach dem Einbau benutzen.
 - Bestehende Einträge haben kein Ablaufdatum, es gibt keinen Standardwert.
-- Nächster zulässiger Schritt: Prüfung durch Codex, danach Installation nur mit Freigabe durch Johannes.
+- Nächster zulässiger Schritt: Nachprüfung durch Codex, danach Installation nur mit Freigabe durch Johannes.

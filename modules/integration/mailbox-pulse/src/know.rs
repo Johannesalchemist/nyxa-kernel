@@ -9,7 +9,9 @@
 //! If a statement was later replaced or withdrawn, everything derived from its message is marked E0_upstream, along the whole chain:
 //! it may still be true, but its ground has moved and somebody has to look again. Nothing is deleted.
 //! `valid-until` gives a statement an end. After it the entry stays visible but is marked `expired`: it no longer counts as current, no
-//! longer takes part in a conflict, and what was derived from it is marked E0_upstream. A new line without it lifts the limit.
+//! longer takes part in a conflict, and what was derived from it is marked E0_upstream. If the author says the same statement again, the
+//! new line carries on for the earlier ones: its limit (or none) also holds for whatever was derived from them.
+//! `derived` names messages, not single facts: if one fact of a message runs out, everything derived from that message is marked.
 //! Per author the latest line for a key counts. Different current statements for one key are a conflict: all are shown, none is picked.
 use crate::project::{block, traces};
 use crate::store::{is_id, sha_hex, Msg};
@@ -25,6 +27,8 @@ pub struct Fact { pub author: String, pub statement: String, pub source: String,
     pub derived: Vec<String>,
     /// The statement holds up to and including this time.
     pub until: Option<i64>,
+    /// Earlier messages of the same author with the same unbroken statement. They stand and fall with this entry.
+    pub earlier: Vec<String>,
     /// Earlier statements of the same author for the same key, oldest first: (time, statement, message).
     pub history: Vec<(i64, String, String)> }
 
@@ -68,7 +72,7 @@ pub fn collect(ms: &[Msg]) -> Knowledge {
             if let Some(key) = line.strip_prefix("NYXA-RETRACT ") {
                 if let Some(v) = k.facts.get_mut(key.trim()) {
                     let n = v.len();
-                    for f in v.iter().filter(|f| f.author == t.by) { k.moved.insert(f.message.clone(), t.at); }
+                    for f in v.iter().filter(|f| f.author == t.by) { for m in carriers(f) { k.moved.insert(m.clone(), t.at); } }
                     v.retain(|f| f.author != t.by);
                     if v.len() < n { k.replaced += 1; k.retracted.push((key.trim().into(), t.by.into(), t.carrier.into())); }
                 }
@@ -93,21 +97,25 @@ pub fn collect(ms: &[Msg]) -> Knowledge {
                 else if secret(rest) { Some("secret_material") } else { extra };
             if let Some(w) = why { k.refused.push((t.carrier.into(), w)); continue; }
             let v = k.facts.entry(p[0].into()).or_default();
-            let mut history = vec![];
+            let (mut history, mut earlier) = (vec![], vec![]);
             if let Some(i) = v.iter().position(|f| f.author == t.by) {
                 let old = v.remove(i);
-                history = old.history;
                 // the same statement said again moves nothing
-                if old.statement != p[1] { k.moved.insert(old.message.clone(), t.at); }
+                if old.statement != p[1] { for m in carriers(&old) { k.moved.insert(m.clone(), t.at); } }
+                else { earlier = carriers(&old).filter(|m| *m != t.carrier).cloned().collect(); }
+                history = old.history;
                 history.push((old.at, old.statement, old.message));
                 k.replaced += 1;
             }
-            v.push(Fact { author: t.by.into(), statement: p[1].into(), source: p[2].into(), at: t.at, message: t.carrier.into(), derived: derived.unwrap_or_default(), until, history });
+            v.push(Fact { author: t.by.into(), statement: p[1].into(), source: p[2].into(), at: t.at, message: t.carrier.into(), derived: derived.unwrap_or_default(), until, earlier, history });
         }
     }
     k.facts.retain(|_, v| !v.is_empty());
     k
 }
+
+/// Every message this statement stands in, the latest first.
+fn carriers(f: &Fact) -> impl Iterator<Item = &String> { std::iter::once(&f.message).chain(&f.earlier) }
 
 fn expired(f: &Fact, now: i64) -> bool { f.until.is_some_and(|u| u < now) }
 
@@ -115,11 +123,14 @@ fn expired(f: &Fact, now: i64) -> bool { f.until.is_some_and(|u| u < now) }
 fn upstream(k: &Knowledge, now: i64) -> BTreeSet<(&str, &str)> {
     let all: Vec<(&str, &Fact)> = k.facts.iter().flat_map(|(key, v)| v.iter().map(move |f| (key.as_str(), f))).collect();
     let mut hit: BTreeSet<(&str, &str)> = BTreeSet::new();
-    let mut shaky: BTreeSet<&str> = all.iter().filter(|(_, f)| expired(f, now)).map(|(_, f)| f.message.as_str()).collect();
+    let mut shaky: BTreeSet<&str> = BTreeSet::new();
+    // run out directly: this also counts for a fact in the very message that holds the expired one, only never for the entry itself
+    let over: Vec<(&str, &Fact)> = all.iter().filter(|(_, f)| expired(f, now)).copied().collect();
+    let ran_out = |key: &str, f: &Fact, d: &str| over.iter().any(|(k2, o)| (*k2 != key || o.author != f.author) && carriers(o).any(|m| m == d));
     loop {
         let before = hit.len();
         for (key, f) in &all {
-            if f.derived.iter().any(|d| k.moved.get(d).is_some_and(|at| *at > f.at) || (*d != f.message && shaky.contains(d.as_str()))) {
+            if f.derived.iter().any(|d| k.moved.get(d).is_some_and(|at| *at > f.at) || ran_out(key, f, d) || (*d != f.message && shaky.contains(d.as_str()))) {
                 hit.insert((key, &f.author));
                 shaky.insert(&f.message);
             }
@@ -143,7 +154,7 @@ pub fn knowledge_report(k: &Knowledge, broken: usize, now: i64) -> (String, Valu
         "replaced_or_retracted": k.replaced,
         "expired": k.facts.values().filter(|v| live(v).is_empty()).count(),
         "source_gaps": k.facts.values().filter(|v| gap(v)).count(),
-        "needs_check": up.iter().map(|(key, author)| json!([key, author])).collect::<Vec<_>>(),
+        "needs_check": up.iter().filter(|(key, author)| k.facts[*key].iter().any(|f| f.author == *author && !expired(f, now))).map(|(key, author)| json!([key, author])).collect::<Vec<_>>(),
         "retracted": k.retracted,
         "refused": k.refused,
         "unreadable_messages": broken,
@@ -280,5 +291,30 @@ mod tests {
             assert!(k.facts.is_empty(), "{l}");
             assert_eq!(k.refused[0].1, why, "{l}");
         }
+    }
+    #[test]
+    fn repeating_a_statement_carries_its_limit_over_to_what_was_derived_earlier() {
+        let id = |n: u8| format!("m-{n:032x}");
+        let (early, late) = (parse_ms("2026-12-02T00:00:00Z").unwrap(), parse_ms("2026-12-05T00:00:00Z").unwrap());
+        let st = |v: &[Msg], now: i64| { let r = knowledge_report(&collect(v), 0, now).1; (r["facts"][0]["state"].as_str().unwrap().to_string(), r["facts"][1]["state"].as_str().unwrap().to_string(), r["needs_check"].as_array().unwrap().len()) };
+        let s = |a: &str, b: &str, n: usize| (a.to_string(), b.to_string(), n);
+        let a = m(1, "ari", 1, "NYXA-FACT a | x | q | valid-until: 2026-12-03T00:00:00Z");
+        let b = m(2, "claude", 2, &format!("NYXA-FACT b | aus a | q | derived: {}", id(1)));
+        // said again with the same or a later limit: b runs out with the last one
+        let again = [a.clone(), b.clone(), m(3, "ari", 3, "NYXA-FACT a | x | q | valid-until: 2026-12-04T00:00:00Z")];
+        assert_eq!((st(&again, early), st(&again, late)), (s("current", "current", 0), s("expired", "E0_upstream", 1)));
+        // said again without a limit: the statement goes on, and so does b
+        let open = [a.clone(), b.clone(), m(3, "ari", 3, "NYXA-FACT a | x | q")];
+        assert_eq!(st(&open, late), s("current", "current", 0));
+        // repeated and then replaced: the first message has moved as well
+        let changed = [a, b, m(3, "ari", 3, "NYXA-FACT a | x | q"), m(4, "ari", 4, "NYXA-FACT a | y | q")];
+        assert_eq!(st(&changed, early), s("current", "E0_upstream", 1));
+    }
+    #[test]
+    fn a_fact_that_names_its_own_message_is_marked_when_another_fact_there_runs_out() {
+        let l = format!("NYXA-FACT a | x | q | valid-until: 2026-12-03T00:00:00Z\nNYXA-FACT b | y | q | derived: m-{:032x}", 1);
+        let st = |now: &str| { let r = knowledge_report(&collect(&[m(1, "ari", 1, &l)]), 0, parse_ms(now).unwrap()).1; (r["facts"][0]["state"].clone(), r["facts"][1]["state"].clone(), r["needs_check"].clone()) };
+        assert_eq!(st("2026-12-02T00:00:00Z"), (json!("current"), json!("current"), json!([])));
+        assert_eq!(st("2026-12-04T00:00:00Z"), (json!("expired"), json!("E0_upstream"), json!([["b", "ari"]])));
     }
 }

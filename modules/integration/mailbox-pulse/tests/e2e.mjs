@@ -89,3 +89,16 @@ test("a damaged state file stops the run instead of swallowing signals; output i
   const e = env(); e.once(); fs.writeFileSync(path.join(e.out, "state.json"), "{"); const r = e.once(); assert.equal(r.status, 1); assert.match(r.stderr, /state_damaged/);
   assert.equal(spawnSync(BIN, ["once", "--store", e.store, "--out", path.join(e.store, "x")]).status, 2); e.end();
 });
+
+test("a running watch rewrites the shared knowledge when an entry runs out, without new mail", async () => {
+  const e = env(), end = new Date(Date.now() + 2500).toISOString();
+  const a = await e.send("ari", "claude", `x\nNYXA-BLOCK ari\nNYXA-FACT t.a | eins | q | valid-until: ${end}`, { kind: "notice" });
+  await e.send("claude", "ari", `x\nNYXA-BLOCK claude\nNYXA-FACT t.a | zwei | q\nNYXA-FACT t.b | aus a | q | derived: ${a}`, { kind: "notice" });
+  const p = spawn(BIN, e.args("watch", "--rescan", "1"), { stdio: "ignore" });
+  const st = () => { const k = e.json("knowledge.json", e.share); return k.facts.map((f) => f.state).join() + ` ${k.conflicts}`; };
+  try {
+    await until(() => st() === "E0_conflict,current 1", 2400);
+    await until(() => st() === "current,E0_upstream 0");
+    assert.ok(Date.now() > Date.parse(end));
+  } finally { p.kill(); e.end(); }
+});
