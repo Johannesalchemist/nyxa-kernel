@@ -310,6 +310,14 @@ S=$(echo "$O" | sed -n 's/.*took=//p'); has "$O" "rc=1" && has "$O" KEPT && [ -n
 [ "$(grep -vE '^\s*#' $HERE/lifecycle.sh | grep -oE '(^|[^_a-z"])(systemctl|journalctl) [a-z-]' | wc -l)" = 1 ] && ok "every systemctl and journalctl call goes through the time limit" || bad "uncapped call" "$(grep -nE '(systemctl|journalctl) [a-z-]' $HERE/lifecycle.sh | cut -c1-160)"
 O=$(run 'for u in dc.service k1.service rem.service tm.timer; do printf "#!/bin/sh\n[ \"\$1\" = baseline ] && { echo x; exit 0; }\n[ -n \"\$LC_RESTORE_SINCE\" ] && /bin/sleep 1.2\nexit 0\n" > $LC_PROBE_DIR/$u.probe; chmod +x $LC_PROBE_DIR/$u.probe; done; stop_all >/dev/null; LC_T_RESTORE=3; restart_all; echo rc=$?')
 has "$O" "PROBE_OK" && has "$O" "NOT_CHECKED" && has "$O" "rc=1" && ! has "$O" "LC_RESTORED_AND_VERIFIED" && ok "time runs out after the first units answered well: the rest is reported as not checked, no success" || bad "late timeout" "$O"
+# Codex m-73a5f097: one query without an answer during verification (the start before it was fine)
+Q='eval "$(declare -f systemctl | sed "1s/systemctl/systemctl0/")"; systemctl() { if [ -e $W/hang ] && [ "$1" = "$HQ" ] && [ "${@: -1}" = k1.service ]; then n=$(cat $W/hang); echo $((n+1)) > $W/hang; [ $n -lt ${HF:-0} ] || return 137; fi; systemctl0 "$@"; }'
+O=$(run "HQ=cat HF=1; $Q"'; stop_all >/dev/null; echo 0 > $W/hang; restart_all; echo rc=$?'); rm -f $W/hang
+has "$O" "NOT_CHECKED k1.service" && has "$O" "rc=1" && ! has "$O" "LC_RESTORED_AND_VERIFIED" && ok "no answer from systemd during verification: no success" || bad "silent skip" "$O"
+O=$(run "HQ=is-enabled; $Q"'; stop_all >/dev/null; echo 0 > $W/hang; restart_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2'); rm -f $W/hang
+has "$O" "LC_STATUS_UNKNOWN k1.service" && has "$O" "rc=1" && has "$O" "k1.service inactive" && ok "unknown enablement: not started, reported, no success" || bad "enablement unknown" "$O"
+O=$(run "HQ=show; $Q"'; echo 0 > $W/hang; stop_all; echo rc=$?; cat $ST | grep "^k1" | cut -d" " -f1,2'); rm -f $W/hang
+has "$O" "rc=22" && has "$O" "k1.service active" && ok "type not readable at begin: refused, nothing stopped" || bad "type unknown" "$O"
 # 20 production variant of the limit bundle (built without --test-root; only static properties, nothing is executed)
 PROD=$W/prod-limit.sh
 if python3 -I $HERE/../agent-mailbox/install/build_mailbox_limit_bundle.py $PROD >/dev/null 2>&1; then

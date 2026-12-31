@@ -58,7 +58,8 @@ mine() { # mine <step> <path>: 0 = genau das von uns angelegte Objekt; 1 = nicht
   say "FEHLER: $2 existiert, wurde aber nicht nachweislich von diesem Lauf angelegt - bleibt"; return 2; }
 PROG_FILES="bridge-actor-bound.cjs tailscaleIdentity.cjs attest/actorAttestation.mjs attest/passkeyAuthorityV1.js attest/package.json"
 rm_program() { # Codex m-d42a4910 HIGH: nie rekursiv. Geloescht wird nur, was byte-genau aus diesem Bundle stammt; alles andere bleibt, unabhaengig vom Protokoll
-  local d="$1" f; for f in $PROG_FILES; do [ -e "$d/$f" ] || [ -L "$d/$f" ] || continue
+  local d="$1" f; for f in "$d" "$d/attest"; do [ ! -L "$f" ] || { say "FEHLER: $f ist eine Verknuepfung - bleibt"; return 1; }; done   # Codex m-eebc2e36 HIGH: sonst wuerde am Ziel der Verknuepfung geloescht
+  for f in $PROG_FILES; do [ -e "$d/$f" ] || [ -L "$d/$f" ] || continue
     [ ! -L "$d/$f" ] && [ -f "$d/$f" ] && [ "$(sha "$d/$f")" = "${WANT[$f]}" ] || { say "FEHLER: $d/$f ist nicht (mehr) die gelieferte Datei - bleibt"; return 1; }; done
   for f in $PROG_FILES; do rm -f "$d/$f" || return 1; done
   { [ ! -e "$d/attest" ] || rmdir "$d/attest"; } && rmdir "$d"; }

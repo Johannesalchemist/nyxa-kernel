@@ -65,7 +65,7 @@ lc_begin() {
       [ -n "${SELF:-}" ] && [ "$u" = "$SELF" ] && continue
       lc__sc cat "$u" >/dev/null 2>&1 || { rm -rf "$new"; echo "LC_UNIT_MISSING $u" >&2; return 22; }
       st=$(lc__sc is-active "$u" 2>/dev/null); case "$st" in active|activating|reloading) st=active;; inactive|failed) st=inactive;; *) rm -rf "$new"; echo "LC_STATUS_UNKNOWN $u ($st)" >&2; return 22;; esac   # activating = a job/start in flight: counts as active (never silently "inactive"); deactivating = possibly half of a restart: refuse, nothing is stopped, try again
-      ty=$(lc__sc show -p Type --value "$u" 2>/dev/null); ra=$(lc__sc show -p RemainAfterExit --value "$u" 2>/dev/null)
+      ty=$(lc__sc show -p Type --value "$u" 2>/dev/null) && ra=$(lc__sc show -p RemainAfterExit --value "$u" 2>/dev/null) || { rm -rf "$new"; echo "LC_STATUS_UNKNOWN $u (type not readable, nothing was stopped)" >&2; return 22; }   # Codex m-73a5f097: a lost answer must not turn a oneshot into a service
       en=$(lc__sc is-enabled "$u" 2>/dev/null); [[ "$en" =~ ^[a-z-]+$ ]] || en=unknown   # found live 2026-12-30: a unit can run while its autostart is off; that is its normal state, not an admin decision made during the change
       if [ "$st" = active ]; then case "$en" in masked*|failed|unknown|not-found) rm -rf "$new"; echo "LC_NOT_RESTARTABLE $u is-enabled=$en (it runs now, but could not be started again: nothing was stopped)" >&2; return 22;; esac; fi
       printf '%s\t%s\t%s\t%s\t%s\n' "$u" "$st" "${ty:-?}" "${ra:-no}" "$en" || { rm -rf "$new"; echo "LC_WRITE_FAILED units ($u)" >&2; return 1; }; n=$((n+1))
@@ -110,9 +110,9 @@ lc_stop() { lc_quiesce; }
 lc_requiesce() { lc_quiesce; }
 # ---- restore: start exactly the units that were active, respecting admin decisions, then verify with retries and functional probes
 lc_probe_required() { local u=$1 p; for p in $LC_REQUIRE_PROBES; do [[ "$u" == $p ]] && return 0; done; return 1; }
-lc__verify_one() { local u=$1 i bl; for i in $(seq 1 "$LC_RETRIES"); do lc__sc is-active --quiet "$u" && break; [ "${rc:-0}" = 0 ] && [ "$(lc__left 2)" -gt 1 ] || break; sleep "$LC_SETTLE"; done   # failed already or no time left: asked once
-  lc__sc is-active --quiet "$u" || { [ "$(lc__left 1)" -gt 0 ] && echo "DOWN $u" || echo "NOT_CHECKED $u (no time left in this phase)"; return 1; }
-  case "$u" in *.timer) local s=${u%.timer}.service; [ "$(lc__sc is-active "$s" 2>/dev/null)" = failed ] && { echo "TIMER_TARGET_FAILED $s"; return 1; };; esac
+lc__verify_one() { local u=$1 i bl s up=0; for i in $(seq 1 "$LC_RETRIES"); do lc__sc is-active --quiet "$u" && { up=1; break; }; [ "${rc:-0}" = 0 ] && [ "$(lc__left 2)" -gt 1 ] || break; sleep "$LC_SETTLE"; done   # failed already or no time left: asked once
+  [ $up = 1 ] || { [ "$(lc__left 1)" -gt 0 ] && echo "DOWN $u" || echo "NOT_CHECKED $u (no time left in this phase)"; return 1; }
+  case "$u" in *.timer) s=${u%.timer}.service; case "$(lc__sc is-active "$s" 2>/dev/null)" in failed) echo "TIMER_TARGET_FAILED $s"; return 1;; "") echo "LC_STATUS_UNKNOWN $s"; return 1;; esac;; esac
   if [ -x "$LC_PROBE_DIR/$u.probe" ]; then
     bl=$(awk -F'\t' -v u="$u" '$1==u{print $2}' "$LC_DIR/tx.open/baseline" 2>/dev/null)
     # a service that was just started needs time until it listens or is connected: ask again until LC_PROBE_WAIT seconds are over (within the time budget of the phase)
@@ -123,6 +123,7 @@ lc__verify_one() { local u=$1 i bl; for i in $(seq 1 "$LC_RETRIES"); do lc__sc i
   else echo "NO_PROBE_DEFINED $u (active only; function not proven)"; return 0; fi; }
 # yes = switched off DURING the change (masked always; disabled only if it was not disabled at begin)
 lc__switched_off() { case "$1" in masked*|failed) echo yes;; disabled) [ "$2" = disabled ] && echo no || echo yes;; *) echo no;; esac; }
+lc__enabled() { local o i; for i in 1 2; do o=$(lc__sc is-enabled "$1" 2>/dev/null); [ -n "$o" ] && { echo "$o"; return 0; }; done; return 1; }   # systemd always names a state, no text = no answer
 lc_restore() {
   lc__lock || return $?; [ -e "$LC_DIR/tx.open" ] || { echo "LC_NO_OPEN_TX (nothing recorded)"; return 0; }
   lc__check_open || return $?; lc__bundle_ok || return $?; lc__units_valid || return $?
@@ -132,7 +133,8 @@ lc_restore() {
     [ "$kind" = active ] || continue; need=$((need+1))
     if lc__is_transient "$ty" "$ra"; then echo "SKIP_ONESHOT $u (not restarted: would re-run work; its timer is restored separately)"; continue; fi
     lc__sc cat "$u" >/dev/null 2>&1 || { echo "LC_UNIT_MISSING $u"; rc=1; continue; }
-    ufs=$(lc__sc is-enabled "$u" 2>/dev/null); case "$(lc__switched_off "$ufs" "$en")" in yes) echo "ADMIN_DECISION_RESPECTED $u is-enabled=$ufs (not started)"; admin=1; continue;; esac
+    ufs=$(lc__enabled "$u") || { echo "LC_STATUS_UNKNOWN $u (is-enabled gave no answer twice: an admin decision could be hidden, not started)"; rc=1; continue; }
+    case "$(lc__switched_off "$ufs" "$en")" in yes) echo "ADMIN_DECISION_RESPECTED $u is-enabled=$ufs (not started)"; admin=1; continue;; esac
     if lc__sc is-active --quiet "$u"; then echo "ALREADY_ACTIVE $u"; else echo "START $u"; lc__sc start "$u" || { echo "LC_START_FAILED $u"; rc=1; }; fi
     lc__crash mid_restore
   done < "$LC_DIR/tx.open/units"
@@ -140,7 +142,8 @@ lc_restore() {
     [ "$(lc__left 1)" -gt 0 ] || { echo "NOT_CHECKED $u (no time left in this phase)"; rc=1; continue; }   # an unanswered question is never a skipped one
     if lc__is_transient "$ty" "$ra"; then   # no verdict from a oneshot: it only counts as proven if its trigger timer is active again
       s=${u%.service}.timer; if lc__sc cat "$s" >/dev/null 2>&1 && lc__sc is-active --quiet "$s" && [ "$(lc__sc show -p Unit --value "$s" 2>/dev/null)" = "$u" ]; then echo "ONESHOT_VIA_TIMER $u ($s active)"; else echo "ONESHOT_NOT_PROVEN $u (was running at begin, no active trigger timer)"; unproven=1; fi; continue; fi
-    lc__sc cat "$u" >/dev/null 2>&1 || continue; ufs=$(lc__sc is-enabled "$u" 2>/dev/null); case "$(lc__switched_off "$ufs" "$en")" in yes) continue;; esac
+    lc__sc cat "$u" >/dev/null 2>&1 && ufs=$(lc__enabled "$u") || { echo "NOT_CHECKED $u (systemd gave no answer)"; rc=1; continue; }   # Codex m-73a5f097 HIGH: no answer is never "nothing to verify"
+    case "$(lc__switched_off "$ufs" "$en")" in yes) continue;; esac
     lc__verify_one "$u" || rc=1
   done < "$LC_DIR/tx.open/units"
   [ "$(lc__left 1)" -gt 0 ] || { [ $rc = 0 ] && echo "LC_OUT_OF_TIME (the last answers may be missing)"; rc=1; }
