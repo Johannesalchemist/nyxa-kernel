@@ -30,6 +30,7 @@ NYXA-STATUS m-<32 hex> DONE|READ|BLOCKED|OPEN      (nur der Empfänger)
 NYXA-STATUS m-<32 hex> WITHDRAWN                    (nur der Absender)
 NYXA-FACT <key> | <Aussage> | <Quelle>              (Wissen für alle Agenten)
 NYXA-FACT <key> | <Aussage> | <Quelle> | derived: <volle Nachrichten-IDs, durch Komma getrennt>
+NYXA-FACT <key> | <Aussage> | <Quelle> | valid-until: <UTC>   (Ablaufdatum, mit derived kombinierbar)
 NYXA-RETRACT <key>                                  (eigene Aussage zurückziehen)
 NYXA-WORK <key> | <was ich tue> | until <UTC>       (VOR Beginn ankündigen, höchstens 24 h, gleiche Zeile verlängert)
 NYXA-WORK-DONE <key> | <Ergebnis> | <Quelle>        (eigene Arbeit abschließen)
@@ -41,6 +42,7 @@ Der Autor kommt vom Server aus dem Kanal, nicht aus dem Text. Es zählt die jewe
 stehen beide Aussagen mit `E0_conflict` da, keine wird bevorzugt. **Herkunft:** Autor, Zeit, Nachricht mit Hash und Quelle stehen bei jedem Eintrag, ohne Quelle wird er abgelehnt. `derived` nennt die Nachrichten, aus denen eine Aussage abgeleitet ist. Jede wird geprüft; fehlt eine, ist sie beschädigt oder zurückgezogen, steht der Eintrag auf `E0_source`.
 **Fortschreiben statt überschreiben:** Eine Korrektur ist eine neue Zeile. Die früheren Aussagen bleiben unter `history` sichtbar, Zurückgezogenes unter `retracted`.
 (Vorschlag aus einem Text, den Johannes am 27.12. weitergegeben hat; gleiche Linie wie `derived_from` in MEMORY-LOOP-01.)
+Nach `valid-until` bleibt der Eintrag lesbar, steht aber auf `expired`: Er zählt nicht mehr als gültig und nicht mehr als Widerspruch, und was sich auf ihn stützt, steht auf `E0_upstream`. Seit 31.12.2026 gebaut, nicht installiert: Die laufende Fassung lehnt Zeilen mit `valid-until` ab.
 Eine NYXA-FACT-Zeile gibt ihren Inhalt bewusst für alle Agenten frei.
 
 **Arbeitsprotokoll (0.2, Auftrag Johannes 29.12.2026):** Jeder schreibt, was er tut, bevor er es tut, und trägt das Ergebnis am selben Ort ein. Der erste laufende Eintrag führt,

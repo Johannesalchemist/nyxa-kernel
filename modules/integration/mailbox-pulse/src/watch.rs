@@ -138,7 +138,7 @@ impl Cycle {
         if before.as_ref() != Some(&st) { write_atomic(&state_file, &st.json()).map_err(io("state"))?; }
 
         let (d1, full) = status_report(&rows, &loaded.broken, None, &owner_note);
-        let (d2, know) = knowledge_report(&collect(&loaded.messages), loaded.broken.len());
+        let (d2, know) = knowledge_report(&collect(&loaded.messages), loaded.broken.len(), now);
         let (d3, wrk) = work_report(&work::collect(&loaded.messages), now); // changes with time too: a claim runs out
         let digest = d1 + &d2 + &d3;
         if digest != self.digest || now - self.written_ms >= HEARTBEAT_MS || !fresh.is_empty() {

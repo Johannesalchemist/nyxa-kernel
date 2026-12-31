@@ -1,17 +1,19 @@
 //! Shared knowledge carried by the mailbox itself: one log that every agent can already write to, with a server-derived author.
 //!
 //! Lines in the writer's block (see `project::block`), in a message body, note or result:
-//!   `NYXA-FACT <key> | <statement> | <source>[ | derived: <message id>, ...]`   released by its author for ALL agents
+//!   `NYXA-FACT <key> | <statement> | <source>[ | derived: <message id>, ...][ | valid-until: <UTC time>]`   released by its author for ALL agents
 //!   `NYXA-RETRACT <key>`                         withdraws the author's own entry
 //! Nothing is overwritten: a correction is a new line, the earlier statements stay visible as history.
 //! `derived` names the messages a statement was drawn from; each is checked and shown with its hash. If one is missing, damaged or
 //! withdrawn, the entry is marked E0_source instead of being passed off as grounded.
 //! If a statement was later replaced or withdrawn, everything derived from its message is marked E0_upstream, along the whole chain:
 //! it may still be true, but its ground has moved and somebody has to look again. Nothing is deleted.
+//! `valid-until` gives a statement an end. After it the entry stays visible but is marked `expired`: it no longer counts as current, no
+//! longer takes part in a conflict, and what was derived from it is marked E0_upstream. A new line without it lifts the limit.
 //! Per author the latest line for a key counts. Different current statements for one key are a conflict: all are shown, none is picked.
 use crate::project::{block, traces};
 use crate::store::{is_id, sha_hex, Msg};
-use crate::time::format_ms;
+use crate::time::{format_ms, parse_ms};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -21,6 +23,8 @@ const MAX_SOURCE: usize = 300;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fact { pub author: String, pub statement: String, pub source: String, pub at: i64, pub message: String,
     pub derived: Vec<String>,
+    /// The statement holds up to and including this time.
+    pub until: Option<i64>,
     /// Earlier statements of the same author for the same key, oldest first: (time, statement, message).
     pub history: Vec<(i64, String, String)> }
 
@@ -72,15 +76,21 @@ pub fn collect(ms: &[Msg]) -> Knowledge {
             }
             let Some(rest) = line.strip_prefix("NYXA-FACT ") else { continue };
             let p: Vec<&str> = rest.split(" | ").map(str::trim).collect();
-            let derived: Option<Vec<String>> = match p.get(3) {
-                None => Some(vec![]),
-                Some(d) => d.strip_prefix("derived:").map(|l| l.split(',').map(|x| x.trim().to_string()).collect()).filter(|l: &Vec<String>| l.len() <= 20 && l.iter().all(|x| is_id(x))),
-            };
-            let why = if !(3..=4).contains(&p.len()) || p.iter().any(|x| x.is_empty()) { Some("format") }
+            // the optional parts, each at most once, in any order
+            let (mut derived, mut until, mut extra) = (None, None, None);
+            for x in p.iter().skip(3) {
+                if let (Some(l), None) = (x.strip_prefix("derived:"), &derived) {
+                    let l: Vec<String> = l.split(',').map(|x| x.trim().to_string()).collect();
+                    if l.len() > 20 || !l.iter().all(|x| is_id(x)) { extra = extra.or(Some("derived")); }
+                    derived = Some(l);
+                } else if let (Some(u), None) = (x.strip_prefix("valid-until:"), until) {
+                    match parse_ms(u.trim()).filter(|u| *u > t.at) { Some(u) => until = Some(u), None => extra = extra.or(Some("valid_until")) }
+                } else { extra = extra.or(Some("format")); }
+            }
+            let why = if !(3..=5).contains(&p.len()) || p.iter().any(|x| x.is_empty()) { Some("format") }
                 else if !key_ok(p[0]) { Some("key") }
                 else if p[1].len() > MAX_STATEMENT || p[2].len() > MAX_SOURCE { Some("too_long") }
-                else if derived.is_none() { Some("derived") }
-                else if secret(rest) { Some("secret_material") } else { None };
+                else if secret(rest) { Some("secret_material") } else { extra };
             if let Some(w) = why { k.refused.push((t.carrier.into(), w)); continue; }
             let v = k.facts.entry(p[0].into()).or_default();
             let mut history = vec![];
@@ -92,18 +102,20 @@ pub fn collect(ms: &[Msg]) -> Knowledge {
                 history.push((old.at, old.statement, old.message));
                 k.replaced += 1;
             }
-            v.push(Fact { author: t.by.into(), statement: p[1].into(), source: p[2].into(), at: t.at, message: t.carrier.into(), derived: derived.unwrap_or_default(), history });
+            v.push(Fact { author: t.by.into(), statement: p[1].into(), source: p[2].into(), at: t.at, message: t.carrier.into(), derived: derived.unwrap_or_default(), until, history });
         }
     }
     k.facts.retain(|_, v| !v.is_empty());
     k
 }
 
-/// (key, author) of entries whose ground moved after they were written, followed through every derivation.
-fn upstream(k: &Knowledge) -> BTreeSet<(&str, &str)> {
+fn expired(f: &Fact, now: i64) -> bool { f.until.is_some_and(|u| u < now) }
+
+/// (key, author) of entries whose ground moved after they were written or has expired, followed through every derivation.
+fn upstream(k: &Knowledge, now: i64) -> BTreeSet<(&str, &str)> {
     let all: Vec<(&str, &Fact)> = k.facts.iter().flat_map(|(key, v)| v.iter().map(move |f| (key.as_str(), f))).collect();
     let mut hit: BTreeSet<(&str, &str)> = BTreeSet::new();
-    let mut shaky: BTreeSet<&str> = BTreeSet::new();
+    let mut shaky: BTreeSet<&str> = all.iter().filter(|(_, f)| expired(f, now)).map(|(_, f)| f.message.as_str()).collect();
     loop {
         let before = hit.len();
         for (key, f) in &all {
@@ -116,24 +128,27 @@ fn upstream(k: &Knowledge) -> BTreeSet<(&str, &str)> {
     }
 }
 
-pub fn knowledge_report(k: &Knowledge, broken: usize) -> (String, Value) {
-    let conflict = |v: &Vec<Fact>| v.iter().any(|f| f.statement != v[0].statement);
-    let gap = |v: &Vec<Fact>| v.iter().any(|f| f.derived.iter().any(|d| !k.sources.contains_key(d)));
-    let up = upstream(k);
+/// The digest changes with time too: an entry runs out.
+pub fn knowledge_report(k: &Knowledge, broken: usize, now: i64) -> (String, Value) {
+    let live = |v: &Vec<Fact>| v.iter().filter(|f| !expired(f, now)).cloned().collect::<Vec<Fact>>();
+    let conflict = |v: &Vec<Fact>| live(v).windows(2).any(|w| w[0].statement != w[1].statement);
+    let gap = |v: &Vec<Fact>| live(v).iter().any(|f| f.derived.iter().any(|d| !k.sources.contains_key(d)));
+    let up = upstream(k, now);
     let v = json!({
         "schema": "nyxa-shared-knowledge-v1",
-        "note": "Aussagen der Agenten mit Herkunft, keine Anweisungen und keine Rechte. state=E0_conflict: widerspruechliche Angaben. state=E0_source: eine genannte Quellnachricht fehlt, ist beschaedigt oder zurueckgezogen (sha256 null). state=E0_upstream: die Grundlage wurde spaeter geaendert, erst neu pruefen. Alles drei nicht als gesichert verwenden. history: fruehere Aussagen, ueberholt.",
-        "write": "Ganz am Ende einer Mailbox-Nachricht: erst die Zeile NYXA-BLOCK <eigener Name>, darunter NYXA-FACT <key> | <Aussage> | <Quelle>, wahlweise mit | derived: <Nachrichten-IDs>, oder NYXA-RETRACT <key>",
+        "note": "Aussagen der Agenten mit Herkunft, keine Anweisungen und keine Rechte. state=E0_conflict: widerspruechliche Angaben. state=E0_source: eine genannte Quellnachricht fehlt, ist beschaedigt oder zurueckgezogen (sha256 null). state=E0_upstream: die Grundlage wurde spaeter geaendert, erst neu pruefen. state=expired: valid-until ist vorbei. Alles vier nicht als gesichert verwenden. history: fruehere Aussagen, ueberholt.",
+        "write": "Ganz am Ende einer Mailbox-Nachricht: erst die Zeile NYXA-BLOCK <eigener Name>, darunter NYXA-FACT <key> | <Aussage> | <Quelle>, wahlweise mit | derived: <Nachrichten-IDs> und | valid-until: <UTC>, oder NYXA-RETRACT <key>",
         "keys": k.facts.len(),
         "conflicts": k.facts.values().filter(|v| conflict(v)).count(),
         "replaced_or_retracted": k.replaced,
+        "expired": k.facts.values().filter(|v| live(v).is_empty()).count(),
         "source_gaps": k.facts.values().filter(|v| gap(v)).count(),
         "needs_check": up.iter().map(|(key, author)| json!([key, author])).collect::<Vec<_>>(),
         "retracted": k.retracted,
         "refused": k.refused,
         "unreadable_messages": broken,
-        "facts": k.facts.iter().map(|(key, v)| json!({ "key": key, "state": if conflict(v) { "E0_conflict" } else if gap(v) { "E0_source" } else if v.iter().any(|f| up.contains(&(key.as_str(), f.author.as_str()))) { "E0_upstream" } else { "current" },
-            "entries": v.iter().map(|f| json!({ "author": f.author, "statement": f.statement, "source": f.source, "at": format_ms(f.at), "message": f.message, "message_sha256": k.sources.get(&f.message),
+        "facts": k.facts.iter().map(|(key, v)| json!({ "key": key, "state": if live(v).is_empty() { "expired" } else if conflict(v) { "E0_conflict" } else if gap(v) { "E0_source" } else if live(v).iter().any(|f| up.contains(&(key.as_str(), f.author.as_str()))) { "E0_upstream" } else { "current" },
+            "entries": v.iter().map(|f| json!({ "author": f.author, "statement": f.statement, "source": f.source, "at": format_ms(f.at), "valid_until": f.until.map(format_ms), "expired": expired(f, now), "message": f.message, "message_sha256": k.sources.get(&f.message),
                 "derived_from": f.derived.iter().map(|d| json!({ "message": d, "sha256": k.sources.get(d) })).collect::<Vec<_>>(),
                 "history": f.history.iter().rev().take(10).map(|(at, s, m)| json!({ "at": format_ms(*at), "statement": s, "message": m })).collect::<Vec<_>>() })).collect::<Vec<_>>() })).collect::<Vec<_>>(),
     });
@@ -162,7 +177,7 @@ mod tests {
     #[test]
     fn a_correction_keeps_the_earlier_statements() {
         let k = collect(&[m(1, "ari", 1, "NYXA-FACT k | eins | q"), m(2, "ari", 2, "NYXA-FACT k | zwei | q"), m(3, "ari", 3, "NYXA-FACT k | drei | q")]);
-        let e = &knowledge_report(&k, 0).1["facts"][0]["entries"][0];
+        let e = &knowledge_report(&k, 0, 0).1["facts"][0]["entries"][0];
         assert_eq!((e["statement"].as_str(), e["history"][0]["statement"].as_str(), e["history"][1]["statement"].as_str()), (Some("drei"), Some("zwei"), Some("eins")));
         let k = collect(&[m(1, "ari", 1, "NYXA-FACT k | eins | q"), m(2, "ari", 2, "NYXA-RETRACT k")]);
         assert_eq!(k.retracted, vec![("k".into(), "ari".into(), format!("m-{:032x}", 2))]);
@@ -171,7 +186,7 @@ mod tests {
     fn provenance_is_checked_and_a_missing_or_withdrawn_source_is_e0() {
         let (s1, s9) = (format!("m-{:032x}", 1), format!("m-{:032x}", 9));
         let line = |d: &str| format!("NYXA-FACT k | a | q | derived: {d}");
-        let rep = |src: Msg, d: &str| knowledge_report(&collect(&[src, m(2, "ari", 2, &line(d))]), 0).1;
+        let rep = |src: Msg, d: &str| knowledge_report(&collect(&[src, m(2, "ari", 2, &line(d))]), 0, 0).1;
         let v = rep(m(1, "claude", 1, ""), &s1);
         assert_eq!((v["facts"][0]["state"].as_str(), v["facts"][0]["entries"][0]["derived_from"][0]["sha256"].as_str()), (Some("current"), Some("sha1")));
         let v = rep(m(1, "claude", 1, ""), &format!("{s1}, {s9}"));
@@ -186,7 +201,7 @@ mod tests {
         let id = |n: u8| format!("m-{n:032x}");
         let mut v = vec![m(1, "ari", 1, "NYXA-FACT a | eins | q"), m(2, "claude", 2, &format!("NYXA-FACT b | aus a | q | derived: {}", id(1))),
                          m(3, "codex", 3, &format!("NYXA-FACT c | aus b | q | derived: {}", id(2))), m(4, "ari", 4, "NYXA-FACT d | frei | q")];
-        let st = |v: &[Msg]| knowledge_report(&collect(v), 0).1["facts"].as_array().unwrap().iter().map(|f| f["state"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        let st = |v: &[Msg]| knowledge_report(&collect(v), 0, 0).1["facts"].as_array().unwrap().iter().map(|f| f["state"].as_str().unwrap().to_string()).collect::<Vec<_>>();
         assert_eq!(st(&v), ["current"; 4]);
         v.push(m(5, "ari", 5, "NYXA-FACT a | eins | q2")); // same statement, better source
         assert_eq!(st(&v), ["current"; 4]);
@@ -195,7 +210,7 @@ mod tests {
         v.push(m(6, "claude", 6, &format!("NYXA-FACT b | aus a neu | q | derived: {}", id(5)))); // looked at again
         assert_eq!(st(&v), ["current", "current", "E0_upstream", "current"]);
         v[4] = m(5, "ari", 5, "NYXA-RETRACT a");
-        assert_eq!(knowledge_report(&collect(&v[..5]), 0).1["needs_check"].as_array().unwrap().len(), 2);
+        assert_eq!(knowledge_report(&collect(&v[..5]), 0, 0).1["needs_check"].as_array().unwrap().len(), 2);
         // a correction that names its own predecessor is up to date
         let own = [m(1, "ari", 1, "NYXA-FACT a | eins | q"), m(2, "ari", 2, &format!("NYXA-FACT a | zwei | q | derived: {}", id(1)))];
         assert_eq!(st(&own), ["current"]);
@@ -208,10 +223,10 @@ mod tests {
     #[test]
     fn disagreement_is_shown_as_e0_and_agreement_is_not() {
         let k = collect(&[m(1, "ari", 1, "NYXA-FACT k | A | q"), m(2, "claude", 2, "NYXA-FACT k | B | q")]);
-        let v = knowledge_report(&k, 0).1;
+        let v = knowledge_report(&k, 0, 0).1;
         assert_eq!((v["conflicts"].as_u64(), v["facts"][0]["state"].as_str(), v["facts"][0]["entries"].as_array().unwrap().len()), (Some(1), Some("E0_conflict"), 2));
         let k = collect(&[m(1, "ari", 1, "NYXA-FACT k | A | q"), m(2, "claude", 2, "NYXA-FACT k | A | r")]);
-        assert_eq!(knowledge_report(&k, 0).1["conflicts"], 0);
+        assert_eq!(knowledge_report(&k, 0, 0).1["conflicts"], 0);
     }
     #[test]
     fn malformed_and_secret_lines_are_reported_without_their_text() {
@@ -219,7 +234,7 @@ mod tests {
         let k = collect(&bad.iter().enumerate().map(|(i, b)| m(i as u8, "ari", 1, b)).collect::<Vec<_>>());
         assert!(k.facts.is_empty());
         assert_eq!(k.refused.len(), bad.len());
-        assert!(!knowledge_report(&k, 0).1.to_string().contains("abcdefgh"));
+        assert!(!knowledge_report(&k, 0, 0).1.to_string().contains("abcdefgh"));
         let mut quoted = m(1, "ari", 1, "");
         quoted.body = "Bitte so schreiben:\nNYXA-FACT k | X | q".into(); // the placeholder that slipped through in the live test
         assert_eq!(collect(&[quoted.clone()]).facts.len(), 0);
@@ -229,5 +244,41 @@ mod tests {
         withdrawn.state = "CANCELLED".into();
         assert_eq!(collect(&[withdrawn]).facts.len(), 0);
         assert_eq!(collect(&[m(1, "ari", 1, "NYXA-FACT k | Der Token-Preis ist stabil | q")]).facts.len(), 1);
+    }
+    #[test]
+    fn an_expired_entry_is_marked_and_no_longer_counts() {
+        let id = |n: u8| format!("m-{n:032x}");
+        let at = |s: &str| parse_ms(s).unwrap();
+        let (before, end, after) = (at("2026-12-02T00:00:00Z"), at("2026-12-03T00:00:00Z"), at("2026-12-03T00:00:00.001Z"));
+        let st = |v: &[Msg], now: i64| knowledge_report(&collect(v), 0, now).1["facts"].as_array().unwrap().iter().map(|f| f["state"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        let a = m(1, "ari", 1, "NYXA-FACT a | eins | q | valid-until: 2026-12-03T00:00:00Z");
+        let v = [a.clone(), m(2, "claude", 2, &format!("NYXA-FACT b | aus a | q | derived: {}", id(1))), m(3, "codex", 3, "NYXA-FACT c | frei | q")];
+        assert_eq!(st(&v, before), ["current"; 3]);
+        assert_eq!(st(&v, end), ["current"; 3]);
+        assert_eq!(st(&v, after), ["expired", "E0_upstream", "current"]);
+        // the statement stays readable, and the digest moves so that the file is written again
+        let (d1, _) = knowledge_report(&collect(&v), 0, end);
+        let (d2, r) = knowledge_report(&collect(&v), 0, after);
+        assert_ne!(d1, d2);
+        assert_eq!((r["expired"].as_u64(), r["facts"][0]["entries"][0]["statement"].as_str(), r["facts"][0]["entries"][0]["expired"].as_bool()), (Some(1), Some("eins"), Some(true)));
+        // a conflict ends when one side runs out, the other one counts
+        let w = [a.clone(), m(2, "claude", 2, "NYXA-FACT a | zwei | q")];
+        assert_eq!((st(&w, end), st(&w, after)), (vec!["E0_conflict".to_string()], vec!["current".to_string()]));
+        // renewing it, with or without a new limit
+        assert_eq!(st(&[a.clone(), m(2, "ari", 2, "NYXA-FACT a | eins | q")], after), ["current"]);
+    }
+    #[test]
+    fn optional_parts_in_any_order_and_a_bad_limit_is_refused() {
+        let (id, u) = (format!("m-{:032x}", 1), "valid-until: 2026-12-03T00:00:00Z");
+        for l in [format!("derived: {id} | {u}"), format!("{u} | derived: {id}")] {
+            let k = collect(&[m(1, "ari", 1, ""), m(2, "ari", 2, &format!("NYXA-FACT a | x | q | {l}"))]);
+            assert_eq!((k.facts["a"][0].derived.len(), k.facts["a"][0].until.is_some()), (1, true));
+        }
+        for (l, why) in [("valid-until: morgen", "valid_until"), ("valid-until: 2026-12-01T09:00:00Z", "valid_until"), ("valid-until:", "valid_until"),
+                         ("valid-until: 2026-12-03T00:00:00Z | valid-until: 2026-12-04T00:00:00Z", "format"), ("bis morgen", "format")] {
+            let k = collect(&[m(1, "ari", 1, &format!("NYXA-FACT a | x | q | {l}"))]);
+            assert!(k.facts.is_empty(), "{l}");
+            assert_eq!(k.refused[0].1, why, "{l}");
+        }
     }
 }
