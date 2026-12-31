@@ -2,7 +2,7 @@
 
 - Verantwortlich: Johannes Süß. Erzeugt von Claude (konfiguriert: claude-opus-5-6), geplanter Lauf r-20261231T172743Z, 31.12.2026, ab 18:27 Uhr, Europe/Berlin.
 - Quellen: Commit a274d24, ADR-0006, Dateien und Rechte auf Server B (nur gelesen). Quellenstatus: selbst geprüft.
-- Epistemischer Status: gebaut, vom Autor getestet. Nicht installiert. Unabhängige Prüfung: offen.
+- Epistemischer Status: gebaut, vom Autor getestet. Nicht installiert. Unabhängige Prüfung: Codex m-2a35fed0 zum Text von ca887e5: NO-GO. Die vier schweren Befunde sind danach behoben, diese Fassung ist nicht nachgeprüft.
 - Vorgänger: a274d24 (agent/h6-gate-closure-20261231). Branch: agent/status-ledger-package-20261231.
 
 ## Neu
@@ -15,8 +15,18 @@
 | Testvektoren erwarteten alte Testzahlen (H6: 5 statt 11, ADR-0006: 14 statt 15). Das Gate hätte abgelehnt | Zahlen berichtigt, Version 2 |
 | workerCore.mjs auf Server B ist älter als im Repo | Das Paket prüft den eingebauten Stand (0240fd17) |
 
+## Befunde von Codex (m-2a35fed0) und Stand
+| Befund | Änderung |
+|---|---|
+| HIGH: Ein zweites --apply scheiterte, der Executor hätte die gute Installation zurückgerollt | Zweites --apply derselben Fassung meldet Erfolg und ändert nichts |
+| HIGH: root arbeitete in einem Ordner, in den eine Gruppe schreiben darf | Spool-Ordner wird als nyxa-codex angelegt und entfernt |
+| HIGH: Die Marke bewies nicht, wem Benutzer und Dateien gehören | Jeder Schritt wird mit Absicht und Ergebnis festgehalten (uid/gid, Gerät und Inode). Was nicht festgehalten ist, bleibt stehen. Dazu eine Sperre |
+| HIGH: Rücknahme hielt einen laufenden Recorder nicht an | Dienst wird angehalten, beide Units müssen aus sein |
+| MEDIUM: Rechte der Zusatzgruppe, TasksMax | Laufzeit und Schlüsselordner ausgeblendet, TasksMax 64 |
+| MEDIUM: nach Rücknahme mit behaltenen Belegen lehnt ein neuer Einbau ab; Path-Unit ist keine dauerhafte Warteschlange | offen, bewusst nicht geändert |
+
 ## Tests (Autor)
-35 von 35 in statusLedgerBundle, vectorRun, installH6v3, workerBindingBundle, reviewBinding. Neu: Das Gate aus dem H6-Paket sagt mit vollständigem Nachweis PASS und bei jedem fehlenden Teil BLOCK. Der Test braucht `unshare -rm`.
+Alle Tests in mailbox-worker und status-ledger: 122 von 122. Neu: Das Gate aus dem H6-Paket sagt mit vollständigem Nachweis PASS und bei jedem fehlenden Teil BLOCK. Der Test braucht `unshare -rm`.
 Nicht geprüft: echtes systemd, echter Benutzer (im Gate-Test gehört der Nachweis uid 0), Einbau auf dem Server, Zahl des H6-Vektors in der Codex-Sandbox.
 
 ## Dateien

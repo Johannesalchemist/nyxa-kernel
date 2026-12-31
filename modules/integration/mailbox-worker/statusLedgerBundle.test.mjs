@@ -14,9 +14,9 @@ function setup() {
   const run = (mode, sc = "") => { const r = spawnSync("bash", [out, mode], { encoding: "utf8", env: { ...process.env, SLG_TEST_SC: sc } }); return [r.status, r.stdout + r.stderr]; };
   return { p, run, L: "var/lib/nyxa-status-ledger", S: "var/lib/nyxa-codex-spool/results/runs" };
 }
-const tree = (p) => execFileSync("find", [p(""), "!", "-name", "b.sh", "-printf", "%P %m\n"], { encoding: "utf8" }).split("\n").sort().join("\n");
+const tree = (p) => execFileSync("find", [p(""), "!", "-name", "b.sh", "!", "-name", "status-ledger.lock", "!", "-path", "*rolled-back*", "-printf", "%P %m\n"], { encoding: "utf8" }).split("\n").sort().join("\n");
 test("apply, verify, second apply refused, rollback leaves exactly the state before", () => {
-  const c = setup(), before = tree(c.p); let [s, o] = c.run("--apply"); assert.equal(s, 0, o); assert.match(o, /SLG_APPLIED/); [s, o] = c.run("--verify"); assert.equal(s, 0, o); assert.equal(c.run("--apply")[0], 3);
+  const c = setup(), before = tree(c.p); let [s, o] = c.run("--apply"); assert.equal(s, 0, o); assert.match(o, /SLG_APPLIED/); [s, o] = c.run("--verify"); assert.equal(s, 0, o); [s, o] = c.run("--apply"); assert.equal(s, 0, "a second apply must not fail, the executor would roll back a good installation"); assert.match(o, /ALREADY_APPLIED/);
   assert.equal(fs.statSync(c.p(c.S)).mode & 0o777, 0o750); assert.equal(fs.existsSync(c.p(`${c.L}/ledger.jsonl`)), false, "no ledger entry comes from an installer");
   [s, o] = c.run("--rollback"); assert.equal(s, 0, o); assert.equal(tree(c.p), before); assert.doesNotMatch(fs.readFileSync(c.p("etc/passwd"), "utf8"), /runrec/); });
 test("drift, an existing account or an existing path is refused and nothing changes", () => {
@@ -28,6 +28,13 @@ test("every failing systemd step can be rolled back completely; a failed rollbac
 test("rollback keeps records and the user who owns them, and refuses a changed file", () => {
   const c = setup(); c.run("--apply"); fs.appendFileSync(c.p("etc/systemd/system/nyxa-run-recorder.service"), "#x"); assert.equal(c.run("--rollback")[0], 1); assert.ok(fs.existsSync(c.p("opt/nyxa-mailbox-worker/runRecorder.mjs")));
   const d = setup(); d.run("--apply"); fs.writeFileSync(d.p(`${d.L}/runs/r.json`), "{}"); const [s, o] = d.run("--rollback"); assert.equal(s, 0, o); assert.match(o, /kept as evidence/); assert.ok(fs.existsSync(d.p(`${d.L}/runs/r.json`))); assert.match(fs.readFileSync(d.p("etc/passwd"), "utf8"), /runrec/); });
+test("Codex m-2a35fed0: rollback deletes nothing it did not record: foreign account, foreign spool directory, replaced file, running service", () => {
+  let c = setup(); const real = fs.readFileSync(c.p("b.sh"), "utf8"); fs.writeFileSync(c.p("b.sh"), real.replace("intent user && mk_user", 'intent user && echo "$RU:x:77:77::/:/bin/sh" >> $PW && false')); assert.equal(c.run("--apply")[0], 7);
+  let [s, o] = c.run("--rollback"); assert.equal(s, 1); assert.match(o, /unknown-origin/); assert.match(fs.readFileSync(c.p("etc/passwd"), "utf8"), /runrec:x:77/, "foreign account stays");
+  c = setup(); c.run("--apply"); fs.renameSync(c.p(c.S), c.p(c.S) + "-old"); fs.mkdirSync(c.p(c.S)); [s, o] = c.run("--rollback"); assert.equal(s, 0, o); assert.ok(fs.existsSync(c.p(c.S)), "foreign empty directory stays");
+  c = setup(); c.run("--apply"); const f = c.p("opt/nyxa-mailbox-worker/runRecorder.mjs"), b = fs.readFileSync(f); fs.writeFileSync(f + "x", b); fs.renameSync(f + "x", f); assert.equal(c.run("--rollback")[0], 1, "same bytes, other file"); assert.ok(fs.existsSync(f));
+  c = setup(); c.run("--apply"); fs.writeFileSync(c.p("busy"), ""); [s, o] = c.run("--rollback"); assert.equal(s, 1); assert.match(o, /still-active/); assert.ok(fs.existsSync(f)); fs.rmSync(c.p("busy")); assert.equal(c.run("--rollback")[0], 0);
+  c = setup(); const before = tree(c.p); const txt = fs.readFileSync(c.p("b.sh"), "utf8"); fs.writeFileSync(c.p("b.sh"), txt.replace("&& got $1 \"$(di $2.slg-new)\" && ln", "&& false && ln")); assert.equal(c.run("--apply")[0], 7); [s, o] = c.run("--rollback"); assert.equal(s, 0, o); assert.equal(tree(c.p), before, "half-written temporary file is cleared"); });
 test("recorder unit shows both record kinds; a directory the recorder cannot see is an error", () => {
   const u = fs.readFileSync(path.join(HERE, "systemd/nyxa-run-recorder.service"), "utf8"), w = fs.readFileSync(path.join(HERE, "systemd/nyxa-run-recorder.path"), "utf8");
   for (const k of ["runs", "bindings"]) { assert.match(u, new RegExp(`^BindReadOnlyPaths=/var/lib/nyxa-codex-spool/results/${k}$`, "m")); assert.match(u, new RegExp(`^BindPaths=/var/lib/nyxa-status-ledger/${k}$`, "m")); assert.match(w, new RegExp(`^PathChanged=/var/lib/nyxa-codex-spool/results/${k}$`, "m")); }

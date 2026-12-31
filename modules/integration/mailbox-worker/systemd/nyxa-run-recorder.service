@@ -13,9 +13,11 @@ PrivateTmp=yes
 PrivateNetwork=yes
 RestrictAddressFamilies=AF_UNIX
 MemoryMax=256M
-TasksMax=16
+TasksMax=64
 TemporaryFileSystem=/var/lib:ro
 BindReadOnlyPaths=/var/lib/nyxa-codex-spool/results/runs
 BindReadOnlyPaths=/var/lib/nyxa-codex-spool/results/bindings
 BindPaths=/var/lib/nyxa-status-ledger/runs
 BindPaths=/var/lib/nyxa-status-ledger/bindings
+# the supplementary group is only for the two spool directories
+InaccessiblePaths=-/opt/nyxa-governed-memory-mcp-runtime -/opt/nyxa-governed-memory-mcp -/opt/nyxa-governed-memory-mcp-dev -/opt/nyxa -/etc/nyxa -/etc/nyxa-agent-channels.json -/opt/nyxa-claude-mcp-bridge -/opt/tunnel-client
