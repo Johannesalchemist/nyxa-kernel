@@ -1,0 +1,60 @@
+// a01: the PREPARED status ledger bundle in a test root (no systemd, accounts are lines in a file), and the release gate from the H6 bundle
+// answering PASS on complete evidence written by the real code paths. Nothing is installed anywhere.
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+import { execFileSync, spawnSync } from "node:child_process"; import { createHash } from "node:crypto";
+import { ingest, ingestBindings, missingDirs } from "./runRecorder.mjs"; import { bindingLines, snapshotGate, finalizeResult } from "./reviewBinding.mjs";
+import { reviewRequestLines } from "../../governance/status-ledger/evidenceVerifiers.mjs"; import { sendMessage, loadMessage, transition as mbx } from "../agent-mailbox/agentMailboxV1.mjs";
+const HERE = path.dirname(new URL(import.meta.url).pathname), g = (...a) => execFileSync("git", ["-C", HERE, ...a], { encoding: "utf8" }).trim(), REPO = g("rev-parse", "--show-toplevel"), C = g("rev-parse", "HEAD");
+const sha = (b) => createHash("sha256").update(b).digest("hex"), dirs = []; const mk = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), "slg-")); dirs.push(d); return d; }; test.after(() => dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
+const put = (f, b) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, b); };
+function setup() {
+  const root = mk(), p = (x) => path.join(root, x); for (const n of ["reviewBinding.mjs", "workerCore.mjs"]) put(p(`opt/nyxa-mailbox-worker/${n}`), execFileSync("git", ["-C", HERE, "show", `${C}:modules/integration/mailbox-worker/${n}`]));
+  for (const d of ["etc/systemd/system", "var/lib/nyxa-admin", "var/lib/nyxa-codex-spool/results/bindings"]) fs.mkdirSync(p(d), { recursive: true }); fs.writeFileSync(p("etc/passwd"), "root:x:0:0::/root:/bin/sh\n");
+  const out = p("b.sh"), b = spawnSync("python3", ["-I", path.join(HERE, "install/build_status_ledger_bundle.py"), REPO, C, out, "--test-root", root], { encoding: "utf8" }); assert.equal(b.status, 0, b.stderr);
+  const run = (mode, sc = "") => { const r = spawnSync("bash", [out, mode], { encoding: "utf8", env: { ...process.env, SLG_TEST_SC: sc } }); return [r.status, r.stdout + r.stderr]; };
+  return { p, run, L: "var/lib/nyxa-status-ledger", S: "var/lib/nyxa-codex-spool/results/runs" };
+}
+const tree = (p) => execFileSync("find", [p(""), "!", "-name", "b.sh", "-printf", "%P %m\n"], { encoding: "utf8" }).split("\n").sort().join("\n");
+test("apply, verify, second apply refused, rollback leaves exactly the state before", () => {
+  const c = setup(), before = tree(c.p); let [s, o] = c.run("--apply"); assert.equal(s, 0, o); assert.match(o, /SLG_APPLIED/); [s, o] = c.run("--verify"); assert.equal(s, 0, o); assert.equal(c.run("--apply")[0], 3);
+  assert.equal(fs.statSync(c.p(c.S)).mode & 0o777, 0o750); assert.equal(fs.existsSync(c.p(`${c.L}/ledger.jsonl`)), false, "no ledger entry comes from an installer");
+  [s, o] = c.run("--rollback"); assert.equal(s, 0, o); assert.equal(tree(c.p), before); assert.doesNotMatch(fs.readFileSync(c.p("etc/passwd"), "utf8"), /runrec/); });
+test("drift, an existing account or an existing path is refused and nothing changes", () => {
+  for (const f of [(c) => fs.appendFileSync(c.p("opt/nyxa-mailbox-worker/workerCore.mjs"), "//"), (c) => fs.appendFileSync(c.p("etc/passwd"), "nyxa-runrec:x:5:5::/:/bin/sh\n"), (c) => fs.mkdirSync(c.p(c.L)), (c) => fs.symlinkSync("/nowhere", c.p(c.S)), (c) => fs.rmdirSync(c.p("var/lib/nyxa-codex-spool/results/bindings"))]) {
+    const c = setup(); f(c); const before = tree(c.p), [s, o] = c.run("--apply"); assert.equal(s, 4, o); assert.equal(tree(c.p), before); } });
+test("every failing systemd step can be rolled back completely; a failed rollback can be repeated", () => {
+  for (const bad of ["daemon-reload", "enable", "start"]) { const c = setup(), before = tree(c.p), x = path.join(mk(), "sc"); fs.writeFileSync(x, `#!/bin/sh\n[ "$1" != "${bad}" ]\n`, { mode: 0o755 });
+    let [s, o] = c.run("--apply", x); assert.equal(s, 7, o); if (bad === "daemon-reload") assert.equal(c.run("--rollback", x)[0], 1); [s, o] = c.run("--rollback"); assert.equal(s, 0, o); assert.equal(tree(c.p), before, bad); } });
+test("rollback keeps records and the user who owns them, and refuses a changed file", () => {
+  const c = setup(); c.run("--apply"); fs.appendFileSync(c.p("etc/systemd/system/nyxa-run-recorder.service"), "#x"); assert.equal(c.run("--rollback")[0], 1); assert.ok(fs.existsSync(c.p("opt/nyxa-mailbox-worker/runRecorder.mjs")));
+  const d = setup(); d.run("--apply"); fs.writeFileSync(d.p(`${d.L}/runs/r.json`), "{}"); const [s, o] = d.run("--rollback"); assert.equal(s, 0, o); assert.match(o, /kept as evidence/); assert.ok(fs.existsSync(d.p(`${d.L}/runs/r.json`))); assert.match(fs.readFileSync(d.p("etc/passwd"), "utf8"), /runrec/); });
+test("recorder unit shows both record kinds; a directory the recorder cannot see is an error", () => {
+  const u = fs.readFileSync(path.join(HERE, "systemd/nyxa-run-recorder.service"), "utf8"), w = fs.readFileSync(path.join(HERE, "systemd/nyxa-run-recorder.path"), "utf8");
+  for (const k of ["runs", "bindings"]) { assert.match(u, new RegExp(`^BindReadOnlyPaths=/var/lib/nyxa-codex-spool/results/${k}$`, "m")); assert.match(u, new RegExp(`^BindPaths=/var/lib/nyxa-status-ledger/${k}$`, "m")); assert.match(w, new RegExp(`^PathChanged=/var/lib/nyxa-codex-spool/results/${k}$`, "m")); }
+  const d = mk(); assert.deepEqual(missingDirs([d, path.join(d, "no")]), [path.join(d, "no")]); });
+test("the gate from the H6 package says PASS on complete evidence at its fixed paths, and BLOCK as soon as one piece is missing", async () => {
+  const r = mk(), lib = path.join(r, "lib"), L = path.join(lib, "nyxa-status-ledger"), box = path.join(lib, "nyxa-agent-mailbox"), spool = path.join(r, "spool"); for (const d of ["vectors", "runs", "bindings"]) fs.mkdirSync(path.join(L, d), { recursive: true, mode: 0o755 }); for (const d of [box, path.join(spool, "runs"), path.join(spool, "bindings")]) fs.mkdirSync(d, { recursive: true });
+  // package -> gate files
+  const h6 = path.join(r, "h6.sh"); execFileSync("python3", [path.join(HERE, "install/build_claude_worker_h6v3_bundle.py"), REPO, C, h6]);
+  for (const m of fs.readFileSync(h6, "utf8").matchAll(/printf %s '([^']*)' \| base64 -d > \$W\/(gate\/[^;]+);/g)) put(path.join(r, m[2]), Buffer.from(m[1], "base64"));
+  // vector of this commit, review order bound to commit, vector and snapshot
+  const vf = path.join(r, "v.json"), V = execFileSync("python3", [path.join(REPO, "research/shared-exec/build_test_vector.py"), REPO, "H6", C, vf], { encoding: "utf8" }).trim(), pass = JSON.parse(fs.readFileSync(vf)).expected.pass, FS = "b".repeat(64); fs.copyFileSync(vf, path.join(L, "vectors", `${V}.json`));
+  const map = { "data-claude-epoch-20261106": "claude", "data-codex-worker": "codex" }, ctx = (channel, actor) => ({ channel, principalMap: map, decision: { outcome: "ALLOW" }, now: new Date().toISOString(), proposal: { actor, n: Math.random() } });
+  const body = `${reviewRequestLines("H6", C, V)}\n${bindingLines(C, FS).split("\n")[1]}`, M = (await sendMessage(box, { to: "codex", task_id: "a01", correlation_id: "gate-pass", kind: "request", body }, ctx("data-claude-epoch-20261106", "claude"))).id;
+  // records as the runner writes them, taken in by the recorder
+  const rec = Buffer.from(JSON.stringify({ schema: "nyxa-test-run-v1", subject: "H6", commit: C, vector: V, runner: "codex", review_message: M, started_at: "x", finished_at: "x", exit_code: 0, pass, fail: 0, skipped: 0 })), R = sha(rec); fs.writeFileSync(path.join(spool, "runs", `${R}.json`), rec);
+  const { final, bytes } = finalizeResult({ kept: `tests[H6]: vector ${V} run ${R} pass ${pass} fail 0 for commit ${C}\nopen_high[H6]: 0 for commit ${C}`, fullSha: "x", gate: snapshotGate(body, { commit: C, files_sha256: FS }), messageId: M, maxJson: 15000 }); fs.writeFileSync(path.join(spool, "bindings", `${sha(bytes)}.json`), bytes);
+  assert.equal(ingest({ spool: path.join(spool, "runs"), store: path.join(L, "runs") }).ingested.length, 1); assert.equal(ingestBindings({ spool: path.join(spool, "bindings"), store: path.join(L, "bindings") }).ingested.length, 1);
+  for (const [state, x] of [["ACCEPTED", {}], ["RUNNING", {}], ["COMPLETED", { result: final }]]) await mbx(box, { message_id: M, state, expected_head_sha256: (await loadMessage(box, M)).head_sha256, ...x }, ctx("data-codex-worker", "codex-worker"));
+  // gate at its fixed paths in a private mount namespace; the recorder account is the file owner there (uid 0), so real uid separation is NOT shown here
+  fs.writeFileSync(path.join(r, "passwd"), "root:x:0:0::/root:/bin/sh\nnyxa-runrec:x:0:0::/nonexistent:/usr/sbin/nologin\n");
+  const inNs = (...cmd) => spawnSync("unshare", ["-rm", "bash", "-c", `mount --bind ${lib} /var/lib && mount --bind ${path.join(r, "passwd")} /etc/passwd && exec "$@"`, "x", ...cmd], { encoding: "utf8" });
+  const gate = () => { const q = inNs(process.execPath, path.join(r, "gate/modules/governance/status-ledger/releaseGate.mjs"), "H6", C); assert.ok(q.stdout, q.stderr); const v = JSON.parse(q.stdout); assert.equal(q.status, v.gate === "PASS" ? 0 : 1); return v.gate === "PASS" ? "PASS" : v.why; };
+  assert.equal(gate(), "state:none");
+  // ledger entries written by the real append, which checks the evidence itself
+  const app = path.join(r, "append.mjs"); fs.writeFileSync(app, `import { appendVerified, diskSources, SOURCES } from ${JSON.stringify(path.join(r, "gate/modules/governance/status-ledger/evidenceVerifiers.mjs"))}; const b = { subject: "H6", commit: "${C}" };
+await appendVerified(SOURCES.ledger, { ...b, to: "IMPLEMENTED_TESTED", actor: "claude", channel: "data-claude-epoch-20261106", evidence: { test_vector_sha256: "${V}", tests_passed: ${pass}, tests_failed: 0 } }, diskSources());
+await appendVerified(SOURCES.ledger, { ...b, to: "INDEPENDENTLY_VERIFIED", actor: "codex", channel: "data-codex-worker", evidence: { review_message: "${M}", snapshot_commit: "${C}", open_high: 0 } }, diskSources());\n`);
+  const a = inNs(process.execPath, app); assert.equal(a.status, 0, a.stderr); assert.equal(gate(), "PASS");
+  for (const [dir, why] of [["runs", "run_record_not_found"], ["bindings", "review_binding_not_attested"], ["vectors", "test_vector_not_found"]]) { fs.renameSync(path.join(L, dir), path.join(r, dir)); assert.equal(gate(), why); fs.renameSync(path.join(r, dir), path.join(L, dir)); }
+  assert.equal(gate(), "PASS"); });

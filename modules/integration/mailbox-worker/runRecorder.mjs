@@ -29,4 +29,7 @@ export function ingest({ spool = SPOOL, store = STORE, valid = validRecord } = {
   return res;
 }
 export const ingestBindings = (o = {}) => ingest({ spool: SPOOL_BIND, store: STORE_BIND, valid: validBinding, ...o });
-if (process.argv[1] && process.argv[1].endsWith("runRecorder.mjs")) console.log(JSON.stringify({ runs: ingest(), bindings: ingestBindings() }));
+/** a directory the unit does not show must be an error, not "nothing to do" (31.12.: the bindings spool was never bound into the unit and ingest() stayed silent) */
+export const missingDirs = (dirs = [SPOOL, SPOOL_BIND, STORE, STORE_BIND]) => dirs.filter((d) => { try { fs.readdirSync(d); return false; } catch { return true; } });
+if (process.argv[1] && process.argv[1].endsWith("runRecorder.mjs")) { const missing = missingDirs();
+  console.log(JSON.stringify({ runs: ingest(), bindings: ingestBindings(), missing })); if (missing.length) process.exitCode = 1; }

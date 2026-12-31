@@ -16,4 +16,6 @@ MemoryMax=256M
 TasksMax=16
 TemporaryFileSystem=/var/lib:ro
 BindReadOnlyPaths=/var/lib/nyxa-codex-spool/results/runs
+BindReadOnlyPaths=/var/lib/nyxa-codex-spool/results/bindings
 BindPaths=/var/lib/nyxa-status-ledger/runs
+BindPaths=/var/lib/nyxa-status-ledger/bindings

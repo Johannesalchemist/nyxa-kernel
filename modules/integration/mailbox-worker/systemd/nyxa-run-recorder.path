@@ -1,6 +1,7 @@
 [Unit]
-Description=Ingest run records when the Codex runner writes one
+Description=Ingest run records when the Codex runner writes a run or binding record
 [Path]
 PathChanged=/var/lib/nyxa-codex-spool/results/runs
+PathChanged=/var/lib/nyxa-codex-spool/results/bindings
 [Install]
 WantedBy=paths.target
