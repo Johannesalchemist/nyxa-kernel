@@ -10,7 +10,8 @@
 //! it may still be true, but its ground has moved and somebody has to look again. Nothing is deleted.
 //! `valid-until` gives a statement an end. After it the entry stays visible but is marked `expired`: it no longer counts as current, no
 //! longer takes part in a conflict, and what was derived from it is marked E0_upstream. If the author says the same statement again, the
-//! new line carries on for the earlier ones: its limit (or none) also holds for whatever was derived from them.
+//! new line carries on for the earlier ones: its limit (or none) also holds for whatever was derived from them. The same goes for its
+//! origin: said again without `derived`, the statement rests on the newly named source alone. Keep `derived` in the line if it still counts.
 //! `derived` names messages, not single facts: if one fact of a message runs out, everything derived from that message is marked.
 //! Per author the latest line for a key counts. Different current statements for one key are a conflict: all are shown, none is picked.
 use crate::project::{block, traces};
@@ -132,7 +133,7 @@ fn upstream(k: &Knowledge, now: i64) -> BTreeSet<(&str, &str)> {
         for (key, f) in &all {
             if f.derived.iter().any(|d| k.moved.get(d).is_some_and(|at| *at > f.at) || ran_out(key, f, d) || (*d != f.message && shaky.contains(d.as_str()))) {
                 hit.insert((key, &f.author));
-                shaky.insert(&f.message);
+                shaky.extend(carriers(f).map(String::as_str));
             }
         }
         if hit.len() == before { return hit; }
@@ -316,5 +317,26 @@ mod tests {
         let st = |now: &str| { let r = knowledge_report(&collect(&[m(1, "ari", 1, &l)]), 0, parse_ms(now).unwrap()).1; (r["facts"][0]["state"].clone(), r["facts"][1]["state"].clone(), r["needs_check"].clone()) };
         assert_eq!(st("2026-12-02T00:00:00Z"), (json!("current"), json!("current"), json!([])));
         assert_eq!(st("2026-12-04T00:00:00Z"), (json!("expired"), json!("E0_upstream"), json!([["b", "ari"]])));
+    }
+    #[test]
+    fn a_repeated_derived_statement_passes_the_mark_on_from_its_first_message_too() {
+        let id = |n: u8| format!("m-{n:032x}");
+        let states = |first: &str, b2: &str, more: &[Msg]| {
+            let mut v = vec![m(1, "ari", 1, first),
+                m(2, "claude", 2, &format!("NYXA-FACT b | aus a | q | derived: {}", id(1))),
+                m(3, "ari", 3, &format!("NYXA-FACT c | aus b | q | derived: {}", id(2))),
+                m(4, "claude", 4, b2)];
+            v.extend_from_slice(more);
+            let r = knowledge_report(&collect(&v), 0, parse_ms("2026-12-04T00:00:00Z").unwrap()).1;
+            [1, 2].map(|i| r["facts"][i]["state"].as_str().unwrap().to_string())
+        };
+        let (limit, same) = ("NYXA-FACT a | x | q | valid-until: 2026-12-03T00:00:00Z", format!("NYXA-FACT b | aus a | q | derived: {}", id(1)));
+        // the ground of b moves, or runs out: c was drawn from the first message of b and is marked as well
+        assert_eq!(states("NYXA-FACT a | x | q", &same, &[m(5, "ari", 5, "NYXA-FACT a | y | q")]), ["E0_upstream", "E0_upstream"]);
+        assert_eq!(states(limit, &same, &[]), ["E0_upstream", "E0_upstream"]);
+        // b names its own first message: nothing is marked as long as nothing moved
+        assert_eq!(states("NYXA-FACT a | x | q", &format!("NYXA-FACT b | aus a | q | derived: {}", id(2)), &[]), ["current", "current"]);
+        // said again without `derived`: b now rests on its new source alone, and so does c
+        assert_eq!(states(limit, "NYXA-FACT b | aus a | neue Quelle", &[]), ["current", "current"]);
     }
 }
