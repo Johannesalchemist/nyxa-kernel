@@ -2,7 +2,7 @@
 
 - Verantwortlich: Johannes Süß. Erzeugt von Claude (konfiguriert: claude-opus-5-6), geplanter Lauf r-20270101T052750Z, 01.01.2027, ab 06:27 Uhr, Europe/Berlin.
 - Quellen: Commit 4cb002b, Codex m-4c7c885c (NO-GO), admin_executor.py im Repo, Rechte und Dateisysteme auf Server B (nur gelesen). Quellenstatus: selbst geprüft.
-- Epistemischer Status: gebaut, vom Autor getestet. Nicht installiert, von Codex noch nicht nachgeprüft.
+- Epistemischer Status: gebaut, vom Autor getestet. Nicht installiert, Codex m-24d1e3d4 zur ersten Fassung d2319f6: NO-GO, Befunde danach behoben, diese Fassung ist nicht nachgeprüft.
 - Vorgänger: 4cb002b (agent/status-ledger-package-20261231). Branch: agent/status-ledger-attempt-20270101.
 
 ## Befunde aus m-4c7c885c und Änderung
@@ -14,8 +14,17 @@
 | MEDIUM: Abbruch zwischen Anlegen und Erfassen | Für Ordner geschlossen. Ein Konto ohne Erfassung blockiert den Rückbau weiter, mit Absicht |
 | LOW: Sperrdatei | Der Admin-Ordner muss dem Aufrufer gehören und darf für andere nicht beschreibbar sein, die Datei wird nicht mehr geleert |
 
+## Befunde aus m-24d1e3d4 (zu d2319f6) und Änderung
+| Befund | Änderung |
+|---|---|
+| HIGH: disable kann fremde Verknüpfungen zu den Units entfernen | Einbau lehnt ab, wenn schon etwas unter diesen Unit-Namen existiert. Rückbau lehnt ab, wenn mehr als die eine von enable angelegte Verknüpfung da ist |
+| HIGH: Konto nur an Nummern erkannt | Zufallskennung des Versuchs im Kommentarfeld, wird mit uid und gid verglichen |
+| HIGH: mktemp ungeprüft | Trifft nicht zu: Der Code bricht ab (die no-work-directory), im Prüftext fehlte die Zeile |
+| MEDIUM: complete fällt vor der Prüfung weg | Erst nach allen Prüfungen |
+| PARTIAL: Aufrufer | Der Elternprozess muss beim Lesen noch derselbe sein. Mehr gibt der Executor nicht her, er reicht keine Kennung weiter |
+
 ## Tests (Autor)
-126 von 126 in mailbox-worker und status-ledger, davon 4 neu: fremder Versuch, Abbruch an sieben Stellen, Austausch nach der Prüfung, offener Admin-Ordner.
+127 von 127 in mailbox-worker und status-ledger, davon 5 neu: fremder Versuch, Abbruch an sieben Stellen, Austausch nach der Prüfung, offener Admin-Ordner, fremde Verknüpfung und ersetztes Konto.
 Nicht geprüft: echtes systemd, echte Konten, Einbau auf dem Server.
 
 ## Bekannt offen

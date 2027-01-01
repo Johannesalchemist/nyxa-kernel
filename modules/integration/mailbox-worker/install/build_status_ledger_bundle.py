@@ -38,9 +38,9 @@ if T:   # test variant
     acct = f"""PW={T}/etc/passwd
 has_user() {{ grep -q "^$RU:" $PW; }}
 has_group() {{ has_user; }}
-mk_user() {{ echo "$RU:x:$(id -u):$(id -g)::/nonexistent:/usr/sbin/nologin" >> $PW; }}
+mk_user() {{ echo "$RU:x:$(id -u):$(id -g):$1:/nonexistent:/usr/sbin/nologin" >> $PW; }}
 rm_user() {{ sed -i "/^$RU:/d" $PW; }}
-ids() {{ grep "^$RU:" $PW | cut -d: -f3,4; }}
+ids() {{ grep "^$RU:" $PW | cut -d: -f3-5; }}
 sc() {{ ${{SLG_TEST_SC:-:}} "$@"; }}
 owner() {{ :; }}
 path_on() {{ true; }}
@@ -49,10 +49,10 @@ analyze() {{ true; }}"""
 else:
     acct = """has_user() { getent passwd $RU >/dev/null; }
 has_group() { getent group $RU >/dev/null; }
-mk_user() { useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin $RU; }
+mk_user() { useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin --comment "$1" $RU; }
 rm_user() { userdel $RU && { ! has_group || groupdel $RU; }; }
 sc() { systemctl "$@"; }
-ids() { local u g; u=$(getent passwd $RU | cut -d: -f3,4) && g=$(getent group $RU | cut -d: -f3) && [ -n "$u" ] && [ "${u#*:}" = "$g" ] && echo "$u"; }
+ids() { local u g; u=$(getent passwd $RU | cut -d: -f3-5) && g=$(getent group $RU | cut -d: -f3) && [ -n "$g" ] && [ "$(echo "$u" | cut -d: -f2)" = "$g" ] && echo "$u"; }
 owner() { chown -h "$1" "$2"; }
 path_on() { [ "$(systemctl is-active nyxa-run-recorder.path 2>/dev/null)" = active ] && [ "$(systemctl is-enabled nyxa-run-recorder.path 2>/dev/null)" = enabled ]; }
 units_off() { local u; for u in nyxa-run-recorder.path nyxa-run-recorder.service; do case "$(systemctl show -p ActiveState --value $u 2>/dev/null)" in inactive|failed) ;; *) return 1;; esac; done; }
@@ -70,7 +70,7 @@ die() {{ echo "SLG_ABORT $1"; exit $2; }}
 no() {{ echo "SLG_ROLLBACK_INCOMPLETE $1"; exit 1; }}
 di() {{ stat -c '%d:%i:%u:%w' "$1" 2>/dev/null; }}
 # who calls: pid, start time and boot of the parent process. A parent of pid 1 identifies nobody
-caller() {{ local t b; [ "$PPID" -gt 1 ] && t=$(sed 's/.*) //' /proc/$PPID/stat | cut -d' ' -f20) && [ -n "$t" ] && b=$(cat /proc/sys/kernel/random/boot_id) && echo "$PPID.$t.$b"; }}
+caller() {{ local t b; [ "$PPID" -gt 1 ] && [ "$(sed 's/.*) //' /proc/$$/stat | cut -d' ' -f2)" = "$PPID" ] && t=$(sed 's/.*) //' /proc/$PPID/stat | cut -d' ' -f20) && [ -n "$t" ] && b=$(cat /proc/sys/kernel/random/boot_id) && echo "$PPID.$t.$b"; }}
 got() {{ [ -n "$2" ] && echo "$2" > $M/$1.tmp && sync $M/$1.tmp && mv $M/$1.tmp $M/$1 && sync $M; }}
 mine() {{ [ -s $M/$1 ] && [ ! -L "$2" ] && [ "$(cat $M/$1)" = "$(di "$2")" ]; }}
 # one rename that never replaces; one file system is a precondition, so mv never copies
@@ -88,6 +88,9 @@ take() {{ if there $2; then there $M/out/$1 && no "not-ours $2"; move $2 $M/out/
 A={P("/var/lib/nyxa-admin")}
 [ -d $A ] && [ ! -L $A ] && [ "$(stat -c %u $A)" = "$(id -u)" ] && [ -z "$(find $A -maxdepth 0 -perm /022)" ] || die admin-directory-not-private 7
 exec 9>>$A/status-ledger.lock && flock -n 9 || die locked 7
+# everything systemd could know under the names of our units besides the two unit files: links, drop-ins, other locations
+U={P("/etc/systemd/system")}; WANT=$U/paths.target.wants/nyxa-run-recorder.path
+extra() {{ find $U {P("/run/systemd/system")} {P("/usr/lib/systemd/system")} {P("/usr/local/lib/systemd/system")} -name 'nyxa-run-recorder.*' ! -path $SVC ! -path $PTH 2>/dev/null; }}
 want() {{ case "$1" in $REC) echo {sha(B['rec'])};; $SVC) echo {sha(B['svc'])};; $PTH) echo {sha(B['pth'])};; esac; }}
 case "${{1:-}}" in
 --apply)
@@ -98,6 +101,7 @@ case "${{1:-}}" in
   has_user || has_group && die "account-already-present $RU" 4
   for f in $REC $SVC $PTH $L $RES/runs; do there $f && die "already-present $f" 4; done
   [ -d $RES/bindings ] && [ ! -L $RES/bindings ] || die "spool-without-bindings (a14 not installed)" 4
+  [ -z "$(extra)" ] || die "foreign-unit-links $(extra | head -1)" 4
   for f in $REC $SVC $PTH $L $RES/runs; do [ "$(stat -c %d "$(dirname $f)")" = "$(stat -c %d $A)" ] || die "other-file-system $f" 4; done
   ID=$(caller) && [ -n "$ID" ] || die caller-unknown 4
   W=$(mktemp -d $A/.status-ledger-XXXXXXXX) && [ -n "$W" ] && [ -d "$W" ] || die no-work-directory 7; trap 'rm -rf "$W"' EXIT
@@ -108,7 +112,7 @@ case "${{1:-}}" in
   # the marker appears complete, with the attempt in it, before the first change: from here on every abort can be rolled back
   move $W $M && sync $A || die marker 7
   echo "SLG_ATTEMPT $ID"
-  : > $M/user.intent && sync $M/user.intent && mk_user && I=$(ids) && [ -n "$I" ] && got user "$I" || die user 7
+  : > $M/user.intent && sync $M/user.intent && N=nyxa-slg-$(od -An -N16 -tx1 /dev/urandom | tr -cd 0-9a-f) && [ ${{#N}} = 41 ] && mk_user "$N" && I=$(ids) && [ "${{I##*:}}" = "$N" ] && got user "$I" || die user 7
   mkdir -m 0755 $M/L.d $M/L.d/vectors $M/L.d/runs $M/L.d/bindings && owner $RU:$RU $M/L.d/runs && owner $RU:$RU $M/L.d/bindings && place_dir L $M/L.d $L || die directories 7
   # its parent is writable for a group: finished and recorded in the marker directory, then one rename
   mkdir $M/spool.d && owner nyxa-codex:nyxa-codex $M/spool.d && chmod 2750 $M/spool.d && place_dir spool $M/spool.d $RES/runs || die spool 7
@@ -127,10 +131,12 @@ case "${{1:-}}" in
   [ -d $M ] && [ ! -L $M ] || {{ echo SLG_NOTHING_TO_ROLL_BACK; exit 0; }}
   if [ "$1" = --rollback ]; then ID=$(caller); else ID=${{2:-}}; fi
   [ -n "$ID" ] && [ "$ID" = "$(cat $M/attempt)" ] || {{ echo "SLG_OTHER_ATTEMPT nothing changed, installed by $(cat $M/attempt)"; exit 3; }}
-  rm -f $M/complete   # from here on --apply refuses until the rollback is through
   # an account exists although only the intent was recorded: whose it is cannot be proven, so nothing is changed
   [ ! -e $M/user.intent ] || [ -s $M/user ] || {{ ! has_user && ! has_group; }} || no "account-of-unknown-origin $RU"
   for x in "rec $REC" "svc $SVC" "pth $PTH"; do set -- $x; there $2 || continue; ours $1 $2 $2 || no "not-ours-or-modified $2"; done   # before any unit is stopped
+  # disable removes every link: only the one that enable made may exist
+  X=$(extra); [ -z "$X" ] || {{ [ "$X" = $WANT ] && [ -L $WANT ] && [ "$(readlink $WANT)" = $PTH ]; }} || no "foreign-unit-links $X"
+  rm -f $M/complete   # from here on --apply refuses until the rollback is through
   if there $PTH; then sc disable --now nyxa-run-recorder.path || no path-unit; fi
   if there $SVC; then sc stop nyxa-run-recorder.service || no service; fi
   units_off || no units-still-active
