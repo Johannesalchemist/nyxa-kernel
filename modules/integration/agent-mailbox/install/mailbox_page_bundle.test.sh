@@ -13,6 +13,10 @@ python3 -I "$HERE/build_mailbox_page_bundle.py" "$W/b2.sh" --test-root "$R" >/de
 bash -c "$(sed -n "/^cat > \$W\/smoke.mjs/,/^EOSMOKE/p" "$B" | sed '1d;$d' | sed "1i cat > $W/smoke.mjs <<'EOS'" | sed '$a EOS')"; node "$W/smoke.mjs" "$D/toolbox/agentMailboxV1.js" > "$W/old-smoke.txt" 2>&1 && fail "old module must FAIL the paging test"
 bash "$B" --apply > "$W/apply.log" 2>&1 || { cat "$W/apply.log"; fail apply; }; grep -q MBP_APPLIED "$W/apply.log" || fail "applied marker"
 bash "$B" --apply > "$W/again.log" 2>&1 && fail "second apply must be refused"; grep -q MBP_ALREADY_APPLIED "$W/again.log" || fail "idempotence message"
+# executor recovery: the installed file is damaged between a successful apply and verify -> verify fails, rollback must still work and is byte-exact
+echo "broken(" >> "$D/toolbox/agentMailboxV1.js"; bash "$B" --verify > "$W/v0.log" 2>&1 && fail "damaged file not detected"; grep -q MBP_MODULE_HASH_BAD "$W/v0.log" || fail "damage text"
+bash "$B" --rollback > "$W/rb0.log" 2>&1 || { cat "$W/rb0.log"; fail "recovery rollback blocked"; }; [ "$(sha256sum "$D/toolbox/agentMailboxV1.js" | cut -d' ' -f1)" = "$OLDSHA" ] || fail "recovery not byte-exact"
+bash "$B" --apply > "$W/apply2.log" 2>&1 || { cat "$W/apply2.log"; fail "apply after recovery"; }
 bash "$B" --verify > "$W/verify.log" 2>&1 || { cat "$W/verify.log"; fail verify; }; grep -q "MBP_VERIFIED paging=ok limit=500" "$W/verify.log" || fail "verified marker"
 # a lost message makes --verify fail
 cp -a "$R/var/lib/nyxa-agent-mailbox" "$W/store.keep"; rm "$R/var/lib/nyxa-agent-mailbox/m-aaa/message.json"; bash "$B" --verify > "$W/lost.log" 2>&1 && fail "lost message not detected"; grep -q MBP_STORE_LOST_OR_CHANGED "$W/lost.log" || fail "lost message text"; cp -a "$W/store.keep/m-aaa/message.json" "$R/var/lib/nyxa-agent-mailbox/m-aaa/message.json"

@@ -17,7 +17,7 @@ PATCH = [  # (old, new), each old text exactly once; all inside inbox()
   const newest = q.order === "newest";   // after = opaque next_cursor of the previous page in the SAME order; unknown values are refused, never ignored
   if ((q.order !== undefined && !newest) || (q.after !== undefined && !(typeof q.after === "string" && (newest ? /^[^|]{0,40}\\|m-[0-9a-f]{32}$/ : /^m-[0-9a-f]{32}$/).test(q.after)))) return { error: { code: "query_invalid", hint: "order: newest; after: next_cursor of the previous page in the same order" } };
   if (q.message_id !== undefined && (q.order !== undefined || q.after !== undefined)) return { error: { code: "query_invalid", hint: "message_id is a direct lookup: no order, no after" } };
-  if (q.message_id && !(typeof q.message_id === "string" && /^m-[0-9a-f]{32}$/.test(q.message_id))) return { error: { code: "not_found" } };   // before any file access\n'''),
+  if (q.message_id !== undefined && !(typeof q.message_id === "string" && /^m-[0-9a-f]{32}$/.test(q.message_id))) return { error: { code: "not_found" } };   // before any file access\n'''),
  ('''.filter((n) => /^m-[0-9a-f]{32}$/.test(n)).sort();\n''', '''.filter((n) => /^m-[0-9a-f]{32}$/.test(n)).sort();
     const at = new Map(), cursor = (id) => newest ? `${at.get(id)}|${id}` : id;
     if (newest) {   // unreadable messages sort first: a broken message stays visible to its parties
@@ -72,7 +72,7 @@ const n = await walk({ order: "newest", limit: 50, role: "sender" }), o = await 
 const plain = await M.inbox(d, { limit: 50 }, ctx("c", 0)); const bad = async (q) => (await M.inbox(d, q, ctx("c", 0))).error?.code === "query_invalid";
 const checks = { newest_first: same(n.seen ?? [], [...ids].reverse()), id_order_complete: same(o.seen ?? [], [...ids].sort()), default_unchanged: same(plain.messages.map((m) => m.message.id), [...ids].sort().slice(0, 50)) && plain.truncated === true,
   foreign_hidden: !(n.seen ?? []).includes(foreign) && !(o.seen ?? []).includes(foreign), bad_refused: await bad({ order: "oldest" }) && await bad({ after: "x" }) && await bad({ after: ids[0], order: "newest" }) && await bad({ foo: 1 }) && await bad({ message_id: ids[0], order: "newest" }) && await bad({ message_id: ids[0], after: ids[0] }),
-  stranger_equals_missing: same(await Promise.all([foreign, "m-" + "0".repeat(32), "../x", "m-1"].map(async (id) => JSON.stringify(await M.inbox(d, { message_id: id }, ctx("c", 0))))), Array(4).fill(JSON.stringify({ error: { code: "not_found" } }))),
+  stranger_equals_missing: same(await Promise.all([foreign, "m-" + "0".repeat(32), "../x", "m-1", "", null, 0, false].map(async (id) => JSON.stringify(await M.inbox(d, { message_id: id }, ctx("c", 0))))), Array(8).fill(JSON.stringify({ error: { code: "not_found" } }))),
   own_lookup: (await M.inbox(d, { message_id: ids[5] }, ctx("c", 0))).messages?.[0]?.message.id === ids[5],
   unauthenticated: (await M.inbox(d, { order: "newest" }, { channel: "zz", principalMap: MAP })).error?.code === "reader_unauthenticated" };
 fs.writeFileSync(path.join(d, ids[3], "message.json"), "{"); const b = await walk({ order: "newest", limit: 50 }).catch(() => ({})); checks.broken_does_not_stop_reading = !b.error;
@@ -131,10 +131,12 @@ body = f"""case "${{1:-}}" in
   # messages preserved: every file of the pre-change manifest still exists with the same hash (the store is create-only; new files are allowed)
   live_manifest > $W/now.manifest || exit 1; comm -23 <(LC_ALL=C sort $BK/store.before.manifest) <(LC_ALL=C sort $W/now.manifest) > $W/lost; [ ! -s $W/lost ] || {{ echo "MBP_STORE_LOST_OR_CHANGED $(wc -l < $W/lost)"; exit 1; }}
   cp $T $W/installed-check.mjs; smoke $W/installed-check.mjs || {{ echo MBP_BEHAVIOUR_BAD; exit 1; }}
-  {units_check}; echo "MBP_VERIFIED paging=ok limit=500 store_files_before=$(wc -l < $BK/store.before.manifest) now=$(wc -l < $W/now.manifest)";;
+  {units_check}; printf '%s\\n' "$NEW" > $BK/accepted || {{ echo MBP_ACCEPT_MARK_FAILED; exit 1; }}; echo "MBP_VERIFIED paging=ok limit=500 store_files_before=$(wc -l < $BK/store.before.manifest) now=$(wc -l < $W/now.manifest)";;
 --rollback)
   [ -d "$BK" ] || exit 1
-  [ "$(sha256sum $T | cut -d' ' -f1)" = "$NEW" ] || {{ echo "MBP_ROLLBACK_REFUSED the live file is not the one this bundle installed"; exit 9; }}   # Codex m-d130c207: never overwrite a later change
+  # Codex m-d130c207 / m-d4fd64e5: until the first successful --verify this is deployment recovery (executor-owned): a damaged live file must not block it.
+  # After acceptance ($BK/accepted) a manual rollback never overwrites a later change. The backup must be intact in both cases.
+  if [ -e "$BK/accepted" ] && [ "$(sha256sum $T | cut -d' ' -f1)" != "$NEW" ]; then echo "MBP_ROLLBACK_REFUSED the live file is not the one this bundle installed"; exit 9; fi
   [ "$(sha256sum $BK/agentMailboxV1.js | cut -d' ' -f1)" = "$OLD" ] || {{ echo "MBP_ROLLBACK_REFUSED backup hash"; exit 9; }}
   quiesce
   if restore_file && resume; then [ "$(sha256sum $T | cut -d' ' -f1)" = "$OLD" ] || {{ echo MBP_ROLLBACK_HASH_BAD; exit 8; }}; mv $BK $BK.rolled-back-$(date -u +%s) || {{ echo MBP_ROLLED_BACK_BUT_BACKUP_NOT_ARCHIVED; exit 9; }}; echo MBP_ROLLED_BACK; else echo MBP_ROLLBACK_FAILED; exit 8; fi;;
