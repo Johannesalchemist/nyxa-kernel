@@ -21,7 +21,7 @@ PATCH = [  # (old, new), each old text exactly once; all inside inbox()
  ('''.filter((n) => /^m-[0-9a-f]{32}$/.test(n)).sort();\n''', '''.filter((n) => /^m-[0-9a-f]{32}$/.test(n)).sort();
     const at = new Map(), cursor = (id) => newest ? `${at.get(id)}|${id}` : id;
     if (newest) {   // unreadable messages sort first: a broken message stays visible to its parties
-      for (const id of ids) { let t = "~"; try { t = String(JSON.parse(await readRegular(fs, path.join(dir, id, "message.json"))).sent_at ?? "~").replaceAll("|", "").slice(0, 40); } catch { t = "~"; } at.set(id, t); }
+      for (const id of ids) { let t = "~"; try { await realDir(fs, path.join(dir, id)); t = String(JSON.parse(await readRegular(fs, path.join(dir, id, "message.json"))).sent_at ?? "~").replaceAll("|", "").slice(0, 40); } catch { t = "~"; } at.set(id, t); }
       ids.sort((a, b) => cursor(a) < cursor(b) ? 1 : -1);
     }
     const past = (id) => q.after === undefined || (newest ? cursor(id) < q.after : id > q.after);   // compares positions, so an unknown cursor reveals nothing\n'''),
@@ -55,7 +55,7 @@ P = (lambda p: f"{test_root}{p}") if test_root else (lambda p: p)
 RT, STORE, BK = P("/opt/nyxa-governed-memory-mcp-runtime"), P("/var/lib/nyxa-agent-mailbox"), P("/var/lib/nyxa-admin/backup-mailbox-page01")
 trio = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "MBP_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items() if k != "toolbox/agentMailboxV1.js")
 sys.path.insert(0, str(ROOT / "integration/service-lifecycle")); from bundle_lib import shell_block
-restart = 'stop_all() { echo "STOP (test variant: skipped)"; }; gated_stop() { stop_all; }; restart_all() { echo "RESTART (test variant: skipped)"; }; lc_requiesce() { :; }; units() { :; }' if test_root else shell_block("mailbox-page01")
+restart = 'stop_all() { echo "STOP (test variant: skipped)"; }; gated_stop() { stop_all; }; restart_all() { echo "RESTART (test variant: skipped)"; }; lc_requiesce() { :; }; lc_recover() { echo "RECOVER (test variant: skipped)"; }; units() { :; }' if test_root else shell_block("mailbox-page01")
 units_check = "true" if test_root else 'lc_verify_active || exit 1'
 # Behavioural proof on a module file in a throw-away store (never the live store); runs before install (payload) and after (installed file).
 smoke = r'''
@@ -93,15 +93,15 @@ pinned() {{ local a b; [ -f "$2" ] && a=$(sum "$1") && b=$(cat "$2" 2>/dev/null)
 known() {{ [ ! -L $T ] && case "$(sum $T)" in $NEW|$OLD) true;; *) false;; esac; }}
 cleanup() {{ local rc=$?; rm -rf "$W"; [ "$QUIET" = 0 ] && exit $rc; [ $rc = 0 ] && rc=8
   if [ "$QUIET" = 1 ] && known; then echo "MBP_RESUME (consumers were stopped by this bundle)"; restart_all || {{ echo MBP_RESUME_FAILED; rc=8; }}
-  else echo "MBP_NOT_RESUMED consumers stay stopped: unknown module or unfinished restore. Run --rollback; without a backup check the module, then --recover-services"; fi; exit $rc; }}; trap cleanup EXIT
+  else echo "MBP_NOT_RESUMED consumers stay stopped: unknown module or unfinished restore. Run --rollback; without a backup an administrator has to restore the module"; fi; exit $rc; }}; trap cleanup EXIT
 NEW={sha(new)}; OLD={LIVE['toolbox/agentMailboxV1.js']}
 die() {{ echo "MBP_ABORT $*"; exit 7; }}
 {restart}
 quiesce() {{ gated_stop || die "could not stop the consumers"; QUIET=1; }}
 resume() {{ if restart_all; then QUIET=0; return 0; fi; return 1; }}
 # put FROM SHA: complete copy in our private directory, checked, then one rename onto the module. An abort leaves the old or the new file, never half of one.
-# Owner and mode always come from the backup of the original; one file system is checked in --apply
-put() {{ local t o=$BK/agentMailboxV1.js; t=$(mktemp $BK/put.XXXXXXXX) && install -o "$(stat -c %U $o)" -g "$(stat -c %G $o)" -m "$(stat -c %a $o)" "$1" "$t" && [ "$(sum "$t")" = "$2" ] && sync "$t" && mv -fT "$t" $T && sync "$(dirname $T)" && [ ! -L $T ] && [ "$(sum $T)" = "$2" ]; }}
+# Owner and mode always come from the backup of the original; one file system is checked before every rename (mv would copy across two)
+put() {{ local t o=$BK/agentMailboxV1.js; t=$(mktemp $BK/put.XXXXXXXX) && install -o "$(stat -c %U $o)" -g "$(stat -c %G $o)" -m "$(stat -c %a $o)" "$1" "$t" && [ "$(sum "$t")" = "$2" ] && sync "$t" && one_fs && mv -fT "$t" $T && sync "$(dirname $T)" && [ ! -L $T ] && [ "$(sum $T)" = "$2" ]; }}
 restore_file() {{ put $BK/agentMailboxV1.js "$OLD"; }}
 restore() {{ QUIET=2; lc_requiesce && restore_file && restart_all && QUIET=0; }}   # Codex m-7074afd8 HIGH: consumers started by a failed resume are stopped again BEFORE the file is replaced
 rollback_die() {{ if restore; then die "$1 (restored)"; else echo MBP_ROLLBACK_FAILED; exit 8; fi; }}   # never claims "restored" when the restore itself failed (Codex m-c853b3bb)
@@ -115,10 +115,10 @@ one_fs() {{ local a b; a=$(stat -c %d "$(dirname $T)") && b=$(stat -c %d "$(dirn
 cat > $W/smoke.mjs <<'EOSMOKE'
 {smoke}
 EOSMOKE
-smoke() {{ node $W/smoke.mjs "$1"; }}
+smoke() {{ [ "$(sum $W/smoke.mjs)" = {sha(smoke.encode() + b"\n")} ] || {{ echo MBP_SMOKE_DAMAGED; return 1; }}; node $W/smoke.mjs "$1"; }}   # an empty or cut script would answer "ok" without testing anything
 """
 body = f"""case "${{1:-}}" in
---recover-services) lc_recover; exit $?;;
+--recover-services) known || {{ echo "MBP_RECOVER_REFUSED unknown module: run --rollback first"; exit 9; }}; lc_recover; exit $?;;   # Codex m-aea8d704 HIGH
 --abandon-tx) lc_abandon; exit $?;;
 --apply)
   [ -e "$BK" ] && {{ echo MBP_ALREADY_APPLIED; exit 3; }}
@@ -151,15 +151,18 @@ body = f"""case "${{1:-}}" in
   # messages preserved: every file of the pre-change manifest still exists with the same hash (the store is create-only; new files are allowed)
   live_manifest $W/now.manifest || {{ echo MBP_STORE_UNREADABLE; exit 1; }}; unchanged || {{ echo MBP_COMPARISON_FAILED; exit 1; }}; [ ! -s $W/lost ] || {{ echo "MBP_STORE_LOST_OR_CHANGED $(wc -l < $W/lost)"; exit 1; }}
   cp $T $W/installed-check.mjs; smoke $W/installed-check.mjs || {{ echo MBP_BEHAVIOUR_BAD; exit 1; }}
-  {units_check}; {{ printf '%s\\n' "$NEW" > $BK/accepted.tmp && sync $BK/accepted.tmp && mv -fT $BK/accepted.tmp $BK/accepted; }} || {{ echo MBP_ACCEPT_MARK_FAILED; exit 1; }}; echo "MBP_VERIFIED paging=ok limit=500 store_files_before=$(wc -l < $BK/store.before.manifest) now=$(wc -l < $W/now.manifest)";;
+  {units_check}; {{ printf '%s\\n' "$NEW" > $BK/accepted.tmp && sync $BK/accepted.tmp && mv -fT $BK/accepted.tmp $BK/accepted && sync $BK; }} || {{ echo MBP_ACCEPT_MARK_FAILED; exit 1; }}; echo "MBP_VERIFIED paging=ok limit=500 store_files_before=$(wc -l < $BK/store.before.manifest) now=$(wc -l < $W/now.manifest)";;
 --rollback)
   [ -d "$BK" ] || exit 1
   # Codex m-d130c207 / m-d4fd64e5: until the first successful --verify this is deployment recovery (executor-owned): a damaged live file must not block it.
   # After acceptance ($BK/accepted) a manual rollback never overwrites a later change. The backup must be intact in both cases.
   if [ -e "$BK/accepted" ] && [ "$(sha256sum $T | cut -d' ' -f1)" != "$NEW" ]; then echo "MBP_ROLLBACK_REFUSED the live file is not the one this bundle installed"; exit 9; fi
   [ "$(sha256sum $BK/agentMailboxV1.js | cut -d' ' -f1)" = "$OLD" ] || {{ echo "MBP_ROLLBACK_REFUSED backup hash"; exit 9; }}
+  # Codex m-aea8d704 HIGH: the module is restored BEFORE anything is stopped (running processes keep what they have loaded, the rename is atomic).
+  # A stop that fails half way starts the stopped consumers again by itself; they then find the original, never a damaged file
+  restore_file || {{ echo "MBP_ROLLBACK_FAILED the original could not be put back, nothing was stopped"; exit 8; }}
   quiesce; QUIET=2
-  if restore_file && resume; then mv $BK $BK.rolled-back-$(date -u +%s) || {{ echo MBP_ROLLED_BACK_BUT_BACKUP_NOT_ARCHIVED; exit 9; }}; echo MBP_ROLLED_BACK; else echo MBP_ROLLBACK_FAILED; exit 8; fi;;
+  if resume; then mv $BK $BK.rolled-back-$(date -u +%s) || {{ echo MBP_ROLLED_BACK_BUT_BACKUP_NOT_ARCHIVED; exit 9; }}; echo MBP_ROLLED_BACK; else echo MBP_ROLLBACK_FAILED; exit 8; fi;;
 *) exit 2;;
 esac
 """

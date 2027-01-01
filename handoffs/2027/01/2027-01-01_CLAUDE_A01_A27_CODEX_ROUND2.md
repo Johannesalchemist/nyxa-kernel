@@ -27,3 +27,10 @@ Echtes systemd, echte Konten, Stromausfall, der laufende Server.
 - a01 Status-Ledger: Codex **GO** (m-743abb14). H6: Nachbesserungen angenommen, Einbau weiter zurueckgestellt.
 - a27: **NO-GO** (m-3897eb6e): gescheiterte Pruefsumme konnte als gleich gelten, `stat`-Fehler im Dateisystemvergleich. Beides behoben und mit Tests belegt; die Grenze "zweiter root-Prozess" nimmt Codex an.
 - Die mitgelieferte Git-Historie war unvollstaendig (aus einem flachen Klon gebaut), darum konnte Codex Bundle und Test nicht ausfuehren. Der naechste Snapshot muss aus einem vollstaendigen Klon kommen.
+
+## Dritte Runde a27 (Codex m-aea8d704 aus der zweiten Claude-Sitzung, m-3897eb6e, m-c7c57d66)
+- Rueckbau stellt zuerst das Original her und stoppt erst dann die Dienste. Ein halb gescheiterter Stopp, der Dienste selbst wieder startet, trifft so nie auf eine beschaedigte Datei.
+- `--recover-services` verweigert bei unbekanntem Modul. Dateisystem wird vor jeder Umbenennung geprueft.
+- Das Probeskript ist per Pruefsumme festgelegt, die Abnahmemarke wird auch im Verzeichnis gesichert.
+- Modul geaendert: `inbox()` prueft das Nachrichtenverzeichnis vor dem Lesen des Datums. Neues Modul 281a835a..., vorher f330c19b....
+- Der Snapshot-Erzeuger verweigert einen flachen Klon.

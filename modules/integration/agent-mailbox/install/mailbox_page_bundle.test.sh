@@ -48,7 +48,11 @@ sleep 1; printf '#!/bin/bash\nhead -c 100 "${@: -2:1}" > "${@: -1}"; exit 1\n' >
 PATH="$W/bin:$PATH" bash "$B" --apply > "$W/half.log" 2>&1 && fail "failed install must fail apply"; [ "$(sha256sum "$D/toolbox/agentMailboxV1.js" | cut -d' ' -f1)" = "$OLDSHA" ] || fail "module damaged by a failed install"; grep -q MBP_ROLLBACK_FAILED "$W/half.log" || fail "a restore that failed must say so"; grep -q MBP_NOT_RESUMED "$W/half.log" || fail "after a failed restore nothing starts by itself"
 rm "$W/bin/install"; bash "$B" --rollback > "$W/rbh.log" 2>&1 || { cat "$W/rbh.log"; fail "rollback after a failed install"; }
 sleep 1; bash "$B" --apply > "$W/a4.log" 2>&1 || { cat "$W/a4.log"; fail "apply 4"; }; echo "broken(" > "$D/toolbox/agentMailboxV1.js"; printf '#!/bin/bash\nexit 1\n' > "$W/bin/install"; chmod +x "$W/bin/install"
-PATH="$W/bin:$PATH" bash "$B" --rollback > "$W/rbu.log" 2>&1 && fail "failed restore must fail rollback"; grep -q MBP_NOT_RESUMED "$W/rbu.log" || fail "not resumed text"; grep -q "MBP_RESUME \|RESTART" "$W/rbu.log" && fail "consumers started on an unknown module"
+PATH="$W/bin:$PATH" bash "$B" --rollback > "$W/rbu.log" 2>&1 && fail "failed restore must fail rollback"; grep -q "nothing was stopped" "$W/rbu.log" || fail "failed restore text"; grep -q "MBP_RESUME \|RESTART\|STOP (" "$W/rbu.log" && fail "consumers touched although the module is unknown"
+bash "$B" --recover-services > "$W/rec.log" 2>&1 && fail "recover on an unknown module"; grep -q MBP_RECOVER_REFUSED "$W/rec.log" || fail "recover text"
+# a stop that fails half way starts consumers by itself: at that moment the original must be back already
+sed "s#stop_all() { echo \"STOP (test variant: skipped)\"; }#stop_all() { sha256sum < \"\$T\" > $W/at-stop; return 1; }#" "$B" > "$W/b-halfstop.sh"; cmp -s "$B" "$W/b-halfstop.sh" && fail "mock not in place"
+bash "$W/b-halfstop.sh" --rollback > "$W/hs.log" 2>&1 && fail "rollback with a failed stop"; grep -q "^$OLDSHA" "$W/at-stop" || { cat "$W/hs.log"; fail "consumers could start on a damaged module"; }
 rm "$W/bin/install"; bash "$B" --rollback > "$W/rbv.log" 2>&1 || { cat "$W/rbv.log"; fail "second rollback"; }; [ "$(sha256sum "$D/toolbox/agentMailboxV1.js" | cut -d' ' -f1)" = "$OLDSHA" ] || fail "second rollback not byte-exact"
 # somebody else changes the module while the snapshot is taken: nothing is installed, their file stays, consumers do not start on it, no backup is left
 sleep 1; printf '#!/bin/bash\necho "// other" >> "%s"; exec %s "$@"\n' "$D/toolbox/agentMailboxV1.js" "$(command -v tar)" > "$W/bin/tar"; chmod +x "$W/bin/tar"; PATH="$W/bin:$PATH" bash "$B" --apply > "$W/race.log" 2>&1 && fail "apply over a concurrent change"; rm "$W/bin/tar"
@@ -59,6 +63,8 @@ sed 's/restart_all() { echo "RESTART (test variant: skipped)"; }/restart_all() {
 # consumers cannot be started on the new module: the old one is restored; they still cannot start: nothing is started by the exit trap
 bash "$W/b-norestart.sh" --apply > "$W/nr2.log" 2>&1 && fail "apply without a running consumer"; grep -q MBP_NOT_RESUMED "$W/nr2.log" && ! grep -q "MBP_RESUME (" "$W/nr2.log" || { cat "$W/nr2.log"; fail "trap restarted after a failed restore"; }; [ "$(sha256sum "$D/toolbox/agentMailboxV1.js" | cut -d' ' -f1)" = "$OLDSHA" ] || fail "old module not back"
 bash "$B" --rollback > "$W/nr3.log" 2>&1 || { cat "$W/nr3.log"; fail "rollback after failed starts"; }
+# a cut-off smoke script is no proof
+sed 's/^cat > $W\/smoke.mjs <</head -c 0 > $W\/smoke.mjs <</' "$B" > "$W/b-nosmoke.sh"; cmp -s "$B" "$W/b-nosmoke.sh" && fail "mock 2 not in place"; bash "$W/b-nosmoke.sh" --apply > "$W/ns.log" 2>&1 && fail "apply without a behaviour test"; grep -q MBP_SMOKE_DAMAGED "$W/ns.log" && [ ! -e "$BKD" ] || { cat "$W/ns.log"; fail "smoke text"; }
 # a failed stat is no "same file system"
 printf '#!/bin/bash\ncase "$*" in "-c %%d "*toolbox) exit 1;; esac; exec %s "$@"\n' "$(command -v stat)" > "$W/bin/stat"; chmod +x "$W/bin/stat"; PATH="$W/bin:$PATH" bash "$B" --apply > "$W/st.log" 2>&1 && fail "apply with a failed stat"; grep -q "not on one file system" "$W/st.log" && [ ! -e "$BKD" ] || { cat "$W/st.log"; fail "failed stat text"; }; rm "$W/bin/stat"
 # drift refusals
