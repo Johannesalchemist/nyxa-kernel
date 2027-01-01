@@ -80,6 +80,7 @@ checks.broken_does_not_stop_reading = !b.error && same((b.seen ?? []).filter((i)
 fs.rmSync(d, { recursive: true, force: true }); const ok = Object.values(checks).every(Boolean);
 console.log(JSON.stringify({ ...checks, ok })); process.exit(ok ? 0 : 1);
 '''
+SMOKE = sha(smoke.encode() + b"\n")   # outside the f-string: Python before 3.12 allows no backslash in it
 head = f"""#!/bin/bash
 # approval attempt {attempt}
 # MAILBOX-PAGE-01: inbox() gets order:newest and after:<cursor>; live generation {LIVE_COMMIT} + limit 500, read path only, dist/toolbox/agentMailboxV1.js. Reversible (--rollback restores the old file byte-exact).
@@ -115,7 +116,7 @@ one_fs() {{ local a b; a=$(stat -c %d "$(dirname $T)") && b=$(stat -c %d "$(dirn
 cat > $W/smoke.mjs <<'EOSMOKE'
 {smoke}
 EOSMOKE
-smoke() {{ [ "$(sum $W/smoke.mjs)" = {sha(smoke.encode() + b"\n")} ] || {{ echo MBP_SMOKE_DAMAGED; return 1; }}; node $W/smoke.mjs "$1"; }}   # an empty or cut script would answer "ok" without testing anything
+smoke() {{ [ "$(sum $W/smoke.mjs)" = {SMOKE} ] || {{ echo MBP_SMOKE_DAMAGED; return 1; }}; node $W/smoke.mjs "$1"; }}   # an empty or cut script would answer "ok" without testing anything
 """
 body = f"""case "${{1:-}}" in
 --recover-services) known || {{ echo "MBP_RECOVER_REFUSED unknown module: run --rollback first"; exit 9; }}; lc_recover; exit $?;;   # Codex m-aea8d704 HIGH
