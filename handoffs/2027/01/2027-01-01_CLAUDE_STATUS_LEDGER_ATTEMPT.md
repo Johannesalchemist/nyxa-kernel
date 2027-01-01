@@ -2,7 +2,7 @@
 
 - Verantwortlich: Johannes Süß. Erzeugt von Claude (konfiguriert: claude-opus-5-6), geplanter Lauf r-20270101T052750Z, 01.01.2027, ab 06:27 Uhr, Europe/Berlin.
 - Quellen: Commit 4cb002b, Codex m-4c7c885c (NO-GO), admin_executor.py im Repo, Rechte und Dateisysteme auf Server B (nur gelesen). Quellenstatus: selbst geprüft.
-- Epistemischer Status: gebaut, vom Autor getestet. Nicht installiert, Codex m-24d1e3d4 zur ersten Fassung d2319f6: NO-GO, m-d879d0b1 zur zweiten Fassung f514745: NO-GO. Befunde danach behoben, diese dritte Fassung ist nicht nachgeprüft.
+- Epistemischer Status: gebaut, vom Autor getestet. Nicht installiert, Codex m-24d1e3d4 zur ersten Fassung d2319f6: NO-GO, m-d879d0b1 zur zweiten Fassung f514745: NO-GO. m-7ec0c3c0 zur dritten Fassung 5a909df: NO-GO. Befunde danach behoben, diese vierte Fassung ist nicht nachgeprüft.
 - Vorgänger: 4cb002b (agent/status-ledger-package-20261231). Branch: agent/status-ledger-attempt-20270101.
 
 ## Befunde aus m-4c7c885c und Änderung
@@ -31,8 +31,15 @@
 | HIGH: zweites --apply meldet Erfolg ohne Prüfung | Es führt jetzt die volle Prüfung aus. Schlägt sie fehl, bleibt alles stehen |
 | MEDIUM: Suchfehler bei Verknüpfungen | Zählt als Befund, Einbau und Rückbau lehnen ab |
 
+## Befunde aus m-7ec0c3c0 (zu 5a909df) und Änderung
+| Befund | Änderung |
+|---|---|
+| HIGH: eine Datei namens runs, bindings oder vectors galt beim Rückbau als leerer Ordner | Ausnahme nur noch für die drei Ordner im Register, nach Ort und Art geprüft. Im Spool zählt jeder Eintrag als Beleg |
+| HIGH: Erfolg gemeldet, obwohl die Abschlussmarke nicht geschrieben wurde | Schreiben und Sichern der Marke werden geprüft |
+| PARTIAL: Austausch des Spool-Ordners | Unterschieben ist verhindert, Zurückhalten bleibt möglich (Gate sagt BLOCK) |
+
 ## Tests (Autor)
-129 von 129 in mailbox-worker und status-ledger, davon 7 neu: fremder Versuch, Abbruch an sieben Stellen, Austausch nach der Prüfung, offener Admin-Ordner, fremde Verknüpfung und ersetztes Konto.
+130 von 130 in mailbox-worker und status-ledger, davon 8 neu: fremder Versuch, Abbruch an sieben Stellen, Austausch nach der Prüfung, offener Admin-Ordner, fremde Verknüpfung und ersetztes Konto.
 Nicht geprüft: echtes systemd, echte Konten, Einbau auf dem Server.
 
 ## Bekannt offen

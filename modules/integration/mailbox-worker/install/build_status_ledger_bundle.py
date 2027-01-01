@@ -78,8 +78,9 @@ move() {{ mv -nT "$1" "$2" 2>/dev/null; ! there "$1" && there "$2"; }}
 # place NAME FROM TO: recorded before it becomes visible. A file keeps its second link in the marker directory, so its inode cannot be given to another file
 place_file() {{ got $1 "$(di $2)" && ln -T $2 $3 && mine $1 $3; }}
 place_dir() {{ got $1 "$(di $2)" && move $2 $3 && mine $1 $3; }}
-empty() {{ [ -z "$(find "$1" -mindepth 1 ! -path "$1/vectors" ! -path "$1/runs" ! -path "$1/bindings" -print -quit 2>&1)" ]; }}
-ours() {{ mine $1 "$2" && if [ -d "$2" ]; then empty "$2"; else [ -f "$2" ] && [ "$(h "$2")" = "$(want $3)" ]; fi; }}
+# empty NAME PATH: the ledger directory holds its three directories and nothing else, any other directory holds nothing at all
+empty() {{ if [ $1 = L ]; then [ -z "$(find "$2" -mindepth 1 ! '(' -type d '(' -path "$2/vectors" -o -path "$2/runs" -o -path "$2/bindings" ')' ')' -print -quit 2>&1)" ]; else [ -z "$(find "$2" -mindepth 1 -print -quit 2>&1)" ]; fi; }}
+ours() {{ mine $1 "$2" && if [ -d "$2" ]; then empty $1 "$2"; else [ -f "$2" ] && [ "$(h "$2")" = "$(want $3)" ]; fi; }}
 # take NAME PATH: move first, then check the object that was really taken; what is not ours goes back
 take() {{ if there $2; then there $M/out/$1 && no "not-ours $2"; move $2 $M/out/$1 || no "cannot-move $2"; fi
   there $M/out/$1 || return 0; ours $1 $M/out/$1 $2 && return 0
@@ -128,7 +129,8 @@ case "${{1:-}}" in
   analyze || die unit-check 7
   sc daemon-reload && sc enable --now nyxa-run-recorder.path || die path-unit 7
   sc start nyxa-run-recorder.service || die first-run 7   # takes in records written before; fails if the unit does not see a directory
-  touch $M/complete; echo SLG_APPLIED;;
+  : > $M/complete && sync $M/complete && sync $M || die marker-complete 7
+  echo SLG_APPLIED;;
 --verify)
   verify;;
 --rollback|--rollback-attempt)
