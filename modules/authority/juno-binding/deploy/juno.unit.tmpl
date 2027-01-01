@@ -1,0 +1,53 @@
+[Unit]
+Description=NYXA Juno MCP Bridge (attested transport, read-only actor juno, JUNO-BIND-01)
+After=network.target
+# No Requires=/BindsTo= on any other NYXA unit: a failure here never affects them and vice versa.
+
+[Service]
+Type=simple
+User=nyxamcp
+Group=nyxamcp
+WorkingDirectory=/opt/nyxa-claude-mcp-bridge/juno
+Environment=BRIDGE_PORT=39283
+Environment=BRIDGE_BIND_HOST=127.0.0.1
+Environment=BRIDGE_ATTESTED_ACTOR=juno
+Environment=BRIDGE_ATTESTED_PASSPORTS=/etc/nyxa-bridge/juno-passports.json
+Environment=BRIDGE_ATTESTED_NONCE_DIR=/var/lib/nyxa-juno-nonces
+Environment=BRIDGE_ATTESTATION_MODULE=/opt/nyxa-claude-mcp-bridge/juno/attest/actorAttestation.mjs
+Environment=BRIDGE_CHILD_AGENT_MODE=draft
+Environment=BRIDGE_MCP_DATA_DIR=/opt/nyxa-governed-memory-mcp-runtime/data-juno
+ExecStart=/usr/bin/node /opt/nyxa-claude-mcp-bridge/juno/bridge-actor-bound.cjs
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RemoveIPC=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0077
+
+# Write: only own data dir and own nonce ledger. The shared mailbox store is read-only at OS level (third layer behind bridge allowlist and module gate).
+ReadWritePaths=/opt/nyxa-governed-memory-mcp-runtime/data-juno /var/lib/nyxa-juno-nonces
+ReadOnlyPaths=/var/lib/nyxa-agent-mailbox
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

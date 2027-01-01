@@ -1,0 +1,222 @@
+{
+ "task": "nano02_v2 blind (new templates) and blind_never",
+ "runs": [
+  {
+   "seed": 1,
+   "set": "blind",
+   "arm": "nano02_logreg",
+   "n": 110,
+   "acc_strict": 1.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 1.0
+  },
+  {
+   "seed": 1,
+   "set": "blind",
+   "arm": "nano02_rule_neg",
+   "n": 110,
+   "acc_strict": 1.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 1.0
+  },
+  {
+   "seed": 1,
+   "set": "blind",
+   "arm": "LS_A_frozen_parser",
+   "n": 110,
+   "acc_strict": 1.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 1.0
+  },
+  {
+   "seed": 1,
+   "set": "blind",
+   "arm": "LS_C_tagger_assembler",
+   "n": 110,
+   "acc_strict": 0.855,
+   "coverage": 1.0,
+   "macro_f1_strict": 0.849
+  },
+  {
+   "seed": 1,
+   "set": "blind_never",
+   "arm": "nano02_logreg",
+   "n": 12,
+   "acc_strict": 0.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 0.0
+  },
+  {
+   "seed": 1,
+   "set": "blind_never",
+   "arm": "nano02_rule_neg",
+   "n": 12,
+   "acc_strict": 0.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 0.0
+  },
+  {
+   "seed": 1,
+   "set": "blind_never",
+   "arm": "LS_A_frozen_parser",
+   "n": 12,
+   "acc_strict": 1.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 0.333
+  },
+  {
+   "seed": 1,
+   "set": "blind_never",
+   "arm": "LS_C_tagger_assembler",
+   "n": 12,
+   "acc_strict": 1.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 0.333
+  },
+  {
+   "seed": 2,
+   "set": "blind",
+   "arm": "nano02_logreg",
+   "n": 110,
+   "acc_strict": 1.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 1.0
+  },
+  {
+   "seed": 2,
+   "set": "blind",
+   "arm": "nano02_rule_neg",
+   "n": 110,
+   "acc_strict": 1.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 1.0
+  },
+  {
+   "seed": 2,
+   "set": "blind",
+   "arm": "LS_A_frozen_parser",
+   "n": 110,
+   "acc_strict": 1.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 1.0
+  },
+  {
+   "seed": 2,
+   "set": "blind",
+   "arm": "LS_C_tagger_assembler",
+   "n": 110,
+   "acc_strict": 0.845,
+   "coverage": 1.0,
+   "macro_f1_strict": 0.84
+  },
+  {
+   "seed": 2,
+   "set": "blind_never",
+   "arm": "nano02_logreg",
+   "n": 12,
+   "acc_strict": 0.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 0.0
+  },
+  {
+   "seed": 2,
+   "set": "blind_never",
+   "arm": "nano02_rule_neg",
+   "n": 12,
+   "acc_strict": 0.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 0.0
+  },
+  {
+   "seed": 2,
+   "set": "blind_never",
+   "arm": "LS_A_frozen_parser",
+   "n": 12,
+   "acc_strict": 1.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 0.333
+  },
+  {
+   "seed": 2,
+   "set": "blind_never",
+   "arm": "LS_C_tagger_assembler",
+   "n": 12,
+   "acc_strict": 1.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 0.333
+  },
+  {
+   "seed": 3,
+   "set": "blind",
+   "arm": "nano02_logreg",
+   "n": 110,
+   "acc_strict": 1.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 1.0
+  },
+  {
+   "seed": 3,
+   "set": "blind",
+   "arm": "nano02_rule_neg",
+   "n": 110,
+   "acc_strict": 1.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 1.0
+  },
+  {
+   "seed": 3,
+   "set": "blind",
+   "arm": "LS_A_frozen_parser",
+   "n": 110,
+   "acc_strict": 1.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 1.0
+  },
+  {
+   "seed": 3,
+   "set": "blind",
+   "arm": "LS_C_tagger_assembler",
+   "n": 110,
+   "acc_strict": 0.891,
+   "coverage": 1.0,
+   "macro_f1_strict": 0.889
+  },
+  {
+   "seed": 3,
+   "set": "blind_never",
+   "arm": "nano02_logreg",
+   "n": 12,
+   "acc_strict": 0.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 0.0
+  },
+  {
+   "seed": 3,
+   "set": "blind_never",
+   "arm": "nano02_rule_neg",
+   "n": 12,
+   "acc_strict": 0.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 0.0
+  },
+  {
+   "seed": 3,
+   "set": "blind_never",
+   "arm": "LS_A_frozen_parser",
+   "n": 12,
+   "acc_strict": 1.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 0.333
+  },
+  {
+   "seed": 3,
+   "set": "blind_never",
+   "arm": "LS_C_tagger_assembler",
+   "n": 12,
+   "acc_strict": 1.0,
+   "coverage": 1.0,
+   "macro_f1_strict": 0.333
+  }
+ ],
+ "peak_rss_mb": 19.2
+}

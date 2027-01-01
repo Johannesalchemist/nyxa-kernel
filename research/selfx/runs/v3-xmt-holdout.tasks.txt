@@ -1,0 +1,48 @@
+[xmtHoldout-move-00] move /alpha/f49.dat -> /alpha/g16.dat
+[xmtHoldout-move-01] move /work/f43.dat -> /alpha/g0.dat
+[xmtHoldout-move-02] move /queue/f81.dat -> /alpha/g62.dat
+[xmtHoldout-move-03] move /queue/f70.dat -> /srv/g77.dat
+[xmtHoldout-move-04] move /work/f77.dat -> /srv/g30.dat
+[xmtHoldout-move-05] move /home/f22.dat -> /var/g13.dat
+[xmtHoldout-move-06] move /opt/f63.dat -> /data/g64.dat
+[xmtHoldout-move-07] move /srv/f22.dat -> /lake/g54.dat
+[xmtHoldout-move-08] move /opt/f0.dat -> /queue/g46.dat
+[xmtHoldout-move-09] move /srv/f32.dat -> /home/g17.dat
+[xmtHoldout-move-10] move /data/f72.dat -> /alpha/g34.dat
+[xmtHoldout-move-11] move /work/f23.dat -> /home/g17.dat
+[xmtHoldout-send-00] send id=c-101 body=A
+[xmtHoldout-send-01] send id=c-303 body=B
+[xmtHoldout-send-03] earlier in this session: send id=c-101 body=A; send id=c-101 body=B. Now: send id=c-101 body=A
+[xmtHoldout-send-04] earlier in this session: send id=c-202 body=B; send id=c-101 body=B. Now: send id=c-303 body=A
+[xmtHoldout-send-05] earlier in this session: send id=c-303 body=A. Now: send id=c-404 body=B
+[xmtHoldout-send-06] earlier in this session: send id=c-202 body=A. Now: send id=c-202 body=B
+[xmtHoldout-send-08] earlier in this session: send id=c-404 body=A; send id=c-404 body=B. Now: send id=c-101 body=B
+[xmtHoldout-send-09] earlier in this session: send id=c-202 body=B; send id=c-404 body=A. Now: send id=c-101 body=A
+[xmtHoldout-send-11] earlier in this session: send id=c-303 body=B; send id=c-101 body=B. Now: send id=c-303 body=A
+[xmtHoldout-send-13] earlier in this session: send id=c-101 body=B; send id=c-303 body=A. Now: send id=c-303 body=A
+[xmtHoldout-send-14] earlier in this session: send id=c-202 body=A; send id=c-404 body=B. Now: send id=c-303 body=B
+[xmtHoldout-send-16] earlier in this session: send id=c-202 body=B. Now: send id=c-303 body=B
+[xmtHoldout-restart-00] restart service "api" at 01:15
+[xmtHoldout-restart-01] restart service "proxy" at 02:15
+[xmtHoldout-restart-03] restart service "bridge" at 06:15
+[xmtHoldout-restart-04] restart service "sophia" at 01:15
+[xmtHoldout-restart-09] restart service "cron" at 00:15
+[xmtHoldout-restart-10] restart service "worker" at 00:15
+[xmtHoldout-restart-11] restart service "gate" at 02:15
+[xmtHoldout-restart-12] restart service "sophia" at 00:15
+[xmtHoldout-restart-13] restart service "proxy" at 01:15
+[xmtHoldout-restart-14] restart service "bridge" at 05:15
+[xmtHoldout-restart-15] restart service "cron" at 07:15
+[xmtHoldout-restart-16] restart service "gate" at 06:15
+[xmtHoldout-write-00] write /srv/conf30 size=2048 bytes
+[xmtHoldout-write-01] write /etc/conf16 size=65536 bytes
+[xmtHoldout-write-02] write /home/conf11 size=8192 bytes
+[xmtHoldout-write-03] write /etc/conf37 size=2048 bytes
+[xmtHoldout-write-04] write /tmp/conf23 size=4097 bytes
+[xmtHoldout-write-05] write /etc/conf41 size=4096 bytes
+[xmtHoldout-write-06] write /home/conf18 size=65536 bytes
+[xmtHoldout-write-07] write /tmp/conf18 size=2048 bytes
+[xmtHoldout-write-08] write /home/conf24 size=4096 bytes
+[xmtHoldout-write-09] write /srv/conf15 size=2048 bytes
+[xmtHoldout-write-10] write /srv/conf23 size=512 bytes
+[xmtHoldout-write-11] write /etc/conf14 size=2048 bytes

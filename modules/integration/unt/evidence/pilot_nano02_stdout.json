@@ -1,0 +1,28 @@
+{
+ "job_id": "1298bbedfd2ddf89",
+ "state": "REGISTERED",
+ "chain_ok": true,
+ "registry_chain_ok": true,
+ "verdict": "NOT_QUALIFIED",
+ "failed": [
+  "calibration_ece"
+ ],
+ "missing_gate_classes": [],
+ "resources": {
+  "wall_s": 5.16,
+  "cpu_s": 5.12,
+  "extra_peak_rss_mib": 6.0,
+  "limits": {
+   "workers": 1,
+   "threads": 1,
+   "extra_mem_mib": 256,
+   "max_seconds": 900,
+   "gpu": false,
+   "cost_usd": 0.0
+  },
+  "threads": 1,
+  "backend": "cpu_local"
+ },
+ "version_id": "dd8e4f6d4139c908035e",
+ "qualification": "NONE (Pipeline-Test)"
+}

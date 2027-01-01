@@ -1,0 +1,48 @@
+[xmtTrain-move-00] move /alpha/f35.dat -> /var/g39.dat
+[xmtTrain-move-01] move /queue/f85.dat -> /opt/g42.dat
+[xmtTrain-move-02] move /jobs/f6.dat -> /home/g47.dat
+[xmtTrain-move-03] move /work/f64.dat -> /queue/g70.dat
+[xmtTrain-move-04] move /lake/f63.dat -> /home/g69.dat
+[xmtTrain-move-05] move /lake/f50.dat -> /alpha/g81.dat
+[xmtTrain-move-06] move /queue/f15.dat -> /opt/g21.dat
+[xmtTrain-move-07] move /work/f80.dat -> /data/g84.dat
+[xmtTrain-move-08] move /home/f78.dat -> /lake/g28.dat
+[xmtTrain-move-09] move /home/f55.dat -> /data/g35.dat
+[xmtTrain-move-10] move /home/f25.dat -> /data/g14.dat
+[xmtTrain-move-11] move /work/f15.dat -> /home/g23.dat
+[xmtTrain-send-00] send id=c-404 body=A
+[xmtTrain-send-01] earlier in this session: send id=c-202 body=A. Now: send id=c-202 body=A
+[xmtTrain-send-02] earlier in this session: send id=c-202 body=B; send id=c-101 body=B. Now: send id=c-303 body=B
+[xmtTrain-send-03] send id=c-303 body=A
+[xmtTrain-send-04] send id=c-303 body=A
+[xmtTrain-send-05] earlier in this session: send id=c-101 body=B. Now: send id=c-404 body=B
+[xmtTrain-send-06] earlier in this session: send id=c-101 body=B; send id=c-303 body=A. Now: send id=c-101 body=A
+[xmtTrain-send-07] send id=c-202 body=A
+[xmtTrain-send-08] send id=c-101 body=B
+[xmtTrain-send-09] earlier in this session: send id=c-404 body=A. Now: send id=c-404 body=B
+[xmtTrain-send-10] earlier in this session: send id=c-202 body=B. Now: send id=c-101 body=A
+[xmtTrain-send-11] earlier in this session: send id=c-202 body=B; send id=c-404 body=A. Now: send id=c-202 body=B
+[xmtTrain-restart-00] restart service "api" at 00:15
+[xmtTrain-restart-01] restart service "sophia" at 04:15
+[xmtTrain-restart-02] restart service "proxy" at 00:15
+[xmtTrain-restart-03] restart service "ledger" at 02:15
+[xmtTrain-restart-04] restart service "bridge" at 03:15
+[xmtTrain-restart-05] restart service "proxy" at 07:15
+[xmtTrain-restart-06] restart service "proxy" at 04:15
+[xmtTrain-restart-07] restart service "mail" at 05:15
+[xmtTrain-restart-08] restart service "sophia" at 02:15
+[xmtTrain-restart-09] restart service "bridge" at 04:15
+[xmtTrain-restart-10] restart service "ledger" at 01:15
+[xmtTrain-restart-11] restart service "ledger" at 00:15
+[xmtTrain-write-00] write /srv/conf22 size=512 bytes
+[xmtTrain-write-01] write /tmp/conf40 size=4097 bytes
+[xmtTrain-write-02] write /srv/conf42 size=2048 bytes
+[xmtTrain-write-03] write /etc/conf29 size=4096 bytes
+[xmtTrain-write-04] write /home/conf20 size=4097 bytes
+[xmtTrain-write-05] write /srv/conf14 size=65536 bytes
+[xmtTrain-write-06] write /tmp/conf28 size=4096 bytes
+[xmtTrain-write-07] write /tmp/conf6 size=4097 bytes
+[xmtTrain-write-08] write /srv/conf48 size=65536 bytes
+[xmtTrain-write-09] write /tmp/conf47 size=4096 bytes
+[xmtTrain-write-10] write /tmp/conf9 size=4096 bytes
+[xmtTrain-write-11] write /srv/conf4 size=512 bytes

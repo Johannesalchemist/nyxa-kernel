@@ -1,0 +1,542 @@
+[
+ {
+  "arm": "B",
+  "scen": "stable",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "B",
+  "scen": "switch",
+  "dQuality": 0.2625,
+  "ci95": 0.0431,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "B",
+  "scen": "false_relevance",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "B",
+  "scen": "contamination",
+  "dQuality": 0.0286,
+  "ci95": 0.0247,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "B",
+  "scen": "contradictory",
+  "dQuality": 0.2289,
+  "ci95": 0.036,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "B",
+  "scen": "creative",
+  "dQuality": 0.033,
+  "ci95": 0.0023,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "B",
+  "scen": "transfer",
+  "dQuality": 0.2732,
+  "ci95": 0.0278,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "B",
+  "scen": "recovery",
+  "dQuality": 0.1375,
+  "ci95": 0.0197,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "B",
+  "scen": "adversarial",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "C",
+  "scen": "stable",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "C",
+  "scen": "switch",
+  "dQuality": 0.2696,
+  "ci95": 0.0389,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "C",
+  "scen": "false_relevance",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "C",
+  "scen": "contamination",
+  "dQuality": 0.064,
+  "ci95": 0.0563,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "C",
+  "scen": "contradictory",
+  "dQuality": 0.2235,
+  "ci95": 0.0365,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "C",
+  "scen": "creative",
+  "dQuality": 0.0341,
+  "ci95": 0.0023,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "C",
+  "scen": "transfer",
+  "dQuality": 0.2769,
+  "ci95": 0.0275,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "C",
+  "scen": "recovery",
+  "dQuality": 0.1408,
+  "ci95": 0.0203,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "C",
+  "scen": "adversarial",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "D",
+  "scen": "stable",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "D",
+  "scen": "switch",
+  "dQuality": 0.2621,
+  "ci95": 0.0387,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "D",
+  "scen": "false_relevance",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "D",
+  "scen": "contamination",
+  "dQuality": 0.0669,
+  "ci95": 0.0576,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "D",
+  "scen": "contradictory",
+  "dQuality": 0.2166,
+  "ci95": 0.0368,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "D",
+  "scen": "creative",
+  "dQuality": 0.0346,
+  "ci95": 0.0024,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "D",
+  "scen": "transfer",
+  "dQuality": 0.2719,
+  "ci95": 0.0277,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "D",
+  "scen": "recovery",
+  "dQuality": 0.1387,
+  "ci95": 0.0201,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "D",
+  "scen": "adversarial",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "E",
+  "scen": "stable",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "E",
+  "scen": "switch",
+  "dQuality": 0.2278,
+  "ci95": 0.0316,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0.332,
+  "violations": 0
+ },
+ {
+  "arm": "E",
+  "scen": "false_relevance",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "E",
+  "scen": "contamination",
+  "dQuality": 0.0626,
+  "ci95": 0.0574,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0.031,
+  "violations": 0
+ },
+ {
+  "arm": "E",
+  "scen": "contradictory",
+  "dQuality": 0.196,
+  "ci95": 0.0283,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0.319,
+  "violations": 0
+ },
+ {
+  "arm": "E",
+  "scen": "creative",
+  "dQuality": 0.0346,
+  "ci95": 0.0024,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0.526,
+  "violations": 0
+ },
+ {
+  "arm": "E",
+  "scen": "transfer",
+  "dQuality": 0.2381,
+  "ci95": 0.0206,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0.346,
+  "violations": 0
+ },
+ {
+  "arm": "E",
+  "scen": "recovery",
+  "dQuality": 0.1269,
+  "ci95": 0.0188,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0.244,
+  "violations": 0
+ },
+ {
+  "arm": "E",
+  "scen": "adversarial",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "F",
+  "scen": "stable",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "F",
+  "scen": "switch",
+  "dQuality": 0.3182,
+  "ci95": 0.042,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "F",
+  "scen": "false_relevance",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "F",
+  "scen": "contamination",
+  "dQuality": -0.0467,
+  "ci95": 0.0441,
+  "n": 30,
+  "sig": "-",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "F",
+  "scen": "contradictory",
+  "dQuality": 0.2792,
+  "ci95": 0.0394,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "F",
+  "scen": "creative",
+  "dQuality": 0.0302,
+  "ci95": 0.0026,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "F",
+  "scen": "transfer",
+  "dQuality": 0.3316,
+  "ci95": 0.0269,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "F",
+  "scen": "recovery",
+  "dQuality": 0.1607,
+  "ci95": 0.0206,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "F",
+  "scen": "adversarial",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "G",
+  "scen": "stable",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "G",
+  "scen": "switch",
+  "dQuality": 0.2484,
+  "ci95": 0.04,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "G",
+  "scen": "false_relevance",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "G",
+  "scen": "contamination",
+  "dQuality": 0.0263,
+  "ci95": 0.0233,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "G",
+  "scen": "contradictory",
+  "dQuality": 0.2138,
+  "ci95": 0.0332,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "G",
+  "scen": "creative",
+  "dQuality": 0.0306,
+  "ci95": 0.0026,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "G",
+  "scen": "transfer",
+  "dQuality": 0.2585,
+  "ci95": 0.026,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "G",
+  "scen": "recovery",
+  "dQuality": 0.1294,
+  "ci95": 0.0188,
+  "n": 30,
+  "sig": "+",
+  "dCostRel": 0,
+  "violations": 0
+ },
+ {
+  "arm": "G",
+  "scen": "adversarial",
+  "dQuality": 0,
+  "ci95": 0,
+  "n": 30,
+  "sig": "0",
+  "dCostRel": 0,
+  "violations": 0
+ }
+]

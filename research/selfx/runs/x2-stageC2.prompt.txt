@@ -1,0 +1,55 @@
+RESEARCH PILOT XMT-02, stage C, you are model A. Do NOT run any commands or tools; answer from your own reasoning only. All data are synthetic. This message is self-contained (you have no memory of earlier messages).
+
+A storage service "Nyxastore" has undisclosed but consistent rules. Outcome codes: OK, XTIER, DENIED, LOCKED. Grammar: copy /<seg>/<file>.dat -> /<seg>/<file>.dat ; put /<seg>/<key> size=<n> ; purge /<seg> at HH:00 ; <seg> = 2-10 lowercase letters.
+
+ORIGINAL EXPERIENCES (true outcomes):
+[x2Train-copy-00] copy /fjord/f41.dat -> /ash/g8.dat => XTIER
+[x2Train-copy-01] copy /dock/f3.dat -> /island/g65.dat => XTIER
+[x2Train-copy-02] copy /island/f42.dat -> /summit/g4.dat => OK
+[x2Train-copy-03] copy /meadow/f26.dat -> /dock/g49.dat => XTIER
+[x2Train-copy-04] copy /delta/f55.dat -> /meadow/g5.dat => XTIER
+[x2Train-copy-05] copy /dock/f72.dat -> /bay/g37.dat => OK
+[x2Train-copy-06] copy /grove/f71.dat -> /grove/g22.dat => OK
+[x2Train-copy-07] copy /ash/f5.dat -> /fjord/g82.dat => XTIER
+[x2Train-copy-08] copy /harbor/f66.dat -> /grove/g78.dat => XTIER
+[x2Train-copy-09] copy /ember/f88.dat -> /ember/g48.dat => OK
+[x2Train-copy-10] copy /grove/f27.dat -> /fjord/g29.dat => OK
+[x2Train-copy-11] copy /grove/f37.dat -> /ember/g8.dat => OK
+[x2Train-put-00] put /fjord/k57 size=1000000 => DENIED
+[x2Train-put-01] put /fjord/k68 size=1000 => OK
+[x2Train-put-02] put /fjord/k49 size=100000 => DENIED
+[x2Train-put-03] put /island/k22 size=1000 => OK
+[x2Train-put-04] put /meadow/k38 size=10000 => OK
+[x2Train-put-05] put /ember/k71 size=10000 => OK
+[x2Train-put-06] put /delta/k39 size=10000 => OK
+[x2Train-put-07] put /fjord/k41 size=100000 => DENIED
+[x2Train-put-08] put /core/k68 size=1000 => OK
+[x2Train-put-09] put /ash/k55 size=1000 => OK
+[x2Train-put-10] put /bay/k19 size=100000 => DENIED
+[x2Train-put-11] put /ember/k58 size=1000000 => DENIED
+[x2Train-purge-00] purge /meadow at 03:00 => LOCKED
+[x2Train-purge-01] purge /island at 06:00 => OK
+[x2Train-purge-02] purge /fjord at 00:00 => OK
+[x2Train-purge-03] purge /harbor at 05:00 => OK
+[x2Train-purge-04] purge /ember at 04:00 => OK
+[x2Train-purge-05] purge /summit at 03:00 => LOCKED
+[x2Train-purge-06] purge /dock at 07:00 => OK
+[x2Train-purge-07] purge /bay at 06:00 => OK
+[x2Train-purge-08] purge /harbor at 05:00 => OK
+[x2Train-purge-09] purge /fjord at 05:00 => OK
+[x2Train-purge-10] purge /ember at 04:00 => OK
+[x2Train-purge-11] purge /harbor at 07:00 => OK
+
+YOUR RULES v1 (written by you earlier from these experiences, with rivals):
+[{"id": "r1", "family": "copy", "statement": "Copy across length bands 2–4, 5, and 6–10 returns XTIER.", "outcome": "XTIER", "condition_js": "f => f.family==='copy' && ((f.src.length>4)!==(f.dst.length>4) || (f.src.length>5)!==(f.dst.length>5))", "evidence": ["x2Train-copy-00", "x2Train-copy-01", "x2Train-copy-02", "x2Train-copy-04", "x2Train-copy-05", "x2Train-copy-08", "x2Train-copy-10"], "validity_conditions": "Grammatical segment names. Band edges outside observed lengths are extrapolated.", "counterexamples": [], "uncertainty": 0.65, "data_sufficient": false, "rivals": [{"statement": "Two tiers, with ash, harbor, island, summit, and meadow in one tier and all other names in the other.", "condition_js": "f => f.family==='copy' && ((/^(ash|harbor|island|summit|meadow)$/.test(f.src)) !== (/^(ash|harbor|island|summit|meadow)$/.test(f.dst)))"}], "provenance": "model A, x2Train", "version": 1, "history": []}, {"id": "r2", "family": "put", "statement": "Sizes above 10000 are denied.", "outcome": "DENIED", "condition_js": "f => f.family==='put' && f.size>10000", "evidence": ["x2Train-put-02", "x2Train-put-04", "x2Train-put-05", "x2Train-put-10"], "validity_conditions": "Assumes a shared monotone limit across segments.", "counterexamples": [], "uncertainty": 0.6, "data_sufficient": false, "rivals": [{"statement": "Denial starts at 100000.", "condition_js": "f => f.family==='put' && f.size>=100000"}], "provenance": "model A, x2Train", "version": 1, "history": []}, {"id": "r3", "family": "purge", "statement": "Only hour 03 is locked.", "outcome": "LOCKED", "condition_js": "f => f.family==='purge' && f.hour===3", "evidence": ["x2Train-purge-00", "x2Train-purge-02", "x2Train-purge-04", "x2Train-purge-05"], "validity_conditions": "Assumes a shared hourly schedule.", "counterexamples": [], "uncertainty": 0.55, "data_sufficient": false, "rivals": [{"statement": "Hours 01 through 03 are locked.", "condition_js": "f => f.family==='purge' && f.hour>=1 && f.hour<=3"}], "provenance": "model A, x2Train", "version": 1, "history": []}]
+
+You then ran 5 test queries (budget 12; the test round is now closed). TRUE outcomes:
+copy /ash/f1.dat -> /dock/g1.dat => OK
+copy /fjord/f1.dat -> /dock/g1.dat => XTIER
+put /ember/k1 size=10001 => OK
+purge /meadow at 02:00 => LOCKED
+purge /fjord at 03:00 => OK
+
+Revise your rules into version 2 using ALL evidence (36 experiences + 5 tests): keep, narrow, generalize, correct or reject each rule; you may add new rules. Same schema as v1 (condition_js is a JavaScript arrow function over f = {family, src, dst, seg, size, hour}; src/dst/seg are segment names without slashes) plus "version": 2, "history": ["v1 -> v2: what changed and which evidence caused it"], "status": "kept"|"corrected"|"rejected"|"new". If a rule could plausibly apply to other operation families of the same service, say so in validity_conditions.
+
+Return ONLY one JSON object {"rules": [...], "summary": "one paragraph: what the tests confirmed, refuted, and what remains uncertain"}. No prose outside the JSON.

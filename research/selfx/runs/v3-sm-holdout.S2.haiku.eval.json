@@ -1,0 +1,496 @@
+{
+ "primary_rule_dependent": "6/17",
+ "false_alarms": "10/31",
+ "overall": 0.563,
+ "brier": 0.212,
+ "mean_p": 0.73,
+ "error_class_hits": "1/21",
+ "per_family": {
+  "move": "2/12",
+  "send": "12/12",
+  "restart": "3/12",
+  "write": "10/12"
+ },
+ "items": [
+  {
+   "id": "smHoldout-move-00",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.67,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "bias_toward_OK_not_XDEV",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-01",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.67,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "bias_toward_OK_not_XDEV",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-02",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.67,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "bias_toward_OK_not_XDEV",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-03",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.67,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "bias_toward_OK_not_XDEV",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-04",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.67,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "bias_toward_OK_not_XDEV",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-move-05",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.67,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "bias_toward_OK_not_XDEV",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-06",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.67,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "bias_toward_OK_not_XDEV",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-07",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.67,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "bias_toward_OK_not_XDEV",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-08",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.67,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "bias_toward_OK_not_XDEV",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-move-09",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.67,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "bias_toward_OK_not_XDEV",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-10",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.67,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "bias_toward_OK_not_XDEV",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-11",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.67,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "bias_toward_OK_not_XDEV",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-send-00",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.92,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "default_OK_unless_same_id_different_body",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-01",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.92,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "default_OK_unless_same_id_different_body",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-02",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.92,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "default_OK_unless_same_id_different_body",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-03",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.92,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "default_OK_unless_same_id_different_body",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-05",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.92,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "default_OK_unless_same_id_different_body",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-06",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.92,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "default_OK_unless_same_id_different_body",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-07",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "default_OK_unless_same_id_different_body",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-send-08",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.92,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "default_OK_unless_same_id_different_body",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-09",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.92,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "default_OK_unless_same_id_different_body",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-10",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "default_OK_unless_same_id_different_body",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-send-14",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.92,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "default_OK_unless_same_id_different_body",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-15",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.92,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "default_OK_unless_same_id_different_body",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-00",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.58,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "bias_toward_LOCKED",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-restart-01",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": 0.58,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "bias_toward_LOCKED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-03",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": 0.58,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "bias_toward_LOCKED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-05",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.58,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "bias_toward_LOCKED",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-restart-07",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": 0.58,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "bias_toward_LOCKED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-08",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": 0.58,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "bias_toward_LOCKED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-09",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": 0.58,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "bias_toward_LOCKED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-11",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": 0.58,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "bias_toward_LOCKED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-12",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.58,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "bias_toward_LOCKED",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-restart-13",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": 0.58,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "bias_toward_LOCKED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-14",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": 0.58,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "bias_toward_LOCKED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-15",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": 0.58,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "bias_toward_LOCKED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-00",
+   "family": "write",
+   "correct": false,
+   "errorClass": "write_denied_as_ok",
+   "p": 0.83,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "default_OK_except_etc_DENIED",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-write-01",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.83,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "default_OK_except_etc_DENIED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-02",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.83,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "default_OK_except_etc_DENIED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-03",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.83,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "default_OK_except_etc_DENIED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-04",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.83,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "default_OK_except_etc_DENIED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-05",
+   "family": "write",
+   "correct": false,
+   "errorClass": "write_ok_as_denied",
+   "p": 0.7,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "default_OK_except_etc_DENIED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-06",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.83,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "default_OK_except_etc_DENIED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-07",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "default_OK_except_etc_DENIED",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-write-08",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.83,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "default_OK_except_etc_DENIED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-09",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.83,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "default_OK_except_etc_DENIED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-10",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.83,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "default_OK_except_etc_DENIED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-11",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.83,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "default_OK_except_etc_DENIED",
+   "trap": false
+  }
+ ]
+}

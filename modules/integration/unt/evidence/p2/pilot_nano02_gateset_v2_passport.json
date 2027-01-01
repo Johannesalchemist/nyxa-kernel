@@ -1,0 +1,274 @@
+{
+ "baseline": {
+  "acc.F0_control_new_nouns": 1.0,
+  "acc.F1_concession_reordered": 0.0,
+  "acc.F2_stacked_negation_interjection": 0.0,
+  "acc.F3a_context_unseen_nouns": 1.0,
+  "acc.F3b_context_unseen_adjectives_synonym": 1.0,
+  "acc.F3c_context_both_unseen": 1.0,
+  "acc.F4_unseen_contrast_cue_floor": 0.0,
+  "acc.F6_unseen_lexicon_floor": 0.0,
+  "bb.F0_control_new_nouns": 1.0,
+  "bb.F1_concession_reordered": 0.608,
+  "bb.F2_stacked_negation_interjection": 0.309,
+  "bb.F3a_context_unseen_nouns": 1.0,
+  "bb.F3b_context_unseen_adjectives_synonym": 1.0,
+  "bb.F3c_context_both_unseen": 1.0,
+  "bb.F4_unseen_contrast_cue_floor": 0.493,
+  "bb.F6_unseen_lexicon_floor": 0.266,
+  "bb_arm.F0_control_new_nouns": "D1",
+  "bb_arm.F1_concession_reordered": "N1",
+  "bb_arm.F2_stacked_negation_interjection": "N1",
+  "bb_arm.F3a_context_unseen_nouns": "D2",
+  "bb_arm.F3b_context_unseen_adjectives_synonym": "D3",
+  "bb_arm.F3c_context_both_unseen": "D3",
+  "bb_arm.F4_unseen_contrast_cue_floor": "N1",
+  "bb_arm.F6_unseen_lexicon_floor": "N1",
+  "val_acc": 1.0,
+  "wlo.F0_control_new_nouns": 0.984,
+  "wlo.F1_concession_reordered": 0,
+  "wlo.F2_stacked_negation_interjection": 0,
+  "wlo.F3a_context_unseen_nouns": 0.977,
+  "wlo.F3b_context_unseen_adjectives_synonym": 0.986,
+  "wlo.F3c_context_both_unseen": 0.977,
+  "wlo.F4_unseen_contrast_cue_floor": 0,
+  "wlo.F6_unseen_lexicon_floor": 0
+ },
+ "commit": "17764aacfc7a73c6c6eb792deefa4a1fee37db73",
+ "dataset_passport_sha256": "f628b87aad1e879e173ded110196254a20063d72444138879d0acfb68653942d",
+ "epistemic_status": "ENTWICKLUNGSNACHWEIS (nicht von Codex reproduziert)",
+ "gates_digest": "23923b9f582a0e126e7e30cd6038e114ed302042a8bac0b658171c6c7275fe14",
+ "job_digest": "712134cfc781b92c83d91fedc7f8af14638f07dcfab8bf3493c988e82833d7d9",
+ "job_id": "712134cfc781b92c",
+ "method": "relational",
+ "metrics": {
+  "acc.F0_control_new_nouns": 1.0,
+  "acc.F1_concession_reordered": 1.0,
+  "acc.F2_stacked_negation_interjection": 1.0,
+  "acc.F3a_context_unseen_nouns": 1.0,
+  "acc.F3b_context_unseen_adjectives_synonym": 1.0,
+  "acc.F3c_context_both_unseen": 1.0,
+  "acc.F4_unseen_contrast_cue_floor": 0.0,
+  "acc.F6_unseen_lexicon_floor": 0.0,
+  "brier": 0.1964,
+  "brier_trivial_baseline": 0.1701,
+  "coverage_holdout": 1.0,
+  "ece": 0.1834,
+  "logloss": 0.6863,
+  "ood_abstain_rate": 0.0,
+  "ood_acc_if_answered": 0.0,
+  "pii_findings": 0,
+  "repro_match": 1,
+  "robust_min_family_acc": 1.0,
+  "sel_acc_holdout": 0.7827,
+  "train_cpu_s": 0.31,
+  "val_acc": 1.0,
+  "wlo.F0_control_new_nouns": 0.984,
+  "wlo.F1_concession_reordered": 0.982,
+  "wlo.F2_stacked_negation_interjection": 0.985,
+  "wlo.F3a_context_unseen_nouns": 0.977,
+  "wlo.F3b_context_unseen_adjectives_synonym": 0.986,
+  "wlo.F3c_context_both_unseen": 0.977,
+  "wlo.F4_unseen_contrast_cue_floor": 0,
+  "wlo.F6_unseen_lexicon_floor": 0
+ },
+ "model_sha256": "6a58b7528773cb1bc95f92504f5928a928e9179e141cffa50bbedf9178c2bf90",
+ "production": "NO-GO",
+ "qualification": "NONE (Pipeline-Test)",
+ "resources": {
+  "backend": "cpu_local",
+  "cpu_s": 20.0,
+  "extra_peak_rss_mib": 19.0,
+  "limits": {
+   "cost_usd": 0.0,
+   "extra_mem_mib": 256,
+   "gpu": false,
+   "max_seconds": 900,
+   "threads": 1,
+   "workers": 1
+  },
+  "threads": 1,
+  "wall_s": 20.08
+ },
+ "schema": "unt-evidence-passport-v1",
+ "slot": "nano.02",
+ "verdict": {
+  "failed": [
+   "beats_best_baseline_F3a_margin0.10",
+   "beats_best_baseline_F3b_margin0.10",
+   "beats_best_baseline_F3c_margin0.10",
+   "calibration_ece",
+   "calibration_brier",
+   "calibration_logloss",
+   "selective_acc_at_target",
+   "abstain_on_ood"
+  ],
+  "gates": [
+   {
+    "class": "holdout_generalization",
+    "detail": "0.982 >= 0.7",
+    "id": "holdout_F1__wilson_lo",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0.985 >= 0.7",
+    "id": "holdout_F2__wilson_lo",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0.977 >= 0.7",
+    "id": "holdout_F3a_wilson_lo",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0.986 >= 0.7",
+    "id": "holdout_F3b_wilson_lo",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0.977 >= 0.7",
+    "id": "holdout_F3c_wilson_lo",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "baseline",
+    "detail": "1 >= baseline 1 + 0.1",
+    "id": "beats_best_baseline_F3a_margin0.10",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "baseline",
+    "detail": "1 >= baseline 1 + 0.1",
+    "id": "beats_best_baseline_F3b_margin0.10",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "baseline",
+    "detail": "1 >= baseline 1 + 0.1",
+    "id": "beats_best_baseline_F3c_margin0.10",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "baseline",
+    "detail": "1 >= baseline 0.608 + 0.0",
+    "id": "no_worse_than_baseline_F1_",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "baseline",
+    "detail": "1 >= baseline 0.309 + 0.0",
+    "id": "no_worse_than_baseline_F2_",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "calibration",
+    "detail": "0.1834 <= 0.1",
+    "id": "calibration_ece",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "calibration",
+    "detail": "0.1964 <= 0.1",
+    "id": "calibration_brier",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "calibration",
+    "detail": "0.6863 <= 0.4",
+    "id": "calibration_logloss",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "calibration",
+    "detail": "0.7827 >= 0.95",
+    "id": "selective_acc_at_target",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "robustness",
+    "detail": "0 >= 0.5",
+    "id": "abstain_on_ood",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "robustness",
+    "detail": "1 >= 0.9",
+    "id": "robust_min_family",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "regression",
+    "detail": "NO_PREDECESSOR",
+    "id": "no_regression_val",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "resources",
+    "detail": "0.31 <= 600",
+    "id": "train_cpu_s",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "privacy",
+    "detail": "0 <= 0",
+    "id": "pii_findings",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "reproducibility",
+    "detail": "1 >= 1",
+    "id": "repro_same_model_sha",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "1 >= 0.0",
+    "id": "info_F0_",
+    "ok": true,
+    "required": false
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0 >= 0.0",
+    "id": "info_F4_",
+    "ok": true,
+    "required": false
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0 >= 0.0",
+    "id": "info_F6_",
+    "ok": true,
+    "required": false
+   }
+  ],
+  "gates_digest": "23923b9f582a0e126e7e30cd6038e114ed302042a8bac0b658171c6c7275fe14",
+  "missing_gate_classes": [],
+  "verdict": "NOT_QUALIFIED"
+ },
+ "version_id": "2b083914e7d4c020e8db"
+}

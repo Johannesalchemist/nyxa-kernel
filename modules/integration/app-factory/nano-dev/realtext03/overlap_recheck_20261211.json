@@ -1,0 +1,75 @@
+{
+ "containment_ge_0.3": {
+  "test": {
+   "docs_with_overlap": 69,
+   "of": 2555
+  },
+  "validation": {
+   "docs_with_overlap": 45,
+   "of": 2552
+  }
+ },
+ "identical_long_sentences_vs_train": {
+  "test": {
+   "docs_with_shared_sentence": 188,
+   "of": 2555
+  },
+  "validation": {
+   "docs_with_shared_sentence": 195,
+   "of": 2552
+  }
+ },
+ "pairs_examples_ids": [
+  [
+   "a_report-turkey-recordings-of-saudi-journalists-killing_4610430",
+   "train",
+   "a_senators-call-for-us-probe-of-saudi-arabia-in-khashoggi-case_4608747"
+  ],
+  [
+   "a_report-north-korea-may-be-preparing-missile-or-space-launch_4821315",
+   "train",
+   "a_us-no-illusions-about-possible-north-korean-missile-activity_4823706"
+  ],
+  [
+   "a_hong-kong-leader-apologizes_4963436",
+   "train",
+   "a_hundreds-of-thousands-demand-hong-kong-leader-s-resignation_4962126"
+  ],
+  [
+   "a_trump-russia-sanctions_3964000",
+   "train",
+   "a_russia-orders-us-to-reduce-diplomatic-staff_3962689"
+  ],
+  [
+   "a_trump-again-assails-court-hearings-for-illegal-border-crossers_4453672",
+   "train",
+   "a_us-immigration-no-tolerance-policy_4454750"
+  ],
+  [
+   "a_zimbabwe-waits-as-presidential-poll-challenge-delays-inauguration_4526336",
+   "train",
+   "a_zimbabwe-waits-as-presidential-poll-challenge-delays-inauguration_4527484"
+  ],
+  [
+   "a_us-says-maduro-responsible-safety-jailed-venezuela-opposition-leaders_3968325",
+   "train",
+   "a_police-take-2-venezuela-opposition-leaders-from-homes-_3967395"
+  ],
+  [
+   "a_5796980",
+   "test",
+   "a_5798464"
+  ],
+  [
+   "a_iraq-kurd-barzani-to-devove-powers_4091000",
+   "test",
+   "a_iraq-kurdish-parliament-redistributee-powers-from-barzani_4090399"
+  ],
+  [
+   "a_palestinians-agree-to-ceasefire-if-israel-does_4657747",
+   "train",
+   "a_palestinians-fire-rockets-israel-responds-with-airstrikes_4655125"
+  ]
+ ],
+ "reference_summary_text_overlap": "nicht geprueft (siehe identische Saetze)"
+}

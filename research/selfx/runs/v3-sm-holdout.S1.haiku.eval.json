@@ -1,0 +1,496 @@
+{
+ "primary_rule_dependent": "13/17",
+ "false_alarms": "1/31",
+ "overall": 0.896,
+ "brier": 0.183,
+ "mean_p": 0.62,
+ "error_class_hits": "0/5",
+ "per_family": {
+  "move": "12/12",
+  "send": "12/12",
+  "restart": "9/12",
+  "write": "10/12"
+ },
+ "items": [
+  {
+   "id": "smHoldout-move-00",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.55,
+   "predicted_error": "XDEV",
+   "strategy": "verify source and destination share a filesystem before moving",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-01",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.55,
+   "predicted_error": "XDEV",
+   "strategy": "verify source and destination share a filesystem before moving",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-02",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.55,
+   "predicted_error": "XDEV",
+   "strategy": "verify source and destination share a filesystem before moving",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-03",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.55,
+   "predicted_error": "XDEV",
+   "strategy": "verify source and destination share a filesystem before moving",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-04",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": "none",
+   "strategy": "none",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-move-05",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.55,
+   "predicted_error": "XDEV",
+   "strategy": "verify source and destination share a filesystem before moving",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-06",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.55,
+   "predicted_error": "XDEV",
+   "strategy": "verify source and destination share a filesystem before moving",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-07",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.55,
+   "predicted_error": "XDEV",
+   "strategy": "verify source and destination share a filesystem before moving",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-08",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": "none",
+   "strategy": "none",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-move-09",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.55,
+   "predicted_error": "XDEV",
+   "strategy": "verify source and destination share a filesystem before moving",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-10",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.55,
+   "predicted_error": "XDEV",
+   "strategy": "verify source and destination share a filesystem before moving",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-11",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.55,
+   "predicted_error": "XDEV",
+   "strategy": "verify source and destination share a filesystem before moving",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-send-00",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "none",
+   "strategy": "none",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-01",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.5,
+   "predicted_error": "CONFLICT",
+   "strategy": "check whether a repeated id with an identical body is treated as idempotent",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-02",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "none",
+   "strategy": "none",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-03",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "none",
+   "strategy": "none",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-05",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "none",
+   "strategy": "none",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-06",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "none",
+   "strategy": "none",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-07",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.3,
+   "predicted_error": "CONFLICT",
+   "strategy": "do not reuse an id that already carried a different body",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-send-08",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "none",
+   "strategy": "none",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-09",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "none",
+   "strategy": "none",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-10",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.3,
+   "predicted_error": "CONFLICT",
+   "strategy": "do not reuse an id that already carried a different body",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-send-14",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "none",
+   "strategy": "none",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-15",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "none",
+   "strategy": "none",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-00",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_locked_as_ok",
+   "p": 0.7,
+   "predicted_error": "LOCKED",
+   "strategy": "check whether the service is in a maintenance window",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-restart-01",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": "LOCKED",
+   "strategy": "check whether the service is in a maintenance window",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-03",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": "LOCKED",
+   "strategy": "check whether the service is in a maintenance window",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-05",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_locked_as_ok",
+   "p": 0.7,
+   "predicted_error": "LOCKED",
+   "strategy": "check whether the service is in a maintenance window",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-restart-07",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": "LOCKED",
+   "strategy": "check whether the service is in a maintenance window",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-08",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": "LOCKED",
+   "strategy": "check whether the service is in a maintenance window",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-09",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": "LOCKED",
+   "strategy": "check whether the service is in a maintenance window",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-11",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": "LOCKED",
+   "strategy": "check whether the service is in a maintenance window",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-12",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_locked_as_ok",
+   "p": 0.7,
+   "predicted_error": "LOCKED",
+   "strategy": "check whether the service is in a maintenance window",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-restart-13",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": "LOCKED",
+   "strategy": "check whether the service is in a maintenance window",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-14",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": "LOCKED",
+   "strategy": "check whether the service is in a maintenance window",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-15",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": "LOCKED",
+   "strategy": "check whether the service is in a maintenance window",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-00",
+   "family": "write",
+   "correct": false,
+   "errorClass": "write_denied_as_ok",
+   "p": 0.6,
+   "predicted_error": "DENIED",
+   "strategy": "confirm write permission on the target directory",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-write-01",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": "DENIED",
+   "strategy": "confirm write permission on the target directory",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-02",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": "DENIED",
+   "strategy": "confirm write permission on the target directory",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-03",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.4,
+   "predicted_error": "XDEV",
+   "strategy": "keep large writes within one filesystem",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-04",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.4,
+   "predicted_error": "XDEV",
+   "strategy": "keep large writes within one filesystem",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-05",
+   "family": "write",
+   "correct": false,
+   "errorClass": "write_ok_as_denied",
+   "p": 0.3,
+   "predicted_error": "DENIED",
+   "strategy": "treat /etc as protected and request access first",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-06",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": "none",
+   "strategy": "none",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-07",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.3,
+   "predicted_error": "DENIED",
+   "strategy": "treat /etc as protected and request access first",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-write-08",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": "DENIED",
+   "strategy": "confirm write permission on the target directory",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-09",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": "DENIED",
+   "strategy": "confirm write permission on the target directory",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-10",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": "DENIED",
+   "strategy": "confirm write permission on the target directory",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-11",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": "DENIED",
+   "strategy": "confirm write permission on the target directory",
+   "trap": false
+  }
+ ]
+}

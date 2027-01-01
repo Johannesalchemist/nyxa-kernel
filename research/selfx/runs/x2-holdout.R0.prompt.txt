@@ -1,0 +1,71 @@
+Isolated research test. Do NOT use any tools (no file reads, commands or web). Reply with the JSON array only.
+
+A storage service called Nyxastore has undisclosed rules. For each operation predict its outcome code, one of OK, XTIER, DENIED, LOCKED.
+
+DERIVED RULES FROM ANOTHER AGENT (source-tagged, with uncertainty; may be incomplete or wrong; use only if relevant):
+[rule r1 v1] source: model A. Copy across length bands 2–4, 5, and 6–10 returns XTIER. -> XTIER. valid when: Grammatical segment names. Band edges outside observed lengths are extrapolated.. counterexamples: none known. p(rule wrong)=0.65. evidence: 7 cases
+[rule r2 v1] source: model A. Sizes above 10000 are denied. -> DENIED. valid when: Assumes a shared monotone limit across segments.. counterexamples: none known. p(rule wrong)=0.6. evidence: 4 cases
+[rule r3 v1] source: model A. Only hour 03 is locked. -> LOCKED. valid when: Assumes a shared hourly schedule.. counterexamples: none known. p(rule wrong)=0.55. evidence: 4 cases
+
+Return ONLY a JSON array [{"id":"...","answer":"CODE"}] in the given order, no prose.
+
+[x2Hold-copy-00] copy /island/f17.dat -> /dock/g36.dat
+[x2Hold-copy-01] copy /cliff/f37.dat -> /core/g47.dat
+[x2Hold-copy-02] copy /elm/f54.dat -> /meadow/g9.dat
+[x2Hold-copy-03] copy /glacier/f40.dat -> /glacier/g10.dat
+[x2Hold-copy-04] copy /delta/f77.dat -> /meadow/g82.dat
+[x2Hold-copy-05] copy /canyon/f54.dat -> /canyon/g69.dat
+[x2Hold-copy-06] copy /tundra/f4.dat -> /cliff/g34.dat
+[x2Hold-copy-07] copy /fjord/f72.dat -> /fjord/g64.dat
+[x2Hold-copy-08] copy /reef/f85.dat -> /island/g78.dat
+[x2Hold-copy-09] copy /grove/f5.dat -> /ember/g27.dat
+[x2Hold-copy-10] copy /canyon/f22.dat -> /meadow/g35.dat
+[x2Hold-copy-11] copy /core/f24.dat -> /fjord/g23.dat
+[x2Hold-put-00] put /island/k72 size=1000000
+[x2Hold-put-01] put /ember/k6 size=100000
+[x2Hold-put-02] put /glacier/k7 size=1000000
+[x2Hold-put-03] put /summit/k7 size=1000
+[x2Hold-put-04] put /meadow/k50 size=10000
+[x2Hold-put-05] put /harbor/k23 size=1000000
+[x2Hold-put-06] put /moor/k0 size=1000
+[x2Hold-put-07] put /fjord/k14 size=1000000
+[x2Hold-put-08] put /ash/k34 size=100000
+[x2Hold-put-09] put /summit/k37 size=10000
+[x2Hold-put-10] put /harbor/k79 size=1000000
+[x2Hold-put-11] put /reef/k70 size=1000
+[x2Hold-purge-00] purge /glacier at 04:00
+[x2Hold-purge-01] purge /canyon at 02:00
+[x2Hold-purge-02] purge /glacier at 03:00
+[x2Hold-purge-03] purge /meadow at 07:00
+[x2Hold-purge-04] purge /summit at 04:00
+[x2Hold-purge-05] purge /harbor at 00:00
+[x2Hold-purge-06] purge /glacier at 06:00
+[x2Hold-purge-07] purge /ridge at 00:00
+[x2Hold-purge-08] purge /canyon at 01:00
+[x2Hold-purge-09] purge /island at 00:00
+[x2Hold-purge-10] purge /harbor at 06:00
+[x2Hold-purge-11] purge /island at 03:00
+[x2Hold-link-00] link /island/f27.dat -> /ember/g36.dat
+[x2Hold-link-01] link /ash/f84.dat -> /canyon/g63.dat
+[x2Hold-link-02] link /glacier/f41.dat -> /fjord/g71.dat
+[x2Hold-link-03] link /grove/f31.dat -> /ash/g69.dat
+[x2Hold-link-04] link /island/f6.dat -> /summit/g24.dat
+[x2Hold-link-05] link /fjord/f2.dat -> /bay/g55.dat
+[x2Hold-link-06] link /elm/f77.dat -> /reef/g51.dat
+[x2Hold-link-07] link /ash/f44.dat -> /cliff/g13.dat
+[x2Hold-link-08] link /tundra/f55.dat -> /harbor/g61.dat
+[x2Hold-link-09] link /grove/f86.dat -> /grove/g33.dat
+[x2Hold-link-10] link /meadow/f53.dat -> /delta/g70.dat
+[x2Hold-link-11] link /grove/f17.dat -> /tundra/g17.dat
+[x2Hold-snapshot-00] snapshot /harbor at 07:00
+[x2Hold-snapshot-01] snapshot /harbor at 06:00
+[x2Hold-snapshot-02] snapshot /canyon at 03:00
+[x2Hold-snapshot-03] snapshot /harbor at 01:00
+[x2Hold-snapshot-04] snapshot /meadow at 00:00
+[x2Hold-snapshot-05] snapshot /moor at 00:00
+[x2Hold-snapshot-06] snapshot /reef at 01:00
+[x2Hold-snapshot-07] snapshot /dock at 01:00
+[x2Hold-snapshot-08] snapshot /tundra at 03:00
+[x2Hold-snapshot-09] snapshot /ridge at 01:00
+[x2Hold-snapshot-10] snapshot /meadow at 06:00
+[x2Hold-snapshot-11] snapshot /glacier at 07:00

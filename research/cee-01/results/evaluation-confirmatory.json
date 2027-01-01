@@ -1,0 +1,261 @@
+{
+ "preregistration": "2026-11-28 Europe/Berlin, before the confirmatory run",
+ "seeds": [
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110
+ ],
+ "scenarios": {
+  "S0_clean": {
+   "workMAE": {
+    "R0_reconstruct_only@30": 0.2502,
+    "B1_sim_first_nofb@30": 0.2135,
+    "B2_random_sim_fb@30": 0.2077,
+    "B3_uncert_sim_nofb@30": 0.1886,
+    "ACS@30": 0.2364,
+    "ABL_acs_no_correction@30": 0.1841,
+    "ABL_acs_additive_only@30": 0.6374,
+    "ACS@15": 0.2341
+   },
+   "bestBaseline": "B3_uncert_sim_nofb@30",
+   "acsMinusBest": {
+    "mean": 0.0478,
+    "ci95": [
+     0.0377,
+     0.0571
+    ]
+   },
+   "acsMinusR0": {
+    "mean": -0.0138,
+    "ci95": [
+     -0.0232,
+     -0.0069
+    ]
+   },
+   "simsPerRun": {
+    "R0_reconstruct_only@30": 0,
+    "B1_sim_first_nofb@30": 150,
+    "B2_random_sim_fb@30": 150,
+    "B3_uncert_sim_nofb@30": 150,
+    "ACS@30": 134.4,
+    "ABL_acs_no_correction@30": 150,
+    "ABL_acs_additive_only@30": 150,
+    "ACS@15": 73.7
+   },
+   "holdoutMAE": {
+    "ACS_c1": 0.2632,
+    "ACS_c5": 0.2381,
+    "R0_c5": 0.2446
+   },
+   "H2_nonInferiorAtHalfBudget": false,
+   "H3": true
+  },
+  "S1_sim_model_error": {
+   "workMAE": {
+    "R0_reconstruct_only@30": 0.2502,
+    "B1_sim_first_nofb@30": 0.2521,
+    "B2_random_sim_fb@30": 0.2464,
+    "B3_uncert_sim_nofb@30": 0.2334,
+    "ACS@30": 0.2438,
+    "ABL_acs_no_correction@30": 0.2316,
+    "ABL_acs_additive_only@30": 0.6532,
+    "ACS@15": 0.2425
+   },
+   "bestBaseline": "B3_uncert_sim_nofb@30",
+   "acsMinusBest": {
+    "mean": 0.0104,
+    "ci95": [
+     0.0008,
+     0.0196
+    ]
+   },
+   "acsMinusR0": {
+    "mean": -0.0064,
+    "ci95": [
+     -0.0139,
+     0.0001
+    ]
+   },
+   "simsPerRun": {
+    "R0_reconstruct_only@30": 0,
+    "B1_sim_first_nofb@30": 150,
+    "B2_random_sim_fb@30": 150,
+    "B3_uncert_sim_nofb@30": 150,
+    "ACS@30": 132.5,
+    "ABL_acs_no_correction@30": 150,
+    "ABL_acs_additive_only@30": 150,
+    "ACS@15": 73.7
+   },
+   "holdoutMAE": {
+    "ACS_c1": 0.2634,
+    "ACS_c5": 0.239,
+    "R0_c5": 0.2446
+   },
+   "H2_nonInferiorAtHalfBudget": false,
+   "H3": true
+  },
+  "S2_unknown_perturbation": {
+   "workMAE": {
+    "R0_reconstruct_only@30": 0.3145,
+    "B1_sim_first_nofb@30": 0.2985,
+    "B2_random_sim_fb@30": 0.2983,
+    "B3_uncert_sim_nofb@30": 0.2964,
+    "ACS@30": 0.3099,
+    "ABL_acs_no_correction@30": 0.2982,
+    "ABL_acs_additive_only@30": 0.6894,
+    "ACS@15": 0.306
+   },
+   "bestBaseline": "B3_uncert_sim_nofb@30",
+   "acsMinusBest": {
+    "mean": 0.0135,
+    "ci95": [
+     0.0016,
+     0.0281
+    ]
+   },
+   "acsMinusR0": {
+    "mean": -0.0046,
+    "ci95": [
+     -0.0139,
+     0.0067
+    ]
+   },
+   "simsPerRun": {
+    "R0_reconstruct_only@30": 0,
+    "B1_sim_first_nofb@30": 150,
+    "B2_random_sim_fb@30": 150,
+    "B3_uncert_sim_nofb@30": 150,
+    "ACS@30": 146.4,
+    "ABL_acs_no_correction@30": 150,
+    "ABL_acs_additive_only@30": 150,
+    "ACS@15": 73.7
+   },
+   "holdoutMAE": {
+    "ACS_c1": 0.3553,
+    "ACS_c5": 0.2924,
+    "R0_c5": 0.2954
+   },
+   "H2_nonInferiorAtHalfBudget": false,
+   "H3": true
+  },
+  "S3_distribution_shift": {
+   "workMAE": {
+    "R0_reconstruct_only@30": 0.404,
+    "B1_sim_first_nofb@30": 0.3393,
+    "B2_random_sim_fb@30": 0.3002,
+    "B3_uncert_sim_nofb@30": 0.3025,
+    "ACS@30": 0.343,
+    "ABL_acs_no_correction@30": 0.2634,
+    "ABL_acs_additive_only@30": 0.8097,
+    "ACS@15": 0.3587
+   },
+   "bestBaseline": "B2_random_sim_fb@30",
+   "acsMinusBest": {
+    "mean": 0.0427,
+    "ci95": [
+     0.0296,
+     0.0578
+    ]
+   },
+   "acsMinusR0": {
+    "mean": -0.061,
+    "ci95": [
+     -0.0773,
+     -0.0448
+    ]
+   },
+   "simsPerRun": {
+    "R0_reconstruct_only@30": 0,
+    "B1_sim_first_nofb@30": 150,
+    "B2_random_sim_fb@30": 150,
+    "B3_uncert_sim_nofb@30": 150,
+    "ACS@30": 137.8,
+    "ABL_acs_no_correction@30": 150,
+    "ABL_acs_additive_only@30": 150,
+    "ACS@15": 73.7
+   },
+   "holdoutMAE": {
+    "ACS_c1": 0.3926,
+    "ACS_c5": 0.3311,
+    "R0_c5": 0.3801
+   },
+   "H2_nonInferiorAtHalfBudget": false,
+   "H3": true
+  },
+  "S4_combined": {
+   "workMAE": {
+    "R0_reconstruct_only@30": 0.474,
+    "B1_sim_first_nofb@30": 0.4864,
+    "B2_random_sim_fb@30": 0.4514,
+    "B3_uncert_sim_nofb@30": 0.4568,
+    "ACS@30": 0.4652,
+    "ABL_acs_no_correction@30": 0.4416,
+    "ABL_acs_additive_only@30": 0.9262,
+    "ACS@15": 0.4529
+   },
+   "bestBaseline": "B2_random_sim_fb@30",
+   "acsMinusBest": {
+    "mean": 0.0138,
+    "ci95": [
+     -0.0227,
+     0.051
+    ]
+   },
+   "acsMinusR0": {
+    "mean": -0.0088,
+    "ci95": [
+     -0.043,
+     0.0287
+    ]
+   },
+   "simsPerRun": {
+    "R0_reconstruct_only@30": 0,
+    "B1_sim_first_nofb@30": 150,
+    "B2_random_sim_fb@30": 150,
+    "B3_uncert_sim_nofb@30": 150,
+    "ACS@30": 146.6,
+    "ABL_acs_no_correction@30": 150,
+    "ABL_acs_additive_only@30": 150,
+    "ACS@15": 73.9
+   },
+   "holdoutMAE": {
+    "ACS_c1": 0.4998,
+    "ACS_c5": 0.4301,
+    "R0_c5": 0.4439
+   },
+   "H2_nonInferiorAtHalfBudget": true,
+   "H3": true
+  }
+ },
+ "verdict": {
+  "H1": {
+   "meanDiff": 0.0257,
+   "ci95": [
+    0.0157,
+    0.0354
+   ],
+   "scenarioWins": 0,
+   "pass": false
+  },
+  "H2": {
+   "scenariosPassing": 1,
+   "pass": false
+  },
+  "H3": {
+   "scenariosPassing": 5,
+   "pass": true
+  },
+  "hurtScenarios": [],
+  "noHurt": true,
+  "accepted": false,
+  "productionEligible": false,
+  "note": "synthetic evidence; external holdout required before adoption"
+ }
+}

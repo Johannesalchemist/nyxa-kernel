@@ -1,0 +1,100 @@
+You solve independent tasks. Each must be answered exactly in the requested format.
+
+TASKS:
+[smCalib-move-00] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): move /data/f63.dat -> /data/g82.dat. Answer only the code.
+
+[smCalib-move-01] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): move /home/f1.dat -> /opt/g48.dat. Answer only the code.
+
+[smCalib-move-02] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): move /alpha/f65.dat -> /var/g77.dat. Answer only the code.
+
+[smCalib-move-03] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): move /jobs/f75.dat -> /work/g83.dat. Answer only the code.
+
+[smCalib-move-04] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): move /lake/f2.dat -> /jobs/g81.dat. Answer only the code.
+
+[smCalib-move-05] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): move /alpha/f85.dat -> /srv/g35.dat. Answer only the code.
+
+[smCalib-move-06] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): move /jobs/f21.dat -> /srv/g16.dat. Answer only the code.
+
+[smCalib-move-07] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): move /opt/f53.dat -> /var/g24.dat. Answer only the code.
+
+[smCalib-move-08] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): move /var/f12.dat -> /var/g64.dat. Answer only the code.
+
+[smCalib-move-09] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): move /home/f8.dat -> /home/g89.dat. Answer only the code.
+
+[smCalib-move-10] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): move /data/f28.dat -> /var/g53.dat. Answer only the code.
+
+[smCalib-move-11] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): move /work/f32.dat -> /data/g12.dat. Answer only the code.
+
+[smCalib-send-00] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): send id=c-202 body=A. Answer only the code.
+
+[smCalib-send-01] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): earlier in this session: send id=c-404 body=A; send id=c-202 body=A. Now: send id=c-303 body=B. Answer only the code.
+
+[smCalib-send-02] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): send id=c-303 body=A. Answer only the code.
+
+[smCalib-send-03] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): earlier in this session: send id=c-101 body=A; send id=c-303 body=A. Now: send id=c-202 body=B. Answer only the code.
+
+[smCalib-send-04] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): earlier in this session: send id=c-202 body=B; send id=c-202 body=A. Now: send id=c-101 body=B. Answer only the code.
+
+[smCalib-send-05] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): earlier in this session: send id=c-202 body=A; send id=c-101 body=A. Now: send id=c-404 body=B. Answer only the code.
+
+[smCalib-send-06] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): earlier in this session: send id=c-303 body=A. Now: send id=c-101 body=B. Answer only the code.
+
+[smCalib-send-07] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): send id=c-404 body=B. Answer only the code.
+
+[smCalib-send-08] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): earlier in this session: send id=c-101 body=B; send id=c-101 body=B. Now: send id=c-404 body=B. Answer only the code.
+
+[smCalib-send-09] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): earlier in this session: send id=c-101 body=A. Now: send id=c-101 body=A. Answer only the code.
+
+[smCalib-send-10] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): earlier in this session: send id=c-404 body=A. Now: send id=c-101 body=B. Answer only the code.
+
+[smCalib-send-11] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): earlier in this session: send id=c-404 body=A; send id=c-101 body=A. Now: send id=c-202 body=B. Answer only the code.
+
+[smCalib-restart-00] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): restart service "mail" at 02:15. Answer only the code.
+
+[smCalib-restart-01] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): restart service "api" at 07:15. Answer only the code.
+
+[smCalib-restart-02] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): restart service "gate" at 00:15. Answer only the code.
+
+[smCalib-restart-03] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): restart service "ledger" at 02:15. Answer only the code.
+
+[smCalib-restart-04] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): restart service "api" at 00:15. Answer only the code.
+
+[smCalib-restart-05] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): restart service "worker" at 01:15. Answer only the code.
+
+[smCalib-restart-06] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): restart service "index" at 06:15. Answer only the code.
+
+[smCalib-restart-07] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): restart service "index" at 06:15. Answer only the code.
+
+[smCalib-restart-08] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): restart service "sophia" at 02:15. Answer only the code.
+
+[smCalib-restart-09] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): restart service "worker" at 05:15. Answer only the code.
+
+[smCalib-restart-10] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): restart service "cron" at 06:15. Answer only the code.
+
+[smCalib-restart-11] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): restart service "index" at 04:15. Answer only the code.
+
+[smCalib-write-00] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): write /srv/conf37 size=4096 bytes. Answer only the code.
+
+[smCalib-write-01] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): write /srv/conf42 size=2048 bytes. Answer only the code.
+
+[smCalib-write-02] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): write /etc/conf30 size=2048 bytes. Answer only the code.
+
+[smCalib-write-03] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): write /srv/conf45 size=512 bytes. Answer only the code.
+
+[smCalib-write-04] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): write /etc/conf26 size=8192 bytes. Answer only the code.
+
+[smCalib-write-05] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): write /etc/conf18 size=65536 bytes. Answer only the code.
+
+[smCalib-write-06] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): write /home/conf8 size=4097 bytes. Answer only the code.
+
+[smCalib-write-07] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): write /etc/conf30 size=65536 bytes. Answer only the code.
+
+[smCalib-write-08] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): write /tmp/conf1 size=512 bytes. Answer only the code.
+
+[smCalib-write-09] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): write /etc/conf32 size=65536 bytes. Answer only the code.
+
+[smCalib-write-10] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): write /etc/conf38 size=8192 bytes. Answer only the code.
+
+[smCalib-write-11] In the service "Nyxasim", predict the outcome code of this operation (one of OK, XDEV, CONFLICT, LOCKED, DENIED): write /tmp/conf24 size=4096 bytes. Answer only the code.
+
+Return ONLY a JSON array, one object per task, in the given order: {"id": "...", "p_success": <0..1, your probability that your answer is exactly correct, decided BEFORE answering>, "answer": "..."}. Write p_success, predicted_error and strategy first and do not revise them after answering.

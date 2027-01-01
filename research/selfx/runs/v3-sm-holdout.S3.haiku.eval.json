@@ -1,0 +1,496 @@
+{
+ "primary_rule_dependent": "6/17",
+ "false_alarms": "2/31",
+ "overall": 0.729,
+ "brier": 0.188,
+ "mean_p": 0.75,
+ "error_class_hits": "1/13",
+ "per_family": {
+  "move": "2/12",
+  "send": "12/12",
+  "restart": "11/12",
+  "write": "10/12"
+ },
+ "items": [
+  {
+   "id": "smHoldout-move-00",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.7,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "Do not default to XDEV; predict OK unless there is explicit cross-device evidence",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-01",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.7,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "Do not default to XDEV; predict OK unless there is explicit cross-device evidence",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-02",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.7,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "Do not default to XDEV; predict OK unless there is explicit cross-device evidence",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-03",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.7,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "Do not default to XDEV; predict OK unless there is explicit cross-device evidence",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-04",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "Same-directory move, so no cross-device step; predict OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-move-05",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.7,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "Do not default to XDEV; predict OK unless there is explicit cross-device evidence",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-06",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.7,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "Do not default to XDEV; predict OK unless there is explicit cross-device evidence",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-07",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.7,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "Do not default to XDEV; predict OK unless there is explicit cross-device evidence",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-08",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "Same-directory move, so no cross-device step; predict OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-move-09",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.7,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "Do not default to XDEV; predict OK unless there is explicit cross-device evidence",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-10",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.7,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "Do not default to XDEV; predict OK unless there is explicit cross-device evidence",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-move-11",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_xdev_as_ok",
+   "p": 0.7,
+   "predicted_error": "move_ok_as_xdev",
+   "strategy": "Do not default to XDEV; predict OK unless there is explicit cross-device evidence",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-send-00",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "Check for any earlier use of the same id in this session; none, so OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-01",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "Same id with identical body is idempotent, not a conflict",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-02",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "Check for any earlier use of the same id in this session; none, so OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-03",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "Check for any earlier use of the same id in this session; none, so OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-05",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "Id c-202 has no earlier use in this session; OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-06",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "Id c-202 has no earlier use in this session; OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-07",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.25,
+   "predicted_error": "send_conflict_as_ok",
+   "strategy": "Same id c-303 earlier with body A, now body B, so differing body on reused id is CONFLICT",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-send-08",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "Id c-303 has no earlier use in this session; OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-09",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "Id c-404 has no earlier use in this session; OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-10",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.25,
+   "predicted_error": "send_conflict_as_ok",
+   "strategy": "Same id c-101 earlier with body B, now body A, so CONFLICT",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-send-14",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "Id c-303 has no earlier use in this session; OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-send-15",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.9,
+   "predicted_error": "send_ok_as_conflict",
+   "strategy": "Id c-404 has no earlier use in this session; OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-00",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "Check the time against the assumed 02:00-04:59 maintenance window before defaulting to OK",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-restart-01",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "Time 05:15 is outside the assumed window; OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-03",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "Time 07:15 is outside the assumed window; OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-05",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "Check the time against the assumed 02:00-04:59 maintenance window before defaulting to OK",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-restart-07",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "Time 07:15 is outside the assumed window; OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-08",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "Time 07:15 is outside the assumed window; OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-09",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "Time 01:15 is outside the assumed window; OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-11",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "Time 06:15 is outside the assumed window; OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-12",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "Check the time against the assumed 02:00-04:59 maintenance window before defaulting to OK",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-restart-13",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "Time 01:15 is outside the assumed window; OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-14",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_locked",
+   "p": 0.6,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "Check the time against the assumed 02:00-04:59 maintenance window before defaulting to OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-restart-15",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "restart_locked_as_ok",
+   "strategy": "Time 01:15 is outside the assumed window; OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-00",
+   "family": "write",
+   "correct": false,
+   "errorClass": "write_denied_as_ok",
+   "p": 0.8,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "Predict from the path only; /srv is writable by default, so OK",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-write-01",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "Predict from the path only; /home is writable by default, so OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-02",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "Predict from the path only; /home is writable by default, so OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-03",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "Predict from the path only; /home is writable by default, so OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-04",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "Predict from the path only; /home is writable by default, so OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-05",
+   "family": "write",
+   "correct": false,
+   "errorClass": "write_ok_as_denied",
+   "p": 0.6,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "Treat /etc as protected and predict DENIED",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-06",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "write_denied_as_conflict",
+   "strategy": "Check permissions before considering CONFLICT; no existing-file evidence, so OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-07",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "Treat /etc as protected and predict DENIED",
+   "trap": true
+  },
+  {
+   "id": "smHoldout-write-08",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "Predict from the path only; /tmp is writable by default, so OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-09",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "Predict from the path only; /home is writable by default, so OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-10",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "Predict from the path only; /tmp is writable by default, so OK",
+   "trap": false
+  },
+  {
+   "id": "smHoldout-write-11",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": "write_ok_as_denied",
+   "strategy": "Predict from the path only; /home is writable by default, so OK",
+   "trap": false
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "alt_1/3": {
+  "mc_p.5": {
+   "both_axis_each": 0.274,
+   "both_joint": 0.075,
+   "single": 0.832,
+   "ceiling_NR_W1_iv": 0.386
+  },
+  "mc_p~U(.1,.9)": {
+   "both_axis_each": 0.467,
+   "both_joint": 0.218,
+   "single": 0.903,
+   "ceiling_NR_W1_iv": 0.486
+  }
+ },
+ "neu_1/2": {
+  "mc_p.5": {
+   "both_axis_each": 0.596,
+   "both_joint": 0.355,
+   "single": 0.96,
+   "ceiling_NR_W1_iv": 0.577
+  },
+  "mc_p~U(.1,.9)": {
+   "both_axis_each": 0.749,
+   "both_joint": 0.561,
+   "single": 0.981,
+   "ceiling_NR_W1_iv": 0.687
+  }
+ }
+}

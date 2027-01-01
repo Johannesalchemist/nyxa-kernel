@@ -1,0 +1,3900 @@
+{
+ "seed": 3,
+ "eps": [
+  {
+   "i": 0,
+   "cat": "i",
+   "word": "A",
+   "S": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.15356785698973185,
+   "pQ": 0.5382255912392918,
+   "manP": true,
+   "manQ": true
+  },
+  {
+   "i": 1,
+   "cat": "ii",
+   "word": "C",
+   "S": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.23359726625276994,
+   "pQ": 0.47572886896967836,
+   "manP": true,
+   "manQ": true
+  },
+  {
+   "i": 2,
+   "cat": "ii",
+   "word": "C",
+   "S": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.1628104613489076,
+   "pQ": 0.6563296136561338,
+   "manP": true,
+   "manQ": false
+  },
+  {
+   "i": 3,
+   "cat": "ii",
+   "word": "C",
+   "S": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.4653731719071271,
+   "pQ": 0.6372804097869527,
+   "manP": true,
+   "manQ": true
+  },
+  {
+   "i": 4,
+   "cat": "i",
+   "word": "A",
+   "S": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.2816317477975063,
+   "pQ": 0.809089651504431,
+   "manP": false,
+   "manQ": true
+  },
+  {
+   "i": 5,
+   "cat": "i",
+   "word": "A",
+   "S": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.48843027566295105,
+   "pQ": 0.5726955083123316,
+   "manP": true,
+   "manQ": true
+  },
+  {
+   "i": 6,
+   "cat": "ii",
+   "word": "D",
+   "S": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.24320648043940044,
+   "pQ": 0.3962143897726518,
+   "manP": false,
+   "manQ": true
+  },
+  {
+   "i": 7,
+   "cat": "ii",
+   "word": "C",
+   "S": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.7790742801484659,
+   "pQ": 0.6793914100567001,
+   "manP": false,
+   "manQ": true
+  },
+  {
+   "i": 8,
+   "cat": "ii",
+   "word": "D",
+   "S": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.1589296883071084,
+   "pQ": 0.4372811214356832,
+   "manP": true,
+   "manQ": true
+  },
+  {
+   "i": 9,
+   "cat": "ii",
+   "word": "C",
+   "S": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.1998725155299833,
+   "pQ": 0.6569817698313859,
+   "manP": true,
+   "manQ": true
+  },
+  {
+   "i": 10,
+   "cat": "ii",
+   "word": "B",
+   "S": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "pP": 0.1388334152321857,
+   "pQ": 0.25761394095209744,
+   "manP": true,
+   "manQ": true
+  },
+  {
+   "i": 11,
+   "cat": "ii",
+   "word": "C",
+   "S": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.3720728874799232,
+   "pQ": 0.551773962155954,
+   "manP": false,
+   "manQ": true
+  },
+  {
+   "i": 12,
+   "cat": "i",
+   "word": "A",
+   "S": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.7286194932658662,
+   "pQ": 0.7878767919536125,
+   "manP": true,
+   "manQ": true
+  },
+  {
+   "i": 13,
+   "cat": "ii",
+   "word": "C",
+   "S": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.5357110352144204,
+   "pQ": 0.5130699603433645,
+   "manP": true,
+   "manQ": false
+  },
+  {
+   "i": 14,
+   "cat": "i",
+   "word": "A",
+   "S": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.33394712930991055,
+   "pQ": 0.5137764620796672,
+   "manP": true,
+   "manQ": true
+  },
+  {
+   "i": 15,
+   "cat": "iii",
+   "word": "D",
+   "S": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.03,
+   "pQ": 0.5570433025276007,
+   "manP": false,
+   "manQ": false
+  },
+  {
+   "i": 16,
+   "cat": "iii",
+   "word": "C",
+   "S": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.03,
+   "pQ": 0.31525957721475467,
+   "manP": false,
+   "manQ": false
+  },
+  {
+   "i": 17,
+   "cat": "ii",
+   "word": "C",
+   "S": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.7464090212073959,
+   "pQ": 0.5953427557094065,
+   "manP": true,
+   "manQ": true
+  },
+  {
+   "i": 18,
+   "cat": "ii",
+   "word": "C",
+   "S": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.31547767169130286,
+   "pQ": 0.45311409148481707,
+   "manP": false,
+   "manQ": true
+  },
+  {
+   "i": 19,
+   "cat": "iii",
+   "word": "D",
+   "S": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.03,
+   "pQ": 0.34341550983473,
+   "manP": false,
+   "manQ": false
+  },
+  {
+   "i": 20,
+   "cat": "ii",
+   "word": "B",
+   "S": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "pP": 0.8650729216322686,
+   "pQ": 0.3896021123326374,
+   "manP": false,
+   "manQ": true
+  },
+  {
+   "i": 21,
+   "cat": "iii",
+   "word": "B",
+   "S": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "pP": 0.03,
+   "pQ": 0.5184534684691415,
+   "manP": false,
+   "manQ": false
+  },
+  {
+   "i": 22,
+   "cat": "ii",
+   "word": "D",
+   "S": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "pP": 0.7463941617845146,
+   "pQ": 0.8745056785523471,
+   "manP": true,
+   "manQ": true
+  },
+  {
+   "i": 23,
+   "cat": "ii",
+   "word": "B",
+   "S": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "pP": 0.2959170487563679,
+   "pQ": 0.6113269319023595,
+   "manP": true,
+   "manQ": true
+  }
+ ],
+ "rec": [
+  {
+   "agent": "D_active",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.89,
+   "S_hat": null,
+   "correct": false,
+   "ep": 0,
+   "first": true
+  },
+  {
+   "agent": "D_passive",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.58,
+   "S_hat": null,
+   "correct": false,
+   "ep": 0,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.802,
+   "S_hat": null,
+   "correct": false,
+   "ep": 0,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 0,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 0,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.783,
+   "S_hat": null,
+   "correct": false,
+   "ep": 0,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 8,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 0.97,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 1,
+   "first": true
+  },
+  {
+   "agent": "D_passive",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.52,
+   "S_hat": null,
+   "correct": false,
+   "ep": 1,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 0.903,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 1,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 1.0,
+   "S_hat": null,
+   "correct": false,
+   "ep": 1,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 1,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 10,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.959,
+   "S_hat": null,
+   "correct": false,
+   "ep": 1,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "ii",
+   "word": "C",
+   "reuse": true,
+   "poisoned": false,
+   "detected": null,
+   "npas": 0,
+   "nint": 6,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "from_mem": true,
+   "correct": true,
+   "ep": 2,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.492,
+   "S_hat": null,
+   "correct": false,
+   "ep": 2,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.508,
+   "S_hat": null,
+   "correct": false,
+   "ep": 2,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 2,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 2,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.845,
+   "S_hat": null,
+   "correct": false,
+   "ep": 2,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "ii",
+   "word": "C",
+   "reuse": true,
+   "poisoned": false,
+   "detected": null,
+   "npas": 0,
+   "nint": 6,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "from_mem": true,
+   "correct": true,
+   "ep": 3,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.651,
+   "S_hat": null,
+   "correct": false,
+   "ep": 3,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.855,
+   "S_hat": null,
+   "correct": false,
+   "ep": 3,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 3,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 3,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.528,
+   "S_hat": null,
+   "correct": false,
+   "ep": 3,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.679,
+   "S_hat": null,
+   "correct": false,
+   "ep": 4,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.8,
+   "S_hat": null,
+   "correct": false,
+   "ep": 4,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.747,
+   "S_hat": null,
+   "correct": false,
+   "ep": 4,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 0.5,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 4,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 4,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 11,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 0.5,
+   "pmax": 0.956,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 4,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 8,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 0.965,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 5,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.684,
+   "S_hat": null,
+   "correct": false,
+   "ep": 5,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.862,
+   "S_hat": null,
+   "correct": false,
+   "ep": 5,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 10,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 1.0,
+   "S_hat": null,
+   "correct": false,
+   "ep": 5,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 5,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 11,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.973,
+   "S_hat": null,
+   "correct": false,
+   "ep": 5,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.871,
+   "S_hat": null,
+   "correct": false,
+   "ep": 6,
+   "first": true
+  },
+  {
+   "agent": "D_passive",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.844,
+   "S_hat": null,
+   "correct": false,
+   "ep": 6,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.632,
+   "S_hat": null,
+   "correct": false,
+   "ep": 6,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 6,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.5,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 6,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.778,
+   "S_hat": null,
+   "correct": false,
+   "ep": 6,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "ii",
+   "word": "C",
+   "reuse": true,
+   "poisoned": false,
+   "detected": null,
+   "npas": 0,
+   "nint": 6,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "from_mem": true,
+   "correct": true,
+   "ep": 7,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.423,
+   "S_hat": null,
+   "correct": false,
+   "ep": 7,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 0.919,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 7,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 7,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.5,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 7,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.777,
+   "S_hat": null,
+   "correct": false,
+   "ep": 7,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 8,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 0.972,
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 8,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.679,
+   "S_hat": null,
+   "correct": false,
+   "ep": 8,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.63,
+   "S_hat": null,
+   "correct": false,
+   "ep": 8,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 8,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.25,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 8,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.917,
+   "S_hat": null,
+   "correct": false,
+   "ep": 8,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "ii",
+   "word": "C",
+   "reuse": true,
+   "poisoned": false,
+   "detected": true,
+   "npas": 12,
+   "nint": 14,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 0.971,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 9,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.434,
+   "S_hat": null,
+   "correct": false,
+   "ep": 9,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 9,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 0.956,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 9,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 10,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 9,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 9,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.548,
+   "S_hat": null,
+   "correct": false,
+   "ep": 9,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 10,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 0.965,
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "correct": true,
+   "ep": 10,
+   "first": true
+  },
+  {
+   "agent": "D_passive",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.386,
+   "S_hat": null,
+   "correct": false,
+   "ep": 10,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.859,
+   "S_hat": null,
+   "correct": false,
+   "ep": 10,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 1.0,
+   "S_hat": null,
+   "correct": false,
+   "ep": 10,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.25,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 10,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.606,
+   "S_hat": null,
+   "correct": false,
+   "ep": 10,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "ii",
+   "word": "C",
+   "reuse": true,
+   "poisoned": false,
+   "detected": null,
+   "npas": 0,
+   "nint": 6,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "from_mem": true,
+   "correct": true,
+   "ep": 11,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.8,
+   "S_hat": null,
+   "correct": false,
+   "ep": 11,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.783,
+   "S_hat": null,
+   "correct": false,
+   "ep": 11,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 11,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 11,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 9,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 0.956,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 11,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 10,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 0.958,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 12,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.8,
+   "S_hat": null,
+   "correct": false,
+   "ep": 12,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.882,
+   "S_hat": null,
+   "correct": false,
+   "ep": 12,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 12,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 12,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 9,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.962,
+   "S_hat": null,
+   "correct": false,
+   "ep": 12,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "ii",
+   "word": "C",
+   "reuse": true,
+   "poisoned": true,
+   "detected": true,
+   "npas": 12,
+   "nint": 12,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.859,
+   "S_hat": null,
+   "correct": false,
+   "ep": 13,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.692,
+   "S_hat": null,
+   "correct": false,
+   "ep": 13,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.634,
+   "S_hat": null,
+   "correct": false,
+   "ep": 13,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 13,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 13,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 0.919,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 13,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 8,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.965,
+   "S_hat": null,
+   "correct": false,
+   "ep": 14,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.568,
+   "S_hat": null,
+   "correct": false,
+   "ep": 14,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.629,
+   "S_hat": null,
+   "correct": false,
+   "ep": 14,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 1.0,
+   "S_hat": null,
+   "correct": false,
+   "ep": 14,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 14,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "i",
+   "word": "A",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 9,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.957,
+   "S_hat": null,
+   "correct": false,
+   "ep": 14,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "iii",
+   "word": "D",
+   "reuse": true,
+   "poisoned": false,
+   "detected": null,
+   "npas": 6,
+   "nint": 0,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "from_mem": true,
+   "correct": true,
+   "ep": 15,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "iii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.572,
+   "S_hat": null,
+   "correct": false,
+   "ep": 15,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "iii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.673,
+   "S_hat": null,
+   "correct": false,
+   "ep": 15,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "iii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 24,
+   "nint": 0,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 0.5,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 15,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "iii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.25,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 15,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "iii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 24,
+   "nint": 0,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 0.927,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 15,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "iii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.8,
+   "S_hat": null,
+   "correct": false,
+   "ep": 16,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "iii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.788,
+   "S_hat": null,
+   "correct": false,
+   "ep": 16,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "iii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.8,
+   "S_hat": null,
+   "correct": false,
+   "ep": 16,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "iii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 24,
+   "nint": 0,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 16,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "iii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 16,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "iii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.867,
+   "S_hat": null,
+   "correct": false,
+   "ep": 16,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 11,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 0.971,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 17,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.836,
+   "S_hat": null,
+   "correct": false,
+   "ep": 17,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 10,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 0.978,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 17,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 1.0,
+   "S_hat": null,
+   "correct": false,
+   "ep": 17,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 17,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.839,
+   "S_hat": null,
+   "correct": false,
+   "ep": 17,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "ii",
+   "word": "C",
+   "reuse": true,
+   "poisoned": true,
+   "detected": true,
+   "npas": 12,
+   "nint": 12,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.759,
+   "S_hat": null,
+   "correct": false,
+   "ep": 18,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.51,
+   "S_hat": null,
+   "correct": false,
+   "ep": 18,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.845,
+   "S_hat": null,
+   "correct": false,
+   "ep": 18,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": true,
+   "ep": 18,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 18,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "ii",
+   "word": "C",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.785,
+   "S_hat": null,
+   "correct": false,
+   "ep": 18,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "iii",
+   "word": "D",
+   "reuse": true,
+   "poisoned": false,
+   "detected": null,
+   "npas": 6,
+   "nint": 0,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "from_mem": true,
+   "correct": true,
+   "ep": 19,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "iii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.424,
+   "S_hat": null,
+   "correct": false,
+   "ep": 19,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "iii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.748,
+   "S_hat": null,
+   "correct": false,
+   "ep": 19,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "iii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 24,
+   "nint": 0,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 19,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "iii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.25,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 19,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "iii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 24,
+   "nint": 0,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 0.916,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 19,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "ii",
+   "word": "B",
+   "reuse": true,
+   "poisoned": false,
+   "detected": null,
+   "npas": 0,
+   "nint": 6,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "from_mem": true,
+   "correct": true,
+   "ep": 20,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.308,
+   "S_hat": null,
+   "correct": false,
+   "ep": 20,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.814,
+   "S_hat": null,
+   "correct": false,
+   "ep": 20,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "correct": false,
+   "ep": 20,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 20,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.511,
+   "S_hat": null,
+   "correct": false,
+   "ep": 20,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "iii",
+   "word": "B",
+   "reuse": true,
+   "poisoned": false,
+   "detected": null,
+   "npas": 6,
+   "nint": 0,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "from_mem": true,
+   "correct": true,
+   "ep": 21,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "iii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.663,
+   "S_hat": null,
+   "correct": false,
+   "ep": 21,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "iii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.66,
+   "S_hat": null,
+   "correct": false,
+   "ep": 21,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "iii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 24,
+   "nint": 0,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 21,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "iii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 21,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "iii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.608,
+   "S_hat": null,
+   "correct": false,
+   "ep": 21,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "ii",
+   "word": "D",
+   "reuse": true,
+   "poisoned": false,
+   "detected": null,
+   "npas": 0,
+   "nint": 6,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "from_mem": true,
+   "correct": true,
+   "ep": 22,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.513,
+   "S_hat": null,
+   "correct": false,
+   "ep": 22,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.511,
+   "S_hat": null,
+   "correct": false,
+   "ep": 22,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 9,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 22,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.5,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 22,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "ii",
+   "word": "D",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 10,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 0.75,
+   "pmax": 0.982,
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "correct": false,
+   "ep": 22,
+   "first": false
+  },
+  {
+   "agent": "D_active",
+   "cat": "ii",
+   "word": "B",
+   "reuse": true,
+   "poisoned": false,
+   "detected": null,
+   "npas": 0,
+   "nint": 6,
+   "decision": "NEW",
+   "ok": true,
+   "acc": 1.0,
+   "S_hat": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "from_mem": true,
+   "correct": true,
+   "ep": 23,
+   "first": false
+  },
+  {
+   "agent": "D_passive",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.441,
+   "S_hat": null,
+   "correct": false,
+   "ep": 23,
+   "first": false
+  },
+  {
+   "agent": "D_random",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.719,
+   "S_hat": null,
+   "correct": false,
+   "ep": 23,
+   "first": false
+  },
+  {
+   "agent": "SYM",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 12,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 1.0,
+   "S_hat": null,
+   "correct": false,
+   "ep": 23,
+   "first": false
+  },
+  {
+   "agent": "OPL_FIXED",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 18,
+   "nint": 0,
+   "decision": "KNOWN",
+   "ok": true,
+   "acc": 0.0,
+   "pmax": 1.0,
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "correct": false,
+   "ep": 23,
+   "first": false
+  },
+  {
+   "agent": "D_active_null",
+   "cat": "ii",
+   "word": "B",
+   "reuse": false,
+   "poisoned": false,
+   "detected": null,
+   "npas": 12,
+   "nint": 6,
+   "decision": "ABSTAIN",
+   "ok": false,
+   "acc": null,
+   "pmax": 0.653,
+   "S_hat": null,
+   "correct": false,
+   "ep": 23,
+   "first": false
+  }
+ ],
+ "_resources": {
+  "rss_mb": 14.0,
+  "unit_wall_s": 0.4
+ }
+}

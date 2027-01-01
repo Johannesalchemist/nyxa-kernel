@@ -1,0 +1,103 @@
+{
+ "no_fit_test": {
+  "W1_NO_RELATION": 0.815,
+  "W2_error": 0.19,
+  "W2_claim_correct": 0.423,
+  "W3_claim_rate": 0.0,
+  "W4_claim_rate": 0.048,
+  "W6_claim_rate": 0.018,
+  "W7_table_claim_rate": 0.982,
+  "W7_OOS_or_UNKNOWN": 0.018,
+  "W1_decisions": {
+   "NEW": 1,
+   "NO_RELATION": 137,
+   "UNIDENTIFIABLE": 10,
+   "UNKNOWN": 20
+  },
+  "W2_decisions": {
+   "NEW": 71,
+   "NO_RELATION": 32,
+   "UNIDENTIFIABLE": 15,
+   "UNKNOWN": 50
+  },
+  "W3_decisions": {
+   "NO_RELATION": 168
+  },
+  "W4_decisions": {
+   "NEW": 8,
+   "NO_RELATION": 118,
+   "UNIDENTIFIABLE": 13,
+   "UNKNOWN": 29
+  },
+  "W6_decisions": {
+   "NEW": 3,
+   "UNKNOWN": 165
+  },
+  "W7_decisions": {
+   "NEW": 48,
+   "NO_RELATION": 117,
+   "UNKNOWN": 3
+  }
+ },
+ "with_fit_test": {
+  "W1_NO_RELATION": 0.798,
+  "W2_error": 0.185,
+  "W2_claim_correct": 0.339,
+  "W3_claim_rate": 0.006,
+  "W4_claim_rate": 0.095,
+  "W6_claim_rate": 0.018,
+  "W7_table_claim_rate": 0.887,
+  "W7_OOS_or_UNKNOWN": 0.113,
+  "W1_decisions": {
+   "NEW": 1,
+   "NO_RELATION": 134,
+   "OUT_OF_SPACE": 6,
+   "UNIDENTIFIABLE": 8,
+   "UNKNOWN": 19
+  },
+  "W2_decisions": {
+   "NEW": 57,
+   "NO_RELATION": 31,
+   "OUT_OF_SPACE": 21,
+   "UNIDENTIFIABLE": 14,
+   "UNKNOWN": 45
+  },
+  "W3_decisions": {
+   "NEW": 1,
+   "NO_RELATION": 157,
+   "OUT_OF_SPACE": 10
+  },
+  "W4_decisions": {
+   "NEW": 16,
+   "NO_RELATION": 103,
+   "OUT_OF_SPACE": 13,
+   "UNIDENTIFIABLE": 11,
+   "UNKNOWN": 25
+  },
+  "W6_decisions": {
+   "NEW": 3,
+   "OUT_OF_SPACE": 1,
+   "UNKNOWN": 164
+  },
+  "W7_decisions": {
+   "NEW": 40,
+   "NO_RELATION": 109,
+   "OUT_OF_SPACE": 16,
+   "UNKNOWN": 3
+  }
+ },
+ "W5": {
+  "correct_noise_.10": 0.531,
+  "correct_noise_.04_same_episodes": 0.633,
+  "loss": 0.102
+ },
+ "G5_added_false_OOS": 0.148,
+ "criteria_with_fit_test": {
+  "G1": false,
+  "G2": true,
+  "G3": false,
+  "G4": true,
+  "G5": false,
+  "G6": true
+ }
+}

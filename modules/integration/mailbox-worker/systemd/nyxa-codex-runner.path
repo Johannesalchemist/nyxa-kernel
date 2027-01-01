@@ -1,0 +1,6 @@
+[Unit]
+Description=Start the Codex runner when the worker spools a job
+[Path]
+PathChanged=/var/lib/nyxa-codex-spool/jobs
+[Install]
+WantedBy=paths.target

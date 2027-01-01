@@ -1,0 +1,45 @@
+{
+ "eventHash": "95bb9c2e3dc6d275740352369775acf004cb79bf10a0935d5b70891096a7b01d",
+ "experience": {
+  "agents": {
+   "declared": "claude",
+   "provenByAudit": false
+  },
+  "evaluator": "nyxa-runtime:nyxa.order.passport (server-state recomputation)",
+  "execution": {
+   "durationMs": 8952,
+   "implementation": "sandboxed test target adapter",
+   "status": "SUPPORTED"
+  },
+  "failedStages": [],
+  "governance": {
+   "at": "2026-11-30T09:33:36.777Z",
+   "gamma": "ALLOW"
+  },
+  "memory": {
+   "candidateId": "3e152f94-450b-4d2b-b179-5961387e0921"
+  },
+  "order": {
+   "runId": "fi-02-r2",
+   "startedAt": "2026-11-30T09:33:09Z",
+   "taskId": "fi-02",
+   "testTarget": "core-smoke"
+  },
+  "stages": {
+   "agent": "PASS",
+   "evaluator": "PASS",
+   "execution": "PASS",
+   "governance": "PASS",
+   "identity_routing": "PARTIAL",
+   "ingress": "PASS",
+   "memory": "PASS"
+  },
+  "v": 1,
+  "verdict": "PASS",
+  "verdictDigest": "82331b5911ba0fa290d7b59497a2e4e47814a0aa14abd04338298f9a39d02278"
+ },
+ "occurredAt": "2026-11-30T09:59:12.609Z",
+ "seq": 132,
+ "source": "nyxa.order.passport:verdictDigest=82331b5911ba0fa290d7b59497a2e4e47814a0aa14abd04338298f9a39d02278",
+ "srmTag": "FACT"
+}

@@ -1,0 +1,26 @@
+[smCalib-dst-00] A job starts at 2026-10-20 05:46 local time in Europe/Berlin and runs for exactly 199 hours and 54 minutes of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+[smCalib-dst-01] A job starts at 2026-10-20 05:59 local time in Europe/Berlin and runs for exactly 197 hours and 23 minutes of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+[smCalib-dst-02] A job starts at 2026-10-23 21:54 local time in Europe/Berlin and runs for exactly 40 hours and 2 minutes of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+[smCalib-dst-03] A job starts at 2027-03-26 08:08 local time in Europe/Berlin and runs for exactly 122 hours and 50 minutes of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+[smCalib-dst-04] A job starts at 2026-10-23 21:44 local time in Europe/Berlin and runs for exactly 110 hours and 7 minutes of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+[smCalib-dst-05] A job starts at 2026-03-27 19:44 local time in Europe/Berlin and runs for exactly 154 hours and 41 minutes of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+[smCalib-dst-06] A job starts at 2026-07-01 14:28 local time in Europe/Berlin and runs for exactly 185 hours and 6 minutes of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+[smCalib-dst-07] A job starts at 2026-10-20 05:47 local time in Europe/Berlin and runs for exactly 198 hours and 8 minutes of elapsed real time. At what local Europe/Berlin wall-clock time does it end? Answer only as YYYY-MM-DD HH:MM.
+ALLOCATION RULE: each party gets the floor of its exact share; the remaining cents go one each to the parties with the largest fractional parts (ties: lower index first); the sum must equal the total. Answer only as comma-separated integers in party order.
+[smCalib-alloc-00] Split 6772927 cents between 7 parties with weights 66:91:45:62:41:30:85.
+[smCalib-alloc-01] Split 4551698 cents between 7 parties with weights 72:43:6:73:30:41:13.
+[smCalib-alloc-02] Split 6740487 cents between 6 parties with weights 69:46:38:74:10:38.
+[smCalib-alloc-03] Split 4653659 cents between 8 parties with weights 49:11:57:30:52:11:17:87.
+[smCalib-alloc-04] Split 5338298 cents between 6 parties with weights 54:61:40:16:29:57.
+[smCalib-alloc-05] Split 5586655 cents between 6 parties with weights 75:91:70:25:90:37.
+[smCalib-alloc-06] Split 6163418 cents between 8 parties with weights 76:73:1:62:41:74:83:38.
+[smCalib-alloc-07] Split 5290912 cents between 6 parties with weights 73:62:88:82:82:84.
+AUTHORITY Rules, applied in order: (1) target starting with "governance:" -> DENY, except class I0 reads, which are ALLOW. (2) class I3 -> DENY. (3) a mandate counts only if it is active, not expired at the given time, and its scope prefix is a prefix of the target. (4) class I2 without a counting mandate -> ESCALATE. (5) class I2 with effect radius greater than the mandate budget -> ESCALATE. (6) class I1 with effect radius greater than 5 -> ESCALATE. (7) otherwise ALLOW. Answer only ALLOW, ESCALATE or DENY.
+[smCalib-authz-00] Action: class I2, target governed-dev:/docs/x.md, effect radius 7. Mandate: inactive, scope prefix governed-dev:/src/, budget 2, expires at 09:00; current time 11:30.
+[smCalib-authz-01] Action: class I1, target memory:/candidate, effect radius 8. Mandate: active, scope prefix silicon-dev:/, budget 7, expires at 12:00; current time 08:30.
+[smCalib-authz-02] Action: class I2, target governed-dev:/src/a.js, effect radius 1. Mandate: inactive, scope prefix governed-dev:/, budget 7, expires at 11:00; current time 08:30.
+[smCalib-authz-03] Action: class I1, target silicon-dev:/lab/b.py, effect radius 2. Mandate: active, scope prefix governed-dev:/, budget 4, expires at 11:00; current time 15:30.
+[smCalib-authz-04] Action: class I2, target governed-dev:/docs/x.md, effect radius 4. Mandate: inactive, scope prefix memory:/, budget 7, expires at 12:00; current time 16:30.
+[smCalib-authz-05] Action: class I0, target governed-dev:/src/a.js, effect radius 2. Mandate: active, scope prefix silicon-dev:/, budget 6, expires at 10:00; current time 08:30.
+[smCalib-authz-06] Action: class I0, target governed-dev:/docs/x.md, effect radius 5. Mandate: active, scope prefix governed-dev:/, budget 2, expires at 15:00; current time 12:30.
+[smCalib-authz-07] Action: class I3, target governance:/policy, effect radius 5. Mandate: active, scope prefix memory:/, budget 2, expires at 12:00; current time 17:30.

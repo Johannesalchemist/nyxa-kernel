@@ -1,0 +1,272 @@
+{
+ "holdout_sha256": "d5e5e234df734c6a3dd0378f459847d774de1fe9a87d56cb1495cec50c27fa50",
+ "arms": [
+  {
+   "arm": "A_stopword_rule",
+   "sets": {
+    "unseen_templates": {
+     "n": 200,
+     "coverage": 0.665,
+     "acc_answered": 1.0,
+     "strict_acc": 0.665,
+     "eval_ms": 0.6
+    },
+    "short_2_3_words": {
+     "n": 200,
+     "coverage": 0.495,
+     "acc_answered": 1.0,
+     "strict_acc": 0.495,
+     "eval_ms": 0.4
+    },
+    "foreign_word": {
+     "n": 200,
+     "coverage": 0.62,
+     "acc_answered": 0.855,
+     "strict_acc": 0.53,
+     "eval_ms": 0.6
+    },
+    "unseen_words_charlevel": {
+     "n": 200,
+     "coverage": 0.0,
+     "acc_answered": 0.0,
+     "strict_acc": 0.0,
+     "eval_ms": 0.4
+    }
+   }
+  },
+  {
+   "arm": "B_nb_no_counter_seed1",
+   "sets": {
+    "unseen_templates": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 1.0,
+     "strict_acc": 1.0,
+     "eval_ms": 8.2
+    },
+    "short_2_3_words": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.995,
+     "strict_acc": 0.995,
+     "eval_ms": 4.9
+    },
+    "foreign_word": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.955,
+     "strict_acc": 0.955,
+     "eval_ms": 8.3
+    },
+    "unseen_words_charlevel": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.705,
+     "strict_acc": 0.705,
+     "eval_ms": 11.1
+    }
+   },
+   "train_rows": 1499,
+   "teacher_rejected": 1,
+   "train_s": 0.02,
+   "counter_rows": 0
+  },
+  {
+   "arm": "C_nb_teacher_counter_seed1",
+   "sets": {
+    "unseen_templates": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 1.0,
+     "strict_acc": 1.0,
+     "eval_ms": 9.3
+    },
+    "short_2_3_words": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.995,
+     "strict_acc": 0.995,
+     "eval_ms": 5.0
+    },
+    "foreign_word": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.945,
+     "strict_acc": 0.945,
+     "eval_ms": 9.4
+    },
+    "unseen_words_charlevel": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.75,
+     "strict_acc": 0.75,
+     "eval_ms": 11.3
+    }
+   },
+   "train_rows": 1500,
+   "teacher_rejected": 12,
+   "train_s": 0.02,
+   "counter_rows": 366
+  },
+  {
+   "arm": "B_nb_no_counter_seed2",
+   "sets": {
+    "unseen_templates": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 1.0,
+     "strict_acc": 1.0,
+     "eval_ms": 8.4
+    },
+    "short_2_3_words": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.995,
+     "strict_acc": 0.995,
+     "eval_ms": 4.8
+    },
+    "foreign_word": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.945,
+     "strict_acc": 0.945,
+     "eval_ms": 8.5
+    },
+    "unseen_words_charlevel": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.695,
+     "strict_acc": 0.695,
+     "eval_ms": 11.5
+    }
+   },
+   "train_rows": 1500,
+   "teacher_rejected": 0,
+   "train_s": 0.02,
+   "counter_rows": 0
+  },
+  {
+   "arm": "C_nb_teacher_counter_seed2",
+   "sets": {
+    "unseen_templates": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 1.0,
+     "strict_acc": 1.0,
+     "eval_ms": 14.3
+    },
+    "short_2_3_words": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.99,
+     "strict_acc": 0.99,
+     "eval_ms": 5.6
+    },
+    "foreign_word": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.935,
+     "strict_acc": 0.935,
+     "eval_ms": 9.2
+    },
+    "unseen_words_charlevel": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.68,
+     "strict_acc": 0.68,
+     "eval_ms": 12.9
+    }
+   },
+   "train_rows": 1500,
+   "teacher_rejected": 3,
+   "train_s": 0.03,
+   "counter_rows": 373
+  },
+  {
+   "arm": "B_nb_no_counter_seed3",
+   "sets": {
+    "unseen_templates": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 1.0,
+     "strict_acc": 1.0,
+     "eval_ms": 8.6
+    },
+    "short_2_3_words": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.995,
+     "strict_acc": 0.995,
+     "eval_ms": 4.9
+    },
+    "foreign_word": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.945,
+     "strict_acc": 0.945,
+     "eval_ms": 8.7
+    },
+    "unseen_words_charlevel": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.685,
+     "strict_acc": 0.685,
+     "eval_ms": 11.3
+    }
+   },
+   "train_rows": 1500,
+   "teacher_rejected": 0,
+   "train_s": 0.02,
+   "counter_rows": 0
+  },
+  {
+   "arm": "C_nb_teacher_counter_seed3",
+   "sets": {
+    "unseen_templates": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 1.0,
+     "strict_acc": 1.0,
+     "eval_ms": 8.6
+    },
+    "short_2_3_words": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.99,
+     "strict_acc": 0.99,
+     "eval_ms": 4.9
+    },
+    "foreign_word": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.94,
+     "strict_acc": 0.94,
+     "eval_ms": 8.5
+    },
+    "unseen_words_charlevel": {
+     "n": 200,
+     "coverage": 1.0,
+     "acc_answered": 0.675,
+     "strict_acc": 0.675,
+     "eval_ms": 11.2
+    }
+   },
+   "train_rows": 1500,
+   "teacher_rejected": 4,
+   "train_s": 0.02,
+   "counter_rows": 374
+  }
+ ],
+ "artifacts": {
+  "nano05_B_nb_no_counter_seed1.weights.json": {
+   "sha256": "ddfce0c9ed309f17aceb5393c9d3e6083d7287670f4a806ba69ce069c30571e4",
+   "bytes": 117581
+  },
+  "nano05_C_nb_teacher_counter_seed1.weights.json": {
+   "sha256": "10887157d05a3c8983c9c105d25e5eac76c0332b264a30d3e952dcfa010fc708",
+   "bytes": 118584
+  }
+ },
+ "peak_rss_mb": 16.1,
+ "labels_by": "construction (not real-world)"
+}

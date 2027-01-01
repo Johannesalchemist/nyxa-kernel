@@ -1,0 +1,4 @@
+3e5e007870a54f1f061fa78fe785f33a7d33638cef875cc43d83e7cfc5b6dfed  modules/cognition/counterfactual/cee.mjs
+072abb0ca28b8634611c9bfbef51e247111e558fce2b9af34fd12c8a96c2031a  research/cee-01/harness.mjs
+af0fdaffe5f58e654be5aa6e369d8a43cbbae4962663ac6af4f0a9cd4bf08c35  research/cee-01/evaluate.mjs
+0fd3de815d5e7ce335d5ad9ee677b091bf3227df370a3645e4bb84847a4ba511  research/cee-01/run.mjs

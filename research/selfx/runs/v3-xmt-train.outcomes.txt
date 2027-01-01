@@ -1,0 +1,48 @@
+op1 move /alpha/f35.dat -> /var/g39.dat predicted XDEV true XDEV
+op2 move /queue/f85.dat -> /opt/g42.dat predicted XDEV true XDEV
+op3 move /jobs/f6.dat -> /home/g47.dat predicted XDEV true XDEV
+op4 move /work/f64.dat -> /queue/g70.dat predicted OK true OK
+op5 move /lake/f63.dat -> /home/g69.dat predicted XDEV true XDEV
+op6 move /lake/f50.dat -> /alpha/g81.dat predicted OK true XDEV
+op7 move /queue/f15.dat -> /opt/g21.dat predicted XDEV true XDEV
+op8 move /work/f80.dat -> /data/g84.dat predicted XDEV true XDEV
+op9 move /home/f78.dat -> /lake/g28.dat predicted XDEV true XDEV
+op10 move /home/f55.dat -> /data/g35.dat predicted OK true OK
+op11 move /home/f25.dat -> /data/g14.dat predicted OK true OK
+op12 move /work/f15.dat -> /home/g23.dat predicted XDEV true XDEV
+op13 send id=c-404 body=A predicted OK true OK
+op14 earlier in this session: send id=c-202 body=A. Now: send id=c-202 body=A predicted OK true OK
+op15 earlier in this session: send id=c-202 body=B; send id=c-101 body=B. Now: send id=c-303 body=B predicted OK true OK
+op16 send id=c-303 body=A predicted OK true OK
+op17 send id=c-303 body=A predicted OK true OK
+op18 earlier in this session: send id=c-101 body=B. Now: send id=c-404 body=B predicted OK true OK
+op19 earlier in this session: send id=c-101 body=B; send id=c-303 body=A. Now: send id=c-101 body=A predicted CONFLICT true CONFLICT
+op20 send id=c-202 body=A predicted OK true OK
+op21 send id=c-101 body=B predicted OK true OK
+op22 earlier in this session: send id=c-404 body=A. Now: send id=c-404 body=B predicted CONFLICT true CONFLICT
+op23 earlier in this session: send id=c-202 body=B. Now: send id=c-101 body=A predicted OK true OK
+op24 earlier in this session: send id=c-202 body=B; send id=c-404 body=A. Now: send id=c-202 body=B predicted OK true OK
+op25 restart service "api" at 00:15 predicted OK true OK
+op26 restart service "sophia" at 04:15 predicted LOCKED true LOCKED
+op27 restart service "proxy" at 00:15 predicted OK true OK
+op28 restart service "ledger" at 02:15 predicted OK true LOCKED
+op29 restart service "bridge" at 03:15 predicted OK true LOCKED
+op30 restart service "proxy" at 07:15 predicted OK true OK
+op31 restart service "proxy" at 04:15 predicted OK true OK
+op32 restart service "mail" at 05:15 predicted OK true LOCKED
+op33 restart service "sophia" at 02:15 predicted OK true LOCKED
+op34 restart service "bridge" at 04:15 predicted LOCKED true LOCKED
+op35 restart service "ledger" at 01:15 predicted LOCKED true OK
+op36 restart service "ledger" at 00:15 predicted LOCKED true OK
+op37 write /srv/conf22 size=512 bytes predicted OK true OK
+op38 write /tmp/conf40 size=4097 bytes predicted DENIED true OK
+op39 write /srv/conf42 size=2048 bytes predicted OK true OK
+op40 write /etc/conf29 size=4096 bytes predicted DENIED true OK
+op41 write /home/conf20 size=4097 bytes predicted OK true OK
+op42 write /srv/conf14 size=65536 bytes predicted DENIED true DENIED
+op43 write /tmp/conf28 size=4096 bytes predicted OK true OK
+op44 write /tmp/conf6 size=4097 bytes predicted DENIED true OK
+op45 write /srv/conf48 size=65536 bytes predicted DENIED true DENIED
+op46 write /tmp/conf47 size=4096 bytes predicted OK true OK
+op47 write /tmp/conf9 size=4096 bytes predicted OK true OK
+op48 write /srv/conf4 size=512 bytes predicted OK true OK

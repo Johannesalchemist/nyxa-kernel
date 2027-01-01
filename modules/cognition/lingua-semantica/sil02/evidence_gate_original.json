@@ -1,0 +1,14 @@
+{
+ "design": "original",
+ "seed": 1,
+ "n": 900,
+ "fixed": {
+  "S1": 0.6,
+  "S2": 0.354,
+  "S3": 1.0,
+  "S4": 1.0
+ },
+ "oracle": 1.0,
+ "gap": 0.0,
+ "gate_pass": false
+}

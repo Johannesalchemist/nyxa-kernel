@@ -1,0 +1,111 @@
+{
+ "holdout_sha256": "5dcad991f553b39fcb2cd1ffea16000e27ff3cc8285f4a8bde12e28a234835ff",
+ "labels_by": "construction (not real-world)",
+ "runs": [
+  {
+   "arm": "A_rake_like",
+   "unseen_topic_words": 0.442,
+   "tf1_vs_frequent_distractor": 0.0,
+   "short_docs": 0.885,
+   "mixed_de": 0.462,
+   "seen_words_new_docs": 0.5
+  },
+  {
+   "arm": "D_control_common_pool_shortcut",
+   "unseen_topic_words": 1.0,
+   "tf1_vs_frequent_distractor": 1.0,
+   "short_docs": 1.0,
+   "mixed_de": 1.0,
+   "seen_words_new_docs": 1.0
+  },
+  {
+   "arm": "B_tfidf",
+   "seed": 1,
+   "unseen_topic_words": 0.922,
+   "tf1_vs_frequent_distractor": 0.518,
+   "short_docs": 1.0,
+   "mixed_de": 0.925,
+   "seen_words_new_docs": 0.71
+  },
+  {
+   "arm": "C_learned_lr",
+   "seed": 1,
+   "train_s": 0.19,
+   "w": [
+    -10.74002,
+    -9.90524,
+    4.48342,
+    -0.83181,
+    -1.14439,
+    0.0,
+    4.11571
+   ],
+   "unseen_topic_words": 1.0,
+   "tf1_vs_frequent_distractor": 1.0,
+   "short_docs": 1.0,
+   "mixed_de": 1.0,
+   "seen_words_new_docs": 1.0
+  },
+  {
+   "arm": "B_tfidf",
+   "seed": 2,
+   "unseen_topic_words": 0.913,
+   "tf1_vs_frequent_distractor": 0.535,
+   "short_docs": 1.0,
+   "mixed_de": 0.928,
+   "seen_words_new_docs": 0.705
+  },
+  {
+   "arm": "C_learned_lr",
+   "seed": 2,
+   "train_s": 0.19,
+   "w": [
+    -10.45523,
+    -9.723,
+    4.56633,
+    -0.88467,
+    -1.85945,
+    0.0,
+    3.96961
+   ],
+   "unseen_topic_words": 1.0,
+   "tf1_vs_frequent_distractor": 1.0,
+   "short_docs": 1.0,
+   "mixed_de": 1.0,
+   "seen_words_new_docs": 1.0
+  },
+  {
+   "arm": "B_tfidf",
+   "seed": 3,
+   "unseen_topic_words": 0.917,
+   "tf1_vs_frequent_distractor": 0.518,
+   "short_docs": 1.0,
+   "mixed_de": 0.932,
+   "seen_words_new_docs": 0.71
+  },
+  {
+   "arm": "C_learned_lr",
+   "seed": 3,
+   "train_s": 0.19,
+   "w": [
+    -10.82946,
+    -10.05127,
+    4.52178,
+    -0.65837,
+    -1.21322,
+    0.0,
+    4.23974
+   ],
+   "unseen_topic_words": 1.0,
+   "tf1_vs_frequent_distractor": 1.0,
+   "short_docs": 1.0,
+   "mixed_de": 1.0,
+   "seen_words_new_docs": 1.0
+  }
+ ],
+ "artifact": {
+  "file": "nano04_C_seed1.weights.json",
+  "sha256": "83388d5bcbcfc5ea00851d27941e9137d042e8eb231c562b13f6fb87beddf540"
+ },
+ "peak_rss_mb": 19.3
+}

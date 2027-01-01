@@ -1,0 +1,149 @@
+{
+ "peak_rss_mib": 17.5,
+ "script_sha256": "c1d3a0807817185d73cfb0371080f6e0d57bf7d1f84a487159b2e81565a5be9c",
+ "slots": {
+  "nano.09": {
+   "gates_all_seeds": {
+    "G1": true,
+    "G2": false
+   },
+   "seed1": {
+    "cpu_s_total": 0.19,
+    "gates": {
+     "G1": true,
+     "G2": false
+    },
+    "results": {
+     "H1_new_frames": {
+      "model": 1.0,
+      "n": 200,
+      "pattern": 1.0
+     },
+     "H2_passive": {
+      "model": 0.0,
+      "n": 200,
+      "pattern": 0.0
+     },
+     "H3_negation": {
+      "model": 0.0,
+      "n": 200,
+      "pattern": 1.0
+     },
+     "H4_unseen_trigger_floor": {
+      "model": 1.0,
+      "n": 200,
+      "pattern": 0.0
+     },
+     "H5_distractor": {
+      "model": 0.395,
+      "n": 200,
+      "pattern": 0.395
+     },
+     "POOLED_H1_H2_H3_H5": {
+      "model": 0.349,
+      "n": 800,
+      "pattern": 0.599
+     },
+     "in_dist": {
+      "model": 1.0,
+      "n": 300,
+      "pattern": 1.0
+     }
+    },
+    "train_cpu_s": 0.13
+   },
+   "seed2": {
+    "cpu_s_total": 0.18,
+    "gates": {
+     "G1": true,
+     "G2": false
+    },
+    "results": {
+     "H1_new_frames": {
+      "model": 1.0,
+      "n": 200,
+      "pattern": 1.0
+     },
+     "H2_passive": {
+      "model": 0.0,
+      "n": 200,
+      "pattern": 0.0
+     },
+     "H3_negation": {
+      "model": 0.0,
+      "n": 200,
+      "pattern": 1.0
+     },
+     "H4_unseen_trigger_floor": {
+      "model": 0.645,
+      "n": 200,
+      "pattern": 0.0
+     },
+     "H5_distractor": {
+      "model": 0.295,
+      "n": 200,
+      "pattern": 0.295
+     },
+     "POOLED_H1_H2_H3_H5": {
+      "model": 0.324,
+      "n": 800,
+      "pattern": 0.574
+     },
+     "in_dist": {
+      "model": 1.0,
+      "n": 300,
+      "pattern": 1.0
+     }
+    },
+    "train_cpu_s": 0.12
+   },
+   "seed3": {
+    "cpu_s_total": 0.2,
+    "gates": {
+     "G1": true,
+     "G2": false
+    },
+    "results": {
+     "H1_new_frames": {
+      "model": 1.0,
+      "n": 200,
+      "pattern": 1.0
+     },
+     "H2_passive": {
+      "model": 0.0,
+      "n": 200,
+      "pattern": 0.0
+     },
+     "H3_negation": {
+      "model": 0.0,
+      "n": 200,
+      "pattern": 1.0
+     },
+     "H4_unseen_trigger_floor": {
+      "model": 1.0,
+      "n": 200,
+      "pattern": 0.0
+     },
+     "H5_distractor": {
+      "model": 0.38,
+      "n": 200,
+      "pattern": 0.38
+     },
+     "POOLED_H1_H2_H3_H5": {
+      "model": 0.345,
+      "n": 800,
+      "pattern": 0.595
+     },
+     "in_dist": {
+      "model": 1.0,
+      "n": 300,
+      "pattern": 1.0
+     }
+    },
+    "train_cpu_s": 0.14
+   },
+   "status": "NOT_QUALIFIED"
+  }
+ },
+ "synthetic_only": true
+}

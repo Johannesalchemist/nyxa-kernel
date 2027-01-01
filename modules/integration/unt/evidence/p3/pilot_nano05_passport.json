@@ -1,0 +1,127 @@
+{
+ "baseline": {
+  "rule.acc": 0.7883
+ },
+ "commit": "e80890afadc0a181023051015a5f581d1aac6e96",
+ "dataset_passport_sha256": "ddbc62a8f655cd28d20cf0f2e6acb2d8656a2d8bc5e53f081cc96672316d4a76",
+ "epistemic_status": "ENTWICKLUNGSNACHWEIS (nicht von Codex reproduziert)",
+ "gates_digest": "044d9834b63f5a6342f699cc2f657314407e26c6f58e29c72d7ce736c0a82bce",
+ "job_digest": "e09cbb370145ddc348ac7cbac27181d68a91b872aa937237d233b0cd1f894101",
+ "job_id": "e09cbb370145ddc3",
+ "method": "statistical",
+ "metrics": {
+  "abstain.gibberish": 0.8,
+  "acc.holdout_short_1_2_words": 0.545,
+  "acc.holdout_unseen_vocab": 0.935,
+  "independent_holdout": 0,
+  "margin_thr_from_val": 0.4285,
+  "pii_findings": 0,
+  "repro_match": 1,
+  "train_cpu_s": 0.014,
+  "val_acc": 1.0
+ },
+ "model_sha256": "da26b09a1bf7e5bc9bb2f846901561406ec44b4b7806584e671ac999a7563765",
+ "production": "NO-GO",
+ "qualification": "NONE (Pipeline-Test)",
+ "resources": {
+  "backend": "cpu_local",
+  "cpu_s": 0.6,
+  "extra_peak_rss_mib": 2.9,
+  "limits": {
+   "cost_usd": 0.0,
+   "extra_mem_mib": 256,
+   "gpu": false,
+   "max_seconds": 900,
+   "threads": 1,
+   "workers": 1
+  },
+  "threads": 1,
+  "wall_s": 0.61
+ },
+ "schema": "unt-evidence-passport-v1",
+ "slot": "nano.05",
+ "verdict": {
+  "failed": [
+   "holdout_acc_unseen_vocab",
+   "holdout_acc_short",
+   "independent_holdout",
+   "calibration_ece"
+  ],
+  "gates": [
+   {
+    "class": "holdout_generalization",
+    "detail": "0.935 >= 0.95",
+    "id": "holdout_acc_unseen_vocab",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0.545 >= 0.9",
+    "id": "holdout_acc_short",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0 >= 1",
+    "id": "independent_holdout",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "baseline",
+    "detail": "0.935 >= baseline 0.7883 + 0.1",
+    "id": "beats_rule_baseline",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "calibration",
+    "detail": "NOT_MEASURED",
+    "id": "calibration_ece",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "robustness",
+    "detail": "0.8 >= 0.8",
+    "id": "abstain_on_gibberish",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "regression",
+    "detail": "NO_PREDECESSOR",
+    "id": "no_regression_val",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "resources",
+    "detail": "0.014 <= 60",
+    "id": "train_cpu_s",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "privacy",
+    "detail": "0 <= 0",
+    "id": "pii_findings",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "reproducibility",
+    "detail": "1 >= 1",
+    "id": "repro_same_model_sha",
+    "ok": true,
+    "required": true
+   }
+  ],
+  "gates_digest": "044d9834b63f5a6342f699cc2f657314407e26c6f58e29c72d7ce736c0a82bce",
+  "missing_gate_classes": [],
+  "verdict": "NOT_QUALIFIED"
+ },
+ "version_id": "ace0c6c680201bb08bbb"
+}

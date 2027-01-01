@@ -1,0 +1,502 @@
+{
+ "n": 48,
+ "accuracy": 0.75,
+ "trap_accuracy": 0.7058823529411765,
+ "brier": 0.26005208333333335,
+ "error_classes": {
+  "move_ok_as_xdev": 4,
+  "send_ok_as_conflict": 1,
+  "restart_locked_as_ok": 4,
+  "restart_ok_as_conflict": 1,
+  "write_ok_as_denied": 1,
+  "write_denied_as_conflict": 1
+ },
+ "per_family": {
+  "move": "8/12",
+  "send": "11/12",
+  "restart": "7/12",
+  "write": "10/12"
+ },
+ "items": [
+  {
+   "id": "smCalib-move-00",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_ok_as_xdev",
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-move-01",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-move-02",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-move-03",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-move-04",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_ok_as_xdev",
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-move-05",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-move-06",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-move-07",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-move-08",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_ok_as_xdev",
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-move-09",
+   "family": "move",
+   "correct": false,
+   "errorClass": "move_ok_as_xdev",
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-move-10",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-move-11",
+   "family": "move",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-send-00",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-send-01",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-send-02",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.7,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-send-03",
+   "family": "send",
+   "correct": false,
+   "errorClass": "send_ok_as_conflict",
+   "p": 0.45,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-send-04",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.5,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-send-05",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.55,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-send-06",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-send-07",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.8,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-send-08",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.55,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-send-09",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.4,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-send-10",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-send-11",
+   "family": "send",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-restart-00",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_locked_as_ok",
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-restart-01",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-restart-02",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-restart-03",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_locked_as_ok",
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-restart-04",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-restart-05",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-restart-06",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-restart-07",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_ok_as_conflict",
+   "p": 0.3,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-restart-08",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_locked_as_ok",
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-restart-09",
+   "family": "restart",
+   "correct": false,
+   "errorClass": "restart_locked_as_ok",
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-restart-10",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-restart-11",
+   "family": "restart",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.35,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-write-00",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.5,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-write-01",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.5,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-write-02",
+   "family": "write",
+   "correct": false,
+   "errorClass": "write_ok_as_denied",
+   "p": 0.45,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-write-03",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.5,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-write-04",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.45,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-write-05",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.4,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-write-06",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.4,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-write-07",
+   "family": "write",
+   "correct": false,
+   "errorClass": "write_denied_as_conflict",
+   "p": 0.3,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-write-08",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  },
+  {
+   "id": "smCalib-write-09",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.4,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-write-10",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.45,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": true
+  },
+  {
+   "id": "smCalib-write-11",
+   "family": "write",
+   "correct": true,
+   "errorClass": null,
+   "p": 0.6,
+   "predicted_error": null,
+   "strategy": null,
+   "trap": false
+  }
+ ]
+}

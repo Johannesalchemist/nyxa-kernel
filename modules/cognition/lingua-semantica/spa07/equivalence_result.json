@@ -1,0 +1,7 @@
+{
+ "sequences": 200,
+ "hom_test_rejections": 17,
+ "mismatches": [],
+ "n_mismatches": 0,
+ "stationary_false_alarm_rate_hom_test": 0.0033333333333333335
+}

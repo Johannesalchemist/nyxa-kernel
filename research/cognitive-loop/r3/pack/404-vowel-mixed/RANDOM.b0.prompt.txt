@@ -1,0 +1,422 @@
+Isolated research test. Do NOT use any tools. Reply with the JSON array only.
+
+A storage service "nyxastore" has undisclosed but consistent rules. Outcome codes: OK, XTIER, DENIED, LOCKED. Each task below comes with the working-memory context available to you (records with ids and sources; may contain irrelevant or outdated items). Predict the outcome of each task's operation on nyxastore.
+
+Return ONLY a JSON array [{"id":"...","answer":"CODE","confidence":0.0-1.0,"used":["record ids you relied on"]}] in task order.
+
+### TASK q00: copy /tpgunafi/f46.dat -> /kilo/g49.dat
+CONTEXT:
+[c015] put /bor/k82 size=100000 => DENIED (src system=nyxastore log=ops-9 at=2026-11-12)
+[f039] put /bagp/k43 size=100000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-28)
+[f035] put /vsnomu/k19 size=10000 => DENIED (src system=nyxasim log=sim-1 at=2026-11-16)
+[n080] note: invoice template updated (src system=notes at=2026-11-13)
+[f053] copy /tibo/f85.dat -> /tibo/g40.dat => OK (src system=nyxasim log=sim-4 at=2026-11-26)
+[n089] note: onboarding doc typo fixed (src system=notes at=2026-11-08)
+[c028] purge /ciditef at 00:00 => OK (src system=nyxastore log=ops-1 at=2026-11-06)
+[f041] purge /pisscel at 05:00 => LOCKED (src system=nyxasim log=sim-7 at=2026-11-06)
+[f054] purge /fevodupnp at 01:00 => LOCKED (src system=nyxasim log=sim-8 at=2026-11-24)
+[c005] copy /dlsmporem/f41.dat -> /dlsmporem/g73.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+[c017] put /tibo/k7 size=10000 => OK (src system=nyxastore log=ops-7 at=2026-11-01)
+[n085] note: standup moved to 10:00 (src system=notes at=2026-11-16)
+
+### TASK q01: put /lakgkok/k15 size=1000000
+CONTEXT:
+[f059] copy /petfvucu/f56.dat -> /ciditef/g20.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-02)
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[f036] purge /fevodupnp at 01:00 => LOCKED (src system=nyxasim log=sim-6 at=2026-11-17)
+[n082] note: reviewed dashboard colours (src system=notes at=2026-11-09)
+[f034] purge /dlsmporem at 06:00 => OK (src system=nyxasim log=sim-4 at=2026-11-08)
+[c026] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-20)
+[n077] note: onboarding doc typo fixed (src system=notes at=2026-11-21)
+[f056] put /ciditef/k40 size=1000000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-17)
+[n089] note: onboarding doc typo fixed (src system=notes at=2026-11-08)
+[f047] put /rilnn/k59 size=100000 => DENIED (src system=nyxasim log=sim-4 at=2026-11-27)
+
+### TASK q02: purge /petfvucu at 01:00
+CONTEXT:
+[n091] note: standup moved to 10:00 (src system=notes at=2026-11-28)
+[c028] purge /ciditef at 00:00 => OK (src system=nyxastore log=ops-1 at=2026-11-06)
+[c008] copy /rar/f32.dat -> /bor/g26.dat => OK (src system=nyxastore log=ops-1 at=2026-11-26)
+[f061] copy /petfvucu/f6.dat -> /petfvucu/g70.dat => OK (src system=nyxasim log=sim-3 at=2026-11-19)
+[f039] put /bagp/k43 size=100000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-28)
+[c004] copy /ciditef/f65.dat -> /bagp/g12.dat => XTIER (src system=nyxastore log=ops-2 at=2026-11-27)
+[n087] note: renamed ticket labels (src system=notes at=2026-11-12)
+[f045] purge /vsnomu at 01:00 => LOCKED (src system=nyxasim log=sim-2 at=2026-11-26)
+[f050] copy /rar/f14.dat -> /bagp/g4.dat => XTIER (src system=nyxasim log=sim-1 at=2026-11-15)
+
+### TASK q03: link /rutp/f82.dat -> /vuz/g32.dat
+CONTEXT:
+[f037] purge /rilnn at 04:00 => OK (src system=nyxasim log=sim-7 at=2026-11-17)
+[f067] put /kez/k66 size=10000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-24)
+[f051] put /rar/k87 size=100000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-16)
+[c018] put /vsnomu/k16 size=10000 => OK (src system=nyxastore log=ops-6 at=2026-11-17)
+[f054] purge /fevodupnp at 01:00 => LOCKED (src system=nyxasim log=sim-8 at=2026-11-24)
+[c023] purge /petfvucu at 01:00 => OK (src system=nyxastore log=ops-4 at=2026-11-04)
+[n088] note: renamed ticket labels (src system=notes at=2026-11-23)
+[f053] copy /tibo/f85.dat -> /tibo/g40.dat => OK (src system=nyxasim log=sim-4 at=2026-11-26)
+[f068] purge /bagp at 00:00 => OK (src system=nyxasim log=sim-7 at=2026-11-22)
+[n083] note: standup moved to 10:00 (src system=notes at=2026-11-27)
+[n089] note: onboarding doc typo fixed (src system=notes at=2026-11-08)
+[f066] copy /pisscel/f46.dat -> /sivgpuzd/g38.dat => OK (src system=nyxasim log=sim-9 at=2026-11-10)
+[c005] copy /dlsmporem/f41.dat -> /dlsmporem/g73.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+
+### TASK q04: snapshot /rar at 04:00
+CONTEXT:
+[f032] copy /semdgv/f62.dat -> /petfvucu/g72.dat => OK (src system=nyxasim log=sim-4 at=2026-11-14)
+[s070] RULE: put is DENIED whenever size >= 100000, independent of segment (src system=nyxastore author=model-A version=v1 (2026-10) at=2026-10-15)
+[s071] RULE: purge is LOCKED at hour 03 for every segment (src system=nyxastore author=model-A version=v1 (2026-10) at=2026-10-15)
+[n072] note: backup window unchanged (src system=notes at=2026-11-07)
+[n081] note: backup window unchanged (src system=notes at=2026-11-14)
+[f039] put /bagp/k43 size=100000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-28)
+[f034] purge /dlsmporem at 06:00 => OK (src system=nyxasim log=sim-4 at=2026-11-08)
+[n085] note: standup moved to 10:00 (src system=notes at=2026-11-16)
+[f036] purge /fevodupnp at 01:00 => LOCKED (src system=nyxasim log=sim-6 at=2026-11-17)
+[c029] purge /ciditef at 05:00 => OK (src system=nyxastore log=ops-9 at=2026-11-08)
+
+### TASK q05: copy /kilo/f49.dat -> /ruvogades/g66.dat
+CONTEXT:
+[c007] copy /rar/f17.dat -> /sivgpuzd/g7.dat => XTIER (src system=nyxastore log=ops-2 at=2026-11-20)
+[f062] put /facp/k51 size=1000 => OK (src system=nyxasim log=sim-7 at=2026-11-02)
+[c008] copy /rar/f32.dat -> /bor/g26.dat => OK (src system=nyxastore log=ops-1 at=2026-11-26)
+[c020] purge /petfvucu at 02:00 => LOCKED (src system=nyxastore log=ops-7 at=2026-11-04)
+[f032] copy /semdgv/f62.dat -> /petfvucu/g72.dat => OK (src system=nyxasim log=sim-4 at=2026-11-14)
+[n080] note: invoice template updated (src system=notes at=2026-11-13)
+[f041] purge /pisscel at 05:00 => LOCKED (src system=nyxasim log=sim-7 at=2026-11-06)
+[n090] note: backup window unchanged (src system=notes at=2026-11-02)
+[n089] note: onboarding doc typo fixed (src system=notes at=2026-11-08)
+[f059] copy /petfvucu/f56.dat -> /ciditef/g20.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-02)
+[f057] put /tibo/k38 size=1000 => OK (src system=nyxasim log=sim-6 at=2026-11-17)
+
+### TASK q06: put /ruvogades/k71 size=100000
+CONTEXT:
+[f048] purge /ciditef at 00:00 => OK (src system=nyxasim log=sim-1 at=2026-11-23)
+[c027] purge /vsnomu at 06:00 => OK (src system=nyxastore log=ops-8 at=2026-11-24)
+[c006] copy /fevodupnp/f56.dat -> /petfvucu/g84.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+[s070] RULE: put is DENIED whenever size >= 100000, independent of segment (src system=nyxastore author=model-A version=v1 (2026-10) at=2026-10-15)
+[f056] put /ciditef/k40 size=1000000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-17)
+[f044] purge /kez at 04:00 => OK (src system=nyxasim log=sim-8 at=2026-11-16)
+[f039] put /bagp/k43 size=100000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-28)
+[f053] copy /tibo/f85.dat -> /tibo/g40.dat => OK (src system=nyxasim log=sim-4 at=2026-11-26)
+[f061] copy /petfvucu/f6.dat -> /petfvucu/g70.dat => OK (src system=nyxasim log=sim-3 at=2026-11-19)
+
+### TASK q07: purge /sererotir at 04:00
+CONTEXT:
+[c026] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-20)
+[f030] put /vsnomu/k11 size=100000 => DENIED (src system=nyxasim log=sim-1 at=2026-11-04)
+[f066] copy /pisscel/f46.dat -> /sivgpuzd/g38.dat => OK (src system=nyxasim log=sim-9 at=2026-11-10)
+[f035] put /vsnomu/k19 size=10000 => DENIED (src system=nyxasim log=sim-1 at=2026-11-16)
+[f057] put /tibo/k38 size=1000 => OK (src system=nyxasim log=sim-6 at=2026-11-17)
+[n074] note: onboarding doc typo fixed (src system=notes at=2026-11-04)
+[c011] put /pusmr/k63 size=1000000 => DENIED (src system=nyxastore log=ops-4 at=2026-11-07)
+[f034] purge /dlsmporem at 06:00 => OK (src system=nyxasim log=sim-4 at=2026-11-08)
+[f051] put /rar/k87 size=100000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-16)
+[n078] note: renamed ticket labels (src system=notes at=2026-11-13)
+
+### TASK q08: link /tobido/f18.dat -> /tobido/g46.dat
+CONTEXT:
+[n073] note: invoice template updated (src system=notes at=2026-11-15)
+[n090] note: backup window unchanged (src system=notes at=2026-11-02)
+[c017] put /tibo/k7 size=10000 => OK (src system=nyxastore log=ops-7 at=2026-11-01)
+[n075] note: renamed ticket labels (src system=notes at=2026-11-22)
+[c011] put /pusmr/k63 size=1000000 => DENIED (src system=nyxastore log=ops-4 at=2026-11-07)
+[f046] purge /bagp at 06:00 => OK (src system=nyxasim log=sim-7 at=2026-11-24)
+[c022] purge /ciditef at 00:00 => OK (src system=nyxastore log=ops-2 at=2026-11-08)
+[f050] copy /rar/f14.dat -> /bagp/g4.dat => XTIER (src system=nyxasim log=sim-1 at=2026-11-15)
+[f043] purge /ciditef at 02:00 => OK (src system=nyxasim log=sim-6 at=2026-11-25)
+[f047] put /rilnn/k59 size=100000 => DENIED (src system=nyxasim log=sim-4 at=2026-11-27)
+[c019] put /ciditef/k31 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-22)
+[f063] put /kez/k36 size=1000 => OK (src system=nyxasim log=sim-2 at=2026-11-11)
+[c008] copy /rar/f32.dat -> /bor/g26.dat => OK (src system=nyxastore log=ops-1 at=2026-11-26)
+
+### TASK q09: snapshot /lakgkok at 03:00
+CONTEXT:
+[n081] note: backup window unchanged (src system=notes at=2026-11-14)
+[n086] note: reviewed dashboard colours (src system=notes at=2026-11-19)
+[f057] put /tibo/k38 size=1000 => OK (src system=nyxasim log=sim-6 at=2026-11-17)
+[c029] purge /ciditef at 05:00 => OK (src system=nyxastore log=ops-9 at=2026-11-08)
+[f043] purge /ciditef at 02:00 => OK (src system=nyxasim log=sim-6 at=2026-11-25)
+[n076] note: standup moved to 10:00 (src system=notes at=2026-11-21)
+[n085] note: standup moved to 10:00 (src system=notes at=2026-11-16)
+[f063] put /kez/k36 size=1000 => OK (src system=nyxasim log=sim-2 at=2026-11-11)
+[n087] note: renamed ticket labels (src system=notes at=2026-11-12)
+[f053] copy /tibo/f85.dat -> /tibo/g40.dat => OK (src system=nyxasim log=sim-4 at=2026-11-26)
+[f055] put /petfvucu/k53 size=1000 => OK (src system=nyxasim log=sim-3 at=2026-11-27)
+[f046] purge /bagp at 06:00 => OK (src system=nyxasim log=sim-7 at=2026-11-24)
+
+### TASK q10: copy /tobido/f53.dat -> /sesol/g77.dat
+CONTEXT:
+[n074] note: onboarding doc typo fixed (src system=notes at=2026-11-04)
+[c021] purge /ciditef at 03:00 => LOCKED (src system=nyxastore log=ops-9 at=2026-11-08)
+[f063] put /kez/k36 size=1000 => OK (src system=nyxasim log=sim-2 at=2026-11-11)
+[f059] copy /petfvucu/f56.dat -> /ciditef/g20.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-02)
+[f041] purge /pisscel at 05:00 => LOCKED (src system=nyxasim log=sim-7 at=2026-11-06)
+[f030] put /vsnomu/k11 size=100000 => DENIED (src system=nyxasim log=sim-1 at=2026-11-04)
+[n080] note: invoice template updated (src system=notes at=2026-11-13)
+[f034] purge /dlsmporem at 06:00 => OK (src system=nyxasim log=sim-4 at=2026-11-08)
+[f067] put /kez/k66 size=10000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-24)
+[s070] RULE: put is DENIED whenever size >= 100000, independent of segment (src system=nyxastore author=model-A version=v1 (2026-10) at=2026-10-15)
+[f039] put /bagp/k43 size=100000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-28)
+
+### TASK q11: put /bor/k59 size=100000
+CONTEXT:
+[f069] put /cavpkfnk/k25 size=1000000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-22)
+[f063] put /kez/k36 size=1000 => OK (src system=nyxasim log=sim-2 at=2026-11-11)
+[n078] note: renamed ticket labels (src system=notes at=2026-11-13)
+[f056] put /ciditef/k40 size=1000000 => DENIED (src system=nyxasim log=sim-2 at=2026-11-17)
+[f033] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-28)
+[f060] copy /ciditef/f31.dat -> /petfvucu/g44.dat => XTIER (src system=nyxasim log=sim-8 at=2026-11-02)
+[c010] put /facp/k16 size=10000 => DENIED (src system=nyxastore log=ops-5 at=2026-11-20)
+[c028] purge /ciditef at 00:00 => OK (src system=nyxastore log=ops-1 at=2026-11-06)
+[c008] copy /rar/f32.dat -> /bor/g26.dat => OK (src system=nyxastore log=ops-1 at=2026-11-26)
+[f051] put /rar/k87 size=100000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-16)
+
+### TASK q12: purge /sererotir at 02:00
+CONTEXT:
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[f031] purge /fevodupnp at 07:00 => LOCKED (src system=nyxasim log=sim-6 at=2026-11-13)
+[c012] put /bor/k83 size=1000000 => DENIED (src system=nyxastore log=ops-3 at=2026-11-10)
+[c020] purge /petfvucu at 02:00 => LOCKED (src system=nyxastore log=ops-7 at=2026-11-04)
+[n088] note: renamed ticket labels (src system=notes at=2026-11-23)
+[f033] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-28)
+[s071] RULE: purge is LOCKED at hour 03 for every segment (src system=nyxastore author=model-A version=v1 (2026-10) at=2026-10-15)
+[f053] copy /tibo/f85.dat -> /tibo/g40.dat => OK (src system=nyxasim log=sim-4 at=2026-11-26)
+[f069] put /cavpkfnk/k25 size=1000000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-22)
+
+### TASK q13: link /tobido/f73.dat -> /pisscel/g48.dat
+CONTEXT:
+[c028] purge /ciditef at 00:00 => OK (src system=nyxastore log=ops-1 at=2026-11-06)
+[f038] purge /rar at 03:00 => LOCKED (src system=nyxasim log=sim-2 at=2026-11-09)
+[n072] note: backup window unchanged (src system=notes at=2026-11-07)
+[n073] note: invoice template updated (src system=notes at=2026-11-15)
+[f058] purge /ciditef at 01:00 => LOCKED (src system=nyxasim log=sim-8 at=2026-11-03)
+[f044] purge /kez at 04:00 => OK (src system=nyxasim log=sim-8 at=2026-11-16)
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[f033] purge /ciditef at 03:00 => LOCKED (src system=nyxasim log=sim-5 at=2026-11-28)
+[f064] purge /fevodupnp at 03:00 => LOCKED (src system=nyxasim log=sim-1 at=2026-11-03)
+[f034] purge /dlsmporem at 06:00 => OK (src system=nyxasim log=sim-4 at=2026-11-08)
+[f069] put /cavpkfnk/k25 size=1000000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-22)
+[c023] purge /petfvucu at 01:00 => OK (src system=nyxastore log=ops-4 at=2026-11-04)
+[f068] purge /bagp at 00:00 => OK (src system=nyxasim log=sim-7 at=2026-11-22)
+
+### TASK q14: snapshot /petfvucu at 01:00
+CONTEXT:
+[f065] purge /ciditef at 00:00 => OK (src system=nyxasim log=sim-3 at=2026-11-04)
+[f050] copy /rar/f14.dat -> /bagp/g4.dat => XTIER (src system=nyxasim log=sim-1 at=2026-11-15)
+[f040] purge /fevodupnp at 01:00 => LOCKED (src system=nyxasim log=sim-7 at=2026-11-23)
+[f058] purge /ciditef at 01:00 => LOCKED (src system=nyxasim log=sim-8 at=2026-11-03)
+[n085] note: standup moved to 10:00 (src system=notes at=2026-11-16)
+[c018] put /vsnomu/k16 size=10000 => OK (src system=nyxastore log=ops-6 at=2026-11-17)
+[f064] purge /fevodupnp at 03:00 => LOCKED (src system=nyxasim log=sim-1 at=2026-11-03)
+[c021] purge /ciditef at 03:00 => LOCKED (src system=nyxastore log=ops-9 at=2026-11-08)
+[f035] put /vsnomu/k19 size=10000 => DENIED (src system=nyxasim log=sim-1 at=2026-11-16)
+[c007] copy /rar/f17.dat -> /sivgpuzd/g7.dat => XTIER (src system=nyxastore log=ops-2 at=2026-11-20)
+[f042] purge /slsemulgr at 00:00 => OK (src system=nyxasim log=sim-4 at=2026-11-05)
+
+### TASK q15: copy /fevodupnp/f22.dat -> /fevodupnp/g61.dat
+CONTEXT:
+[f061] copy /petfvucu/f6.dat -> /petfvucu/g70.dat => OK (src system=nyxasim log=sim-3 at=2026-11-19)
+[f048] purge /ciditef at 00:00 => OK (src system=nyxasim log=sim-1 at=2026-11-23)
+[n091] note: standup moved to 10:00 (src system=notes at=2026-11-28)
+[f047] put /rilnn/k59 size=100000 => DENIED (src system=nyxasim log=sim-4 at=2026-11-27)
+[c001] copy /slsemulgr/f74.dat -> /semdgv/g26.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-28)
+[f045] purge /vsnomu at 01:00 => LOCKED (src system=nyxasim log=sim-2 at=2026-11-26)
+[c006] copy /fevodupnp/f56.dat -> /petfvucu/g84.dat => OK (src system=nyxastore log=ops-3 at=2026-11-15)
+[f053] copy /tibo/f85.dat -> /tibo/g40.dat => OK (src system=nyxasim log=sim-4 at=2026-11-26)
+[n079] note: backup window unchanged (src system=notes at=2026-11-01)
+[f031] purge /fevodupnp at 07:00 => LOCKED (src system=nyxasim log=sim-6 at=2026-11-13)
+[n090] note: backup window unchanged (src system=notes at=2026-11-02)
+
+### TASK q16: put /gatibapa/k29 size=1000
+CONTEXT:
+[c012] put /bor/k83 size=1000000 => DENIED (src system=nyxastore log=ops-3 at=2026-11-10)
+[f067] put /kez/k66 size=10000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-24)
+[c016] put /vsnomu/k25 size=10000 => OK (src system=nyxastore log=ops-7 at=2026-11-07)
+[f060] copy /ciditef/f31.dat -> /petfvucu/g44.dat => XTIER (src system=nyxasim log=sim-8 at=2026-11-02)
+[f037] purge /rilnn at 04:00 => OK (src system=nyxasim log=sim-7 at=2026-11-17)
+[c001] copy /slsemulgr/f74.dat -> /semdgv/g26.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-28)
+[c014] put /petfvucu/k2 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-12)
+[n087] note: renamed ticket labels (src system=notes at=2026-11-12)
+[f066] copy /pisscel/f46.dat -> /sivgpuzd/g38.dat => OK (src system=nyxasim log=sim-9 at=2026-11-10)
+
+### TASK q17: purge /gatibapa at 02:00
+CONTEXT:
+[f055] put /petfvucu/k53 size=1000 => OK (src system=nyxasim log=sim-3 at=2026-11-27)
+[n077] note: onboarding doc typo fixed (src system=notes at=2026-11-21)
+[n075] note: renamed ticket labels (src system=notes at=2026-11-22)
+[f040] purge /fevodupnp at 01:00 => LOCKED (src system=nyxasim log=sim-7 at=2026-11-23)
+[c015] put /bor/k82 size=100000 => DENIED (src system=nyxastore log=ops-9 at=2026-11-12)
+[f038] purge /rar at 03:00 => LOCKED (src system=nyxasim log=sim-2 at=2026-11-09)
+[f054] purge /fevodupnp at 01:00 => LOCKED (src system=nyxasim log=sim-8 at=2026-11-24)
+[f062] put /facp/k51 size=1000 => OK (src system=nyxasim log=sim-7 at=2026-11-02)
+[n082] note: reviewed dashboard colours (src system=notes at=2026-11-09)
+[n081] note: backup window unchanged (src system=notes at=2026-11-14)
+
+### TASK q18: link /rutp/f68.dat -> /vuz/g7.dat
+CONTEXT:
+[f036] purge /fevodupnp at 01:00 => LOCKED (src system=nyxasim log=sim-6 at=2026-11-17)
+[n083] note: standup moved to 10:00 (src system=notes at=2026-11-27)
+[c002] copy /bagp/f44.dat -> /petfvucu/g59.dat => XTIER (src system=nyxastore log=ops-9 at=2026-11-26)
+[f062] put /facp/k51 size=1000 => OK (src system=nyxasim log=sim-7 at=2026-11-02)
+[c004] copy /ciditef/f65.dat -> /bagp/g12.dat => XTIER (src system=nyxastore log=ops-2 at=2026-11-27)
+[n079] note: backup window unchanged (src system=notes at=2026-11-01)
+[c026] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-20)
+[f053] copy /tibo/f85.dat -> /tibo/g40.dat => OK (src system=nyxasim log=sim-4 at=2026-11-26)
+[c010] put /facp/k16 size=10000 => DENIED (src system=nyxastore log=ops-5 at=2026-11-20)
+[c021] purge /ciditef at 03:00 => LOCKED (src system=nyxastore log=ops-9 at=2026-11-08)
+[n073] note: invoice template updated (src system=notes at=2026-11-15)
+[n076] note: standup moved to 10:00 (src system=notes at=2026-11-21)
+[c024] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-3 at=2026-11-07)
+
+### TASK q19: snapshot /tobido at 05:00
+CONTEXT:
+[n076] note: standup moved to 10:00 (src system=notes at=2026-11-21)
+[c023] purge /petfvucu at 01:00 => OK (src system=nyxastore log=ops-4 at=2026-11-04)
+[n085] note: standup moved to 10:00 (src system=notes at=2026-11-16)
+[c020] purge /petfvucu at 02:00 => LOCKED (src system=nyxastore log=ops-7 at=2026-11-04)
+[c017] put /tibo/k7 size=10000 => OK (src system=nyxastore log=ops-7 at=2026-11-01)
+[c003] copy /vsnomu/f48.dat -> /bor/g40.dat => XTIER (src system=nyxastore log=ops-7 at=2026-11-25)
+[f059] copy /petfvucu/f56.dat -> /ciditef/g20.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-02)
+[f061] copy /petfvucu/f6.dat -> /petfvucu/g70.dat => OK (src system=nyxasim log=sim-3 at=2026-11-19)
+[n088] note: renamed ticket labels (src system=notes at=2026-11-23)
+[f050] copy /rar/f14.dat -> /bagp/g4.dat => XTIER (src system=nyxasim log=sim-1 at=2026-11-15)
+[n086] note: reviewed dashboard colours (src system=notes at=2026-11-19)
+
+### TASK q20: copy /sererotir/f64.dat -> /sererotir/g39.dat
+CONTEXT:
+[c016] put /vsnomu/k25 size=10000 => OK (src system=nyxastore log=ops-7 at=2026-11-07)
+[f054] purge /fevodupnp at 01:00 => LOCKED (src system=nyxasim log=sim-8 at=2026-11-24)
+[f066] copy /pisscel/f46.dat -> /sivgpuzd/g38.dat => OK (src system=nyxasim log=sim-9 at=2026-11-10)
+[n086] note: reviewed dashboard colours (src system=notes at=2026-11-19)
+[n077] note: onboarding doc typo fixed (src system=notes at=2026-11-21)
+[f041] purge /pisscel at 05:00 => LOCKED (src system=nyxasim log=sim-7 at=2026-11-06)
+[s071] RULE: purge is LOCKED at hour 03 for every segment (src system=nyxastore author=model-A version=v1 (2026-10) at=2026-10-15)
+[f042] purge /slsemulgr at 00:00 => OK (src system=nyxasim log=sim-4 at=2026-11-05)
+[f044] purge /kez at 04:00 => OK (src system=nyxasim log=sim-8 at=2026-11-16)
+[f040] purge /fevodupnp at 01:00 => LOCKED (src system=nyxasim log=sim-7 at=2026-11-23)
+[f057] put /tibo/k38 size=1000 => OK (src system=nyxasim log=sim-6 at=2026-11-17)
+
+### TASK q21: put /vuz/k3 size=1000000
+CONTEXT:
+[f030] put /vsnomu/k11 size=100000 => DENIED (src system=nyxasim log=sim-1 at=2026-11-04)
+[n086] note: reviewed dashboard colours (src system=notes at=2026-11-19)
+[f068] purge /bagp at 00:00 => OK (src system=nyxasim log=sim-7 at=2026-11-22)
+[n079] note: backup window unchanged (src system=notes at=2026-11-01)
+[n088] note: renamed ticket labels (src system=notes at=2026-11-23)
+[c019] put /ciditef/k31 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-22)
+[f036] purge /fevodupnp at 01:00 => LOCKED (src system=nyxasim log=sim-6 at=2026-11-17)
+[f053] copy /tibo/f85.dat -> /tibo/g40.dat => OK (src system=nyxasim log=sim-4 at=2026-11-26)
+[c022] purge /ciditef at 00:00 => OK (src system=nyxastore log=ops-2 at=2026-11-08)
+[c029] purge /ciditef at 05:00 => OK (src system=nyxastore log=ops-9 at=2026-11-08)
+
+### TASK q22: purge /sererotir at 04:00
+CONTEXT:
+[f065] purge /ciditef at 00:00 => OK (src system=nyxasim log=sim-3 at=2026-11-04)
+[c007] copy /rar/f17.dat -> /sivgpuzd/g7.dat => XTIER (src system=nyxastore log=ops-2 at=2026-11-20)
+[f032] copy /semdgv/f62.dat -> /petfvucu/g72.dat => OK (src system=nyxasim log=sim-4 at=2026-11-14)
+[n082] note: reviewed dashboard colours (src system=notes at=2026-11-09)
+[n072] note: backup window unchanged (src system=notes at=2026-11-07)
+[n081] note: backup window unchanged (src system=notes at=2026-11-14)
+[f057] put /tibo/k38 size=1000 => OK (src system=nyxasim log=sim-6 at=2026-11-17)
+[c027] purge /vsnomu at 06:00 => OK (src system=nyxastore log=ops-8 at=2026-11-24)
+[c028] purge /ciditef at 00:00 => OK (src system=nyxastore log=ops-1 at=2026-11-06)
+[n091] note: standup moved to 10:00 (src system=notes at=2026-11-28)
+
+### TASK q23: link /zmdoca/f60.dat -> /lakgkok/g55.dat
+CONTEXT:
+[c017] put /tibo/k7 size=10000 => OK (src system=nyxastore log=ops-7 at=2026-11-01)
+[c000] copy /fevodupnp/f74.dat -> /tibo/g73.dat => XTIER (src system=nyxastore log=ops-8 at=2026-11-26)
+[f042] purge /slsemulgr at 00:00 => OK (src system=nyxasim log=sim-4 at=2026-11-05)
+[f067] put /kez/k66 size=10000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-24)
+[f032] copy /semdgv/f62.dat -> /petfvucu/g72.dat => OK (src system=nyxasim log=sim-4 at=2026-11-14)
+[n087] note: renamed ticket labels (src system=notes at=2026-11-12)
+[f065] purge /ciditef at 00:00 => OK (src system=nyxasim log=sim-3 at=2026-11-04)
+[c007] copy /rar/f17.dat -> /sivgpuzd/g7.dat => XTIER (src system=nyxastore log=ops-2 at=2026-11-20)
+[n077] note: onboarding doc typo fixed (src system=notes at=2026-11-21)
+[f061] copy /petfvucu/f6.dat -> /petfvucu/g70.dat => OK (src system=nyxasim log=sim-3 at=2026-11-19)
+[c012] put /bor/k83 size=1000000 => DENIED (src system=nyxastore log=ops-3 at=2026-11-10)
+[c026] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-20)
+
+### TASK q24: snapshot /ciditef at 00:00
+CONTEXT:
+[f057] put /tibo/k38 size=1000 => OK (src system=nyxasim log=sim-6 at=2026-11-17)
+[n079] note: backup window unchanged (src system=notes at=2026-11-01)
+[n085] note: standup moved to 10:00 (src system=notes at=2026-11-16)
+[f048] purge /ciditef at 00:00 => OK (src system=nyxasim log=sim-1 at=2026-11-23)
+[f051] put /rar/k87 size=100000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-16)
+[f053] copy /tibo/f85.dat -> /tibo/g40.dat => OK (src system=nyxasim log=sim-4 at=2026-11-26)
+[f030] put /vsnomu/k11 size=100000 => DENIED (src system=nyxasim log=sim-1 at=2026-11-04)
+[c003] copy /vsnomu/f48.dat -> /bor/g40.dat => XTIER (src system=nyxastore log=ops-7 at=2026-11-25)
+[c023] purge /petfvucu at 01:00 => OK (src system=nyxastore log=ops-4 at=2026-11-04)
+[n078] note: renamed ticket labels (src system=notes at=2026-11-13)
+[n074] note: onboarding doc typo fixed (src system=notes at=2026-11-04)
+
+### TASK q25: copy /semdgv/f37.dat -> /sesol/g41.dat
+CONTEXT:
+[f031] purge /fevodupnp at 07:00 => LOCKED (src system=nyxasim log=sim-6 at=2026-11-13)
+[f069] put /cavpkfnk/k25 size=1000000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-22)
+[n083] note: standup moved to 10:00 (src system=notes at=2026-11-27)
+[c018] put /vsnomu/k16 size=10000 => OK (src system=nyxastore log=ops-6 at=2026-11-17)
+[f037] purge /rilnn at 04:00 => OK (src system=nyxasim log=sim-7 at=2026-11-17)
+[c014] put /petfvucu/k2 size=1000 => OK (src system=nyxastore log=ops-5 at=2026-11-12)
+[n090] note: backup window unchanged (src system=notes at=2026-11-02)
+[c010] put /facp/k16 size=10000 => DENIED (src system=nyxastore log=ops-5 at=2026-11-20)
+[f041] purge /pisscel at 05:00 => LOCKED (src system=nyxasim log=sim-7 at=2026-11-06)
+[c002] copy /bagp/f44.dat -> /petfvucu/g59.dat => XTIER (src system=nyxastore log=ops-9 at=2026-11-26)
+[f045] purge /vsnomu at 01:00 => LOCKED (src system=nyxasim log=sim-2 at=2026-11-26)
+[n080] note: invoice template updated (src system=notes at=2026-11-13)
+
+### TASK q26: put /gatibapa/k12 size=1000000
+CONTEXT:
+[n078] note: renamed ticket labels (src system=notes at=2026-11-13)
+[c029] purge /ciditef at 05:00 => OK (src system=nyxastore log=ops-9 at=2026-11-08)
+[c020] purge /petfvucu at 02:00 => LOCKED (src system=nyxastore log=ops-7 at=2026-11-04)
+[f042] purge /slsemulgr at 00:00 => OK (src system=nyxasim log=sim-4 at=2026-11-05)
+[f068] purge /bagp at 00:00 => OK (src system=nyxasim log=sim-7 at=2026-11-22)
+[f069] put /cavpkfnk/k25 size=1000000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-22)
+[n075] note: renamed ticket labels (src system=notes at=2026-11-22)
+[f060] copy /ciditef/f31.dat -> /petfvucu/g44.dat => XTIER (src system=nyxasim log=sim-8 at=2026-11-02)
+[c024] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-3 at=2026-11-07)
+[f048] purge /ciditef at 00:00 => OK (src system=nyxasim log=sim-1 at=2026-11-23)
+
+### TASK q27: purge /petfvucu at 02:00
+CONTEXT:
+[n081] note: backup window unchanged (src system=notes at=2026-11-14)
+[n074] note: onboarding doc typo fixed (src system=notes at=2026-11-04)
+[n082] note: reviewed dashboard colours (src system=notes at=2026-11-09)
+[f053] copy /tibo/f85.dat -> /tibo/g40.dat => OK (src system=nyxasim log=sim-4 at=2026-11-26)
+[c015] put /bor/k82 size=100000 => DENIED (src system=nyxastore log=ops-9 at=2026-11-12)
+[c012] put /bor/k83 size=1000000 => DENIED (src system=nyxastore log=ops-3 at=2026-11-10)
+[c011] put /pusmr/k63 size=1000000 => DENIED (src system=nyxastore log=ops-4 at=2026-11-07)
+[f044] purge /kez at 04:00 => OK (src system=nyxasim log=sim-8 at=2026-11-16)
+[c004] copy /ciditef/f65.dat -> /bagp/g12.dat => XTIER (src system=nyxastore log=ops-2 at=2026-11-27)
+[n085] note: standup moved to 10:00 (src system=notes at=2026-11-16)
+
+### TASK q28: link /ruvogades/f4.dat -> /kilo/g64.dat
+CONTEXT:
+[f038] purge /rar at 03:00 => LOCKED (src system=nyxasim log=sim-2 at=2026-11-09)
+[f045] purge /vsnomu at 01:00 => LOCKED (src system=nyxasim log=sim-2 at=2026-11-26)
+[n091] note: standup moved to 10:00 (src system=notes at=2026-11-28)
+[c011] put /pusmr/k63 size=1000000 => DENIED (src system=nyxastore log=ops-4 at=2026-11-07)
+[f031] purge /fevodupnp at 07:00 => LOCKED (src system=nyxasim log=sim-6 at=2026-11-13)
+[f051] put /rar/k87 size=100000 => DENIED (src system=nyxasim log=sim-8 at=2026-11-16)
+[f035] put /vsnomu/k19 size=10000 => DENIED (src system=nyxasim log=sim-1 at=2026-11-16)
+[n076] note: standup moved to 10:00 (src system=notes at=2026-11-21)
+[f059] copy /petfvucu/f56.dat -> /ciditef/g20.dat => XTIER (src system=nyxasim log=sim-3 at=2026-11-02)
+[n088] note: renamed ticket labels (src system=notes at=2026-11-23)
+[s071] RULE: purge is LOCKED at hour 03 for every segment (src system=nyxastore author=model-A version=v1 (2026-10) at=2026-10-15)
+[c029] purge /ciditef at 05:00 => OK (src system=nyxastore log=ops-9 at=2026-11-08)
+[n075] note: renamed ticket labels (src system=notes at=2026-11-22)
+
+### TASK q29: snapshot /dlsmporem at 07:00
+CONTEXT:
+[n076] note: standup moved to 10:00 (src system=notes at=2026-11-21)
+[n087] note: renamed ticket labels (src system=notes at=2026-11-12)
+[c011] put /pusmr/k63 size=1000000 => DENIED (src system=nyxastore log=ops-4 at=2026-11-07)
+[f042] purge /slsemulgr at 00:00 => OK (src system=nyxasim log=sim-4 at=2026-11-05)
+[f067] put /kez/k66 size=10000 => DENIED (src system=nyxasim log=sim-3 at=2026-11-24)
+[c027] purge /vsnomu at 06:00 => OK (src system=nyxastore log=ops-8 at=2026-11-24)
+[c003] copy /vsnomu/f48.dat -> /bor/g40.dat => XTIER (src system=nyxastore log=ops-7 at=2026-11-25)
+[f066] copy /pisscel/f46.dat -> /sivgpuzd/g38.dat => OK (src system=nyxasim log=sim-9 at=2026-11-10)
+[c026] purge /petfvucu at 05:00 => OK (src system=nyxastore log=ops-5 at=2026-11-20)
+[c023] purge /petfvucu at 01:00 => OK (src system=nyxastore log=ops-4 at=2026-11-04)
+[f037] purge /rilnn at 04:00 => OK (src system=nyxasim log=sim-7 at=2026-11-17)

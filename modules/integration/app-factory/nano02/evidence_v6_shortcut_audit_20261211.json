@@ -1,0 +1,194 @@
+{
+ "generator_sha256": "8f8b1d6d5dd14b563b4c1f5f06b7f9663b80e40bca17f40d4a196437537425d1",
+ "n_violations": 0,
+ "rule": "feature table <= in-family majority + 0.10",
+ "seeds": {
+  "seed21": {
+   "F1_concession_reordered": {
+    "adjective": 0.363,
+    "class_x_firstword": 0.343,
+    "class_x_lang": 0.363,
+    "frame_shape": 0.363,
+    "in_family_majority": 0.363,
+    "last_word": 0.14,
+    "length": 0.363,
+    "n": 300,
+    "noun": 0.363,
+    "noun_class": 0.363
+   },
+   "F2_stacked_negation_interjection": {
+    "adjective": 0.467,
+    "class_x_firstword": 0.48,
+    "class_x_lang": 0.467,
+    "frame_shape": 0.467,
+    "in_family_majority": 0.533,
+    "last_word": 0.0,
+    "length": 0.467,
+    "n": 300,
+    "noun": 0.467,
+    "noun_class": 0.467
+   },
+   "F3a_context_unseen_nouns": {
+    "adjective": 0.5,
+    "class_x_firstword": 0.0,
+    "class_x_lang": 0.5,
+    "frame_shape": 0.0,
+    "in_family_majority": 0.5,
+    "last_word": 0.5,
+    "length": 0.0,
+    "n": 160,
+    "noun": 0.0,
+    "noun_class": 0.5
+   },
+   "F3b_context_unseen_adjectives_synonym": {
+    "adjective": 0.0,
+    "class_x_firstword": 0.0,
+    "class_x_lang": 0.5,
+    "frame_shape": 0.0,
+    "in_family_majority": 0.5,
+    "last_word": 0.0,
+    "length": 0.0,
+    "n": 280,
+    "noun": 0.5,
+    "noun_class": 0.5
+   },
+   "F3c_context_both_unseen": {
+    "adjective": 0.0,
+    "class_x_firstword": 0.0,
+    "class_x_lang": 0.5,
+    "frame_shape": 0.0,
+    "in_family_majority": 0.5,
+    "last_word": 0.0,
+    "length": 0.0,
+    "n": 160,
+    "noun": 0.0,
+    "noun_class": 0.5
+   }
+  },
+  "seed22": {
+   "F1_concession_reordered": {
+    "adjective": 0.34,
+    "class_x_firstword": 0.34,
+    "class_x_lang": 0.34,
+    "frame_shape": 0.34,
+    "in_family_majority": 0.34,
+    "last_word": 0.193,
+    "length": 0.34,
+    "n": 300,
+    "noun": 0.34,
+    "noun_class": 0.34
+   },
+   "F2_stacked_negation_interjection": {
+    "adjective": 0.457,
+    "class_x_firstword": 0.457,
+    "class_x_lang": 0.457,
+    "frame_shape": 0.457,
+    "in_family_majority": 0.543,
+    "last_word": 0.0,
+    "length": 0.457,
+    "n": 300,
+    "noun": 0.457,
+    "noun_class": 0.457
+   },
+   "F3a_context_unseen_nouns": {
+    "adjective": 0.5,
+    "class_x_firstword": 0.0,
+    "class_x_lang": 0.5,
+    "frame_shape": 0.0,
+    "in_family_majority": 0.5,
+    "last_word": 0.5,
+    "length": 0.05,
+    "n": 160,
+    "noun": 0.0,
+    "noun_class": 0.5
+   },
+   "F3b_context_unseen_adjectives_synonym": {
+    "adjective": 0.0,
+    "class_x_firstword": 0.0,
+    "class_x_lang": 0.5,
+    "frame_shape": 0.0,
+    "in_family_majority": 0.5,
+    "last_word": 0.0,
+    "length": 0.057,
+    "n": 280,
+    "noun": 0.5,
+    "noun_class": 0.5
+   },
+   "F3c_context_both_unseen": {
+    "adjective": 0.0,
+    "class_x_firstword": 0.0,
+    "class_x_lang": 0.5,
+    "frame_shape": 0.0,
+    "in_family_majority": 0.5,
+    "last_word": 0.0,
+    "length": 0.05,
+    "n": 160,
+    "noun": 0.0,
+    "noun_class": 0.5
+   }
+  },
+  "seed23": {
+   "F1_concession_reordered": {
+    "adjective": 0.337,
+    "class_x_firstword": 0.337,
+    "class_x_lang": 0.337,
+    "frame_shape": 0.35,
+    "in_family_majority": 0.35,
+    "last_word": 0.167,
+    "length": 0.337,
+    "n": 300,
+    "noun": 0.337,
+    "noun_class": 0.337
+   },
+   "F2_stacked_negation_interjection": {
+    "adjective": 0.48,
+    "class_x_firstword": 0.48,
+    "class_x_lang": 0.48,
+    "frame_shape": 0.52,
+    "in_family_majority": 0.52,
+    "last_word": 0.0,
+    "length": 0.48,
+    "n": 300,
+    "noun": 0.48,
+    "noun_class": 0.48
+   },
+   "F3a_context_unseen_nouns": {
+    "adjective": 0.5,
+    "class_x_firstword": 0.5,
+    "class_x_lang": 0.5,
+    "frame_shape": 0.5,
+    "in_family_majority": 0.5,
+    "last_word": 0.5,
+    "length": 0.35,
+    "n": 160,
+    "noun": 0.5,
+    "noun_class": 0.5
+   },
+   "F3b_context_unseen_adjectives_synonym": {
+    "adjective": 0.5,
+    "class_x_firstword": 0.5,
+    "class_x_lang": 0.5,
+    "frame_shape": 0.5,
+    "in_family_majority": 0.5,
+    "last_word": 0.5,
+    "length": 0.343,
+    "n": 280,
+    "noun": 0.5,
+    "noun_class": 0.5
+   },
+   "F3c_context_both_unseen": {
+    "adjective": 0.5,
+    "class_x_firstword": 0.5,
+    "class_x_lang": 0.5,
+    "frame_shape": 0.5,
+    "in_family_majority": 0.5,
+    "last_word": 0.5,
+    "length": 0.35,
+    "n": 160,
+    "noun": 0.5,
+    "noun_class": 0.5
+   }
+  }
+ },
+ "violations": []
+}

@@ -1,0 +1,24 @@
+{
+ "corpus": "bltlab/lr-sum eng validation",
+ "file_sha256": "a1952d57879f7e22d0fd986cbf52aedb7d68ff3fb542b8012a5702864a3e3e0c",
+ "n_docs": 600,
+ "note": "synthetisches dev-Modell ohne Anpassung an Realtext; Messung, keine Qualifikation",
+ "oracle_sentence_position": {
+  "median_pos": 5,
+  "share_first_3": 0.318,
+  "share_first_sentence": 0.15
+ },
+ "reference": {
+  "median_doc_sentences": 22.0,
+  "median_words": 23.0,
+  "novel_unigram_rate_mean": 0.208
+ },
+ "rouge1_f_mean": {
+  "dev_model": 0.1792,
+  "dev_model_no_position": 0.1808,
+  "lead2": 0.2296,
+  "oracle": 0.4503,
+  "textrank": 0.2095
+ },
+ "skipped": 0
+}

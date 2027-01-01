@@ -1,0 +1,69 @@
+{
+ "stage": "prep",
+ "date": "2026-12-12",
+ "raw": {
+  "train": 4794,
+  "validation": 747,
+  "test": 1051
+ },
+ "removed": {
+  "train:exact_judgement_vs_train": 242,
+  "validation:exact_judgement_vs_train": 15,
+  "validation:exact_judgement_vs_validation": 111,
+  "test:exact_judgement_vs_test": 37,
+  "test:exact_judgement_vs_train": 3
+ },
+ "kept": {
+  "train": 4552,
+  "validation": 621,
+  "test": 1011
+ },
+ "kept_by_court": {
+  "train": {
+   "Bundesarbeitsgericht": 117,
+   "Bundesfinanzhof": 568,
+   "Bundesgerichtshof": 1699,
+   "Bundessozialgericht": 64,
+   "Bundesverfassungsgericht": 1280,
+   "Bundesverwaltungsgericht": 824
+  },
+  "validation": {
+   "Bundesarbeitsgericht": 30,
+   "Bundesfinanzhof": 59,
+   "Bundesgerichtshof": 172,
+   "Bundessozialgericht": 10,
+   "Bundesverfassungsgericht": 193,
+   "Bundesverwaltungsgericht": 157
+  },
+  "test": {
+   "Bundesarbeitsgericht": 31,
+   "Bundesfinanzhof": 133,
+   "Bundesgerichtshof": 348,
+   "Bundessozialgericht": 18,
+   "Bundesverfassungsgericht": 305,
+   "Bundesverwaltungsgericht": 176
+  }
+ },
+ "usable": {
+  "train": 1498,
+  "validation": 620,
+  "test": 1005
+ },
+ "sentences_per_doc_median": {
+  "train": 118.0,
+  "validation": 113.0,
+  "test": 109.0
+ },
+ "ref_words_median": {
+  "train": 470.0,
+  "validation": 519.0,
+  "test": 592.0
+ },
+ "oracle_size_mean": {
+  "train": 4.993324432576769,
+  "validation": 4.995161290322581,
+  "test": 4.988059701492538
+ },
+ "ids_disjoint": true,
+ "elapsed_s": 88.0
+}

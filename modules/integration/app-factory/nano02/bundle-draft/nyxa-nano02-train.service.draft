@@ -1,0 +1,35 @@
+# ENTWURF, NICHT INSTALLIERT, NICHT EINGEREICHT. Einmal-Unit (Type=oneshot), nur per Admin-Bundle + Passkey installierbar.
+[Unit]
+Description=NYXA nano.02 CPU pilot (synthetic data, 1 thread, no network, isolated output)
+[Service]
+Type=oneshot
+DynamicUser=yes
+# Eingabe: gepinnte Skripte, schreibgeschuetzt, Hash wird vor dem Start geprueft (ExecCondition)
+ExecCondition=/bin/sh -c 'echo "cc0abc982b3f90dd39dcd291d3e1a600e6296038bfdcfbe6adfe034e0cc43a8d  /opt/nyxa-nano02/nano02.py" | sha256sum -c -'
+ExecStart=/usr/bin/python3 -I /opt/nyxa-nano02/nano02.py --out %S/nyxa-nano02/run-%i --seed 1
+StateDirectory=nyxa-nano02
+Environment=OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+MemoryMax=256M
+MemorySwapMax=0
+CPUQuota=100%
+TasksMax=8
+RuntimeMaxSec=900
+TimeoutStartSec=900
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @debug @module @reboot @swap @raw-io
+UMask=0077
+InaccessiblePaths=-/root -/home -/etc/nyxa -/opt/nyxa -/var/lib/nyxa-mobile-gateway -/run/docker.sock

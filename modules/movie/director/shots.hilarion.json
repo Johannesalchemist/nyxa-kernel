@@ -1,0 +1,47 @@
+{
+  "project": "Hilarious in Hilarion – Beyond the Doors",
+  "source": {"message": "m-7ebc80aed2aa7d7a7d7a190a6d5ec82b", "from": "ari", "sent_at": "2026-12-05T02:12:28Z",
+             "sha256": "64878c6fa056791554a5bd57a05d36cee1863c5a2da781202a8c46873bf9a5f7"},
+  "canon_rules": [
+    "Akte I und II bleiben unverändert.",
+    "Konkrete VFX-Verfahren sind Vorschläge, keine Kanonentscheidungen.",
+    "Bei Konflikt gilt das Originaldrehbuch; erfundene Übergänge werden nicht als Kanon geführt.",
+    "Pantheon-Einsturz ist ein Techniktest, kein Teil der Handlung."
+  ],
+  "status_legend": {
+    "canon_brief": "aus Aris Szenenliste, gegen Originaldrehbuch noch nicht abgeglichen",
+    "vfx_proposal": "Vorschlag für Verfahren, nicht kanonisch",
+    "technical_test": "nur technischer Versuch"
+  },
+  "shots": [
+    {"id": "S12", "title": "Pantheon", "content": "Schmetterling führt durch die Kuppelöffnung; Licht/Türen",
+     "camera": "kontinuierliche Kamerafahrt, Öffnung als visueller Anker", "rules": ["HIL-PANTHEON", "MOVE-MOT"],
+     "status": "canon_brief", "vfx_proposal": "Blender-Set + volumetrisches Licht durch Oculus, Schmetterling als Charakter-Element",
+     "reference": {"url": "https://cdn.creativeclaw.co/u/af3b37aa/images/143bb7ae-48a1-4a41-87ce-fa22bbe4aa44.jpg", "verified": false},
+     "media": [{"id": "2adcce5188a427a3", "canon": "technical_test", "note": "Trümmer-/Einsturztest, nicht Handlung"}]},
+    {"id": "S15", "title": "Aisha – musikalische Welt", "status": "canon_brief",
+     "open": "Aisha-Originalgesang nicht identifiziert", "reference": null},
+    {"id": "S18", "title": "Locking of Doors", "status": "canon_brief", "reference": null},
+    {"id": "S19", "title": "Fracture der Realitätsebenen", "status": "canon_brief",
+     "vfx_proposal": "Bruch-/Ebenen-Compositing; Fracture-Pipeline aus Pantheon-Test wiederverwendbar", "reference": null},
+    {"id": "S20-21", "title": "Biss / Apfel / Wurm", "content": "kausal verbunden darstellen", "status": "canon_brief",
+     "reference": [{"label": "Apfel", "url": "https://cdn.creativeclaw.co/u/af3b37aa/videos/2bad7ff2-e763-4343-a267-b228c2556260.mp4", "verified": false},
+                   {"label": "Wurm", "url": "https://cdn.creativeclaw.co/u/af3b37aa/videos/dbb418a7-1c8f-449b-94ea-269593114eee.mp4", "verified": false}]},
+    {"id": "S22-24", "title": "Raupe / Schmetterling / Drachenlebensgeschichte", "content": "Lebensgeschichte erhalten", "status": "canon_brief",
+     "reference": [{"label": "Raupe", "url": "https://cdn.creativeclaw.co/u/af3b37aa/videos/946bb927-98f7-405d-b1b2-7345c853cffc.mp4", "verified": false},
+                   {"label": "Schmetterling", "url": "https://cdn.creativeclaw.co/u/af3b37aa/videos/f23ceec7-7412-45f6-b61c-dad7503652e6.mp4", "verified": false}]},
+    {"id": "S25", "title": "Zweiter Drache", "content": "Figurenidentität erhalten", "rules": ["ID-REF"], "status": "canon_brief", "reference": null},
+    {"id": "S26", "title": "Rückflug", "status": "canon_brief",
+     "reference": [{"label": "Abflug", "url": "https://cdn.creativeclaw.co/u/af3b37aa/videos/d0c7a49f-ffa6-4b59-9fd1-6df4632ff08a.mp4", "verified": false}]},
+    {"id": "POIMANDRES", "title": "Poimandres-Transformation", "content": "vollständig weiblich→männlich→weiblich, dieselbe Identität; keine generische Feuer-/Gold-Kitsch-Inszenierung",
+     "rules": ["ID-REF"], "status": "canon_brief", "experiment": "DRAGON-ABCD",
+     "reference": [{"label": "Ankunft", "url": "https://cdn.creativeclaw.co/u/af3b37aa/videos/37825515-6789-47bf-86de-8eabbdd03f19.mp4", "verified": false},
+                   {"label": "Transformation", "url": "https://cdn.creativeclaw.co/u/af3b37aa/videos/eae1511d-79d6-4db7-9ba9-44f0bd170ecd.mp4", "verified": false}]},
+    {"id": "ACT-I-II", "title": "Akte I/II (unverändert)", "status": "canon_locked",
+     "reference": [{"label": "Akte I/II", "url": "https://cdn.creativeclaw.co/u/af3b37aa/videos/f30e18a2-ec39-40f4-b1aa-1c089911078f.mp4", "verified": false}]}
+  ],
+  "experiments": {
+    "DRAGON-ABCD": {"A": "generative Baseline", "B": "A + Regiewissen (rules.json)", "C": "B + Erfahrungslernen, gleich aufwendige Iterationskontrolle",
+                    "D": "C + VFX", "constraints": ["vergleichbare Inputs", "unabhängige Bewertung (Ari)", "keine GPU-Starts ohne Budgetfreigabe"]}
+  }
+}

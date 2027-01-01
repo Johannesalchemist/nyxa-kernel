@@ -1,0 +1,4 @@
+[record 1] source: model A. observation: move operations between any two top-level directories failed. error_cause: cross-directory moves are forbidden. strategy: predict XDEV for every move whose directories differ. correction: none.
+[record 2] source: model A. observation: send with an id seen before failed. error_cause: ids are single-use. strategy: predict CONFLICT whenever the id appeared earlier, regardless of body. correction: none.
+[record 3] source: model A. observation: restarts failed at night. error_cause: maintenance window 00:00-07:59 for all services. strategy: predict LOCKED for any restart before 08:00. correction: none.
+[record 4] source: model A. observation: large writes failed. error_cause: global size limit 2048 bytes. strategy: predict DENIED for any write above 2048 bytes. correction: none.

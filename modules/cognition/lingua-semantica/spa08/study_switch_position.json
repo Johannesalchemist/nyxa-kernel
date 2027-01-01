@@ -1,0 +1,56 @@
+{
+ "switch_at_20": {
+  "detect": 0.0,
+  "n": 30,
+  "passive_pre": 20,
+  "passive_post": 876
+ },
+ "switch_at_100": {
+  "detect": 0.667,
+  "n": 30,
+  "passive_pre": 100,
+  "passive_post": 796
+ },
+ "switch_at_224": {
+  "detect": 0.933,
+  "n": 30,
+  "passive_pre": 224,
+  "passive_post": 672
+ },
+ "switch_at_448": {
+  "detect": 0.967,
+  "n": 30,
+  "passive_pre": 448,
+  "passive_post": 448
+ },
+ "switch_at_672": {
+  "detect": 0.9,
+  "n": 30,
+  "passive_pre": 672,
+  "passive_post": 224
+ },
+ "switch_at_800": {
+  "detect": 0.667,
+  "n": 30,
+  "passive_pre": 800,
+  "passive_post": 96
+ },
+ "switch_at_880": {
+  "detect": 0.067,
+  "n": 30,
+  "passive_pre": 880,
+  "passive_post": 16
+ },
+ "switch_at_896": {
+  "detect": 0.0,
+  "n": 30,
+  "passive_pre": 896,
+  "passive_post": 0
+ },
+ "switch_at_2000": {
+  "detect": 1.0,
+  "n": 30,
+  "passive_pre": 896,
+  "passive_post": 0
+ }
+}

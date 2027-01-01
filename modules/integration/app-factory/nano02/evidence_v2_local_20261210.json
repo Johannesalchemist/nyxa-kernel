@@ -1,0 +1,97 @@
+{
+ "logreg": {
+  "params": [
+   0.2,
+   6,
+   1e-05
+  ],
+  "runs": [
+   {
+    "val": 1.0,
+    "blind": 1.0,
+    "blind_never": 0.0
+   },
+   {
+    "val": 1.0,
+    "blind": 1.0,
+    "blind_never": 0.0
+   },
+   {
+    "val": 0.9932,
+    "blind": 1.0,
+    "blind_never": 0.0
+   },
+   {
+    "val": 0.9931,
+    "blind": 1.0,
+    "blind_never": 0.0
+   },
+   {
+    "val": 1.0,
+    "blind": 1.0,
+    "blind_never": 0.0
+   }
+  ]
+ },
+ "hybrid": {
+  "params": [
+   0.05,
+   6,
+   1e-05
+  ],
+  "runs": [
+   {
+    "val": 1.0,
+    "blind": 1.0,
+    "blind_never": 0.0
+   },
+   {
+    "val": 1.0,
+    "blind": 1.0,
+    "blind_never": 0.0
+   },
+   {
+    "val": 1.0,
+    "blind": 1.0,
+    "blind_never": 0.0
+   },
+   {
+    "val": 1.0,
+    "blind": 1.0,
+    "blind_never": 0.0
+   },
+   {
+    "val": 1.0,
+    "blind": 1.0,
+    "blind_never": 0.0
+   }
+  ]
+ },
+ "rules": [
+  {
+   "rule": 0.7984,
+   "rule_neg": 1.0,
+   "never_acc_rule_neg": 0.0
+  },
+  {
+   "rule": 0.8076,
+   "rule_neg": 1.0,
+   "never_acc_rule_neg": 0.0
+  },
+  {
+   "rule": 0.8167,
+   "rule_neg": 1.0,
+   "never_acc_rule_neg": 0.0
+  },
+  {
+   "rule": 0.8076,
+   "rule_neg": 1.0,
+   "never_acc_rule_neg": 0.0
+  },
+  {
+   "rule": 0.8356,
+   "rule_neg": 1.0,
+   "never_acc_rule_neg": 0.0
+  }
+ ]
+}

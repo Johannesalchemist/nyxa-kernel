@@ -1,0 +1,168 @@
+{
+ "best_by_val": {
+  "lr": 0.05,
+  "epochs": 6,
+  "l2": 1e-05
+ },
+ "seeds": {
+  "1": {
+   "val_f1": 1.0,
+   "subsets": {
+    "test": {
+     "logreg": 1.0,
+     "rule": 1.0,
+     "rule_neg": 1.0
+    },
+    "ho_unseen": {
+     "logreg": 0.2818,
+     "rule": 0.1667,
+     "rule_neg": 0.1667
+    },
+    "ho_negation": {
+     "logreg": 0.2206,
+     "rule": 0.2206,
+     "rule_neg": 1.0
+    },
+    "ho_mixed": {
+     "logreg": 0.3333,
+     "rule": 0.6667,
+     "rule_neg": 0.6667
+    }
+   },
+   "confusion_ho_unseen_logreg": {
+    "neg": {
+     "neg": 6,
+     "neu": 26,
+     "pos": 16
+    },
+    "neu": {
+     "neg": 4,
+     "neu": 21,
+     "pos": 23
+    },
+    "pos": {
+     "neg": 6,
+     "neu": 26,
+     "pos": 16
+    }
+   },
+   "confusion_ho_negation_logreg": {
+    "neg": {
+     "neg": 0,
+     "neu": 0,
+     "pos": 45
+    },
+    "neu": {
+     "neg": 45,
+     "neu": 0,
+     "pos": 0
+    },
+    "pos": {
+     "neg": 0,
+     "neu": 0,
+     "pos": 44
+    }
+   }
+  },
+  "2": {
+   "val_f1": 1.0,
+   "subsets": {
+    "test": {
+     "logreg": 1.0,
+     "rule": 1.0,
+     "rule_neg": 1.0
+    },
+    "ho_unseen": {
+     "logreg": 0.2115,
+     "rule": 0.1667,
+     "rule_neg": 0.1667
+    },
+    "ho_negation": {
+     "logreg": 0.2206,
+     "rule": 0.2206,
+     "rule_neg": 1.0
+    },
+    "ho_mixed": {
+     "logreg": 0.3333,
+     "rule": 0.6667,
+     "rule_neg": 0.6667
+    }
+   }
+  },
+  "3": {
+   "val_f1": 1.0,
+   "subsets": {
+    "test": {
+     "logreg": 1.0,
+     "rule": 1.0,
+     "rule_neg": 1.0
+    },
+    "ho_unseen": {
+     "logreg": 0.1675,
+     "rule": 0.1667,
+     "rule_neg": 0.1667
+    },
+    "ho_negation": {
+     "logreg": 0.2206,
+     "rule": 0.2206,
+     "rule_neg": 1.0
+    },
+    "ho_mixed": {
+     "logreg": 0.3333,
+     "rule": 0.6667,
+     "rule_neg": 0.6667
+    }
+   }
+  },
+  "4": {
+   "val_f1": 1.0,
+   "subsets": {
+    "test": {
+     "logreg": 1.0,
+     "rule": 1.0,
+     "rule_neg": 1.0
+    },
+    "ho_unseen": {
+     "logreg": 0.1892,
+     "rule": 0.1667,
+     "rule_neg": 0.1667
+    },
+    "ho_negation": {
+     "logreg": 0.2206,
+     "rule": 0.2206,
+     "rule_neg": 1.0
+    },
+    "ho_mixed": {
+     "logreg": 0.3333,
+     "rule": 0.6667,
+     "rule_neg": 0.6667
+    }
+   }
+  },
+  "5": {
+   "val_f1": 1.0,
+   "subsets": {
+    "test": {
+     "logreg": 1.0,
+     "rule": 1.0,
+     "rule_neg": 1.0
+    },
+    "ho_unseen": {
+     "logreg": 0.1896,
+     "rule": 0.1667,
+     "rule_neg": 0.1667
+    },
+    "ho_negation": {
+     "logreg": 0.2206,
+     "rule": 0.2206,
+     "rule_neg": 1.0
+    },
+    "ho_mixed": {
+     "logreg": 0.3333,
+     "rule": 0.6667,
+     "rule_neg": 0.6667
+    }
+   }
+  }
+ }
+}

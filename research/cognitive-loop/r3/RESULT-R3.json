@@ -1,0 +1,63 @@
+{
+ "completeItems": 30,
+ "missingRuns": [
+  "trap/ADAPT",
+  "srcswap/STATIC",
+  "undersupply/RANDOM",
+  "undersupply/META"
+ ],
+ "learned": {
+  "acc": 0.7667,
+  "falseAlarm": 0.3333
+ },
+ "trainBest": {
+  "cond": "META",
+  "acc": 0.7667,
+  "falseAlarm": 0.3333
+ },
+ "wins": 0,
+ "losses": 0,
+ "self": {
+  "brier": 0.2089,
+  "brierClimatologyFixedInAdvance": 0.2222,
+  "skill": 0.0601,
+  "brierModelSelfConfidence": 0.2331,
+  "storeScore": {
+   "batchId": "R3-404",
+   "seal": "ea2515faffc714acaa9352c89b5133037064f3cfd5c9d466ea122f6f7bcfec7f",
+   "n": 480,
+   "unscored": 120,
+   "brier": 0.2089,
+   "brierClimatology": 0.2222,
+   "skill": 0.0601,
+   "ece": 0.0503,
+   "calibration": [
+    {
+     "bin": 2,
+     "n": 132,
+     "predicted": 0.538,
+     "observed": 0.477
+    },
+    {
+     "bin": 3,
+     "n": 288,
+     "predicted": 0.684,
+     "observed": 0.729
+    },
+    {
+     "bin": 4,
+     "n": 60,
+     "predicted": 0.837,
+     "observed": 0.783
+    }
+   ],
+   "scorer": "evaluator:acf-truth"
+  }
+ },
+ "criteria": {
+  "P1": false,
+  "P2": true,
+  "P3": true
+ },
+ "chain": true
+}

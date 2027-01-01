@@ -1,0 +1,159 @@
+{
+ "baseline": {
+  "dev_gates_seed11": {
+   "G1": true,
+   "G2": true,
+   "G3": false
+  },
+  "info": "Programm-interne Baselines (Regel/Gazetteer/Muster/Tabelle) in den vorregistrierten Gates enthalten"
+ },
+ "commit": "fb70bf1dc2de0d7ddcae89b86305085c29c0ee5c",
+ "dataset_passport_sha256": "083fa9c2fb972dcc7b48e1a3bb138f0cc608b7ce3578e5bce06636d85b5d680e",
+ "epistemic_status": "ENTWICKLUNGSNACHWEIS (nicht von Codex reproduziert)",
+ "gates_digest": "fcb8f7e40ab086d1ae2bb9d8abac0026fc416c9474a37119be8d759db8277e13",
+ "job_digest": "648c9b1dfd042871e98558ee2f3f190f3fe141a50db4b635bd41b69b28ca27cd",
+ "job_id": "648c9b1dfd042871",
+ "method": "statistical",
+ "metrics": {
+  "dataset_check_covers_training_data": 0,
+  "holdout_leakage_checked": 0,
+  "independent_holdout": 0,
+  "monotone_all": 1,
+  "per_seed_gates": {
+   "51": {
+    "G1": true,
+    "G2": true,
+    "G3": false
+   },
+   "52": {
+    "G1": true,
+    "G2": true,
+    "G3": false
+   },
+   "53": {
+    "G1": true,
+    "G2": true,
+    "G3": false
+   }
+  },
+  "pii_findings": 0,
+  "pii_pattern_excluded_synthetic_positives": 54,
+  "prog.G1": 1,
+  "prog.G2": 1,
+  "prog.G3": 0,
+  "prog.pass_fraction": 0.667,
+  "repro_match": 1,
+  "train_cpu_s": 0.05
+ },
+ "model_sha256": "cd4e6c3d73f9ba997092b4c9cf71b1e77f59e19decc6d1ecb78331ce728d2d73",
+ "production": "NO-GO",
+ "qualification": "NONE (Pipeline-Test)",
+ "resources": {
+  "backend": "cpu_local",
+  "cpu_s": 2.07,
+  "extra_peak_rss_mib": 5.2,
+  "limits": {
+   "cost_usd": 0.0,
+   "extra_mem_mib": 256,
+   "gpu": false,
+   "max_seconds": 900,
+   "threads": 1,
+   "workers": 1
+  },
+  "threads": 1,
+  "wall_s": 2.08
+ },
+ "schema": "unt-evidence-passport-v1",
+ "slot": "nano.06",
+ "verdict": {
+  "failed": [
+   "prog_G3_all_fresh_seeds",
+   "independent_holdout",
+   "holdout_leakage_checked",
+   "confidence_calibration"
+  ],
+  "gates": [
+   {
+    "class": "holdout_generalization",
+    "detail": "1 >= 1",
+    "id": "prog_G1_all_fresh_seeds",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "1 >= 1",
+    "id": "prog_G2_all_fresh_seeds",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "baseline",
+    "detail": "0 >= 1",
+    "id": "prog_G3_all_fresh_seeds",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0 >= 1",
+    "id": "independent_holdout",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0 >= 1",
+    "id": "holdout_leakage_checked",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "calibration",
+    "detail": "NOT_MEASURED",
+    "id": "confidence_calibration",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "robustness",
+    "detail": "1 >= 1",
+    "id": "rule_floor_monotone",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "regression",
+    "detail": "NO_PREDECESSOR",
+    "id": "no_regression_prog_pass",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "resources",
+    "detail": "0.05 <= 600",
+    "id": "train_cpu_s",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "privacy",
+    "detail": "0 <= 0",
+    "id": "pii_findings",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "reproducibility",
+    "detail": "1 >= 1",
+    "id": "repro_same_model_sha",
+    "ok": true,
+    "required": true
+   }
+  ],
+  "gates_digest": "fcb8f7e40ab086d1ae2bb9d8abac0026fc416c9474a37119be8d759db8277e13",
+  "missing_gate_classes": [],
+  "verdict": "NOT_QUALIFIED"
+ },
+ "version_id": "1a0b165abb410065be39"
+}

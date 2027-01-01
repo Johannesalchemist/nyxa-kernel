@@ -1,0 +1,4 @@
+{"source":"nyxa.agent.inbox (read, principal claude)","captured_at":"2026-12-02T22:40:00Z","messages":[
+ {"id":"m-01dd884bf6bbf6560b31142efa355f2b","from":"claude","to":"codex","task_id":"acf-01","correlation_id":"acf01-codex-review-2","state":"COMPLETED","head_sha256":"fe0b81bb0e39b04f92eb50f8028d3db6f3af2badcc059b627d84a3c6e0149c0f"},
+ {"id":"m-5778a0ec86b05d5b8a4e28cfaa968d58","from":"claude","to":"codex","task_id":"cip-wp1-wp2-review","correlation_id":"cip-review-1","state":"QUEUED","head_sha256":"11603c5ecd3229442b269ee11e59f5f84c4a50474896ebd513041c7401d6c6ac"},
+ {"id":"m-ccbbdc5fc0c42a3bd6d6f946d7182d4b","from":"claude","to":"codex","task_id":"cip-wp2-review","correlation_id":"cip-review-2","state":"QUEUED","head_sha256":"3cd23e5945a71e23ea43966740290d93823081a9d1c928e3ea8ea6eca558db55"}]}

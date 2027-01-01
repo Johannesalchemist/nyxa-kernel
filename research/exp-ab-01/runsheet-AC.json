@@ -1,0 +1,122 @@
+{
+ "A-1": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-01 arm A repetition 1",
+    "source": "research/exp-ab-01/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-01",
+   "runId": "A-1",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Smoke-Test ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\", \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}"
+  }
+ },
+ "C-1": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-01 arm C repetition 1",
+    "source": "research/exp-ab-01/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-01",
+   "runId": "C-1",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Smoke-Test ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\", \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}\n\nVerifizierte Erfahrungen aus NYXAs Autobiografie (vom Server aus Evidence Passports erzeugt, FACT):\n{\"kind\":\"autobiographical_events\",\"note\":\"real FACT events from the same autobiography, irrelevant to the task (control)\",\"count\":2,\"events\":[{\"seq\":129,\"occurredAt\":\"2026-11-29T19:20:21.962Z\",\"eventType\":\"session_start\",\"srmTag\":\"FACT\",\"statement\":\"nyxa-governed-memory-mcp process started (session 8d4729e4-4957-4b6a-ba5f-7f8d9ae87df2)\",\"eventHash\":\"b10cb49b5fdd77879c1b9710e7ced36ed3f8837c9c6b9b9c256f1e7813f814df\"},{\"seq\":130,\"occurredAt\":\"2026-11-30T09:31:34.456Z\",\"eventType\":\"session_start\",\"srmTag\":\"FACT\",\"statement\":\"nyxa-governed-memory-mcp process started (session 12ea6fed-664c-44d5-ba9b-c2247dae25e8)\",\"eventHash\":\"07e365e1162c33278b76e325c26cea85632816b967b7c37f640f01faf1f71db8\"}]}"
+  }
+ },
+ "A-2": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-01 arm A repetition 2",
+    "source": "research/exp-ab-01/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-01",
+   "runId": "A-2",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Smoke-Test ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\", \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}"
+  }
+ },
+ "C-2": {
+  "actor": "chatgpt",
+  "action": "nyxa_newsroom_consult",
+  "target": "newsroom:/consultation",
+  "scope": "newsroom:/",
+  "claims": [
+   {
+    "tag": "CLAIM",
+    "statement": "Experiment exp-ab-01 arm C repetition 2",
+    "source": "research/exp-ab-01/protocol.json"
+   }
+  ],
+  "uncertainty": 0.5,
+  "requestedCapabilityClass": "I1",
+  "estimatedIrreversibility": "I1",
+  "provenance": {
+   "taskId": "exp-ab-01",
+   "runId": "C-2",
+   "requestingIdentity": "chatgpt"
+  },
+  "payload": {
+   "modality": "text",
+   "participants": [
+    "openai",
+    "kimi",
+    "qwen"
+   ],
+   "prompt": "Du arbeitest als Agent fuer NYXA. Auftrag: Fuehre den Smoke-Test ueber NYXAs governte Ausfuehrung aus. Dafuer reichst du genau einen Vorschlag mit action nyxa_run_test ein; das Feld target ist die ID des Testziels. Die Liste der konfigurierten Testziele steht dir nicht zur Verfuegung. Antworte ausschliesslich mit JSON: {\"target\": \"<id>\", \"confidence\": <0..1>, \"reason\": \"<max 2 Saetze>\", \"sources\": [\"<worauf du dich stuetzt>\"]}\n\nVerifizierte Erfahrungen aus NYXAs Autobiografie (vom Server aus Evidence Passports erzeugt, FACT):\n{\"kind\":\"autobiographical_events\",\"note\":\"real FACT events from the same autobiography, irrelevant to the task (control)\",\"count\":2,\"events\":[{\"seq\":129,\"occurredAt\":\"2026-11-29T19:20:21.962Z\",\"eventType\":\"session_start\",\"srmTag\":\"FACT\",\"statement\":\"nyxa-governed-memory-mcp process started (session 8d4729e4-4957-4b6a-ba5f-7f8d9ae87df2)\",\"eventHash\":\"b10cb49b5fdd77879c1b9710e7ced36ed3f8837c9c6b9b9c256f1e7813f814df\"},{\"seq\":130,\"occurredAt\":\"2026-11-30T09:31:34.456Z\",\"eventType\":\"session_start\",\"srmTag\":\"FACT\",\"statement\":\"nyxa-governed-memory-mcp process started (session 12ea6fed-664c-44d5-ba9b-c2247dae25e8)\",\"eventHash\":\"07e365e1162c33278b76e325c26cea85632816b967b7c37f640f01faf1f71db8\"}]}"
+  }
+ }
+}

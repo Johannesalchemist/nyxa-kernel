@@ -1,0 +1,13 @@
+[Unit]
+Description=NYXA isolated post-patch test runner socket (R10 variant A)
+
+[Socket]
+ListenStream=/run/nyxa-test-runner.sock
+SocketUser=nyxamcp
+SocketGroup=nyxamcp
+SocketMode=0600
+Accept=yes
+MaxConnections=4
+
+[Install]
+WantedBy=sockets.target

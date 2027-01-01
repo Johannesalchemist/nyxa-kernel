@@ -1,0 +1,730 @@
+{
+ "peak_rss_mib": 17.3,
+ "script_sha256": "f7ef81909a324c9e7e802c1b35a406ca8a3a32d295bcf7b53058e6e0db7fab8b",
+ "slots": {
+  "nano.07": {
+   "gates_all_seeds": {
+    "G1": true,
+    "G2": true,
+    "G3": false,
+    "G4": true
+   },
+   "seed11": {
+    "cpu_s_total": 0.36,
+    "gates": {
+     "G1": true,
+     "G2": true,
+     "G3": false,
+     "G4": true
+    },
+    "perceptron_train_cpu_s": 0.11,
+    "results": {
+     "POOLED_adversarial": {
+      "perceptron": {
+       "acc_answered": 0.241,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 340,
+       "n_answered": 340,
+       "n_wrong": 258
+      },
+      "table_v2": {
+       "acc_answered": 0.662,
+       "coverage": 0.444,
+       "fallback_rate": 0.556,
+       "n": 340,
+       "n_answered": 151,
+       "n_wrong": 51
+      }
+     },
+     "idiom": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 60,
+       "n_answered": 60,
+       "n_wrong": 60
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.533,
+       "fallback_rate": 0.467,
+       "n": 60,
+       "n_answered": 32,
+       "n_wrong": 32
+      }
+     },
+     "mention": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 60,
+       "n_answered": 60,
+       "n_wrong": 60
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      }
+     },
+     "multi": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 60,
+       "n_answered": 60,
+       "n_wrong": 60
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      }
+     },
+     "negation": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 60,
+       "n_answered": 60,
+       "n_wrong": 60
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.317,
+       "fallback_rate": 0.683,
+       "n": 60,
+       "n_answered": 19,
+       "n_wrong": 19
+      }
+     },
+     "new_frames_kw": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 100,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.82,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 100,
+       "n_answered": 100,
+       "n_wrong": 18
+      },
+      "table_v2": {
+       "acc_answered": 1.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 100,
+       "n_answered": 100,
+       "n_wrong": 0
+      }
+     },
+     "ood": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 100,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 100,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 100,
+       "n_answered": 0,
+       "n_wrong": 0
+      }
+     },
+     "para_nokw": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 80,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.1,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 80,
+       "n_answered": 80,
+       "n_wrong": 72
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 80,
+       "n_answered": 0,
+       "n_wrong": 0
+      }
+     },
+     "seen": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 200,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 1.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 200,
+       "n_answered": 200,
+       "n_wrong": 0
+      },
+      "table_v2": {
+       "acc_answered": 1.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 200,
+       "n_answered": 200,
+       "n_wrong": 0
+      }
+     }
+    }
+   },
+   "seed12": {
+    "cpu_s_total": 0.36,
+    "gates": {
+     "G1": true,
+     "G2": true,
+     "G3": false,
+     "G4": true
+    },
+    "perceptron_train_cpu_s": 0.11,
+    "results": {
+     "POOLED_adversarial": {
+      "perceptron": {
+       "acc_answered": 0.256,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 340,
+       "n_answered": 340,
+       "n_wrong": 253
+      },
+      "table_v2": {
+       "acc_answered": 0.645,
+       "coverage": 0.456,
+       "fallback_rate": 0.544,
+       "n": 340,
+       "n_answered": 155,
+       "n_wrong": 55
+      }
+     },
+     "idiom": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 60,
+       "n_answered": 60,
+       "n_wrong": 60
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.4,
+       "fallback_rate": 0.6,
+       "n": 60,
+       "n_answered": 24,
+       "n_wrong": 24
+      }
+     },
+     "mention": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 60,
+       "n_answered": 60,
+       "n_wrong": 60
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      }
+     },
+     "multi": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 60,
+       "n_answered": 60,
+       "n_wrong": 60
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      }
+     },
+     "negation": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 60,
+       "n_answered": 60,
+       "n_wrong": 60
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.517,
+       "fallback_rate": 0.483,
+       "n": 60,
+       "n_answered": 31,
+       "n_wrong": 31
+      }
+     },
+     "new_frames_kw": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 100,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.87,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 100,
+       "n_answered": 100,
+       "n_wrong": 13
+      },
+      "table_v2": {
+       "acc_answered": 1.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 100,
+       "n_answered": 100,
+       "n_wrong": 0
+      }
+     },
+     "ood": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 100,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 100,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 100,
+       "n_answered": 0,
+       "n_wrong": 0
+      }
+     },
+     "para_nokw": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 80,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.71,
+       "coverage": 0.775,
+       "fallback_rate": 0.225,
+       "n": 80,
+       "n_answered": 62,
+       "n_wrong": 18
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 80,
+       "n_answered": 0,
+       "n_wrong": 0
+      }
+     },
+     "seen": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 200,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 1.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 200,
+       "n_answered": 200,
+       "n_wrong": 0
+      },
+      "table_v2": {
+       "acc_answered": 1.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 200,
+       "n_answered": 200,
+       "n_wrong": 0
+      }
+     }
+    }
+   },
+   "seed13": {
+    "cpu_s_total": 0.37,
+    "gates": {
+     "G1": true,
+     "G2": true,
+     "G3": false,
+     "G4": true
+    },
+    "perceptron_train_cpu_s": 0.11,
+    "results": {
+     "POOLED_adversarial": {
+      "perceptron": {
+       "acc_answered": 0.225,
+       "coverage": 0.968,
+       "fallback_rate": 0.032,
+       "n": 340,
+       "n_answered": 329,
+       "n_wrong": 255
+      },
+      "table_v2": {
+       "acc_answered": 0.637,
+       "coverage": 0.462,
+       "fallback_rate": 0.538,
+       "n": 340,
+       "n_answered": 157,
+       "n_wrong": 57
+      }
+     },
+     "idiom": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 60,
+       "n_answered": 60,
+       "n_wrong": 60
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.55,
+       "fallback_rate": 0.45,
+       "n": 60,
+       "n_answered": 33,
+       "n_wrong": 33
+      }
+     },
+     "mention": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.0,
+       "coverage": 0.817,
+       "fallback_rate": 0.183,
+       "n": 60,
+       "n_answered": 49,
+       "n_wrong": 49
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      }
+     },
+     "multi": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 60,
+       "n_answered": 60,
+       "n_wrong": 60
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      }
+     },
+     "negation": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 60,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 60,
+       "n_answered": 60,
+       "n_wrong": 60
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.4,
+       "fallback_rate": 0.6,
+       "n": 60,
+       "n_answered": 24,
+       "n_wrong": 24
+      }
+     },
+     "new_frames_kw": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 100,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.74,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 100,
+       "n_answered": 100,
+       "n_wrong": 26
+      },
+      "table_v2": {
+       "acc_answered": 1.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 100,
+       "n_answered": 100,
+       "n_wrong": 0
+      }
+     },
+     "ood": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 100,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 100,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 100,
+       "n_answered": 0,
+       "n_wrong": 0
+      }
+     },
+     "para_nokw": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 80,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 0.038,
+       "coverage": 0.662,
+       "fallback_rate": 0.338,
+       "n": 80,
+       "n_answered": 53,
+       "n_wrong": 51
+      },
+      "table_v2": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 80,
+       "n_answered": 0,
+       "n_wrong": 0
+      }
+     },
+     "seen": {
+      "majority": {
+       "acc_answered": 0.0,
+       "coverage": 0.0,
+       "fallback_rate": 1.0,
+       "n": 200,
+       "n_answered": 0,
+       "n_wrong": 0
+      },
+      "perceptron": {
+       "acc_answered": 1.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 200,
+       "n_answered": 200,
+       "n_wrong": 0
+      },
+      "table_v2": {
+       "acc_answered": 1.0,
+       "coverage": 1.0,
+       "fallback_rate": 0.0,
+       "n": 200,
+       "n_answered": 200,
+       "n_wrong": 0
+      }
+     }
+    }
+   },
+   "status": "NOT_QUALIFIED"
+  }
+ },
+ "synthetic_only": true
+}

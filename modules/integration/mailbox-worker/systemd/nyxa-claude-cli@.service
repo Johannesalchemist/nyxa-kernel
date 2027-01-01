@@ -1,0 +1,54 @@
+[Unit]
+Description=NYXA Claude CLI sandbox (own UID; prompt on stdin, one JSON line on stdout; no spool, no network, no credential)
+Requires=nyxa-claude-proxy.service
+After=nyxa-claude-proxy.service
+[Service]
+Type=simple
+User=nyxa-claude-cli
+Group=nyxa-claude-cli
+SupplementaryGroups=nyxa-claude-proxy
+ExecStart=/usr/bin/node /opt/nyxa-mailbox-worker/cliSandbox.mjs
+StandardInput=socket
+StandardOutput=socket
+# stderr of the sandbox is never journaled (it could carry model output); the CLI's own stderr is scanned and bounded in-process
+StandardError=null
+RuntimeMaxSec=1900
+KillMode=control-group
+MemoryMax=2G
+TasksMax=256
+CPUQuota=150%
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProcSubset=pid
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @debug @module @reboot @swap @raw-io @cpu-emulation @obsolete
+UMask=0077
+# no spool, no results, no credentials, no homes: only the proxy socket and the CLI binary
+TemporaryFileSystem=/var/lib:ro
+TemporaryFileSystem=/run:ro
+TemporaryFileSystem=/home:ro
+BindPaths=/run/nyxa-claude-proxy
+InaccessiblePaths=-/opt/nyxa -/etc/nyxa -/etc/nyxa-agent-channels.json -/opt/nyxa-governed-memory-mcp-runtime -/opt/nyxa-governed-memory-mcp -/opt/nyxa-claude-mcp-bridge -/opt/tunnel-client -/root
+# network: own namespace; loopback forwarder to the proxy socket only
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressAllow=localhost
+IPAddressDeny=any

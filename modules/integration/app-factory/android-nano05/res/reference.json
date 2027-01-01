@@ -1,0 +1,257 @@
+{
+ "weights_sha256": "37208611651d16039510935215c7b1cd79e243b3fc727f92765bb92f09c57a95",
+ "cases": [
+  {
+   "text": "lecture friend friend good small friend",
+   "expect": "en",
+   "lang": "en",
+   "margin": 172.4469
+  },
+  {
+   "text": "sagte für groß klein für für",
+   "expect": "de",
+   "lang": "de",
+   "margin": 179.2979
+  },
+  {
+   "text": "servicio pequeño ciudad malo la pequeño",
+   "expect": "es",
+   "lang": "es",
+   "margin": 244.7384
+  },
+  {
+   "text": "très la repas rapport était la",
+   "expect": "fr",
+   "lang": "fr",
+   "margin": 148.3777
+  },
+  {
+   "text": "that a always service is a",
+   "expect": "en",
+   "lang": "en",
+   "margin": 117.1243
+  },
+  {
+   "text": "sagte zu war",
+   "expect": "de",
+   "lang": "de",
+   "margin": 70.8626
+  },
+  {
+   "text": "tiempo agua el",
+   "expect": "es",
+   "lang": "es",
+   "margin": 84.9963
+  },
+  {
+   "text": "temps gens maison mauvais outil gens",
+   "expect": "fr",
+   "lang": "fr",
+   "margin": 211.1194
+  },
+  {
+   "text": "is a and of that a",
+   "expect": "en",
+   "lang": "en",
+   "margin": 86.9745
+  },
+  {
+   "text": "zu der gut",
+   "expect": "de",
+   "lang": "de",
+   "margin": 60.913
+  },
+  {
+   "text": "película el en ciudad fue el",
+   "expect": "es",
+   "lang": "es",
+   "margin": 164.9974
+  },
+  {
+   "text": "les de mauvais",
+   "expect": "fr",
+   "lang": "fr",
+   "margin": 78.5985
+  },
+  {
+   "text": "is never great",
+   "expect": "en",
+   "lang": "en",
+   "margin": 64.8515
+  },
+  {
+   "text": "immer wirklich",
+   "expect": "de",
+   "lang": "de",
+   "margin": 92.7974
+  },
+  {
+   "text": "tiempo gente",
+   "expect": "es",
+   "lang": "es",
+   "margin": 47.0414
+  },
+  {
+   "text": "très matin",
+   "expect": "fr",
+   "lang": "fr",
+   "margin": 59.1505
+  },
+  {
+   "text": "and is of",
+   "expect": "en",
+   "lang": "en",
+   "margin": 37.4097
+  },
+  {
+   "text": "wirklich oft",
+   "expect": "de",
+   "lang": "de",
+   "margin": 69.1397
+  },
+  {
+   "text": "la y",
+   "expect": "es",
+   "lang": "es",
+   "margin": 17.8252
+  },
+  {
+   "text": "pour et",
+   "expect": "fr",
+   "lang": "fr",
+   "margin": 42.4742
+  },
+  {
+   "text": "time with",
+   "expect": "en",
+   "lang": "en",
+   "margin": 42.4568
+  },
+  {
+   "text": "freund film",
+   "expect": "de",
+   "lang": "de",
+   "margin": 44.9239
+  },
+  {
+   "text": "es para tiempo",
+   "expect": "es",
+   "lang": "es",
+   "margin": 36.4363
+  },
+  {
+   "text": "eau en",
+   "expect": "fr",
+   "lang": "fr",
+   "margin": 24.7324
+  },
+  {
+   "text": "lecture weil house",
+   "expect": "en",
+   "lang": "en",
+   "margin": 46.4872
+  },
+  {
+   "text": "immer muy bericht",
+   "expect": "de",
+   "lang": "de",
+   "margin": 54.9687
+  },
+  {
+   "text": "amigo de tiempo",
+   "expect": "es",
+   "lang": "es",
+   "margin": 64.7436
+  },
+  {
+   "text": "rapport service le die temps service",
+   "expect": "fr",
+   "lang": "fr",
+   "margin": 89.5956
+  },
+  {
+   "text": "que really to time water really",
+   "expect": "en",
+   "lang": "en",
+   "margin": 123.1935
+  },
+  {
+   "text": "toll zu good morgen mit zu",
+   "expect": "de",
+   "lang": "de",
+   "margin": 59.9175
+  },
+  {
+   "text": "gente muy y",
+   "expect": "es",
+   "lang": "es",
+   "margin": 61.651
+  },
+  {
+   "text": "maison repas city",
+   "expect": "fr",
+   "lang": "fr",
+   "margin": 18.6288
+  },
+  {
+   "text": "water often in large to often",
+   "expect": "en",
+   "lang": "en",
+   "margin": 78.4726
+  },
+  {
+   "text": "wasser dijo sagte essen ist dijo",
+   "expect": "de",
+   "lang": "de",
+   "margin": 76.8345
+  },
+  {
+   "text": "muy herramienta para casa repas herramienta",
+   "expect": "es",
+   "lang": "es",
+   "margin": 204.2355
+  },
+  {
+   "text": "outil repas pour",
+   "expect": "fr",
+   "lang": "fr",
+   "margin": 74.3191
+  },
+  {
+   "text": "",
+   "expect": null,
+   "lang": "fr",
+   "margin": 0.0287
+  },
+  {
+   "text": "   ",
+   "expect": null,
+   "lang": "fr",
+   "margin": 0.1083
+  },
+  {
+   "text": "hello world",
+   "expect": null,
+   "lang": "en",
+   "margin": 1.9978
+  },
+  {
+   "text": "Ünïcödé straße",
+   "expect": null,
+   "lang": "de",
+   "margin": 12.3373
+  },
+  {
+   "text": "日本語のテキスト",
+   "expect": null,
+   "lang": "fr",
+   "margin": 0.2237
+  },
+  {
+   "text": "x",
+   "expect": null,
+   "lang": "fr",
+   "margin": 0.0531
+  }
+ ]
+}

@@ -1,0 +1,244 @@
+{
+ "A": {
+  "seeds": 7,
+  "64": {
+   "OpL": {
+    "seen": 0.996,
+    "U1": 0.996,
+    "U2": 0.998,
+    "U3": 0.996,
+    "U4": 0.9901,
+    "U5": 0.994
+   },
+   "TAG_op": {
+    "seen": 1.0,
+    "U1": 1.0,
+    "U2": 1.0,
+    "U3": 1.0,
+    "U4": 1.0,
+    "U5": 1.0
+   },
+   "OpL_shuffle": {
+    "seen": 0.1845,
+    "U1": 0.0,
+    "U2": 0.002,
+    "U3": 0.0714,
+    "U4": 0.0119,
+    "U5": 0.0159
+   },
+   "frozen_other": {
+    "seen": 0.0833,
+    "U1": 0.0,
+    "U2": 0.0,
+    "U3": 0.0,
+    "U4": 0.0,
+    "U5": 0.0
+   }
+  },
+  "128": {
+   "OpL": {
+    "seen": 0.998,
+    "U1": 0.998,
+    "U2": 1.0,
+    "U3": 0.996,
+    "U4": 0.996,
+    "U5": 0.994
+   },
+   "TAG_op": {
+    "seen": 1.0,
+    "U1": 1.0,
+    "U2": 1.0,
+    "U3": 1.0,
+    "U4": 1.0,
+    "U5": 1.0
+   },
+   "OpL_shuffle": {
+    "seen": 0.1409,
+    "U1": 0.0,
+    "U2": 0.0,
+    "U3": 0.0,
+    "U4": 0.0119,
+    "U5": 0.0
+   },
+   "frozen_other": {
+    "seen": 0.0833,
+    "U1": 0.0,
+    "U2": 0.0,
+    "U3": 0.0,
+    "U4": 0.0,
+    "U5": 0.0
+   }
+  },
+  "256": {
+   "OpL": {
+    "seen": 1.0,
+    "U1": 1.0,
+    "U2": 1.0,
+    "U3": 1.0,
+    "U4": 1.0,
+    "U5": 1.0
+   },
+   "TAG_op": {
+    "seen": 1.0,
+    "U1": 1.0,
+    "U2": 1.0,
+    "U3": 1.0,
+    "U4": 1.0,
+    "U5": 1.0
+   },
+   "OpL_shuffle": {
+    "seen": 0.1567,
+    "U1": 0.0,
+    "U2": 0.0,
+    "U3": 0.0357,
+    "U4": 0.0159,
+    "U5": 0.0
+   },
+   "frozen_other": {
+    "seen": 0.0833,
+    "U1": 0.0,
+    "U2": 0.0,
+    "U3": 0.0,
+    "U4": 0.0,
+    "U5": 0.0
+   }
+  },
+  "A1_OpL_minus_TAGop_U_mean": -0.0032,
+  "A1_CI": [
+   -0.0095,
+   0.0
+  ],
+  "A2_seen_type_OpL": {
+   "act": 1.0,
+   "neg": 1.0,
+   "pass": 1.0,
+   "poss": 1.0,
+   "nec": 1.0,
+   "qall": 1.0,
+   "qsome": 0.976,
+   "c_fwd": 1.0,
+   "c_rev": 1.0,
+   "c_cond": 1.0,
+   "c_bef": 1.0,
+   "c_aft": 1.0,
+   "c_conc": 1.0
+  },
+  "A2_min_new_op": 0.976,
+  "A3_shuffle_max_U": 0.012,
+  "word_table_correct_mean": 1.0
+ },
+ "B": {
+  "seeds": 7,
+  "D_active": {
+   "disc_rate_ii": 0.704,
+   "n_ii": 98,
+   "false_alarm_i(NEW in i)": 0.0,
+   "wrong_share_of_NEW": 0.037,
+   "n_NEW": 82,
+   "abstain_iii": 0.655,
+   "n_iii": 29,
+   "NEW_rate_all": 0.488,
+   "mean_int": 6.31,
+   "mean_obs": 15.67
+  },
+  "D_passive": {
+   "disc_rate_ii": 0.0,
+   "n_ii": 98,
+   "false_alarm_i(NEW in i)": 0.0,
+   "wrong_share_of_NEW": null,
+   "n_NEW": 0,
+   "abstain_iii": 1.0,
+   "n_iii": 29,
+   "NEW_rate_all": 0.0,
+   "mean_int": 0.0,
+   "mean_obs": 18.0
+  },
+  "D_random": {
+   "disc_rate_ii": 0.184,
+   "n_ii": 98,
+   "false_alarm_i(NEW in i)": 0.0,
+   "wrong_share_of_NEW": 0.1,
+   "n_NEW": 20,
+   "abstain_iii": 1.0,
+   "n_iii": 29,
+   "NEW_rate_all": 0.119,
+   "mean_int": 6.05,
+   "mean_obs": 19.15
+  },
+  "SYM": {
+   "disc_rate_ii": 0.551,
+   "n_ii": 98,
+   "false_alarm_i(NEW in i)": 0.341,
+   "wrong_share_of_NEW": 0.516,
+   "n_NEW": 122,
+   "abstain_iii": 0.034,
+   "n_iii": 29,
+   "NEW_rate_all": 0.726,
+   "mean_int": 9.66,
+   "mean_obs": 23.88
+  },
+  "OPL_FIXED": {
+   "disc_rate_ii": 0.0,
+   "n_ii": 98,
+   "false_alarm_i(NEW in i)": 0.0,
+   "wrong_share_of_NEW": null,
+   "n_NEW": 0,
+   "abstain_iii": 0.0,
+   "n_iii": 29,
+   "NEW_rate_all": 0.0,
+   "mean_int": 0.0,
+   "mean_obs": 18.0
+  },
+  "D_active_null": {
+   "disc_rate_ii": 0.0,
+   "n_ii": 98,
+   "false_alarm_i(NEW in i)": 0.098,
+   "wrong_share_of_NEW": 1.0,
+   "n_NEW": 52,
+   "abstain_iii": 0.483,
+   "n_iii": 29,
+   "NEW_rate_all": 0.31,
+   "mean_int": 6.9,
+   "mean_obs": 20.49
+  },
+  "D1_diffs": {
+   "SYM": [
+    0.153,
+    [
+     -0.027,
+     0.33
+    ]
+   ],
+   "D_passive": [
+    0.704,
+    [
+     0.586,
+     0.81
+    ]
+   ],
+   "D_random": [
+    0.52,
+    [
+     0.396,
+     0.641
+    ]
+   ]
+  },
+  "D5": {
+   "int_first": 7.95,
+   "int_reuse": 7.04,
+   "n_reuse": 53,
+   "n_first": 22,
+   "poison_detected": 0.7,
+   "n_poison": 10,
+   "poison_detected_iii": 1.0,
+   "n_poison_iii": 5
+  },
+  "D6": {
+   "acc_active": 0.986,
+   "acc_opl_fixed_same_eps": 0.507,
+   "n": 72,
+   "coverage_ii": 0.735
+  }
+ }
+}

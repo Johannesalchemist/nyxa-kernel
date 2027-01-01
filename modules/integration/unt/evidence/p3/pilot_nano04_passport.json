@@ -1,0 +1,117 @@
+{
+ "baseline": {
+  "f1.freq": 0.765
+ },
+ "commit": "e80890afadc0a181023051015a5f581d1aac6e96",
+ "dataset_passport_sha256": "505863e9d9c9c748888deee01d0a201eb844852d47f70b3f86b30a39527c9ef2",
+ "epistemic_status": "ENTWICKLUNGSNACHWEIS (nicht von Codex reproduziert)",
+ "gates_digest": "061d2391f464452219560abf9bdb3b5b148d562e8d970c0fc60cfb0626b8cf27",
+ "job_digest": "3568bc0d422b19b3ea519c853cb115c58d6f2554002757f930c3aec609f34e6c",
+ "job_id": "3568bc0d422b19b3",
+ "method": "rule_baseline",
+ "metrics": {
+  "f1.freq": 0.765,
+  "f1.holdout_new_domain": 0.9533,
+  "f1.min_domain": 0.9467,
+  "f1.val": 0.9467,
+  "independent_holdout": 0,
+  "pii_findings": 0,
+  "repro_match": 1,
+  "train_cpu_s": 0.003
+ },
+ "model_sha256": "e62b56120f3934aeac9f7fcd26f09eaba4afcd3a40a2f176cc04a9c951950bad",
+ "production": "NO-GO",
+ "qualification": "NONE (Pipeline-Test)",
+ "resources": {
+  "backend": "cpu_local",
+  "cpu_s": 0.34,
+  "extra_peak_rss_mib": 3.8,
+  "limits": {
+   "cost_usd": 0.0,
+   "extra_mem_mib": 256,
+   "gpu": false,
+   "max_seconds": 900,
+   "threads": 1,
+   "workers": 1
+  },
+  "threads": 1,
+  "wall_s": 0.34
+ },
+ "schema": "unt-evidence-passport-v1",
+ "slot": "nano.04",
+ "verdict": {
+  "failed": [
+   "independent_holdout",
+   "calibration_ece"
+  ],
+  "gates": [
+   {
+    "class": "holdout_generalization",
+    "detail": "0.9533 >= 0.8",
+    "id": "holdout_f1_new_domain",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "holdout_generalization",
+    "detail": "0 >= 1",
+    "id": "independent_holdout",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "baseline",
+    "detail": "0.9533 >= baseline 0.765 + 0.05",
+    "id": "beats_frequency_baseline",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "calibration",
+    "detail": "NOT_MEASURED",
+    "id": "calibration_ece",
+    "ok": false,
+    "required": true
+   },
+   {
+    "class": "robustness",
+    "detail": "0.9467 >= 0.7",
+    "id": "robust_min_domain",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "regression",
+    "detail": "NO_PREDECESSOR",
+    "id": "no_regression_val",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "resources",
+    "detail": "0.003 <= 60",
+    "id": "train_cpu_s",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "privacy",
+    "detail": "0 <= 0",
+    "id": "pii_findings",
+    "ok": true,
+    "required": true
+   },
+   {
+    "class": "reproducibility",
+    "detail": "1 >= 1",
+    "id": "repro_same_model_sha",
+    "ok": true,
+    "required": true
+   }
+  ],
+  "gates_digest": "061d2391f464452219560abf9bdb3b5b148d562e8d970c0fc60cfb0626b8cf27",
+  "missing_gate_classes": [],
+  "verdict": "NOT_QUALIFIED"
+ },
+ "version_id": "053006db08242b7b42d8"
+}

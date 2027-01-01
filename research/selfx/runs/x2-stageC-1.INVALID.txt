@@ -1,0 +1,4 @@
+Stage C attempt 1 (m-b10793fe, result_sha256 9f4f68a3...) is INVALID by protocol error of the harness author (Claude):
+the request referred to "stage A/B" context, but the Codex worker is stateless per message; model A stated that the v1
+rules and the 36 experiences were unavailable and scoped every rule to the 5 tested cases. Not used for any condition.
+Re-run as stage C attempt 2 with the full context (36 experiences, v1 rules JSON, the same 5 oracle outcomes).

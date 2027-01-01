@@ -1,0 +1,16 @@
+[Unit]
+Description=NYXA mailbox worker (poller, principal claude, shadow by default; no model call while idle)
+After=network-online.target
+ConditionPathExists=/var/lib/nyxa-claude/.claude/.credentials.json
+[Service]
+Type=oneshot
+User=nyxamcp
+Group=nyxamcp
+WorkingDirectory=/opt/nyxa-mailbox-worker
+ExecStart=/usr/bin/node /opt/nyxa-mailbox-worker/worker-claude.mjs
+TimeoutStartSec=50
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ReadWritePaths=/opt/nyxa-governed-memory-mcp-runtime/data-claude-worker /var/lib/nyxa-agent-mailbox /var/lib/nyxa-claude-spool

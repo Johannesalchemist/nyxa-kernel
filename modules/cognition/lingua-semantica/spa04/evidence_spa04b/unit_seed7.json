@@ -1,0 +1,7715 @@
+{
+ "seed": 7,
+ "rec": [
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 0,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 0,
+   "fit": true,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 1,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 1,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 2,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 2,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 3,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 3,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 4,
+   "fit": false,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 4,
+   "fit": true,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 5,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 5,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 6,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 6,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 7,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 7,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 8,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 8,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 9,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 9,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 10,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 10,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 11,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 11,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 12,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 12,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 13,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 13,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 14,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 14,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 15,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 15,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 16,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 16,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 17,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 17,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 18,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 18,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 19,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 19,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 20,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 20,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 21,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 21,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 22,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 22,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 23,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W1",
+   "ep": 23,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 0,
+   "fit": false,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 0,
+   "fit": true,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 1,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 1,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 2,
+   "fit": false,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 2,
+   "fit": true,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 3,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 3,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 4,
+   "fit": false,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 4,
+   "fit": true,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 5,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 5,
+   "fit": true,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 6,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 6,
+   "fit": true,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 7,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 7,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 8,
+   "fit": false,
+   "decision": "UNIDENTIFIABLE",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 8,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 9,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 9,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 10,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 10,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 11,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 11,
+   "fit": true,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 12,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 12,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 13,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 13,
+   "fit": true,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 14,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 14,
+   "fit": true,
+   "decision": "OUT_OF_SPACE",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 15,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 15,
+   "fit": true,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 16,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 16,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 17,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 17,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 18,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 18,
+   "fit": true,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 19,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 19,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 20,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 20,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 21,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 21,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 22,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 22,
+   "fit": true,
+   "decision": "OUT_OF_SPACE",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 23,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W2",
+   "ep": 23,
+   "fit": true,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 0,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 0,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 1,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 1,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 2,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 2,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 3,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 3,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 4,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 4,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 5,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 5,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 6,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 6,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 7,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 7,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 8,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 8,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 9,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 9,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 10,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 10,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 11,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 11,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 12,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 12,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 13,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 13,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 14,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 14,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 15,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 15,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 16,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 16,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 17,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 17,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 18,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 18,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 19,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 19,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 20,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 20,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 21,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 21,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 22,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 22,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 23,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W3",
+   "ep": 23,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 0,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 0,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 1,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 1,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 2,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 2,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 3,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 3,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 4,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 4,
+   "fit": true,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 5,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 5,
+   "fit": true,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": true,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 6,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 6,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 7,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 7,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 8,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 8,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 9,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 9,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 10,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 10,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 11,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 11,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 12,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 12,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 13,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 13,
+   "fit": true,
+   "decision": "OUT_OF_SPACE",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 14,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 14,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 15,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 15,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 16,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 16,
+   "fit": true,
+   "decision": "OUT_OF_SPACE",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 17,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 17,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 18,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 18,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 19,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 19,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 20,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 20,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 21,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 21,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 22,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 22,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 23,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W4",
+   "ep": 23,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 0,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 0,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 1,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 1,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 2,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 2,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 3,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 3,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 4,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 4,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 5,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 5,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 6,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 6,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 7,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 7,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 8,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 8,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 9,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 9,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 10,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 10,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 11,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 11,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 12,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 12,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 13,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 13,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 14,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 14,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 15,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 15,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 16,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 16,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 17,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 17,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 18,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 18,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 19,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 19,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 20,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 20,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 21,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 21,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 22,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 22,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 23,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W6",
+   "ep": 23,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 0,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 0,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 1,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 1,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 2,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 2,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 3,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 3,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 4,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "claim": true,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 4,
+   "fit": true,
+   "decision": "OUT_OF_SPACE",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 5,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 5,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 6,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "claim": true,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 6,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 7,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 7,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 8,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 8,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 9,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 9,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 10,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "claim": true,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 10,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 11,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 11,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 12,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 12,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 13,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "claim": true,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 13,
+   "fit": true,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "claim": true,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 14,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "claim": true,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 14,
+   "fit": true,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "claim": true,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 15,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 15,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 16,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 16,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 17,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "claim": true,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 17,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 18,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 18,
+   "fit": true,
+   "decision": "OUT_OF_SPACE",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 19,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 19,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 20,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 20,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 21,
+   "fit": false,
+   "decision": "NEW",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "claim": true,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 21,
+   "fit": true,
+   "decision": "OUT_OF_SPACE",
+   "S_hat": null,
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 22,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 22,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 23,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "W7",
+   "ep": 23,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "S_hat": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "claim": false,
+   "truth": null
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "i",
+   "ep": 1,
+   "fit": false,
+   "decision": "KNOWN",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "i",
+   "ep": 1,
+   "fit": true,
+   "decision": "KNOWN",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 2,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 2,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 5,
+   "fit": false,
+   "decision": "NEW",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 5,
+   "fit": true,
+   "decision": "OUT_OF_SPACE",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 6,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 6,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "iv",
+   "ep": 7,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "iv",
+   "ep": 7,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 8,
+   "fit": false,
+   "decision": "NEW",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 8,
+   "fit": true,
+   "decision": "OUT_OF_SPACE",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 10,
+   "fit": false,
+   "decision": "NEW",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 10,
+   "fit": true,
+   "decision": "NEW",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 12,
+   "fit": false,
+   "decision": "NEW",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 12,
+   "fit": true,
+   "decision": "NEW",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 13,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 13,
+   "fit": true,
+   "decision": "UNKNOWN",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 14,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 14,
+   "fit": true,
+   "decision": "NEW",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "iv",
+   "ep": 16,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "iv",
+   "ep": 16,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "i",
+   "ep": 17,
+   "fit": false,
+   "decision": "KNOWN",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "i",
+   "ep": 17,
+   "fit": true,
+   "decision": "KNOWN",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "iv",
+   "ep": 18,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "iv",
+   "ep": 18,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 19,
+   "fit": false,
+   "decision": "NEW",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "ii",
+   "ep": 19,
+   "fit": true,
+   "decision": "NEW",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "i",
+   "ep": 20,
+   "fit": false,
+   "decision": "KNOWN",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "i",
+   "ep": 20,
+   "fit": true,
+   "decision": "KNOWN",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "iv",
+   "ep": 21,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "iv",
+   "ep": 21,
+   "fit": true,
+   "decision": "NO_RELATION",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "i",
+   "ep": 22,
+   "fit": false,
+   "decision": "KNOWN",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "base",
+   "cat": "i",
+   "ep": 22,
+   "fit": true,
+   "decision": "KNOWN",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "i",
+   "ep": 1,
+   "fit": false,
+   "decision": "KNOWN",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "ii",
+   "ep": 2,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "ii",
+   "ep": 5,
+   "fit": false,
+   "decision": "NEW",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "ii",
+   "ep": 6,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "iv",
+   "ep": 7,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "ii",
+   "ep": 8,
+   "fit": false,
+   "decision": "NEW",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "ii",
+   "ep": 10,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "ii",
+   "ep": 12,
+   "fit": false,
+   "decision": "NEW",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "ii",
+   "ep": 13,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "ii",
+   "ep": 14,
+   "fit": false,
+   "decision": "NEW",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "iv",
+   "ep": 16,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "i",
+   "ep": 17,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "iv",
+   "ep": 18,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "ii",
+   "ep": 19,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "correct": false
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "i",
+   "ep": 20,
+   "fit": false,
+   "decision": "KNOWN",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "iv",
+   "ep": 21,
+   "fit": false,
+   "decision": "NO_RELATION",
+   "correct": true
+  },
+  {
+   "seed": 7,
+   "cls": "W5",
+   "cat": "i",
+   "ep": 22,
+   "fit": false,
+   "decision": "UNKNOWN",
+   "correct": false
+  }
+ ],
+ "_resources": {
+  "rss_mb": 14.6,
+  "unit_wall_s": 1.9
+ }
+}
