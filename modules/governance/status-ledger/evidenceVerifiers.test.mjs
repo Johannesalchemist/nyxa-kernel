@@ -20,16 +20,17 @@ const ctx = (channel, actor) => ({ channel, principalMap: MAP, decision: { outco
 const claude = () => ctx("data-claude-epoch-20261106", "claude"), codex = () => ctx("data-codex-worker", "codex-worker");
 const dirs = []; const mk = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), "gate-")); dirs.push(d); return d; }; test.after(() => dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
 /** a real mailbox review: claude -> codex request, codex ACCEPTED/RUNNING/COMPLETED with `result` */
-const RUN = "7".repeat(64);
+const RUN = "7".repeat(64), FS = "6".repeat(64);
 const T = (subj = "H8", c = C, v = H, pass = 1, fail = 0, run = RUN) => `tests[${subj}]: vector ${v} run ${run} pass ${pass} fail ${fail} for commit ${c}`;
 const V = (n, subj = "H8", c = C) => `${T(subj, c)}\nopen_high[${subj}]: ${n} for commit ${c}`;
-async function review(dir, result, { to = "codex", complete = true, subject = "H8", kind = "request", body, vector = H, run = {} } = {}) {
-  const s = await sendMessage(dir, { to, task_id: "t", correlation_id: "c" + Math.random().toString(36).slice(2), kind, body: body ?? "Please review.\n" + reviewRequestLines(subject, C, vector) }, claude());
+async function review(dir, result, { to = "codex", complete = true, subject = "H8", kind = "request", body, vector = H, run = {}, bind = body === undefined } = {}) {
+  const s = await sendMessage(dir, { to, task_id: "t", correlation_id: "c" + Math.random().toString(36).slice(2), kind, body: body ?? "Please review.\n" + reviewRequestLines(subject, C, vector) + (bind ? `\nsnapshot_files_sha256: ${FS}` : "") }, claude());
   if (to !== "codex") return s.id;
   // the runner persists a record of the run it executed for THIS request; the verdict names it by hash
   result = String(result).replace(new RegExp(`^tests\\[([^\\]]+)\\]: vector ([0-9a-f]{64}) run ${RUN} pass (\\d+) fail (\\d+) for commit ([0-9a-f]{40})$`, "gm"), (_, sj, v, p, f2, c) => {
     const b = Buffer.from(JSON.stringify({ schema: "nyxa-test-run-v1", vector: v, subject: sj, commit: c, runner: "codex", review_message: s.id, exit_code: 0, pass: Number(p), fail: Number(f2), ...run })), h = hx(b); RUNS[h] = b;
     return `tests[${sj}]: vector ${v} run ${h} pass ${p} fail ${f2} for commit ${c}`; });
+  if (bind) { result = `${result}\nsnapshot_check: MATCH commit=${C} files_sha256=${FS}`; BINDS.push({ schema: "nyxa-review-binding-v1", message_id: s.id, commit: C, files_sha256: FS, result_sha256: hx(Buffer.from(result)) }); }
   for (const [state, extra] of [["ACCEPTED", {}], ["RUNNING", {}], ...(complete ? [["COMPLETED", { result }]] : [])])
     await mbx(dir, { message_id: s.id, state, expected_head_sha256: (await loadMessage(dir, s.id)).head_sha256, ...extra }, codex());
   return s.id;
@@ -223,3 +224,8 @@ test("INV-MAILBOX-01 review binding at the gate: a content-bound order needs the
   const M2 = await review(d, `${line}\n${V(0)}`, { body: bodyB }); const t2 = (await loadMessage(d, M2)).events.filter((e) => e.state === "COMPLETED").pop().result;
   BINDS.push({ schema: "nyxa-review-binding-v1", message_id: M2, commit: C, files_sha256: F, result_sha256: hx(Buffer.from(t2)) }); assert.equal(await g(M2), "review_without_matching_snapshot_confirmation", "line not last"); BINDS.length = 0;
 });
+test("Codex m-ce4d5d8d: an order without snapshot_files_sha256 releases nothing, however favourable the verdict and however real the run", async () => {
+  const d = mk(), src = diskSources({ mailbox: d }); const g = async (M) => (await releaseGate(chainTo(M), { subject: "H8", commit: C }, src)).why;
+  assert.equal(await g(await review(d, V(0), { bind: false })), "review_order_not_content_bound");
+  const line = `snapshot_check: MATCH commit=${C} files_sha256=${FS}`; assert.equal(await g(await review(d, `${V(0)}\n${line}`, { bind: false })), "review_order_not_content_bound", "a confirmation line nobody asked for changes nothing");
+  assert.equal((await releaseGate(chainTo(await review(d, V(0))), { subject: "H8", commit: C }, src)).ok, true, "positive control"); });

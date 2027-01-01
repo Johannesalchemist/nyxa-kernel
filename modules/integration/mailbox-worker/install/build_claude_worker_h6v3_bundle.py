@@ -11,7 +11,8 @@ receipts at fixed system paths; no evidence can be passed in). Installs:
   units       nyxa-claude-proxy.service, nyxa-claude-cli.socket, nyxa-claude-cli@.service, nyxa-claude-runner.service, nyxa-claude-worker.service
               (worker: no longer waits for the legacy credentials file)
 --verify: hashes, identities, permissions, `systemd-analyze verify`, nothing enabled, timer still paused.
---rollback: restores the previous runner files/unit from backup, removes the new units/files; identities and cred dir kept.
+--rollback: restores the previous runner files/unit from backup, moves the new units/files into the backup directory (nothing is deleted); identities and cred dir kept.
+  A file replaced since the installation is not ours: the rollback refuses before its first change (Codex m-ce4d5d8d).
 Snapshot binding (Codex m-b8614b8e HIGH): every packaged byte is read with `git show <commit>:<path>` from the given repository,
 never from the working tree; the bundle carries SUBJECT=H6, COMMIT=<sha> and TREE=<tree sha>, and the release gate verifies the
 review for exactly that subject+commit. Idempotence: --apply on an install of the SAME commit exits 0 (no rollback triggered);
@@ -75,7 +76,7 @@ readonly SUBJECT=H6 COMMIT={commit}
 TREE={tree}
 set -u; export LC_ALL=C; W=$(mktemp -d) && [ -n "$W" ] && [ -d "$W" ] || {{ echo H6V3_NO_WORK_DIRECTORY; exit 7; }}; trap 'rm -rf "$W"' EXIT
 UV="/etc/systemd/system/nyxa-claude-proxy.service /etc/systemd/system/nyxa-claude-cli.socket nyxa-claude-cli@verify.service /etc/systemd/system/nyxa-claude-runner.service /etc/systemd/system/nyxa-claude-worker.service"
-APP=/opt/nyxa-mailbox-worker; BK=/var/lib/nyxa-admin/backup-claude-worker-h6v3; CRED=/var/lib/nyxa-claude-cred
+APP=/opt/nyxa-mailbox-worker; SYS=/etc/systemd/system; BK=/var/lib/nyxa-admin/backup-claude-worker-h6v3; CRED=/var/lib/nyxa-claude-cred
 die() {{ echo "H6V3_ABORT $*"; exit 7; }}
 # exact expected states only: a failed query (bus error, missing unit) never counts as "paused" or "inactive"
 paused() {{ [ "$(systemctl is-active "$1" 2>/dev/null)" = inactive ] && [ "$(systemctl is-enabled "$1" 2>/dev/null)" = disabled ]; }}
@@ -133,6 +134,18 @@ quiescent() {{
   L=$(systemctl list-units --all --plain --no-legend 'nyxa-claude-cli@*' 2>/dev/null) || {{ echo "cli-instances-unknown"; return 1; }}
   [ -z "$(printf '%s' "$L" | awk '$3!="inactive"')" ] || {{ echo "cli-instance-active"; return 1; }}
 }}
+there() {{ [ -e "$1" ] || [ -L "$1" ]; }}
+want() {{ case "$1" in {" ".join(f"$APP/{n}) echo {sha(files['app/' + n])};;" for n in APPF)} {" ".join(f"$SYS/{n}) echo {sha(files['unit/' + n])};;" for n in UNITS)} esac; }}
+# ours PATH [OBJECT]: the object (default: what lies at PATH) is a regular file with exactly the bytes this bundle installs at PATH
+ours() {{ local o=${{2:-$1}}; [ -f "$o" ] && [ ! -L "$o" ] && [ "$(sha256sum "$o" | cut -d' ' -f1)" = "$(want "$1")" ]; }}
+# only the files that existed before have a backup; a repeated rollback finds them restored already
+restored() {{ local n=${{1##*/}}; [ -f "$BK/$n" ] && [ ! -L "$1" ] && cmp -s "$BK/$n" "$1"; }}
+# put FROM TO: complete file beside the target, then one rename; an abort never leaves half a file under the real name
+put() {{ local t; t=$(dirname "$2")/.$(basename "$2").h6v3-new; install -o root -g root -m 0644 "$1" "$t" && sync "$t" && mv -fT "$t" "$2"; }}
+# take PATH: move away without replacing, check what was really taken, put a foreign object back
+take() {{ local o=$BK/out/${{1##*/}}; there "$1" || return 0
+  there "$o" && {{ echo "H6V3_ROLLBACK_place_taken $o"; return 1; }}; mv -nT "$1" "$o" 2>/dev/null; there "$o" && ! there "$1" || {{ echo "H6V3_ROLLBACK_cannot_move $1"; return 1; }}
+  ours "$1" "$o" && return 0; mv -nT "$o" "$1"; echo "H6V3_ROLLBACK_foreign_put_back $1"; return 1; }}
 # m-096f1294 HIGH: apply and rollback are serialized; the completion marker is published only after a successful install
 case "${{1:-}}" in --apply|--rollback) exec 9>/run/lock/nyxa-claude-h6v3.lock && flock -n 9 || {{ echo H6V3_LOCKED; exit 4; }};; esac
 case "${{1:-}}" in
@@ -165,8 +178,8 @@ case "${{1:-}}" in
   usermod -a -G nyxa-claude-proxy nyxa-claude-cli || die usermod
   q=$(identities_ok) || die "identity after creation: $q"
   install -d -o nyxa-claude-cred -g nyxa-claude-cred -m 0700 $CRED || die cred-dir
-  for f in {" ".join(APPF)}; do install -o root -g root -m 0644 $W/app/$f $APP/$f || die "app $f"; done
-  for u in {" ".join(UNITS)}; do install -o root -g root -m 0644 $W/unit/$u /etc/systemd/system/$u || die "unit $u"; done
+  for f in {" ".join(APPF)}; do put $W/app/$f $APP/$f || die "app $f"; done
+  for u in {" ".join(UNITS)}; do put $W/unit/$u $SYS/$u || die "unit $u"; done
   systemctl daemon-reload || die daemon-reload
   systemd-analyze verify $UV >/dev/null 2>&1 || die "systemd-analyze verify exit $?"
   for u in nyxa-claude-proxy.service nyxa-claude-cli.socket nyxa-claude-runner.path nyxa-claude-worker.timer; do off $u || die "$u not off"; done
@@ -194,16 +207,19 @@ case "${{1:-}}" in
   [ "$(cat $BK/commit 2>/dev/null)" = "$COMMIT" ] || {{ echo H6V3_ROLLBACK_REFUSED_install_of_other_commit; exit 0; }}
   # m-096f1294 HIGH: the backup is retired ONLY after every restore step and the reload succeeded; otherwise it stays and we fail
   backup_ok || {{ echo H6V3_ROLLBACK_REFUSED_backup_corrupt_kept; exit 1; }}
+  # Codex m-ce4d5d8d HIGH: a file replaced since the installation belongs to somebody else. Checked before anything is stopped or changed
+  for p in {" ".join("$SYS/" + u for u in UNITS)} {" ".join("$APP/" + f for f in APPF)}; do there $p || continue; ours $p || restored $p || {{ echo "H6V3_ROLLBACK_REFUSED_foreign_or_modified $p"; exit 1; }}; done
   # Codex m-6904ab36 HIGH: from the first change on (stopping included, m-99a45fde) this is no complete install any more; a later --apply then demands the rollback first
   rm -f $BK/complete && [ ! -e $BK/complete ] && sync -f $BK || {{ echo H6V3_ROLLBACK_REFUSED_marker_not_removed; exit 1; }}
   # 31d2d85 HIGH: stop/disable results are not trusted; quiescence is checked, and without it nothing is touched
   systemctl disable --now nyxa-claude-cli.socket nyxa-claude-proxy.service 2>/dev/null
   systemctl stop 'nyxa-claude-cli@*.service' 2>/dev/null
   q=$(quiescent) || {{ echo "H6V3_ROLLBACK_NOT_QUIESCENT_backup_kept $q"; exit 1; }}
-  RB=0
-  install -o root -g root -m 0644 $BK/runner-claude.mjs $APP/runner-claude.mjs || RB=1
-  for u in {" ".join(OLDU)}; do install -o root -g root -m 0644 $BK/$u /etc/systemd/system/$u || RB=1; done
-  rm -f {" ".join("/etc/systemd/system/" + u for u in NEWU)} {" ".join("$APP/" + f for f in NEWF)} || RB=1
+  # Codex m-ce4d5d8d HIGH: nothing is deleted or overwritten that is not ours. Each file is moved away first, then the object really taken is checked
+  RB=0; mkdir -p -m 700 $BK/out || {{ echo H6V3_ROLLBACK_INCOMPLETE_backup_kept; exit 1; }}
+  rm -f {" ".join("$APP/." + f + ".h6v3-new" for f in APPF)} {" ".join("$SYS/." + u + ".h6v3-new" for u in UNITS)}
+  for p in {" ".join("$SYS/" + u for u in NEWU)} {" ".join("$APP/" + f for f in NEWF)}; do take $p || RB=1; done
+  for p in $APP/runner-claude.mjs {" ".join("$SYS/" + u for u in OLDU)}; do n=${{p##*/}}; cmp -s $BK/$n $p && [ ! -L $p ] && continue; take $p && put $BK/$n $p || RB=1; done
   systemctl daemon-reload || RB=1
   cmp -s $BK/runner-claude.mjs $APP/runner-claude.mjs || RB=1
   for u in {" ".join(OLDU)}; do cmp -s $BK/$u /etc/systemd/system/$u || RB=1; done

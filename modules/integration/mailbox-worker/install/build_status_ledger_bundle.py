@@ -34,6 +34,8 @@ PIN = {"reviewBinding.mjs": sha(at("reviewBinding.mjs")), "workerCore.mjs": "024
 if T: PIN = {n: sha((Path(T) / "opt/nyxa-mailbox-worker" / n).read_bytes()) for n in PIN}
 get = "\n".join(f"  printf %s '{base64.b64encode(b).decode()}' | base64 -d > $W/{k}.src; [ \"$(h $W/{k}.src)\" = {sha(b)} ] || die payload-{k} 10" for k, b in B.items())
 pins = "\n".join(f"  [ \"$(h $D/{n})\" = {v} ] || die \"input-drift {n}\" 4" for n, v in PIN.items())
+# Codex m-ce4d5d8d HIGH: --verify checks the same dependencies and the spool, not only our own files
+vpins = "\n".join(f"  [ ! -L $D/{n} ] && [ \"$(h $D/{n})\" = {v} ] || {{ echo \"SLG_VERIFY_FAIL dependency {n}\"; exit 1; }}" for n, v in PIN.items())
 if T:   # test variant
     acct = f"""PW={T}/etc/passwd
 has_user() {{ grep -q "^$RU:" $PW; }}
@@ -97,6 +99,11 @@ verify() {{
   [ -e $M/complete ] || {{ echo SLG_VERIFY_FAIL not-applied; exit 1; }}
   for f in $REC $SVC $PTH; do [ ! -L $f ] && [ "$(h $f)" = "$(want $f)" ] || {{ echo "SLG_VERIFY_FAIL $f"; exit 1; }}; done
   has_user && [ "$(stat -c %a:%U $L/runs)" = "755:$({'id -un' if T else 'echo $RU'})" ] && [ "$(stat -c %a:%U $L/bindings)" = "755:$({'id -un' if T else 'echo $RU'})" ] && [ "$(stat -c %a:%u $L)" = "755:{'$(id -u)' if T else '0'}" ] && [ "$(stat -c %a:%u $L/vectors)" = "755:{'$(id -u)' if T else '0'}" ] || {{ echo SLG_VERIFY_FAIL ownership; exit 1; }}
+{vpins}
+  for x in "L $L" "spool $RES/runs"; do set -- $x; [ -d $2 ] && mine $1 $2 || {{ echo "SLG_VERIFY_FAIL directory $2"; exit 1; }}; done
+  [ "$(stat -c %a:%U:%G $RES/runs)" = "{'2750:$(id -un):$(id -gn)' if T else '2750:nyxa-codex:nyxa-codex'}" ] || {{ echo SLG_VERIFY_FAIL spool-ownership; exit 1; }}
+  [ -d $RES/bindings ] && [ ! -L $RES/bindings ] || {{ echo SLG_VERIFY_FAIL spool-without-bindings; exit 1; }}
+  [ -s $M/user ] && [ "$(ids)" = "$(cat $M/user)" ] || {{ echo SLG_VERIFY_FAIL account; exit 1; }}
   path_on || {{ echo SLG_VERIFY_FAIL path-unit; exit 1; }}
   echo "SLG_VERIFIED records runs=$(ls $L/runs | wc -l) bindings=$(ls $L/bindings | wc -l)"
 }}
@@ -140,6 +147,8 @@ case "${{1:-}}" in
   # an account exists although only the intent was recorded: whose it is cannot be proven, so nothing is changed
   [ ! -e $M/user.intent ] || [ -s $M/user ] || {{ ! has_user && ! has_group; }} || no "account-of-unknown-origin $RU"
   for x in "rec $REC" "svc $SVC" "pth $PTH"; do set -- $x; there $2 || continue; ours $1 $2 $2 || no "not-ours-or-modified $2"; done   # before any unit is stopped
+  # Codex m-ce4d5d8d HIGH: whose account it is gets settled before the first unit is stopped or file is taken, otherwise a mismatch leaves half an installation
+  [ ! -s $M/user ] || {{ ! has_user && ! has_group; }} || [ "$(ids)" = "$(cat $M/user)" ] || no account-changed
   # disable removes every link: only the one that enable made may exist
   X=$(extra); [ -z "$X" ] || {{ [ "$X" = $WANT ] && [ -L $WANT ] && [ "$(readlink $WANT)" = $PTH ]; }} || no "foreign-unit-links $X"
   rm -f $M/complete   # from here on --apply refuses until the rollback is through

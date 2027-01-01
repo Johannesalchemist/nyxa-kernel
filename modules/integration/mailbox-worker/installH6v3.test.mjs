@@ -176,3 +176,31 @@ test("H6 (m-5c0e6bba HIGH): after creation a lookup by name that finds nothing i
   const [c, o] = run(`${C},mallory`, { MISS: `group ${P}` }); assert.notEqual(c, 0); assert.match(o, /group query failed/);
   for (const n of [A, C]) { const [c2, o2] = run(C, { MISS: `passwd ${n}`, MISS_AFTER: "1" }); assert.notEqual(c2, 0, n); assert.match(o2, /account query failed/); }
   assert.equal(run(C, { MISS: `group ${P}` }, "proxy_group_ok")[0], 0, "before creation: absent is fine"); fs.rmSync(d, { recursive: true, force: true }); });
+// Codex m-ce4d5d8d HIGH: the shipped rollback, run in a directory of its own (paths and owner replaced, fake systemctl)
+function rollbackScene() {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "h6rb-")), p = (x) => path.join(d, x); let b = bundleAt(); const files = {};
+  for (const m of b.matchAll(/printf %s '([^']*)' \| base64 -d > \$W\/(app|unit)\/([^;]+);/g)) files[`${m[2] === "app" ? "opt" : "sys"}/${m[3]}`] = Buffer.from(m[1], "base64");
+  for (const x of ["opt", "sys", "adm/backup-claude-worker-h6v3", "lock"]) fs.mkdirSync(p(x), { recursive: true });
+  const old = ["opt/runner-claude.mjs", "sys/nyxa-claude-runner.service", "sys/nyxa-claude-worker.service"], BK = p("adm/backup-claude-worker-h6v3"); let man = "";
+  for (const f of old) { const t = `old ${f}\n`, n = path.basename(f); fs.writeFileSync(path.join(BK, n), t); man += `${createHash("sha256").update(t).digest("hex")}  ${n}\n`; }
+  fs.writeFileSync(path.join(BK, "manifest"), man); fs.writeFileSync(path.join(BK, "commit"), /COMMIT=([0-9a-f]{40})/.exec(b)[1] + "\n"); fs.writeFileSync(path.join(BK, "complete"), "");
+  for (const [f, c] of Object.entries(files)) fs.writeFileSync(p(f), c);
+  b = b.replaceAll("/etc/systemd/system", p("sys")).replaceAll("/opt/nyxa-mailbox-worker", p("opt")).replaceAll("/var/lib/nyxa-admin", p("adm")).replaceAll("/run/lock", p("lock")).replaceAll("-o root -g root ", "");
+  const bin = fakeSystemctl(d, quiet); fs.writeFileSync(path.join(bin, "systemctl"), fs.readFileSync(path.join(bin, "systemctl"), "utf8").replace("u=a[-1]; v=S.get(u)", 'if a[0] in ("disable","stop","daemon-reload"):\n  import os; f=os.environ.get("HOOK"); f and a[0]=="stop" and os.system(f); sys.exit(0)\nu=a[-1]; v=S.get(u)'), { mode: 0o755 });
+  const run = (edit = (x) => x, env = {}) => { fs.writeFileSync(p("b.sh"), edit(b)); const r = spawnSync("bash", [p("b.sh"), "--rollback"], { encoding: "utf8", env: { PATH: `${bin}:/usr/bin:/bin`, TMPDIR: d, ...env } }); return [r.status, r.stdout + r.stderr]; };
+  const tree = () => [...["opt", "sys"].flatMap((x) => fs.readdirSync(p(x)).map((f) => `${x}/${f} ${fs.readFileSync(p(`${x}/${f}`)).toString("base64")}`))].sort().join("\n");
+  return { d, p, run, tree, old, files, BK, end: () => fs.rmSync(d, { recursive: true, force: true }) }; }
+test("H6 rollback (m-ce4d5d8d HIGH): exactly the files from before, the new ones kept in the backup directory; a repeated rollback is harmless", () => {
+  const s = rollbackScene(); let [c, o] = s.run(); assert.equal(c, 0, o); assert.match(o, /ROLLED_BACK/); assert.deepEqual([...fs.readdirSync(s.p("opt")).map((f) => `opt/${f}`), ...fs.readdirSync(s.p("sys")).map((f) => `sys/${f}`)].sort(), [...s.old].sort());
+  for (const f of s.old) assert.equal(fs.readFileSync(s.p(f), "utf8"), `old ${f}\n`); const kept = fs.readdirSync(s.p("adm")).find((x) => x.includes("rolled-back")); assert.equal(fs.readdirSync(s.p(`adm/${kept}/out`)).length, Object.keys(s.files).length);
+  [c, o] = s.run(); assert.equal(c, 0); assert.match(o, /NOTHING_TO_ROLL_BACK/); s.end(); });
+test("H6 rollback (m-ce4d5d8d HIGH): a file replaced, linked or edited after the installation stops the rollback before its first change", () => {
+  for (const f of Object.keys(rollbackScene().files)) for (const how of ["edit", "link"]) { const s = rollbackScene(); if (how === "edit") fs.writeFileSync(s.p(f), "foreign"); else { fs.rmSync(s.p(f)); fs.writeFileSync(s.p("target"), s.files[f]); fs.symlinkSync(s.p("target"), s.p(f)); }
+    const before = s.tree(), [c, o] = s.run(); assert.equal(c, 1, f + o); assert.match(o, /REFUSED_foreign_or_modified/); assert.equal(s.tree(), before, f); assert.ok(fs.existsSync(path.join(s.BK, "complete")), "still a complete installation"); s.end(); } });
+test("H6 rollback (m-ce4d5d8d HIGH): what is swapped in after the check is put back; the next rollback finishes", () => {
+  for (const f of ["opt/credProxy.mjs", "sys/nyxa-claude-cli@.service", "opt/runner-claude.mjs", "sys/nyxa-claude-worker.service"]) { const s = rollbackScene();
+    let [c, o] = s.run(undefined, { HOOK: `echo foreign > ${s.p("n")} && mv ${s.p("n")} '${s.p(f)}'` }); assert.equal(c, 1, o); assert.match(o, /foreign_put_back/); assert.equal(fs.readFileSync(s.p(f), "utf8"), "foreign\n", f); assert.ok(fs.existsSync(s.BK), "backup kept");
+    [c, o] = s.run(); assert.equal(c, 1); assert.equal(fs.readFileSync(s.p(f), "utf8"), "foreign\n"); fs.rmSync(s.p(f)); [c, o] = s.run(); assert.equal(c, 0, o); for (const x of s.old) assert.equal(fs.readFileSync(s.p(x), "utf8"), `old ${x}\n`); s.end(); } });
+test("H6 rollback (m-ce4d5d8d HIGH): an interrupted installation (files missing, a half-written temporary file) is rolled back", () => {
+  const s = rollbackScene(); fs.rmSync(path.join(s.BK, "complete")); for (const f of ["sys/nyxa-claude-proxy.service", "opt/leakScan.mjs"]) fs.rmSync(s.p(f)); fs.writeFileSync(s.p("opt/runner-claude.mjs"), "old opt/runner-claude.mjs\n"); fs.writeFileSync(s.p("opt/.runner-claude.mjs.h6v3-new"), "hal");
+  const [c, o] = s.run(); assert.equal(c, 0, o); assert.equal(fs.readdirSync(s.p("opt")).join(), "runner-claude.mjs"); s.end(); });
