@@ -98,6 +98,8 @@ want() {{ case "$1" in $REC) echo {sha(B['rec'])};; $SVC) echo {sha(B['svc'])};;
 verify() {{
   [ -e $M/complete ] || {{ echo SLG_VERIFY_FAIL not-applied; exit 1; }}
   for f in $REC $SVC $PTH; do [ ! -L $f ] && [ "$(h $f)" = "$(want $f)" ] || {{ echo "SLG_VERIFY_FAIL $f"; exit 1; }}; done
+  # Codex m-466c1f50 HIGH: mode and owner alone also fit a plain file; the recorder needs directories
+  for x in runs bindings vectors; do [ -d $L/$x ] && [ ! -L $L/$x ] || {{ echo "SLG_VERIFY_FAIL no-directory $L/$x"; exit 1; }}; done
   has_user && [ "$(stat -c %a:%U $L/runs)" = "755:$({'id -un' if T else 'echo $RU'})" ] && [ "$(stat -c %a:%U $L/bindings)" = "755:$({'id -un' if T else 'echo $RU'})" ] && [ "$(stat -c %a:%u $L)" = "755:{'$(id -u)' if T else '0'}" ] && [ "$(stat -c %a:%u $L/vectors)" = "755:{'$(id -u)' if T else '0'}" ] || {{ echo SLG_VERIFY_FAIL ownership; exit 1; }}
 {vpins}
   for x in "L $L" "spool $RES/runs"; do set -- $x; [ -d $2 ] && mine $1 $2 || {{ echo "SLG_VERIFY_FAIL directory $2"; exit 1; }}; done

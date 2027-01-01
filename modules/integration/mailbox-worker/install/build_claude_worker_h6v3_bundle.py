@@ -140,12 +140,22 @@ want() {{ case "$1" in {" ".join(f"$APP/{n}) echo {sha(files['app/' + n])};;" fo
 ours() {{ local o=${{2:-$1}}; [ -f "$o" ] && [ ! -L "$o" ] && [ "$(sha256sum "$o" | cut -d' ' -f1)" = "$(want "$1")" ]; }}
 # only the files that existed before have a backup; a repeated rollback finds them restored already
 restored() {{ local n=${{1##*/}}; [ -f "$BK/$n" ] && [ ! -L "$1" ] && cmp -s "$BK/$n" "$1"; }}
-# put FROM TO: complete file beside the target, then one rename; an abort never leaves half a file under the real name
-put() {{ local t; t=$(dirname "$2")/.$(basename "$2").h6v3-new; install -o root -g root -m 0644 "$1" "$t" && sync "$t" && mv -fT "$t" "$2"; }}
-# take PATH: move away without replacing, check what was really taken, put a foreign object back
-take() {{ local o=$BK/out/${{1##*/}}; there "$1" || return 0
-  there "$o" && {{ echo "H6V3_ROLLBACK_place_taken $o"; return 1; }}; mv -nT "$1" "$o" 2>/dev/null; there "$o" && ! there "$1" || {{ echo "H6V3_ROLLBACK_cannot_move $1"; return 1; }}
-  ours "$1" "$o" && return 0; mv -nT "$o" "$1"; echo "H6V3_ROLLBACK_foreign_put_back $1"; return 1; }}
+# Codex m-466c1f50: files are prepared in our own private directory and placed with one rename that never replaces. One file system
+# is a precondition (one_fs), so mv never copies. Nothing of ours ever lies under a guessable name beside the target
+one_fs() {{ [ "$(stat -c %d $APP $SYS /var/lib/nyxa-admin | sort -u | wc -l)" = 1 ]; }}
+move() {{ mv -nT "$1" "$2" 2>/dev/null; ! there "$1" && there "$2"; }}
+# put FROM TO: the place must be empty; what somebody else puts there meanwhile stays, and the object that stands there afterwards is checked
+put() {{ local t; t=$(mktemp "$BK/stage/${{2##*/}}.XXXXXXXX") && install -o root -g root -m 0644 "$1" "$t" && sync "$t" || return 1
+  move "$t" "$2" && [ -f "$2" ] && [ ! -L "$2" ] && cmp -s "$1" "$2" && return 0; echo "H6V3_not_placed $2"; return 1; }}
+# back OBJECT PATH: say "put back" only when it is
+back() {{ move "$1" "$2" && echo "H6V3_foreign_put_back $2" || echo "H6V3_foreign_kept_at $1 for $2"; return 1; }}
+# take PATH: move away without replacing, check what was really taken, put a foreign object back. Also finishes an interrupted take
+take() {{ local o=$BK/out/${{1##*/}}
+  if there "$1"; then there "$o" && {{ echo "H6V3_ROLLBACK_place_taken $o"; return 1; }}; move "$1" "$o" || {{ echo "H6V3_ROLLBACK_cannot_move $1"; return 1; }}; fi
+  there "$o" || return 0; ours "$1" "$o" && return 0; back "$o" "$1"; }}
+# swap FROM TO (apply): the file from before is moved away and must be the one in the backup; only then the new one is placed
+swap() {{ local n=${{2##*/}}; there "$BK/was/$n" && return 1; move "$2" "$BK/was/$n" || return 1
+  [ ! -L "$BK/was/$n" ] && cmp -s "$BK/$n" "$BK/was/$n" || {{ back "$BK/was/$n" "$2"; return 1; }}; put "$1" "$2"; }}
 # m-096f1294 HIGH: apply and rollback are serialized; the completion marker is published only after a successful install
 case "${{1:-}}" in --apply|--rollback) exec 9>/run/lock/nyxa-claude-h6v3.lock && flock -n 9 || {{ echo H6V3_LOCKED; exit 4; }};; esac
 case "${{1:-}}" in
@@ -156,6 +166,7 @@ case "${{1:-}}" in
     echo H6V3_OTHER_INSTALL_PRESENT; exit 3; fi
   [ -d /var/lib/nyxa-admin/backup-claude-worker ] || die "base claude worker install missing"
   q=$(quiescent) || die "H6 not provably quiescent before writes: $q"
+  one_fs || die "targets and backup are not on one file system"
   rm -rf $BK.staging   # an unpublished staging dir is never evidence of anything
 {unpack}
   for f in $W/app/*.mjs; do node --check $f || exit 5; done
@@ -171,15 +182,17 @@ case "${{1:-}}" in
   ( cd $BK.staging && sha256sum runner-claude.mjs {" ".join(OLDU)} > manifest ) || die backup-manifest
   cmp -s $APP/runner-claude.mjs $BK.staging/runner-claude.mjs || die "backup-mismatch runner-claude.mjs"
   for u in {" ".join(OLDU)}; do cmp -s /etc/systemd/system/$u $BK.staging/$u || die "backup-mismatch $u"; done
-  echo "$COMMIT" > $BK.staging/commit && sync -f $BK.staging/manifest && mv -T $BK.staging $BK && sync && backup_ok || die backup-publish
+  echo "$COMMIT" > $BK.staging/commit && sync -f $BK.staging/manifest && mv -T $BK.staging $BK && sync && backup_ok && mkdir -m 700 $BK/stage $BK/was || die backup-publish
   getent group nyxa-claude-proxy >/dev/null || groupadd --system nyxa-claude-proxy || die group
   id nyxa-claude-cred >/dev/null 2>&1 || useradd --system --no-create-home --home-dir $CRED --shell /usr/sbin/nologin --user-group nyxa-claude-cred || die user-cred
   id nyxa-claude-cli >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin --user-group nyxa-claude-cli || die user-cli
   usermod -a -G nyxa-claude-proxy nyxa-claude-cli || die usermod
   q=$(identities_ok) || die "identity after creation: $q"
   install -d -o nyxa-claude-cred -g nyxa-claude-cred -m 0700 $CRED || die cred-dir
-  for f in {" ".join(APPF)}; do put $W/app/$f $APP/$f || die "app $f"; done
-  for u in {" ".join(UNITS)}; do put $W/unit/$u $SYS/$u || die "unit $u"; done
+  for f in {" ".join(NEWF)}; do put $W/app/$f $APP/$f || die "app $f"; done
+  for u in {" ".join(NEWU)}; do put $W/unit/$u $SYS/$u || die "unit $u"; done
+  swap $W/app/runner-claude.mjs $APP/runner-claude.mjs || die "app runner-claude.mjs"
+  for u in {" ".join(OLDU)}; do swap $W/unit/$u $SYS/$u || die "unit $u"; done
   systemctl daemon-reload || die daemon-reload
   systemd-analyze verify $UV >/dev/null 2>&1 || die "systemd-analyze verify exit $?"
   for u in nyxa-claude-proxy.service nyxa-claude-cli.socket nyxa-claude-runner.path nyxa-claude-worker.timer; do off $u || die "$u not off"; done
@@ -207,6 +220,9 @@ case "${{1:-}}" in
   [ "$(cat $BK/commit 2>/dev/null)" = "$COMMIT" ] || {{ echo H6V3_ROLLBACK_REFUSED_install_of_other_commit; exit 0; }}
   # m-096f1294 HIGH: the backup is retired ONLY after every restore step and the reload succeeded; otherwise it stays and we fail
   backup_ok || {{ echo H6V3_ROLLBACK_REFUSED_backup_corrupt_kept; exit 1; }}
+  one_fs || {{ echo H6V3_ROLLBACK_REFUSED_not_one_file_system; exit 1; }}
+  # an apply aborted between moving a file away and checking it: a foreign one still lies in $BK/was and needs its owner's decision
+  for n in runner-claude.mjs {" ".join(OLDU)}; do there $BK/was/$n || continue; [ ! -L $BK/was/$n ] && cmp -s $BK/$n $BK/was/$n || {{ echo "H6V3_ROLLBACK_REFUSED_foreign_kept_at $BK/was/$n"; exit 1; }}; done
   # Codex m-ce4d5d8d HIGH: a file replaced since the installation belongs to somebody else. Checked before anything is stopped or changed
   for p in {" ".join("$SYS/" + u for u in UNITS)} {" ".join("$APP/" + f for f in APPF)}; do there $p || continue; ours $p || restored $p || {{ echo "H6V3_ROLLBACK_REFUSED_foreign_or_modified $p"; exit 1; }}; done
   # Codex m-6904ab36 HIGH: from the first change on (stopping included, m-99a45fde) this is no complete install any more; a later --apply then demands the rollback first
@@ -216,8 +232,7 @@ case "${{1:-}}" in
   systemctl stop 'nyxa-claude-cli@*.service' 2>/dev/null
   q=$(quiescent) || {{ echo "H6V3_ROLLBACK_NOT_QUIESCENT_backup_kept $q"; exit 1; }}
   # Codex m-ce4d5d8d HIGH: nothing is deleted or overwritten that is not ours. Each file is moved away first, then the object really taken is checked
-  RB=0; mkdir -p -m 700 $BK/out || {{ echo H6V3_ROLLBACK_INCOMPLETE_backup_kept; exit 1; }}
-  rm -f {" ".join("$APP/." + f + ".h6v3-new" for f in APPF)} {" ".join("$SYS/." + u + ".h6v3-new" for u in UNITS)}
+  RB=0; mkdir -p -m 700 $BK/out $BK/stage || {{ echo H6V3_ROLLBACK_INCOMPLETE_backup_kept; exit 1; }}
   for p in {" ".join("$SYS/" + u for u in NEWU)} {" ".join("$APP/" + f for f in NEWF)}; do take $p || RB=1; done
   for p in $APP/runner-claude.mjs {" ".join("$SYS/" + u for u in OLDU)}; do n=${{p##*/}}; cmp -s $BK/$n $p && [ ! -L $p ] && continue; take $p && put $BK/$n $p || RB=1; done
   systemctl daemon-reload || RB=1
