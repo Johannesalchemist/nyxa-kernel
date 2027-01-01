@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""MAILBOX-PAGE-01 (order of Johannes, 2027-01-01): nyxa.agent.inbox shows at most 50 messages, sorted by id, with no way to get the rest; new mail hides behind old mail.
+Adds two OPTIONAL query keys to the LIVE generation: order:"newest" (by sent_at) and after:<next_cursor>; a truncated answer names next_cursor.
+PREPARED, NOT INSTALLED. One passkey decision. Scope: dist/toolbox/agentMailboxV1.js ONLY, and inside it only the function inbox() (read path).
+Base is the live file (commit 8621327 with MAX_OPEN_PER_SENDER = 500, sha256 fbfa545e...), NOT the V2 release: V2 carries the constant 100 and would undo the approved limit of 500.
+Unchanged: state machine, send/transition, identity derivation, limit 500, page size 50, trio (pinned), store. Rollback restores the old file byte-exact.
+usage: build_mailbox_page_bundle.py <out.sh> [--test-root DIR] [--attempt N]   (N only adds a comment line: a renewed approval needs a NEW bundle sha)"""
+import base64, hashlib, subprocess, sys
+from pathlib import Path
+HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[2]
+sha = lambda b: hashlib.sha256(b).hexdigest(); b64 = lambda b: base64.b64encode(b).decode()
+LIVE_COMMIT = "8621327"
+LIMIT = (b"MAX_OPEN_PER_SENDER = 100;", b"MAX_OPEN_PER_SENDER = 500;")
+PATCH = [  # (old, new), each old text exactly once; all inside inbox()
+ ('''const allowed = ["role", "state", "task_id", "message_id", "limit"];''', '''const allowed = ["role", "state", "task_id", "message_id", "limit", "after", "order"];'''),
+ ('''return { error: { code: "query_invalid", allowed_keys: allowed } };\n''', '''return { error: { code: "query_invalid", allowed_keys: allowed } };
+  const newest = q.order === "newest";   // after = opaque next_cursor of the previous page in the SAME order; unknown values are refused, never ignored
+  if ((q.order !== undefined && !newest) || (q.after !== undefined && !(typeof q.after === "string" && (newest ? /^[^|]{0,40}\\|m-[0-9a-f]{32}$/ : /^m-[0-9a-f]{32}$/).test(q.after)))) return { error: { code: "query_invalid", hint: "order: newest; after: next_cursor of the previous page in the same order" } };\n'''),
+ ('''.filter((n) => /^m-[0-9a-f]{32}$/.test(n)).sort();\n''', '''.filter((n) => /^m-[0-9a-f]{32}$/.test(n)).sort();
+    const at = new Map(), cursor = (id) => newest ? `${at.get(id)}|${id}` : id;
+    if (newest) {   // unreadable messages sort first: a broken message stays visible to its parties
+      for (const id of ids) { let t = "~"; try { t = String(JSON.parse(await readRegular(fs, path.join(dir, id, "message.json"))).sent_at ?? "~").replaceAll("|", "").slice(0, 40); } catch { t = "~"; } at.set(id, t); }
+      ids.sort((a, b) => cursor(a) < cursor(b) ? 1 : -1);
+    }
+    const past = (id) => q.after === undefined || (newest ? cursor(id) < q.after : id > q.after);   // compares positions, so an unknown cursor reveals nothing\n'''),
+ ('''    for (const id of ids) {
+      let m; try { m = await loadMessage''', '''    for (const id of ids) {
+      if (!past(id)) continue;
+      let m; try { m = await loadMessage'''),
+ ('''truncated: true, messages: out };''', '''truncated: true, next_cursor: cursor(id), messages: out };'''),
+]
+LIVE = {"toolbox/agentMailboxV1.js": "fbfa545ed63be2e6a39b1ce6812da6ab8b436e185501dbcf150145282ae275bc",
+  "server.js": "5ad526179690133ea1f0d460d8471ea7180a808f9f9dc630a556a63e883ea93d", "toolbox/registry.js": "6e27fe86e1002cc8cebef7edfb34fd6c478f7d07e11025c7322cb3b707e3ff8e",
+  "policy/toolPolicy.js": "27b43794cb6d4b6ffded97e2f515501f76e6afe929dd8058269db9bbe75cabaf"}
+out, *rest = sys.argv[1:]
+test_root = rest[rest.index("--test-root") + 1] if "--test-root" in rest else None
+attempt = int(rest[rest.index("--attempt") + 1]) if "--attempt" in rest else 1
+old = subprocess.run(["git", "-C", str(ROOT.parent), "show", f"{LIVE_COMMIT}:modules/integration/agent-mailbox/agentMailboxV1.mjs"], capture_output=True, check=True).stdout
+if old.count(LIMIT[0]) != 1: raise SystemExit("BUNDLE_REFUSED: limit constant not found exactly once")
+old = old.replace(*LIMIT)
+if sha(old) != LIVE["toolbox/agentMailboxV1.js"]: raise SystemExit("BUNDLE_REFUSED: rebuilt file != live hash")
+new = old.decode()
+for a, b in PATCH:
+    if new.count(a) != 1: raise SystemExit("BUNDLE_REFUSED: patch anchor not exactly once: " + a[:60])
+    new = new.replace(a, b)
+new = new.encode()
+cut = lambda t: (t[:t.index(b"export async function inbox(")], t[t.index(b"/** Effect radius for gamma"):])
+if cut(old) != cut(new): raise SystemExit("BUNDLE_REFUSED: change outside inbox()")
+if test_root:
+    for k in ("server.js", "toolbox/registry.js", "policy/toolPolicy.js"): LIVE[k] = sha((Path(test_root) / "opt/nyxa-governed-memory-mcp-runtime/dist" / k).read_bytes())
+P = (lambda p: f"{test_root}{p}") if test_root else (lambda p: p)
+RT, STORE, BK = P("/opt/nyxa-governed-memory-mcp-runtime"), P("/var/lib/nyxa-agent-mailbox"), P("/var/lib/nyxa-admin/backup-mailbox-page01")
+trio = "\n".join(f'  [ "$(sha256sum $D/{k} | cut -d" " -f1)" = "{v}" ] || {{ echo "MBP_INPUT_DRIFT {k}"; exit 4; }}' for k, v in LIVE.items() if k != "toolbox/agentMailboxV1.js")
+sys.path.insert(0, str(ROOT / "integration/service-lifecycle")); from bundle_lib import shell_block
+restart = 'stop_all() { echo "STOP (test variant: skipped)"; }; gated_stop() { stop_all; }; restart_all() { echo "RESTART (test variant: skipped)"; }; lc_requiesce() { :; }; units() { :; }' if test_root else shell_block("mailbox-page01")
+units_check = "true" if test_root else 'lc_verify_active || exit 1'
+# Behavioural proof on a module file in a throw-away store (never the live store); runs before install (payload) and after (installed file).
+smoke = r'''
+import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { pathToFileURL } from "node:url";
+const M = await import(pathToFileURL(process.argv[2]).href); const d = fs.mkdtempSync(path.join(os.tmpdir(), "mbp-")); fs.chmodSync(d, 0o750);
+const MAP = { a: "ari", c: "claude", x: "codex" }; const now = (i) => new Date(Date.UTC(2026, 11, 1) + i * 60000).toISOString();
+const ctx = (ch, i) => ({ channel: ch, principalMap: MAP, decision: { outcome: "ALLOW" }, now: now(i), proposal: { actor: MAP[ch] } });
+const mk = (i, to) => ({ to, task_id: "t-" + i, correlation_id: "c-" + i, kind: "notice", body: "x" }); const ids = [];
+for (let i = 0; i < 130; i++) ids.push((await M.sendMessage(d, mk(i, "ari"), ctx("c", i))).id);
+const foreign = (await M.sendMessage(d, mk(500, "codex"), ctx("a", 999))).id;   // ari -> codex: claude must never see it
+const walk = async (base) => { const seen = []; let after, pages = 0; for (;;) { const r = await M.inbox(d, { ...base, ...(after ? { after } : {}) }, ctx("c", 0)); if (r.error) return { error: r.error.code }; seen.push(...r.messages.map((m) => m.message.id)); pages++; if (!r.truncated || pages > 20) return { seen, pages }; after = r.next_cursor; } };
+const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+const n = await walk({ order: "newest", limit: 50, role: "sender" }), o = await walk({ limit: 50, role: "sender" });
+const plain = await M.inbox(d, { limit: 50 }, ctx("c", 0)); const bad = async (q) => (await M.inbox(d, q, ctx("c", 0))).error?.code === "query_invalid";
+const checks = { newest_first: same(n.seen ?? [], [...ids].reverse()), id_order_complete: same(o.seen ?? [], [...ids].sort()), default_unchanged: same(plain.messages.map((m) => m.message.id), [...ids].sort().slice(0, 50)) && plain.truncated === true,
+  foreign_hidden: !(n.seen ?? []).includes(foreign) && !(o.seen ?? []).includes(foreign), bad_refused: await bad({ order: "oldest" }) && await bad({ after: "x" }) && await bad({ after: ids[0], order: "newest" }) && await bad({ foo: 1 }),
+  unauthenticated: (await M.inbox(d, { order: "newest" }, { channel: "zz", principalMap: MAP })).error?.code === "reader_unauthenticated" };
+fs.writeFileSync(path.join(d, ids[3], "message.json"), "{"); const b = await walk({ order: "newest", limit: 50 }).catch(() => ({})); checks.broken_does_not_stop_reading = !b.error;
+fs.rmSync(d, { recursive: true, force: true }); const ok = Object.values(checks).every(Boolean);
+console.log(JSON.stringify({ ...checks, ok })); process.exit(ok ? 0 : 1);
+'''
+head = f"""#!/bin/bash
+# approval attempt {attempt}
+# MAILBOX-PAGE-01: inbox() gets order:newest and after:<cursor>; live generation {LIVE_COMMIT} + limit 500, read path only, dist/toolbox/agentMailboxV1.js. Reversible (--rollback restores the old file byte-exact).
+set -u; RT={RT}; D=$RT/dist; T=$D/toolbox/agentMailboxV1.js; STORE={STORE}; W=$(mktemp -d) && [ -d "$W" ] || {{ echo "MBP_ABORT no work directory"; exit 7; }}; QUIET=0; BK={BK}
+cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then echo "MBP_RESUME (consumers were stopped by this bundle)"; restart_all; fi; }}; trap cleanup EXIT
+NEW={sha(new)}; OLD={LIVE['toolbox/agentMailboxV1.js']}
+die() {{ echo "MBP_ABORT $*"; exit 7; }}
+{restart}
+quiesce() {{ gated_stop || die "could not stop the consumers"; QUIET=1; }}
+resume() {{ if restart_all; then QUIET=0; return 0; fi; return 1; }}
+restore_file() {{ install -o "$(stat -c %U $BK/agentMailboxV1.js)" -g "$(stat -c %G $BK/agentMailboxV1.js)" -m "$(stat -c %a $BK/agentMailboxV1.js)" $BK/agentMailboxV1.js $T; }}
+restore() {{ lc_requiesce && restore_file && restart_all && QUIET=0; }}   # Codex m-7074afd8 HIGH: consumers started by a failed resume are stopped again BEFORE the file is replaced
+rollback_die() {{ if restore; then die "$1 (restored)"; else echo MBP_ROLLBACK_FAILED; exit 8; fi; }}   # never claims "restored" when the restore itself failed (Codex m-c853b3bb)
+live_manifest() {{ (cd "$STORE" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum); }}
+snap_ok() {{ [ -f $BK/store.tar ] && [ "$(sha256sum $BK/store.tar | cut -d' ' -f1)" = "$(cat $BK/store.tar.sha256 2>/dev/null)" ]; }}
+cat > $W/smoke.mjs <<'EOSMOKE'
+{smoke}
+EOSMOKE
+smoke() {{ node $W/smoke.mjs "$1"; }}
+"""
+body = f"""case "${{1:-}}" in
+--recover-services) lc_recover; exit $?;;
+--abandon-tx) lc_abandon; exit $?;;
+--apply)
+  [ -e "$BK" ] && {{ echo MBP_ALREADY_APPLIED; exit 3; }}
+  [ "$(sha256sum $T | cut -d' ' -f1)" = "$OLD" ] || {{ echo "MBP_INPUT_DRIFT toolbox/agentMailboxV1.js"; exit 4; }}
+{trio}
+  [ -e "$STORE/.v2-states-enabled" ] && {{ echo "MBP_ABORT v2 marker present: this bundle is for the live generation only"; exit 4; }}
+  need=$(( $(du -sb "$STORE" | cut -f1) * 3 + 1048576 )); mkdir -p "$(dirname $BK)"; free=$(df -B1 --output=avail "$(dirname $BK)" | tail -1); [ "$free" -gt "$need" ] || die "not enough space for the snapshot ($free < $need)"
+  printf %s '{b64(new)}' | base64 -d > $W/new.mjs; [ "$(sha256sum $W/new.mjs | cut -d' ' -f1)" = "$NEW" ] || exit 10
+  node --check $W/new.mjs || exit 5
+  cp $W/new.mjs $W/new-check.mjs; smoke $W/new-check.mjs || die "payload does not show the paging behaviour"
+  quiesce
+  mkdir -m 700 $BK || die backup-dir
+  cp -a $T $BK/agentMailboxV1.js && printf '%s %s\\n' "$OLD" agentMailboxV1.js > $BK/expected-old-hash || die backup
+  [ "$(sha256sum $BK/agentMailboxV1.js | cut -d' ' -f1)" = "$OLD" ] || {{ rm -rf $BK; die "backup hash"; }}
+  tar --sort=name --numeric-owner -cf $BK/store.tar -C "$(dirname $STORE)" "$(basename $STORE)" || {{ rm -rf $BK; die tar; }}
+  sha256sum $BK/store.tar | cut -d' ' -f1 > $BK/store.tar.sha256
+  live_manifest > $BK/store.before.manifest || {{ rm -rf $BK; die "manifest"; }}
+  echo "SNAPSHOT_OK files=$(wc -l < $BK/store.before.manifest) tar_sha256=$(cat $BK/store.tar.sha256)"
+  install -o "$(stat -c %U $T)" -g "$(stat -c %G $T)" -m "$(stat -c %a $T)" $W/new.mjs $T || {{ rollback_die "install"; }}
+  [ "$(sha256sum $T | cut -d' ' -f1)" = "$NEW" ] || {{ rollback_die "installed hash"; }}
+  resume || {{ echo MBP_ROLLING_BACK; if restore; then mv $BK $BK.auto-rolled-back-$(date -u +%s); exit 6; else echo MBP_ROLLBACK_FAILED; exit 8; fi; }}
+  echo MBP_APPLIED;;
+--verify)
+  [ "$(sha256sum $T | cut -d' ' -f1)" = "$NEW" ] || {{ echo MBP_MODULE_HASH_BAD; exit 1; }}
+{trio.replace('exit 4', 'exit 1').replace('MBP_INPUT_DRIFT', 'MBP_TRIO_CHANGED')}
+  [ "$(grep -c 'MAX_OPEN_PER_SENDER = 500;' $T)" = 1 ] && ! grep -q 'MAX_OPEN_PER_SENDER = 100;' $T || {{ echo MBP_CONSTANT_BAD; exit 1; }}
+  snap_ok || {{ echo MBP_SNAPSHOT_BROKEN; exit 1; }}
+  # messages preserved: every file of the pre-change manifest still exists with the same hash (the store is create-only; new files are allowed)
+  live_manifest > $W/now.manifest || exit 1; comm -23 <(LC_ALL=C sort $BK/store.before.manifest) <(LC_ALL=C sort $W/now.manifest) > $W/lost; [ ! -s $W/lost ] || {{ echo "MBP_STORE_LOST_OR_CHANGED $(wc -l < $W/lost)"; exit 1; }}
+  cp $T $W/installed-check.mjs; smoke $W/installed-check.mjs || {{ echo MBP_BEHAVIOUR_BAD; exit 1; }}
+  {units_check}; echo "MBP_VERIFIED paging=ok limit=500 store_files_before=$(wc -l < $BK/store.before.manifest) now=$(wc -l < $W/now.manifest)";;
+--rollback)
+  [ -d "$BK" ] || exit 1
+  quiesce
+  if restore_file && resume; then [ "$(sha256sum $T | cut -d' ' -f1)" = "$OLD" ] || {{ echo MBP_ROLLBACK_HASH_BAD; exit 8; }}; mv $BK $BK.rolled-back-$(date -u +%s) || {{ echo MBP_ROLLED_BACK_BUT_BACKUP_NOT_ARCHIVED; exit 9; }}; echo MBP_ROLLED_BACK; else echo MBP_ROLLBACK_FAILED; exit 8; fi;;
+*) exit 2;;
+esac
+"""
+Path(out).write_text(head + body); Path(out).chmod(0o755)
+print(f"bundle={out} sha256={sha(Path(out).read_bytes())} new_module_sha256={sha(new)} bytes={Path(out).stat().st_size}")
