@@ -25,6 +25,12 @@ bash "$B" --apply > "$W/apply2.log" 2>&1 || { cat "$W/apply2.log"; fail "apply a
 bash "$B" --verify > "$W/verify.log" 2>&1 || { cat "$W/verify.log"; fail verify; }; grep -q "MBP_VERIFIED paging=ok limit=500" "$W/verify.log" || fail "verified marker"
 # a lost message makes --verify fail
 cp -a "$R/var/lib/nyxa-agent-mailbox" "$W/store.keep"; rm "$R/var/lib/nyxa-agent-mailbox/m-aaa/message.json"; bash "$B" --verify > "$W/lost.log" 2>&1 && fail "lost message not detected"; grep -q MBP_STORE_LOST_OR_CHANGED "$W/lost.log" || fail "lost message text"; cp -a "$W/store.keep/m-aaa/message.json" "$R/var/lib/nyxa-agent-mailbox/m-aaa/message.json"
+# Codex m-8fd258fd: without the intact list from before nothing is accepted, whatever the store looks like
+BKD="$R/var/lib/nyxa-admin/backup-mailbox-page01"; rm "$BKD/accepted"
+for how in missing empty changed; do cp "$BKD/store.before.manifest" "$W/m.keep"; case $how in missing) rm "$BKD/store.before.manifest";; empty) : > "$BKD/store.before.manifest";; changed) echo x >> "$BKD/store.before.manifest";; esac
+  bash "$B" --verify > "$W/base.log" 2>&1 && fail "verify without baseline ($how)"; grep -q MBP_BASELINE_MISSING_OR_CHANGED "$W/base.log" || fail "baseline text ($how)"; [ ! -e "$BKD/accepted" ] || fail "accepted without baseline ($how)"; cp "$W/m.keep" "$BKD/store.before.manifest"; done
+for tool in comm sort; do mkdir -p "$W/bin"; printf '#!/bin/bash\nexit 1\n' > "$W/bin/$tool"; chmod +x "$W/bin/$tool"; PATH="$W/bin:$PATH" bash "$B" --verify > "$W/tool.log" 2>&1 && fail "verify with a failing $tool"; [ ! -e "$BKD/accepted" ] || fail "accepted with a failing $tool"; rm "$W/bin/$tool"; done
+bash "$B" --verify > "$W/v3.log" 2>&1 || { cat "$W/v3.log"; fail "verify again"; }
 # a changed trio file makes --verify fail
 echo x >> "$D/server.js"; bash "$B" --verify > "$W/trio.log" 2>&1 && fail "trio change not detected"; echo s > "$D/server.js"
 # rollback refuses a file it did not install, and a damaged backup (nothing is changed in both cases)
@@ -32,6 +38,13 @@ cp -p "$D/toolbox/agentMailboxV1.js" "$W/inst.js"; echo "// later change" >> "$D
 BKD="$R/var/lib/nyxa-admin/backup-mailbox-page01"; cp -p "$BKD/agentMailboxV1.js" "$W/bk.js"; echo x >> "$BKD/agentMailboxV1.js"; bash "$B" --rollback > "$W/r2.log" 2>&1 && fail "rollback from a damaged backup"; grep -q "MBP_ROLLBACK_REFUSED backup" "$W/r2.log" || fail "refusal text 2"; cmp -s "$W/inst.js" "$D/toolbox/agentMailboxV1.js" || fail "file changed"; cp -p "$W/bk.js" "$BKD/agentMailboxV1.js"
 bash "$B" --rollback > "$W/rb.log" 2>&1 || { cat "$W/rb.log"; fail rollback; }
 [ "$(sha256sum "$D/toolbox/agentMailboxV1.js" | cut -d' ' -f1)" = "$OLDSHA" ] || fail "rollback not byte-exact"
+# Codex m-8fd258fd: a replacement that fails or is cut off leaves a complete module; consumers never start on a missing or unknown one
+sleep 1; printf '#!/bin/bash\nhead -c 100 "${@: -2:1}" > "${@: -1}"; exit 1\n' > "$W/bin/install"; chmod +x "$W/bin/install"
+PATH="$W/bin:$PATH" bash "$B" --apply > "$W/half.log" 2>&1 && fail "failed install must fail apply"; [ "$(sha256sum "$D/toolbox/agentMailboxV1.js" | cut -d' ' -f1)" = "$OLDSHA" ] || fail "module damaged by a failed install"; grep -q MBP_ROLLBACK_FAILED "$W/half.log" || fail "a restore that failed must say so"; grep -q "MBP_RESUME" "$W/half.log" || fail "untouched original: consumers start again"
+rm "$W/bin/install"; bash "$B" --rollback > "$W/rbh.log" 2>&1 || { cat "$W/rbh.log"; fail "rollback after a failed install"; }
+sleep 1; bash "$B" --apply > "$W/a4.log" 2>&1 || { cat "$W/a4.log"; fail "apply 4"; }; echo "broken(" > "$D/toolbox/agentMailboxV1.js"; printf '#!/bin/bash\nexit 1\n' > "$W/bin/install"; chmod +x "$W/bin/install"
+PATH="$W/bin:$PATH" bash "$B" --rollback > "$W/rbu.log" 2>&1 && fail "failed restore must fail rollback"; grep -q MBP_NOT_RESUMED "$W/rbu.log" || fail "not resumed text"; grep -q "MBP_RESUME \|RESTART" "$W/rbu.log" && fail "consumers started on an unknown module"
+rm "$W/bin/install"; bash "$B" --rollback > "$W/rbv.log" 2>&1 || { cat "$W/rbv.log"; fail "second rollback"; }; [ "$(sha256sum "$D/toolbox/agentMailboxV1.js" | cut -d' ' -f1)" = "$OLDSHA" ] || fail "second rollback not byte-exact"
 # drift refusals
 echo "// drift" >> "$D/toolbox/agentMailboxV1.js"; bash "$B" --apply > "$W/drift.log" 2>&1 && fail "module drift must refuse"; grep -q MBP_INPUT_DRIFT "$W/drift.log" || fail "drift message"
 echo "SANDBOX PASS (reproducible bundle, discriminating paging test, apply, idempotence, verify, lost-message and trio-change detection, byte-exact rollback, drift refusal)"

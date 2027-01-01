@@ -1,0 +1,20 @@
+# a01 + a27: Codex m-466c1f50 und m-8fd258fd (beide zu d7735d7, NO-GO) abgearbeitet
+
+Nicht installiert. Beide Bundles brauchen erneut Codex und danach je einen Passkey.
+
+## a01 Status-Ledger und H6 (m-466c1f50)
+- HIGH `build_status_ledger_bundle.py`: `--verify` und ein wiederholtes `--apply` verlangen fuer `runs`, `bindings`, `vectors` echte Verzeichnisse, keine Datei und keinen Link.
+- HIGH `build_claude_worker_h6v3_bundle.py`: `put` setzt nur noch auf einen leeren Platz (eine Umbenennung, die nie ersetzt) und prueft danach, was dort steht. "put back" wird nur gemeldet, wenn es geschehen ist; sonst steht der Ort der fremden Datei in der Meldung. `--apply` nimmt die bisherigen Dateien erst weg, vergleicht sie mit der Sicherung und setzt dann ein (`swap`).
+- MEDIUM: Zwischendateien liegen nur noch im eigenen privaten Ordner `$BK/stage` mit zufaelligem Namen, nichts neben den Zielen. Voraussetzung ein Dateisystem, wird geprueft (auf Server B erfuellt).
+
+## a27 MAILBOX-PAGE-01 (m-8fd258fd)
+- HIGH: Die Liste der Dateien von vorher hat eine eigene Pruefsumme. Fehlt sie, ist sie leer oder veraendert, oder scheitert ein Schritt des Vergleichs, gibt es kein `MBP_VERIFIED` und keine Abnahmemarke.
+- HIGH: Einbau und Rueckbau schreiben in den privaten Sicherungsordner, pruefen die Pruefsumme und benennen dann einmal um. Dienste starten nur auf einem bekannten Modul (alt oder neu), sonst `MBP_NOT_RESUMED`.
+- MEDIUM: Die Probe mit einer kaputten Nachricht verlangt jetzt, dass alle uebrigen Nachrichten lesbar und in der richtigen Reihenfolge sind; eine Ausnahme ist ein Fehler. Sie laeuft auch ohne root.
+- Das Modul selbst ist unveraendert (f330c19b...).
+
+## Bekannt, nicht geaendert
+- `heartbeat.test.mjs` (P2, getrennte Herzschlaege) faellt selten: `heartbeat.mjs` schreibt die Datei an Ort und Stelle, ein Leser kann sie kurz leer sehen. Der laufende Arbeiter koennte dadurch in einem seltenen Fall eine alte Lease fuer abgelaufen halten. Eigener Punkt, gehoert nicht in diese Bundles.
+
+## Nicht geprueft
+Echtes systemd, echte Konten, Stromausfall, der laufende Server.

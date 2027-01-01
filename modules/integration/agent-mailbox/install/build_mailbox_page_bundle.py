@@ -75,7 +75,8 @@ const checks = { newest_first: same(n.seen ?? [], [...ids].reverse()), id_order_
   stranger_equals_missing: same(await Promise.all([foreign, "m-" + "0".repeat(32), "../x", "m-1", "", null, 0, false].map(async (id) => JSON.stringify(await M.inbox(d, { message_id: id }, ctx("c", 0))))), Array(8).fill(JSON.stringify({ error: { code: "not_found" } }))),
   own_lookup: (await M.inbox(d, { message_id: ids[5] }, ctx("c", 0))).messages?.[0]?.message.id === ids[5],
   unauthenticated: (await M.inbox(d, { order: "newest" }, { channel: "zz", principalMap: MAP })).error?.code === "reader_unauthenticated" };
-fs.writeFileSync(path.join(d, ids[3], "message.json"), "{"); const b = await walk({ order: "newest", limit: 50 }).catch(() => ({})); checks.broken_does_not_stop_reading = !b.error;
+const hurt = path.join(d, ids[3], "message.json"); fs.rmSync(hurt); fs.writeFileSync(hurt, "{"); const b = await walk({ order: "newest", limit: 50, role: "sender" }).catch((e) => ({ error: String(e) }));
+checks.broken_does_not_stop_reading = !b.error && same((b.seen ?? []).filter((i) => i !== ids[3]), ids.filter((i) => i !== ids[3]).reverse());
 fs.rmSync(d, { recursive: true, force: true }); const ok = Object.values(checks).every(Boolean);
 console.log(JSON.stringify({ ...checks, ok })); process.exit(ok ? 0 : 1);
 '''
@@ -83,16 +84,26 @@ head = f"""#!/bin/bash
 # approval attempt {attempt}
 # MAILBOX-PAGE-01: inbox() gets order:newest and after:<cursor>; live generation {LIVE_COMMIT} + limit 500, read path only, dist/toolbox/agentMailboxV1.js. Reversible (--rollback restores the old file byte-exact).
 set -u; RT={RT}; D=$RT/dist; T=$D/toolbox/agentMailboxV1.js; STORE={STORE}; W=$(mktemp -d) && [ -d "$W" ] || {{ echo "MBP_ABORT no work directory"; exit 7; }}; QUIET=0; BK={BK}
-cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then echo "MBP_RESUME (consumers were stopped by this bundle)"; restart_all; fi; }}; trap cleanup EXIT
+sum() {{ sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }}
+# Codex m-8fd258fd HIGH: consumers are only started on a module we know; otherwise they stay stopped and the caller is told (--rollback restores)
+known() {{ [ ! -L $T ] && case "$(sum $T)" in $NEW|$OLD) true;; *) false;; esac; }}
+cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then if known; then echo "MBP_RESUME (consumers were stopped by this bundle)"; restart_all; else echo "MBP_NOT_RESUMED the module is missing or unknown, consumers stay stopped: run --rollback"; fi; fi; }}; trap cleanup EXIT
 NEW={sha(new)}; OLD={LIVE['toolbox/agentMailboxV1.js']}
 die() {{ echo "MBP_ABORT $*"; exit 7; }}
 {restart}
 quiesce() {{ gated_stop || die "could not stop the consumers"; QUIET=1; }}
 resume() {{ if restart_all; then QUIET=0; return 0; fi; return 1; }}
-restore_file() {{ install -o "$(stat -c %U $BK/agentMailboxV1.js)" -g "$(stat -c %G $BK/agentMailboxV1.js)" -m "$(stat -c %a $BK/agentMailboxV1.js)" $BK/agentMailboxV1.js $T; }}
+# put FROM SHA: complete copy in our private directory, checked, then one rename onto the module. An abort leaves the old or the new file, never half of one.
+# Owner and mode always come from the backup of the original; one file system is checked in --apply
+put() {{ local t o=$BK/agentMailboxV1.js; t=$(mktemp $BK/put.XXXXXXXX) && install -o "$(stat -c %U $o)" -g "$(stat -c %G $o)" -m "$(stat -c %a $o)" "$1" "$t" && [ "$(sum "$t")" = "$2" ] && sync "$t" && mv -fT "$t" $T && sync "$(dirname $T)" && [ ! -L $T ] && [ "$(sum $T)" = "$2" ]; }}
+restore_file() {{ put $BK/agentMailboxV1.js "$OLD"; }}
 restore() {{ lc_requiesce && restore_file && restart_all && QUIET=0; }}   # Codex m-7074afd8 HIGH: consumers started by a failed resume are stopped again BEFORE the file is replaced
 rollback_die() {{ if restore; then die "$1 (restored)"; else echo MBP_ROLLBACK_FAILED; exit 8; fi; }}   # never claims "restored" when the restore itself failed (Codex m-c853b3bb)
-live_manifest() {{ (cd "$STORE" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum); }}
+# a message arriving while we read can make one pass fail; a list counts only if every step of it succeeded
+live_manifest() {{ local i; for i in 1 2 3; do (set -o pipefail; cd "$STORE" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) > "$1" 2>/dev/null && return 0; sleep 1; done; return 1; }}
+base_ok() {{ [ -s $BK/store.before.manifest ] && [ -s $BK/store.before.manifest.sha256 ] && [ "$(sum $BK/store.before.manifest)" = "$(cat $BK/store.before.manifest.sha256)" ]; }}
+# unchanged: every line of the list from before is in the list of now; a step that fails is no proof
+unchanged() {{ LC_ALL=C sort $BK/store.before.manifest > $W/a && LC_ALL=C sort $W/now.manifest > $W/b && LC_ALL=C comm -23 $W/a $W/b > $W/lost; }}
 snap_ok() {{ [ -f $BK/store.tar ] && [ "$(sha256sum $BK/store.tar | cut -d' ' -f1)" = "$(cat $BK/store.tar.sha256 2>/dev/null)" ]; }}
 cat > $W/smoke.mjs <<'EOSMOKE'
 {smoke}
@@ -107,7 +118,8 @@ body = f"""case "${{1:-}}" in
   [ "$(sha256sum $T | cut -d' ' -f1)" = "$OLD" ] || {{ echo "MBP_INPUT_DRIFT toolbox/agentMailboxV1.js"; exit 4; }}
 {trio}
   [ -e "$STORE/.v2-states-enabled" ] && {{ echo "MBP_ABORT v2 marker present: this bundle is for the live generation only"; exit 4; }}
-  need=$(( $(du -sb "$STORE" | cut -f1) * 3 + 1048576 )); mkdir -p "$(dirname $BK)"; free=$(df -B1 --output=avail "$(dirname $BK)" | tail -1); [ "$free" -gt "$need" ] || die "not enough space for the snapshot ($free < $need)"
+  mkdir -p "$(dirname $BK)"; [ "$(stat -c %d "$(dirname $T)" "$(dirname $BK)" | sort -u | wc -l)" = 1 ] || die "module and backup are not on one file system"
+  need=$(( $(du -sb "$STORE" | cut -f1) * 3 + 1048576 )); free=$(df -B1 --output=avail "$(dirname $BK)" | tail -1); [ "$free" -gt "$need" ] || die "not enough space for the snapshot ($free < $need)"
   printf %s '{b64(new)}' | base64 -d > $W/new.mjs; [ "$(sha256sum $W/new.mjs | cut -d' ' -f1)" = "$NEW" ] || exit 10
   node --check $W/new.mjs || exit 5
   cp $W/new.mjs $W/new-check.mjs; smoke $W/new-check.mjs || die "payload does not show the paging behaviour"
@@ -117,10 +129,10 @@ body = f"""case "${{1:-}}" in
   [ "$(sha256sum $BK/agentMailboxV1.js | cut -d' ' -f1)" = "$OLD" ] || {{ rm -rf $BK; die "backup hash"; }}
   tar --sort=name --numeric-owner -cf $BK/store.tar -C "$(dirname $STORE)" "$(basename $STORE)" || {{ rm -rf $BK; die tar; }}
   sha256sum $BK/store.tar | cut -d' ' -f1 > $BK/store.tar.sha256
-  live_manifest > $BK/store.before.manifest || {{ rm -rf $BK; die "manifest"; }}
+  live_manifest $BK/store.before.manifest && sum $BK/store.before.manifest > $BK/store.before.manifest.sha256 && base_ok && sync -f $BK || {{ rm -rf $BK; die "manifest"; }}
   echo "SNAPSHOT_OK files=$(wc -l < $BK/store.before.manifest) tar_sha256=$(cat $BK/store.tar.sha256)"
-  install -o "$(stat -c %U $T)" -g "$(stat -c %G $T)" -m "$(stat -c %a $T)" $W/new.mjs $T || {{ rollback_die "install"; }}
-  [ "$(sha256sum $T | cut -d' ' -f1)" = "$NEW" ] || {{ rollback_die "installed hash"; }}
+  [ "$(sum $T)" = "$OLD" ] || {{ rm -rf $BK; die "the module changed while the snapshot was taken"; }}
+  put $W/new.mjs "$NEW" || {{ rollback_die "install"; }}
   resume || {{ echo MBP_ROLLING_BACK; if restore; then mv $BK $BK.auto-rolled-back-$(date -u +%s); exit 6; else echo MBP_ROLLBACK_FAILED; exit 8; fi; }}
   echo MBP_APPLIED;;
 --verify)
@@ -128,8 +140,9 @@ body = f"""case "${{1:-}}" in
 {trio.replace('exit 4', 'exit 1').replace('MBP_INPUT_DRIFT', 'MBP_TRIO_CHANGED')}
   [ "$(grep -c 'MAX_OPEN_PER_SENDER = 500;' $T)" = 1 ] && ! grep -q 'MAX_OPEN_PER_SENDER = 100;' $T || {{ echo MBP_CONSTANT_BAD; exit 1; }}
   snap_ok || {{ echo MBP_SNAPSHOT_BROKEN; exit 1; }}
+  base_ok || {{ echo MBP_BASELINE_MISSING_OR_CHANGED; exit 1; }}
   # messages preserved: every file of the pre-change manifest still exists with the same hash (the store is create-only; new files are allowed)
-  live_manifest > $W/now.manifest || exit 1; comm -23 <(LC_ALL=C sort $BK/store.before.manifest) <(LC_ALL=C sort $W/now.manifest) > $W/lost; [ ! -s $W/lost ] || {{ echo "MBP_STORE_LOST_OR_CHANGED $(wc -l < $W/lost)"; exit 1; }}
+  live_manifest $W/now.manifest || {{ echo MBP_STORE_UNREADABLE; exit 1; }}; unchanged || {{ echo MBP_COMPARISON_FAILED; exit 1; }}; [ ! -s $W/lost ] || {{ echo "MBP_STORE_LOST_OR_CHANGED $(wc -l < $W/lost)"; exit 1; }}
   cp $T $W/installed-check.mjs; smoke $W/installed-check.mjs || {{ echo MBP_BEHAVIOUR_BAD; exit 1; }}
   {units_check}; {{ printf '%s\\n' "$NEW" > $BK/accepted.tmp && sync $BK/accepted.tmp && mv -fT $BK/accepted.tmp $BK/accepted; }} || {{ echo MBP_ACCEPT_MARK_FAILED; exit 1; }}; echo "MBP_VERIFIED paging=ok limit=500 store_files_before=$(wc -l < $BK/store.before.manifest) now=$(wc -l < $W/now.manifest)";;
 --rollback)
@@ -139,7 +152,7 @@ body = f"""case "${{1:-}}" in
   if [ -e "$BK/accepted" ] && [ "$(sha256sum $T | cut -d' ' -f1)" != "$NEW" ]; then echo "MBP_ROLLBACK_REFUSED the live file is not the one this bundle installed"; exit 9; fi
   [ "$(sha256sum $BK/agentMailboxV1.js | cut -d' ' -f1)" = "$OLD" ] || {{ echo "MBP_ROLLBACK_REFUSED backup hash"; exit 9; }}
   quiesce
-  if restore_file && resume; then [ "$(sha256sum $T | cut -d' ' -f1)" = "$OLD" ] || {{ echo MBP_ROLLBACK_HASH_BAD; exit 8; }}; mv $BK $BK.rolled-back-$(date -u +%s) || {{ echo MBP_ROLLED_BACK_BUT_BACKUP_NOT_ARCHIVED; exit 9; }}; echo MBP_ROLLED_BACK; else echo MBP_ROLLBACK_FAILED; exit 8; fi;;
+  if restore_file && resume; then mv $BK $BK.rolled-back-$(date -u +%s) || {{ echo MBP_ROLLED_BACK_BUT_BACKUP_NOT_ARCHIVED; exit 9; }}; echo MBP_ROLLED_BACK; else echo MBP_ROLLBACK_FAILED; exit 8; fi;;
 *) exit 2;;
 esac
 """
