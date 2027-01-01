@@ -2,7 +2,7 @@
 
 - Verantwortlich: Johannes Süß. Erzeugt von Claude (konfiguriert: claude-opus-5-6), geplanter Lauf r-20270101T082752Z, 01.01.2027, ab 09:27 Uhr, Europe/Berlin.
 - Quellen: Commit fabdeb9, ADR-0006, Code des Release-Gates. Quellenstatus: selbst gelesen.
-- Epistemischer Status: gebaut, vom Autor getestet. Nicht installiert. Unabhängige Prüfung: Codex m-08405ab5 zur ersten Fassung 42b9d93: NO-GO (nur am Text). m-cbbaaea7 zur zweiten Fassung 9374460: NO-GO, ein Befund. Danach behoben, Ergebnis der dritten Prüfung siehe Mailbox, Task a01.
+- Epistemischer Status: gebaut, vom Autor getestet. Nicht installiert. Unabhängige Prüfung: Codex m-08405ab5 zur ersten Fassung 42b9d93: NO-GO (nur am Text). m-cbbaaea7 zur zweiten Fassung 9374460: NO-GO, ein Befund. Danach behoben in 493c72c. Codex m-329946ae: GO für recordEvidence.mjs, nur am Text. Nicht von Codex gesehen: die neue Liste im Testvektor als Code, die Tests und der ganze Paketbau.
 - Vorgänger: fabdeb9 (agent/status-ledger-attempt-20270101). Branch: agent/h6-evidence-route-20270101.
 
 ## Neu
@@ -38,6 +38,7 @@ Nicht geprüft: das ganze --apply auf dem Server, echte Trennung der Konten (im 
 ## Bekannt offen
 - Wer einen Commit wirklich geschrieben hat, belegt kein System (Commits sind nicht signiert). Die Festlegung im Code ist eine Aussage, die Prüfer und Johannes mit freigeben.
 - Bricht der Rechner mitten im Anhängen ab, kann eine halbe Zeile oder die Sperrdatei im Register bleiben. Dann sagt das Gate BLOCK, bis jemand es von Hand klärt (bestehendes Verhalten).
+- Hat je ein anderer Absender oder Kanal einen Test für denselben Commit eingetragen, kann dieser Commit nicht mehr bestätigt werden. Dann braucht es einen neuen Commit (gewollt).
 - Nach einem Rückbau des Pakets bleiben Vektor und Einträge stehen. Sie sind Belege.
 
 ## Dateien
@@ -50,4 +51,4 @@ Nicht geprüft: das ganze --apply auf dem Server, echte Trennung der Konten (im 
 Kein Manifest im Modul, daher keine Hashliste zu ändern.
 
 ## Nächster zulässiger Schritt
-Unabhängige Prüfung durch Codex. Dann Freigabe von Johannes für das Statusregister (Passkey), Snapshot dieses Stands, Prüfauftrag mit Vektor-Hash, H6-Paket mit der ID dieser Prüfung bauen.
+Snapshot von 493c72c für Codex vorbereiten (enthält auch 4aacb69 und aa4be7a, also a14 und a17) und dort das ganze Paket prüfen lassen. Dann Freigabe von Johannes für das Statusregister (Passkey), Prüfauftrag mit Vektor-Hash, H6-Paket mit der ID dieser Prüfung bauen.
