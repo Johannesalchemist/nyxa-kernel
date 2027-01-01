@@ -76,24 +76,30 @@ test("recorder unit shows both record kinds; a directory the recorder cannot see
   const u = fs.readFileSync(path.join(HERE, "systemd/nyxa-run-recorder.service"), "utf8"), w = fs.readFileSync(path.join(HERE, "systemd/nyxa-run-recorder.path"), "utf8");
   for (const k of ["runs", "bindings"]) { assert.match(u, new RegExp(`^BindReadOnlyPaths=/var/lib/nyxa-codex-spool/results/${k}$`, "m")); assert.match(u, new RegExp(`^BindPaths=/var/lib/nyxa-status-ledger/${k}$`, "m")); assert.match(w, new RegExp(`^PathChanged=/var/lib/nyxa-codex-spool/results/${k}$`, "m")); }
   const d = mk(); assert.deepEqual(missingDirs([d, path.join(d, "no")]), [path.join(d, "no")]); });
-test("the gate from the H6 package says PASS on complete evidence at its fixed paths, and BLOCK as soon as one piece is missing", async () => {
+// complete evidence of one review, written by the real code paths, and the H6 package with this review id; the ledger is empty and the vector is not there yet
+async function scene({ high = 0 } = {}) {
   const r = mk(), lib = path.join(r, "lib"), L = path.join(lib, "nyxa-status-ledger"), box = path.join(lib, "nyxa-agent-mailbox"), spool = path.join(r, "spool"); for (const d of ["vectors", "runs", "bindings"]) fs.mkdirSync(path.join(L, d), { recursive: true, mode: 0o755 }); for (const d of [box, path.join(spool, "runs"), path.join(spool, "bindings")]) fs.mkdirSync(d, { recursive: true });
   // package -> gate files
   const h6 = path.join(r, "h6.sh"); execFileSync("python3", [path.join(HERE, "install/build_claude_worker_h6v3_bundle.py"), REPO, C, h6]);
   for (const m of fs.readFileSync(h6, "utf8").matchAll(/printf %s '([^']*)' \| base64 -d > \$W\/(gate\/[^;]+);/g)) put(path.join(r, m[2]), Buffer.from(m[1], "base64"));
   // vector of this commit, review order bound to commit, vector and snapshot
-  const vf = path.join(r, "v.json"), V = execFileSync("python3", [path.join(REPO, "research/shared-exec/build_test_vector.py"), REPO, "H6", C, vf], { encoding: "utf8" }).trim(), pass = JSON.parse(fs.readFileSync(vf)).expected.pass, FS = "b".repeat(64); fs.copyFileSync(vf, path.join(L, "vectors", `${V}.json`));
+  const vf = path.join(r, "v.json"), V = execFileSync("python3", [path.join(REPO, "research/shared-exec/build_test_vector.py"), REPO, "H6", C, vf], { encoding: "utf8" }).trim(), pass = JSON.parse(fs.readFileSync(vf)).expected.pass, FS = "b".repeat(64);
   const map = { "data-claude-epoch-20261106": "claude", "data-codex-worker": "codex" }, ctx = (channel, actor) => ({ channel, principalMap: map, decision: { outcome: "ALLOW" }, now: new Date().toISOString(), proposal: { actor, n: Math.random() } });
   const body = `${reviewRequestLines("H6", C, V)}\n${bindingLines(C, FS).split("\n")[1]}`, M = (await sendMessage(box, { to: "codex", task_id: "a01", correlation_id: "gate-pass", kind: "request", body }, ctx("data-claude-epoch-20261106", "claude"))).id;
   // records as the runner writes them, taken in by the recorder
   const rec = Buffer.from(JSON.stringify({ schema: "nyxa-test-run-v1", subject: "H6", commit: C, vector: V, runner: "codex", review_message: M, started_at: "x", finished_at: "x", exit_code: 0, pass, fail: 0, skipped: 0 })), R = sha(rec); fs.writeFileSync(path.join(spool, "runs", `${R}.json`), rec);
-  const { final, bytes } = finalizeResult({ kept: `tests[H6]: vector ${V} run ${R} pass ${pass} fail 0 for commit ${C}\nopen_high[H6]: 0 for commit ${C}`, fullSha: "x", gate: snapshotGate(body, { commit: C, files_sha256: FS }), messageId: M, maxJson: 15000 }); fs.writeFileSync(path.join(spool, "bindings", `${sha(bytes)}.json`), bytes);
+  const { final, bytes } = finalizeResult({ kept: `tests[H6]: vector ${V} run ${R} pass ${pass} fail 0 for commit ${C}\nopen_high[H6]: ${high} for commit ${C}`, fullSha: "x", gate: snapshotGate(body, { commit: C, files_sha256: FS }), messageId: M, maxJson: 15000 }); fs.writeFileSync(path.join(spool, "bindings", `${sha(bytes)}.json`), bytes);
   assert.equal(ingest({ spool: path.join(spool, "runs"), store: path.join(L, "runs"), owner: process.getuid() }).ingested.length, 1); assert.equal(ingestBindings({ spool: path.join(spool, "bindings"), store: path.join(L, "bindings"), owner: process.getuid() }).ingested.length, 1);
   for (const [state, x] of [["ACCEPTED", {}], ["RUNNING", {}], ["COMPLETED", { result: final }]]) await mbx(box, { message_id: M, state, expected_head_sha256: (await loadMessage(box, M)).head_sha256, ...x }, ctx("data-codex-worker", "codex-worker"));
   // gate at its fixed paths in a private mount namespace; the recorder account is the file owner there (uid 0), so real uid separation is NOT shown here
   fs.writeFileSync(path.join(r, "passwd"), "root:x:0:0::/root:/bin/sh\nnyxa-runrec:x:0:0::/nonexistent:/usr/sbin/nologin\n");
   const inNs = (...cmd) => spawnSync("unshare", ["-rm", "bash", "-c", `mount --bind ${lib} /var/lib && mount --bind ${path.join(r, "passwd")} /etc/passwd && exec "$@"`, "x", ...cmd], { encoding: "utf8" });
   const gate = () => { const q = inNs(process.execPath, path.join(r, "gate/modules/governance/status-ledger/releaseGate.mjs"), "H6", C); assert.ok(q.stdout, q.stderr); const v = JSON.parse(q.stdout); assert.equal(q.status, v.gate === "PASS" ? 0 : 1); return v.gate === "PASS" ? "PASS" : v.why; };
+  const record = (id = M, file = path.join(r, "gate/vector.json"), commit = C) => { const q = inNs(process.execPath, path.join(r, "gate/modules/governance/status-ledger/recordEvidence.mjs"), "H6", commit, id, file); assert.ok(q.stdout, q.stderr); const v = JSON.parse(q.stdout); assert.equal(q.status, v.ok ? 0 : 1); return v; };
+  return { r, L, V, M, vf, pass, inNs, gate, record, ledger: path.join(L, "ledger.jsonl") };
+}
+test("the gate from the H6 package says PASS on complete evidence at its fixed paths, and BLOCK as soon as one piece is missing", async () => {
+  const { r, L, V, M, vf, pass, inNs, gate } = await scene(); fs.copyFileSync(vf, path.join(L, "vectors", `${V}.json`));
   assert.equal(gate(), "state:none");
   // ledger entries written by the real append, which checks the evidence itself
   const app = path.join(r, "append.mjs"); fs.writeFileSync(app, `import { appendVerified, diskSources, SOURCES } from ${JSON.stringify(path.join(r, "gate/modules/governance/status-ledger/evidenceVerifiers.mjs"))}; const b = { subject: "H6", commit: "${C}" };
@@ -102,3 +108,18 @@ await appendVerified(SOURCES.ledger, { ...b, to: "INDEPENDENTLY_VERIFIED", actor
   const a = inNs(process.execPath, app); assert.equal(a.status, 0, a.stderr); assert.equal(gate(), "PASS");
   for (const [dir, why] of [["runs", "run_record_not_found"], ["bindings", "review_binding_not_attested"], ["vectors", "test_vector_not_found"]]) { fs.renameSync(path.join(L, dir), path.join(r, dir)); assert.equal(gate(), why); fs.renameSync(path.join(r, dir), path.join(L, dir)); }
   assert.equal(gate(), "PASS"); });
+const lines = (f) => fs.readFileSync(f, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+test("a01: recordEvidence brings vector and ledger events in, the gate then passes; a repeated or resumed call adds nothing twice", async () => {
+  const s = await scene(); assert.equal(s.gate(), "state:none"); let v = s.record(); assert.deepEqual([v.evidence, v.recorded], ["RECORDED", ["IMPLEMENTED_TESTED", "INDEPENDENTLY_VERIFIED"]]); assert.equal(s.gate(), "PASS");
+  const e = lines(s.ledger); assert.deepEqual(e.map((x) => [x.actor, x.channel]), [["claude", "data-claude-epoch-20261106"], ["codex", "data-codex-worker"]], "identities come from the mailbox"); assert.equal(sha(fs.readFileSync(path.join(s.L, "vectors", `${s.V}.json`))), s.V); assert.deepEqual(fs.readdirSync(path.join(s.L, "vectors")), [`${s.V}.json`]);
+  v = s.record(); assert.deepEqual([v.ok, v.recorded, v.already], [true, [], true]); assert.equal(lines(s.ledger).length, 2);
+  fs.writeFileSync(s.ledger, JSON.stringify(e[0]) + "\n"); assert.equal(s.gate(), "state:IMPLEMENTED_TESTED"); v = s.record(); assert.deepEqual(v.recorded, ["INDEPENDENTLY_VERIFIED"]); assert.equal(lines(s.ledger).length, 2); assert.equal(s.gate(), "PASS"); });
+test("a01: recordEvidence writes nothing when one piece is missing, wrong or changeable by others", async () => {
+  const s = await scene(), clean = () => { assert.equal(fs.existsSync(s.ledger), false); assert.deepEqual(fs.readdirSync(path.join(s.L, "vectors")), []); };
+  for (const [dir, why] of [["runs", "run_record_not_found"], ["bindings", "review_binding_not_attested"]]) { fs.renameSync(path.join(s.L, dir), path.join(s.r, dir)); assert.equal(s.record().why, why); clean(); fs.renameSync(path.join(s.r, dir), path.join(s.L, dir)); }
+  assert.equal(s.record(`m-${"0".repeat(32)}`).ok, false); clean(); assert.equal(s.record(s.M, undefined, "0".repeat(40)).why, "review_request_not_for_subject_and_commit"); clean();
+  const other = path.join(s.r, "other.json"); fs.writeFileSync(other, fs.readFileSync(s.vf, "utf8").replace('"fail":0', '"fail":0 ')); assert.equal(s.record(s.M, other).why, "review_request_not_for_canonical_vector"); clean();
+  for (const d of [s.L, path.join(s.L, "vectors")]) { fs.chmodSync(d, 0o775); assert.match(s.record().why, /^not_root_only/); clean(); fs.chmodSync(d, 0o755); }
+  fs.symlinkSync("/dev/null", s.ledger); assert.match(s.record().why, /^not_root_only/); fs.rmSync(s.ledger);
+  fs.writeFileSync(path.join(s.L, "vectors", `${s.V}.json`), "x"); assert.equal(s.record().why, "vector_store_corrupt"); assert.equal(fs.existsSync(s.ledger), false); fs.rmSync(path.join(s.L, "vectors", `${s.V}.json`));
+  assert.equal(s.record().ok, true, "positive control"); const t = await scene({ high: 1 }); assert.equal(t.record().why, "review_open_high:1"); assert.equal(fs.existsSync(t.ledger), false); });

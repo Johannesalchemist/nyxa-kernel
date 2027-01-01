@@ -41,6 +41,18 @@ test("H6 installer: the release gate runs from the packaged files alone and answ
   assert.equal(r.status, 1, r.stderr); assert.equal(r.stderr, ""); const v = JSON.parse(r.stdout); assert.equal(v.gate, "BLOCK"); assert.equal(v.why, "state:none");
   fs.rmSync(d, { recursive: true, force: true });
 });
+// 2027-01-01: how vector and ledger events reach the server
+test("H6 installer: evidence is recorded before the gate and only with a review id; the packaged vector is the canonical one and lists exactly the installed files", () => {
+  const repo = execFileSync("git", ["-C", here, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim(), C = execFileSync("git", ["-C", repo, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(), d = fs.mkdtempSync(path.join(os.tmpdir(), "h6v-")), M = `m-${"a".repeat(32)}`;
+  const build = (...a) => spawnSync("python3", [path.join(here, "install/build_claude_worker_h6v3_bundle.py"), repo, C, path.join(d, "b.sh"), ...a], { encoding: "utf8" });
+  let r = build(M); assert.equal(r.status, 0, r.stderr); const b = fs.readFileSync(path.join(d, "b.sh"), "utf8"); execFileSync("bash", ["-n", path.join(d, "b.sh")]);
+  const V = execFileSync("python3", ["-I", path.join(repo, "research/shared-exec/build_test_vector.py"), repo, "H6", C, path.join(d, "v.json")], { encoding: "utf8" }).trim(); assert.match(r.stdout, new RegExp(`VECTOR ${V}\\b`));
+  const bytes = Buffer.from(/printf %s '([^']*)' \| base64 -d > \$W\/gate\/vector\.json;/.exec(b)[1], "base64"); assert.equal(createHash("sha256").update(bytes).digest("hex"), V);
+  const ap = b.slice(b.indexOf("--apply)"), b.indexOf("--verify)")), i = ap.indexOf(`recordEvidence.mjs H6 $COMMIT ${M} $W/gate/vector.json || { echo H6V3_EVIDENCE_REFUSED; exit 6; }`);
+  assert.ok(i > ap.indexOf("q=$(quiescent) || die") && i < ap.indexOf("releaseGate.mjs H6 $COMMIT"));
+  const shipped = [...b.matchAll(/base64 -d > \$W\/(app|unit)\/([^;]+);/g)].map(([, k, n]) => (k === "app" ? "opt/nyxa-mailbox-worker/" : "etc/systemd/system/") + n).sort(); assert.deepEqual(JSON.parse(bytes).deployed.map(([p]) => p), shipped);
+  assert.doesNotMatch(bundleAt(), /recordEvidence\.mjs H6/, "no review id: nothing is recorded, the gate blocks"); assert.notEqual(build("m-1; id").status, 0);
+  fs.rmSync(d, { recursive: true, force: true }); });
 test("H6 installer (m-096f1294 HIGH): git replacement refs cannot substitute the packaged bytes or TREE", () => {
   const repo = execFileSync("git", ["-C", here, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim(), C = execFileSync("git", ["-C", repo, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "h6r-")), clone = path.join(d, "r");

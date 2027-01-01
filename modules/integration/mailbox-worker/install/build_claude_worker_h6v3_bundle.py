@@ -16,12 +16,16 @@ Snapshot binding (Codex m-b8614b8e HIGH): every packaged byte is read with `git 
 never from the working tree; the bundle carries SUBJECT=H6, COMMIT=<sha> and TREE=<tree sha>, and the release gate verifies the
 review for exactly that subject+commit. Idempotence: --apply on an install of the SAME commit exits 0 (no rollback triggered);
 --rollback only touches an install made by THIS commit.
-usage: build_claude_worker_h6v3_bundle.py <git-dir> <commit> <out.sh>"""
-import base64, hashlib, re, subprocess, sys
+Evidence (2027-01-01): with a review message id, --apply first lets recordEvidence.mjs write the packaged test vector and the ledger events of this commit;
+it checks everything at the systems of record itself and writes nothing unless the gate would pass. Without the id the gate says BLOCK as before.
+usage: build_claude_worker_h6v3_bundle.py <git-dir> <commit> <out.sh> [review message id]   (prints the vector sha256 the review order has to name)"""
+import base64, hashlib, json, re, subprocess, sys, tempfile
 from pathlib import Path
 MW = "modules/integration/mailbox-worker"
 sha = lambda b: hashlib.sha256(b).hexdigest(); b64 = lambda b: base64.b64encode(b).decode()
 repo, commit, out = sys.argv[1], sys.argv[2], sys.argv[3]
+review = sys.argv[4] if len(sys.argv) > 4 else None
+assert review is None or re.fullmatch(r"m-[0-9a-f]{32}", review), "review message id"
 assert re.fullmatch(r"[0-9a-f]{40}", commit), "commit must be a full sha"
 # m-096f1294 HIGH: replacement refs must never substitute objects (flag AND env, for every invocation)
 import os
@@ -37,7 +41,7 @@ OLDU = ["nyxa-claude-runner.service", "nyxa-claude-worker.service"]   # present 
 UNITS = NEWU + OLDU
 GATE = ["modules/governance/status-ledger/releaseGate.mjs", "modules/governance/status-ledger/evidenceVerifiers.mjs",
         "modules/governance/status-ledger/statusLedger.mjs", "modules/integration/agent-mailbox/agentMailboxV1.mjs",
-        f"{MW}/reviewBinding.mjs", f"{MW}/workerCore.mjs"]
+        f"{MW}/reviewBinding.mjs", f"{MW}/workerCore.mjs", "modules/governance/status-ledger/recordEvidence.mjs"]
 # 2026-12-31: reviewBinding.mjs was missing, so the packaged gate died with ERR_MODULE_NOT_FOUND and no install could ever pass.
 # Every relative import of a packaged gate file must be packaged too; otherwise the build stops here, not on the server.
 for g in GATE:
@@ -47,12 +51,21 @@ for g in GATE:
 files = {f"app/{n}": at(f"{MW}/{n}") for n in APPF}
 files.update({f"unit/{n}": at(f"{MW}/systemd/{n}") for n in UNITS})
 files.update({f"gate/{p}": at(p) for p in GATE})
+# the canonical vector of this commit, made by the generator of this commit
+with tempfile.TemporaryDirectory() as td:
+    Path(td, "g.py").write_bytes(at("research/shared-exec/build_test_vector.py"))
+    subprocess.run([sys.executable, "-I", f"{td}/g.py", repo, "H6", commit, f"{td}/v.json"], check=True, capture_output=True, env=GENV)
+    VECTOR = Path(td, "v.json").read_bytes()
+files["gate/vector.json"] = VECTOR
 unpack = "\n".join(f"  mkdir -p $W/{Path(n).parent}; printf %s '{b64(b)}' | base64 -d > $W/{n}; [ \"$(sha256sum $W/{n} | cut -d' ' -f1)\" = \"{sha(b)}\" ] || exit 10"
                    for n, b in files.items())
 appchk = "\n".join(f'  [ "$(sha256sum $APP/{n} | cut -d" " -f1)" = "{sha(files["app/" + n])}" ] || {{ echo "H6V3_VERIFY_FAIL app {n}"; exit 1; }}' for n in APPF)
 # 31d2d85 HIGH (ADR-0006): --verify MEASURES the deployed bytes and reports their manifest; the gate compares it with the
 # manifest of the independently tested vector (deployed payload == tested payload of this commit)
 DEPLOYED = [(f"opt/nyxa-mailbox-worker/{n}", sha(files["app/" + n])) for n in APPF] + [(f"etc/systemd/system/{n}", sha(files["unit/" + n])) for n in UNITS]
+assert sorted(map(list, DEPLOYED)) == json.loads(VECTOR)["deployed"], "the vector has to list exactly the files this bundle installs (vector-specs.json)"
+RECORD = "" if review is None else f"""  node $W/gate/modules/governance/status-ledger/recordEvidence.mjs H6 $COMMIT {review} $W/gate/vector.json || {{ echo H6V3_EVIDENCE_REFUSED; exit 6; }}
+"""
 MANIFEST = sha("".join(f"{h}  {p}\n" for p, h in DEPLOYED).encode())
 unitchk = "\n".join(f'  [ "$(sha256sum /etc/systemd/system/{n} | cut -d" " -f1)" = "{sha(files["unit/" + n])}" ] || {{ echo "H6V3_VERIFY_FAIL unit {n}"; exit 1; }}' for n in UNITS)
 s = f"""#!/bin/bash
@@ -134,7 +147,7 @@ case "${{1:-}}" in
 {unpack}
   for f in $W/app/*.mjs; do node --check $f || exit 5; done
   # ADR-0006: no deploy without an independently verified commit; the gate reads its sources itself
-  node $W/gate/modules/governance/status-ledger/releaseGate.mjs H6 $COMMIT || {{ echo H6V3_RELEASE_GATE_BLOCK; exit 6; }}
+{RECORD}  node $W/gate/modules/governance/status-ledger/releaseGate.mjs H6 $COMMIT || {{ echo H6V3_RELEASE_GATE_BLOCK; exit 6; }}
   for u in {" ".join(NEWU)}; do [ -e /etc/systemd/system/$u ] && die "$u already exists"; done
   for f in {" ".join(NEWF)}; do [ -e $APP/$f ] && die "$APP/$f already exists"; done
   q=$(account_ok nyxa-claude-cred $CRED) || die "identity: $q"; q=$(account_ok nyxa-claude-cli /nonexistent nyxa-claude-proxy) || die "identity: $q"; q=$(proxy_group_ok) || die "identity: $q"
@@ -202,4 +215,4 @@ esac
 """
 import re as _re
 assert len(_re.findall(r"\b(SUBJECT|COMMIT)\s*=", s)) == 2, "identity must be declared exactly once, in the header"
-Path(out).write_text(s); print("BUNDLE", sha(s.encode()), "COMMIT", commit, "DEPLOY_MANIFEST", MANIFEST)
+Path(out).write_text(s); print("BUNDLE", sha(s.encode()), "COMMIT", commit, "DEPLOY_MANIFEST", MANIFEST, "VECTOR", sha(VECTOR))
