@@ -51,4 +51,4 @@ Nicht geprüft: das ganze --apply auf dem Server, echte Trennung der Konten (im 
 Kein Manifest im Modul, daher keine Hashliste zu ändern.
 
 ## Nächster zulässiger Schritt
-Snapshot von 493c72c für Codex vorbereiten (enthält auch 4aacb69 und aa4be7a, also a14 und a17) und dort das ganze Paket prüfen lassen. Dann Freigabe von Johannes für das Statusregister (Passkey), Prüfauftrag mit Vektor-Hash, H6-Paket mit der ID dieser Prüfung bauen.
+Snapshot von 493c72c für Codex vorbereiten (enthält 4aacb69, also den Stand für A, B und a17; nicht enthalten ist der für a14 eingebaute Stand aa4be7a) und dort das ganze Paket prüfen lassen. Dann Freigabe von Johannes für das Statusregister (Passkey), Prüfauftrag mit Vektor-Hash, H6-Paket mit der ID dieser Prüfung bauen.
