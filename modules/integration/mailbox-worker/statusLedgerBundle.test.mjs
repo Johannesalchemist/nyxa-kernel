@@ -11,8 +11,10 @@ function setup() {
   const root = mk(), p = (x) => path.join(root, x); for (const n of ["reviewBinding.mjs", "workerCore.mjs"]) put(p(`opt/nyxa-mailbox-worker/${n}`), execFileSync("git", ["-C", HERE, "show", `${C}:modules/integration/mailbox-worker/${n}`]));
   for (const d of ["etc/systemd/system", "var/lib/nyxa-admin", "var/lib/nyxa-codex-spool/results/bindings"]) fs.mkdirSync(p(d), { recursive: true }); fs.writeFileSync(p("etc/passwd"), "root:x:0:0::/root:/bin/sh\n");
   const out = p("b.sh"), b = spawnSync("python3", ["-I", path.join(HERE, "install/build_status_ledger_bundle.py"), REPO, C, out, "--test-root", root], { encoding: "utf8" }); assert.equal(b.status, 0, b.stderr);
-  const run = (mode, sc = "") => { const r = spawnSync("bash", [out, mode], { encoding: "utf8", env: { ...process.env, SLG_TEST_SC: sc } }); return [r.status, r.stdout + r.stderr]; };
-  return { p, run, L: "var/lib/nyxa-status-ledger", S: "var/lib/nyxa-codex-spool/results/runs" };
+  const run = (mode, sc = "", ...more) => { const r = spawnSync("bash", [out, mode, ...more], { encoding: "utf8", env: { ...process.env, SLG_TEST_SC: sc } }); return [r.status, r.stdout + r.stderr]; };
+  // the same call from another process: a second executor run
+  const other = (...a) => { const r = spawnSync("bash", ["-c", 'bash "$@"; exit $?', "x", out, ...a], { encoding: "utf8", env: { ...process.env, SLG_TEST_SC: "" } }); return [r.status, r.stdout + r.stderr]; };
+  return { p, run, other, L: "var/lib/nyxa-status-ledger", S: "var/lib/nyxa-codex-spool/results/runs" };
 }
 const tree = (p) => execFileSync("find", [p(""), "!", "-name", "b.sh", "!", "-name", "status-ledger.lock", "!", "-path", "*rolled-back*", "-printf", "%P %m\n"], { encoding: "utf8" }).split("\n").sort().join("\n");
 test("apply, verify, second apply refused, rollback leaves exactly the state before", () => {
@@ -29,12 +31,31 @@ test("rollback keeps records and the user who owns them, and refuses a changed f
   const c = setup(); c.run("--apply"); fs.appendFileSync(c.p("etc/systemd/system/nyxa-run-recorder.service"), "#x"); assert.equal(c.run("--rollback")[0], 1); assert.ok(fs.existsSync(c.p("opt/nyxa-mailbox-worker/runRecorder.mjs")));
   const d = setup(); d.run("--apply"); fs.writeFileSync(d.p(`${d.L}/runs/r.json`), "{}"); const [s, o] = d.run("--rollback"); assert.equal(s, 0, o); assert.match(o, /kept as evidence/); assert.ok(fs.existsSync(d.p(`${d.L}/runs/r.json`))); assert.match(fs.readFileSync(d.p("etc/passwd"), "utf8"), /runrec/); });
 test("Codex m-2a35fed0: rollback deletes nothing it did not record: foreign account, foreign spool directory, replaced file, running service", () => {
-  let c = setup(); const real = fs.readFileSync(c.p("b.sh"), "utf8"); fs.writeFileSync(c.p("b.sh"), real.replace("intent user && mk_user", 'intent user && echo "$RU:x:77:77::/:/bin/sh" >> $PW && false')); assert.equal(c.run("--apply")[0], 7);
+  let c = setup(); const real = fs.readFileSync(c.p("b.sh"), "utf8"); fs.writeFileSync(c.p("b.sh"), real.replace("sync $M/user.intent && mk_user", 'sync $M/user.intent && echo "$RU:x:77:77::/:/bin/sh" >> $PW && false')); assert.equal(c.run("--apply")[0], 7);
   let [s, o] = c.run("--rollback"); assert.equal(s, 1); assert.match(o, /unknown-origin/); assert.match(fs.readFileSync(c.p("etc/passwd"), "utf8"), /runrec:x:77/, "foreign account stays");
   c = setup(); c.run("--apply"); fs.renameSync(c.p(c.S), c.p(c.S) + "-old"); fs.mkdirSync(c.p(c.S)); [s, o] = c.run("--rollback"); assert.equal(s, 0, o); assert.ok(fs.existsSync(c.p(c.S)), "foreign empty directory stays");
   c = setup(); c.run("--apply"); const f = c.p("opt/nyxa-mailbox-worker/runRecorder.mjs"), b = fs.readFileSync(f); fs.writeFileSync(f + "x", b); fs.renameSync(f + "x", f); assert.equal(c.run("--rollback")[0], 1, "same bytes, other file"); assert.ok(fs.existsSync(f));
   c = setup(); c.run("--apply"); fs.writeFileSync(c.p("busy"), ""); [s, o] = c.run("--rollback"); assert.equal(s, 1); assert.match(o, /still-active/); assert.ok(fs.existsSync(f)); fs.rmSync(c.p("busy")); assert.equal(c.run("--rollback")[0], 0);
-  c = setup(); const before = tree(c.p); const txt = fs.readFileSync(c.p("b.sh"), "utf8"); fs.writeFileSync(c.p("b.sh"), txt.replace("&& got $1 \"$(di $2.slg-new)\" && ln", "&& false && ln")); assert.equal(c.run("--apply")[0], 7); [s, o] = c.run("--rollback"); assert.equal(s, 0, o); assert.equal(tree(c.p), before, "half-written temporary file is cleared"); });
+});
+test("Codex m-4c7c885c: a rollback acts only on the attempt of its own caller", () => {
+  const c = setup(), before = tree(c.p); let [s, o] = c.run("--apply"); assert.equal(s, 0, o); const id = /SLG_ATTEMPT (\S+)/.exec(o)[1], full = tree(c.p);
+  [s, o] = c.other("--apply"); assert.equal(s, 0, o); assert.match(o, /ALREADY/);
+  [s, o] = c.other("--rollback"); assert.equal(s, 3, o); assert.match(o, /OTHER_ATTEMPT/); assert.equal(tree(c.p), full, "the late rollback of another attempt changes nothing"); assert.equal(c.run("--verify")[0], 0);
+  for (const bad of [[], ["1.1.x"]]) { assert.equal(c.other("--rollback-attempt", ...bad)[0], 3); assert.equal(tree(c.p), full); }
+  [s, o] = c.other("--rollback-attempt", id); assert.equal(s, 0, o); assert.equal(tree(c.p), before); });
+test("Codex m-4c7c885c: an abort at any step can be rolled back to the exact state before", () => {
+  const cuts = [["&& move $2 $3 && mine", "&& false && mine"], ["&& move $2 $3 && mine", "&& move $2 $3 && false && mine"], ["&& ln -T $2 $3", "&& false"], ["&& ln -T $2 $3", "&& ln -T $2 $3 && false"], ["got user \"$I\" ||", "got user \"$I\" && false ||"], ["&& place_dir spool", "&& false && place_dir spool"], ["&& place_file pth", "&& false && place_file pth"]];
+  for (const [a, b] of cuts) { const c = setup(), before = tree(c.p), t = fs.readFileSync(c.p("b.sh"), "utf8"); assert.ok(t.includes(a), a); fs.writeFileSync(c.p("b.sh"), t.replace(a, () => b)); let [s, o] = c.run("--apply"); assert.equal(s, 7, o); [s, o] = c.run("--rollback"); assert.equal(s, 0, b + o); assert.equal(tree(c.p), before, b); } });
+test("Codex m-4c7c885c: what is swapped in after the check is put back, never deleted", () => {
+  // files: another deployment replaces the file while the units are being stopped
+  for (const n of ["opt/nyxa-mailbox-worker/runRecorder.mjs", "etc/systemd/system/nyxa-run-recorder.service"]) { const c = setup(); c.run("--apply"); const x = path.join(mk(), "sc"), f = c.p(n); fs.writeFileSync(x, `#!/bin/sh\n[ "$1" != stop ] || { echo foreign > ${f}.n && mv ${f}.n ${f}; }\n`, { mode: 0o755 });
+    const [s, o] = c.run("--rollback", x); assert.equal(s, 1, o); assert.match(o, /put back/); assert.equal(fs.readFileSync(f, "utf8"), "foreign\n"); }
+  // directories: swapped between the check and the move
+  for (const k of ["L", "S"]) { const c = setup(); c.run("--apply"); const d = c.p(c[k]), t = fs.readFileSync(c.p("b.sh"), "utf8"), a = "take() { "; assert.ok(t.includes(a)); fs.writeFileSync(c.p("b.sh"), t.replace(a, () => `${a}[ "$2" != ${d} ] || { mv ${d} ${d}-old; mkdir ${d}; echo keep > ${d}/foreign; }; `));
+    const [s, o] = c.run("--rollback"); assert.equal(s, 1, o); assert.match(o, /put back/); assert.equal(fs.readFileSync(path.join(d, "foreign"), "utf8"), "keep\n"); }
+  // a foreign file at a target path that this attempt never reached
+  const c = setup(), t = fs.readFileSync(c.p("b.sh"), "utf8"); fs.writeFileSync(c.p("b.sh"), t.replace("place_file rec", "false && place_file rec")); assert.equal(c.run("--apply")[0], 7); const f = c.p("opt/nyxa-mailbox-worker/runRecorder.mjs"); fs.writeFileSync(f, "foreign"); assert.equal(c.run("--rollback")[0], 1); assert.equal(fs.readFileSync(f, "utf8"), "foreign"); });
+test("an admin directory others can write to is refused", () => { const c = setup(); fs.chmodSync(c.p("var/lib/nyxa-admin"), 0o775); const before = tree(c.p), [s, o] = c.run("--apply"); assert.equal(s, 7, o); assert.match(o, /not-private/); assert.equal(tree(c.p), before); });
 test("recorder unit shows both record kinds; a directory the recorder cannot see is an error", () => {
   const u = fs.readFileSync(path.join(HERE, "systemd/nyxa-run-recorder.service"), "utf8"), w = fs.readFileSync(path.join(HERE, "systemd/nyxa-run-recorder.path"), "utf8");
   for (const k of ["runs", "bindings"]) { assert.match(u, new RegExp(`^BindReadOnlyPaths=/var/lib/nyxa-codex-spool/results/${k}$`, "m")); assert.match(u, new RegExp(`^BindPaths=/var/lib/nyxa-status-ledger/${k}$`, "m")); assert.match(w, new RegExp(`^PathChanged=/var/lib/nyxa-codex-spool/results/${k}$`, "m")); }
