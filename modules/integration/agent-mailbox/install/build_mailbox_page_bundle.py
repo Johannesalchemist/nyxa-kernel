@@ -85,8 +85,8 @@ head = f"""#!/bin/bash
 # MAILBOX-PAGE-01: inbox() gets order:newest and after:<cursor>; live generation {LIVE_COMMIT} + limit 500, read path only, dist/toolbox/agentMailboxV1.js. Reversible (--rollback restores the old file byte-exact).
 set -u; RT={RT}; D=$RT/dist; T=$D/toolbox/agentMailboxV1.js; STORE={STORE}; W=$(mktemp -d) && [ -d "$W" ] || {{ echo "MBP_ABORT no work directory"; exit 7; }}; QUIET=0; BK={BK}
 sum() {{ sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }}
-# Codex m-8fd258fd HIGH: consumers are only started on a module we know; otherwise they stay stopped and the caller is told (--rollback restores)
-known() {{ [ ! -L $T ] && case "$(sum $T)" in $NEW|$OLD) true;; *) false;; esac; }}
+# Codex m-8fd258fd HIGH: once this run has begun to replace the module, consumers are only started on a module we know; otherwise they stay stopped and the caller is told (--rollback restores)
+TOUCHED=0; known() {{ [ $TOUCHED = 0 ] && return 0; [ ! -L $T ] && case "$(sum $T)" in $NEW|$OLD) true;; *) false;; esac; }}
 cleanup() {{ rm -rf "$W"; if [ "$QUIET" = 1 ]; then if known; then echo "MBP_RESUME (consumers were stopped by this bundle)"; restart_all; else echo "MBP_NOT_RESUMED the module is missing or unknown, consumers stay stopped: run --rollback"; fi; fi; }}; trap cleanup EXIT
 NEW={sha(new)}; OLD={LIVE['toolbox/agentMailboxV1.js']}
 die() {{ echo "MBP_ABORT $*"; exit 7; }}
@@ -95,7 +95,7 @@ quiesce() {{ gated_stop || die "could not stop the consumers"; QUIET=1; }}
 resume() {{ if restart_all; then QUIET=0; return 0; fi; return 1; }}
 # put FROM SHA: complete copy in our private directory, checked, then one rename onto the module. An abort leaves the old or the new file, never half of one.
 # Owner and mode always come from the backup of the original; one file system is checked in --apply
-put() {{ local t o=$BK/agentMailboxV1.js; t=$(mktemp $BK/put.XXXXXXXX) && install -o "$(stat -c %U $o)" -g "$(stat -c %G $o)" -m "$(stat -c %a $o)" "$1" "$t" && [ "$(sum "$t")" = "$2" ] && sync "$t" && mv -fT "$t" $T && sync "$(dirname $T)" && [ ! -L $T ] && [ "$(sum $T)" = "$2" ]; }}
+put() {{ local t o=$BK/agentMailboxV1.js; TOUCHED=1; t=$(mktemp $BK/put.XXXXXXXX) && install -o "$(stat -c %U $o)" -g "$(stat -c %G $o)" -m "$(stat -c %a $o)" "$1" "$t" && [ "$(sum "$t")" = "$2" ] && sync "$t" && mv -fT "$t" $T && sync "$(dirname $T)" && [ ! -L $T ] && [ "$(sum $T)" = "$2" ]; }}
 restore_file() {{ put $BK/agentMailboxV1.js "$OLD"; }}
 restore() {{ lc_requiesce && restore_file && restart_all && QUIET=0; }}   # Codex m-7074afd8 HIGH: consumers started by a failed resume are stopped again BEFORE the file is replaced
 rollback_die() {{ if restore; then die "$1 (restored)"; else echo MBP_ROLLBACK_FAILED; exit 8; fi; }}   # never claims "restored" when the restore itself failed (Codex m-c853b3bb)

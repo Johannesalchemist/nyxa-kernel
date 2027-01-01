@@ -45,6 +45,9 @@ rm "$W/bin/install"; bash "$B" --rollback > "$W/rbh.log" 2>&1 || { cat "$W/rbh.l
 sleep 1; bash "$B" --apply > "$W/a4.log" 2>&1 || { cat "$W/a4.log"; fail "apply 4"; }; echo "broken(" > "$D/toolbox/agentMailboxV1.js"; printf '#!/bin/bash\nexit 1\n' > "$W/bin/install"; chmod +x "$W/bin/install"
 PATH="$W/bin:$PATH" bash "$B" --rollback > "$W/rbu.log" 2>&1 && fail "failed restore must fail rollback"; grep -q MBP_NOT_RESUMED "$W/rbu.log" || fail "not resumed text"; grep -q "MBP_RESUME \|RESTART" "$W/rbu.log" && fail "consumers started on an unknown module"
 rm "$W/bin/install"; bash "$B" --rollback > "$W/rbv.log" 2>&1 || { cat "$W/rbv.log"; fail "second rollback"; }; [ "$(sha256sum "$D/toolbox/agentMailboxV1.js" | cut -d' ' -f1)" = "$OLDSHA" ] || fail "second rollback not byte-exact"
+# somebody else changes the module while the snapshot is taken: nothing is installed, their file stays, consumers run again, no backup is left
+sleep 1; printf '#!/bin/bash\necho "// other" >> "%s"; exec %s "$@"\n' "$D/toolbox/agentMailboxV1.js" "$(command -v tar)" > "$W/bin/tar"; chmod +x "$W/bin/tar"; PATH="$W/bin:$PATH" bash "$B" --apply > "$W/race.log" 2>&1 && fail "apply over a concurrent change"; rm "$W/bin/tar"
+grep -q "changed while" "$W/race.log" && grep -q "MBP_RESUME" "$W/race.log" && [ ! -e "$BKD" ] && tail -1 "$D/toolbox/agentMailboxV1.js" | grep -q "// other" || { cat "$W/race.log"; fail "concurrent change"; }; sed -i '$d' "$D/toolbox/agentMailboxV1.js"
 # drift refusals
 echo "// drift" >> "$D/toolbox/agentMailboxV1.js"; bash "$B" --apply > "$W/drift.log" 2>&1 && fail "module drift must refuse"; grep -q MBP_INPUT_DRIFT "$W/drift.log" || fail "drift message"
 echo "SANDBOX PASS (reproducible bundle, discriminating paging test, apply, idempotence, verify, lost-message and trio-change detection, byte-exact rollback, drift refusal)"
