@@ -18,6 +18,9 @@ bash "$B" --verify > "$W/verify.log" 2>&1 || { cat "$W/verify.log"; fail verify;
 cp -a "$R/var/lib/nyxa-agent-mailbox" "$W/store.keep"; rm "$R/var/lib/nyxa-agent-mailbox/m-aaa/message.json"; bash "$B" --verify > "$W/lost.log" 2>&1 && fail "lost message not detected"; grep -q MBP_STORE_LOST_OR_CHANGED "$W/lost.log" || fail "lost message text"; cp -a "$W/store.keep/m-aaa/message.json" "$R/var/lib/nyxa-agent-mailbox/m-aaa/message.json"
 # a changed trio file makes --verify fail
 echo x >> "$D/server.js"; bash "$B" --verify > "$W/trio.log" 2>&1 && fail "trio change not detected"; echo s > "$D/server.js"
+# rollback refuses a file it did not install, and a damaged backup (nothing is changed in both cases)
+cp -p "$D/toolbox/agentMailboxV1.js" "$W/inst.js"; echo "// later change" >> "$D/toolbox/agentMailboxV1.js"; H=$(sha256sum "$D/toolbox/agentMailboxV1.js"); bash "$B" --rollback > "$W/r1.log" 2>&1 && fail "rollback over a later change"; grep -q "MBP_ROLLBACK_REFUSED the live" "$W/r1.log" || fail "refusal text 1"; [ "$H" = "$(sha256sum "$D/toolbox/agentMailboxV1.js")" ] || fail "refused rollback changed the file"; cp -p "$W/inst.js" "$D/toolbox/agentMailboxV1.js"
+BKD="$R/var/lib/nyxa-admin/backup-mailbox-page01"; cp -p "$BKD/agentMailboxV1.js" "$W/bk.js"; echo x >> "$BKD/agentMailboxV1.js"; bash "$B" --rollback > "$W/r2.log" 2>&1 && fail "rollback from a damaged backup"; grep -q "MBP_ROLLBACK_REFUSED backup" "$W/r2.log" || fail "refusal text 2"; cmp -s "$W/inst.js" "$D/toolbox/agentMailboxV1.js" || fail "file changed"; cp -p "$W/bk.js" "$BKD/agentMailboxV1.js"
 bash "$B" --rollback > "$W/rb.log" 2>&1 || { cat "$W/rb.log"; fail rollback; }
 [ "$(sha256sum "$D/toolbox/agentMailboxV1.js" | cut -d' ' -f1)" = "$OLDSHA" ] || fail "rollback not byte-exact"
 # drift refusals
