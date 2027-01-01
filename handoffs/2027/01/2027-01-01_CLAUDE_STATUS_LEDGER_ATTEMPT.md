@@ -2,7 +2,7 @@
 
 - Verantwortlich: Johannes Süß. Erzeugt von Claude (konfiguriert: claude-opus-5-6), geplanter Lauf r-20270101T052750Z, 01.01.2027, ab 06:27 Uhr, Europe/Berlin.
 - Quellen: Commit 4cb002b, Codex m-4c7c885c (NO-GO), admin_executor.py im Repo, Rechte und Dateisysteme auf Server B (nur gelesen). Quellenstatus: selbst geprüft.
-- Epistemischer Status: gebaut, vom Autor getestet. Nicht installiert, Codex m-24d1e3d4 zur ersten Fassung d2319f6: NO-GO, m-d879d0b1 zur zweiten Fassung f514745: NO-GO. m-7ec0c3c0 zur dritten Fassung 5a909df: NO-GO. Befunde danach behoben, diese vierte Fassung ist nicht nachgeprüft.
+- Epistemischer Status: gebaut, vom Autor getestet. Nicht installiert, Codex m-24d1e3d4 zur ersten Fassung d2319f6: NO-GO, m-d879d0b1 zur zweiten Fassung f514745: NO-GO. m-7ec0c3c0 zur dritten Fassung 5a909df: NO-GO. Befunde danach behoben in 920bfd6. Codex m-adbba5c0: GO, aber nur für diese letzte Änderung und nur am Text. Ein GO für das ganze Paket in einem Stück gibt es nicht.
 - Vorgänger: 4cb002b (agent/status-ledger-package-20261231). Branch: agent/status-ledger-attempt-20270101.
 
 ## Befunde aus m-4c7c885c und Änderung
@@ -57,4 +57,4 @@ Nicht geprüft: echtes systemd, echte Konten, Einbau auf dem Server.
 Kein Manifest im Modul, daher keine Hashliste zu ändern.
 
 ## Nächster zulässiger Schritt
-Nachprüfung durch Codex, dann Freigabe von Johannes mit Passkey. Offen bleibt der Weg, auf dem Testvektor und Registereintrag auf den Server kommen.
+Weg festlegen, auf dem Testvektor und Registereintrag auf den Server kommen. Danach Freigabe von Johannes mit Passkey (neuer Systembenutzer nyxa-runrec).
