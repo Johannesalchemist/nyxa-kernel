@@ -13,7 +13,7 @@ test("H6 v3 installer: carries CLI socket/template, sandbox, proxy, identities; 
   const gate = apply.indexOf("releaseGate.mjs H6 $COMMIT"); assert.ok(gate > 0);
   assert.ok(!b.includes("$APP/runner.mjs") && !b.includes("app/runner.mjs;"), "the Codex runner is never shipped, replaced or restored");
   const acc = apply.indexOf("account_ok nyxa-claude-cred"); assert.ok(acc > 0 && acc < apply.indexOf("mkdir -m 700 $BK.staging") && acc < apply.indexOf("groupadd"), "accounts are checked before the first write");
-  for (const change of ["mkdir -m 700 $BK", "useradd", "groupadd", "install -o root", "daemon-reload"]) assert.ok(apply.indexOf(change) > gate, `${change} after gate`);
+  for (const change of ["mkdir -m 700 $BK", "useradd", "groupadd", "put $W/", "daemon-reload"]) assert.ok(apply.indexOf(change) > gate, `${change} after gate`);
   assert.doesNotMatch(b, /systemctl (enable|start) /); assert.doesNotMatch(b, /oauth-token\s*[<>]|setup-token/);
   assert.ok(b.startsWith(`#!/bin/bash\n# NYXA-DEPLOY-IDENTITY v1\nreadonly SUBJECT=H6 COMMIT=${C}\n`), "fixed read-only identity header");
   assert.equal((b.match(/\b(SUBJECT|COMMIT)\s*=/g) ?? []).length, 2, "identity declared exactly once");
@@ -110,13 +110,13 @@ test("H6 adversarial (31d2d85 HIGH): quiescence fails closed on an active runner
 test("H6 adversarial (31d2d85 HIGH): apply checks quiescence before any write; backup is staged, compared and published by one rename; rollback trusts no stop result", () => {
   const b = bundleAt(); const apply = b.slice(b.indexOf("--apply)"), b.indexOf("--verify)")); const rb = b.slice(b.lastIndexOf("--rollback)"));
   const q = apply.indexOf("q=$(quiescent) || die"); assert.ok(q > 0);
-  for (const w of ["mkdir -m 700 $BK.staging", "useradd", "install -o root", "daemon-reload"]) assert.ok(apply.indexOf(w) > q, `${w} after quiescence check`);
+  for (const w of ["mkdir -m 700 $BK.staging", "useradd", "put $W/", "daemon-reload"]) assert.ok(apply.indexOf(w) > q, `${w} after quiescence check`);
   assert.ok(!/mkdir -m 700 \$BK &&/.test(apply), "never creates the live backup dir directly");
   const pub = apply.indexOf("mv -T $BK.staging $BK"); assert.ok(pub > apply.indexOf("cmp -s /etc/systemd/system/$u $BK.staging/$u"), "published only after byte comparison");
   assert.ok(apply.indexOf('echo "$COMMIT" > $BK.staging/commit') < pub, "commit marker written only inside staging");
   assert.ok(apply.lastIndexOf("q=$(quiescent)") > apply.indexOf("daemon-reload") && apply.lastIndexOf("q=$(quiescent)") < apply.indexOf("touch $BK/complete"));
-  assert.ok(rb.indexOf("backup_ok ||") < rb.indexOf("install -o root"), "corrupt backup is never installed");
-  assert.ok(rb.indexOf("H6V3_ROLLBACK_NOT_QUIESCENT_backup_kept") < rb.indexOf("install -o root"), "nothing restored while H6 may run");
+  assert.ok(rb.indexOf("backup_ok ||") < rb.indexOf("put $BK/"), "corrupt backup is never installed");
+  assert.ok(rb.indexOf("H6V3_ROLLBACK_NOT_QUIESCENT_backup_kept") < rb.indexOf("put $BK/"), "nothing restored while H6 may run");
   assert.ok(rb.lastIndexOf("q=$(quiescent) || RB=1") < rb.indexOf("mv $BK"), "backup retired only when quiescent after restore");
   assert.ok(b.slice(b.indexOf("--verify)"), b.lastIndexOf("--rollback)")).includes("q=$(quiescent) ||"), "verify fails on an in-flight invocation");
 });
