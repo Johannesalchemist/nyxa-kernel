@@ -131,7 +131,7 @@ body = f"""case "${{1:-}}" in
   # messages preserved: every file of the pre-change manifest still exists with the same hash (the store is create-only; new files are allowed)
   live_manifest > $W/now.manifest || exit 1; comm -23 <(LC_ALL=C sort $BK/store.before.manifest) <(LC_ALL=C sort $W/now.manifest) > $W/lost; [ ! -s $W/lost ] || {{ echo "MBP_STORE_LOST_OR_CHANGED $(wc -l < $W/lost)"; exit 1; }}
   cp $T $W/installed-check.mjs; smoke $W/installed-check.mjs || {{ echo MBP_BEHAVIOUR_BAD; exit 1; }}
-  {units_check}; printf '%s\\n' "$NEW" > $BK/accepted || {{ echo MBP_ACCEPT_MARK_FAILED; exit 1; }}; echo "MBP_VERIFIED paging=ok limit=500 store_files_before=$(wc -l < $BK/store.before.manifest) now=$(wc -l < $W/now.manifest)";;
+  {units_check}; {{ printf '%s\\n' "$NEW" > $BK/accepted.tmp && sync $BK/accepted.tmp && mv -fT $BK/accepted.tmp $BK/accepted; }} || {{ echo MBP_ACCEPT_MARK_FAILED; exit 1; }}; echo "MBP_VERIFIED paging=ok limit=500 store_files_before=$(wc -l < $BK/store.before.manifest) now=$(wc -l < $W/now.manifest)";;
 --rollback)
   [ -d "$BK" ] || exit 1
   # Codex m-d130c207 / m-d4fd64e5: until the first successful --verify this is deployment recovery (executor-owned): a damaged live file must not block it.

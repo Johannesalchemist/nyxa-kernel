@@ -16,6 +16,11 @@ bash "$B" --apply > "$W/again.log" 2>&1 && fail "second apply must be refused"; 
 # executor recovery: the installed file is damaged between a successful apply and verify -> verify fails, rollback must still work and is byte-exact
 echo "broken(" >> "$D/toolbox/agentMailboxV1.js"; bash "$B" --verify > "$W/v0.log" 2>&1 && fail "damaged file not detected"; grep -q MBP_MODULE_HASH_BAD "$W/v0.log" || fail "damage text"
 bash "$B" --rollback > "$W/rb0.log" 2>&1 || { cat "$W/rb0.log"; fail "recovery rollback blocked"; }; [ "$(sha256sum "$D/toolbox/agentMailboxV1.js" | cut -d' ' -f1)" = "$OLDSHA" ] || fail "recovery not byte-exact"
+# the acceptance mark cannot be written: verify fails, no mark is left, recovery of a damaged file still works
+bash "$B" --apply > "$W/apply1b.log" 2>&1 || { cat "$W/apply1b.log"; fail "apply 1b"; }; mkdir "$R/var/lib/nyxa-admin/backup-mailbox-page01/accepted.tmp"
+bash "$B" --verify > "$W/v1b.log" 2>&1 && fail "mark failure must fail verify"; grep -q MBP_ACCEPT_MARK_FAILED "$W/v1b.log" || fail "mark failure text"; [ ! -e "$R/var/lib/nyxa-admin/backup-mailbox-page01/accepted" ] || fail "mark left behind"
+echo "broken(" >> "$D/toolbox/agentMailboxV1.js"; bash "$B" --rollback > "$W/rb1b.log" 2>&1 || { cat "$W/rb1b.log"; fail "recovery after mark failure blocked"; }; [ "$(sha256sum "$D/toolbox/agentMailboxV1.js" | cut -d' ' -f1)" = "$OLDSHA" ] || fail "recovery 1b not byte-exact"
+sleep 1   # the archived backup name carries the second
 bash "$B" --apply > "$W/apply2.log" 2>&1 || { cat "$W/apply2.log"; fail "apply after recovery"; }
 bash "$B" --verify > "$W/verify.log" 2>&1 || { cat "$W/verify.log"; fail verify; }; grep -q "MBP_VERIFIED paging=ok limit=500" "$W/verify.log" || fail "verified marker"
 # a lost message makes --verify fail
