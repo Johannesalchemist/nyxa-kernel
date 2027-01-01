@@ -18,7 +18,15 @@ const ACTORS = new Set(["claude", "chatgpt", "sophia", "juno"]);
 // JUNO-BIND-01: read-only actors. The bridge is a SECOND layer (the backend mandate/gamma gate stays the first): a read-only actor can
 // call only the explicitly listed tools, and toolbox_execute only the listed read capabilities. Anything else is denied before the backend.
 const READ_ONLY_ACTORS = new Set(["juno"]);
-const READ_ONLY_TOOLS = new Set(["toolbox_list", "toolbox_describe", "toolbox_health", "nyxa_system_status", "policy_mode", "audit_trace", "governance_status", "toolbox_execute"]);
+const READ_ONLY_TOOLS = new Set(["toolbox_list", "toolbox_describe", "toolbox_health", "nyxa_system_status", "policy_mode", "audit_trace", "governance_status", "toolbox_execute", "nyxa_read_file"]);
+// nyxa_read_file for read-only actors: EXACT paths only (string equality, no normalisation, no wildcard, no prefix), one argument `path`.
+// Adding a path is a reviewed code change, never a runtime setting. The Graphify map (/home/jo/nyxa-graph) is NOT here: it lies outside
+// governed-dev, so it needs a data-side export first (see juno-binding/GRAPHIFY-ZUGANG.md).
+const READ_ONLY_READ_PATHS = new Set([
+  "governed-dev:/experiments/artifact-exchange/ARBEITSLISTE.md",
+  "governed-dev:/experiments/artifact-exchange/status/ORCHESTRATOR.md",
+  "governed-dev:/experiments/artifact-exchange/interfaces/TEAMREGELN.md",
+]);
 const READ_ONLY_CAPABILITIES = new Set(["nyxa.agent.inbox", "nyxa.policy.status"]);
 const STABLE_ID = /^[A-Za-z0-9]{8,64}$/;
 const LOGIN = /^[A-Za-z0-9._%+@-]{3,254}$/;
@@ -159,6 +167,10 @@ function readOnlyDenial(actor, params) {
   const found = collectProposals(params.arguments);
   if (found.truncated) return "read_only_actor_depth_exceeded";
   if (found.length) return "read_only_actor_proposal_denied";
+  if (params.name === "nyxa_read_file") {
+    const a = params.arguments;
+    if (!a || typeof a !== "object" || Array.isArray(a) || Object.keys(a).length !== 1 || typeof a.path !== "string" || !READ_ONLY_READ_PATHS.has(a.path)) return "read_only_actor_path_denied";
+  }
   if (params.name === "toolbox_execute") {
     const a = params.arguments;
     if (!a || typeof a.name !== "string" || !READ_ONLY_CAPABILITIES.has(a.name)) return "read_only_actor_capability_denied";
@@ -187,4 +199,4 @@ function clientKey(xff, socketAddr) {
   return a.slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(":") + "::/64";
 }
 
-module.exports = { createRateLimiter, clientKey, readOnlyDenial, READ_ONLY_ACTORS, loadActorBinding, whois, authorizePeer, normalizeAddr, localSelfStableId, collectProposals, BindingError };
+module.exports = { READ_ONLY_READ_PATHS, createRateLimiter, clientKey, readOnlyDenial, READ_ONLY_ACTORS, loadActorBinding, whois, authorizePeer, normalizeAddr, localSelfStableId, collectProposals, BindingError };

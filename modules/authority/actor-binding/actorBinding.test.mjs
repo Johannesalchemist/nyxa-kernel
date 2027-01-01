@@ -214,6 +214,10 @@ test("JUNO-BIND: actor juno binds; read set forwarded with backend actor juno; e
   assert.deepEqual([ok.forwarded, ok.backend_actor], [true, "juno"], "positive read call carries actor juno");
   const inbox = payload(await rpc(b.port, call(3, "toolbox_execute", { name: "nyxa.agent.inbox", input: { query: { limit: 1 } } }), sid));
   assert.equal(inbox.forwarded, true, "own inbox read allowed");
+  for (const [i, p] of ["ARBEITSLISTE.md", "status/ORCHESTRATOR.md", "interfaces/TEAMREGELN.md"].entries()) {
+    const r = payload(await rpc(b.port, call(40 + i, "nyxa_read_file", { path: "governed-dev:/experiments/artifact-exchange/" + p }), sid));
+    assert.deepEqual([r.forwarded, r.backend_actor], [true, "juno"], "allowlisted path " + p);
+  }
   const denyCases = [
     ["nyxa_propose_action", { proposal: { actor: "juno", action: "nyxa_agent_message_send" } }, "read_only_actor_tool_denied"],
     ["nyxa_apply_patch", {}, "read_only_actor_tool_denied"],
@@ -223,6 +227,12 @@ test("JUNO-BIND: actor juno binds; read set forwarded with backend actor juno; e
     ["toolbox_execute", { name: "nyxa.admin.stage", input: {} }, "read_only_actor_capability_denied"],
     ["toolbox_execute", { name: "nyxa.agent.inbox", input: { proposal: { actor: "juno", action: "nyxa_agent_message_send" } } }, "read_only_actor_proposal_denied"],
     ["toolbox_execute", { batch: [{ name: "nyxa.agent.inbox" }] }, "read_only_actor_capability_denied"],
+    ["nyxa_read_file", { path: "governed-dev:/authority-v1/mandate-canary.txt" }, "read_only_actor_path_denied"],
+    ["nyxa_read_file", { path: "governed-dev:/experiments/artifact-exchange/../authority-v1/x" }, "read_only_actor_path_denied"],
+    ["nyxa_read_file", { path: "governed-dev:/experiments/artifact-exchange/ARBEITSLISTE.md/" }, "read_only_actor_path_denied"],
+    ["nyxa_read_file", { path: "/home/jo/nyxa-graph/graph.json" }, "read_only_actor_path_denied"],
+    ["nyxa_read_file", { path: "governed-dev:/experiments/artifact-exchange/ARBEITSLISTE.md", extra: 1 }, "read_only_actor_path_denied"],
+    ["nyxa_read_file", {}, "read_only_actor_path_denied"],
   ];
   for (const [i, [tool, args, reason]] of denyCases.entries()) {
     const r = await rpc(b.port, call(10 + i, tool, args), sid);
