@@ -13,6 +13,10 @@ Nicht installiert. Beide Bundles brauchen erneut Codex und danach je einen Passk
 - MEDIUM: Die Probe mit einer kaputten Nachricht verlangt jetzt, dass alle uebrigen Nachrichten lesbar und in der richtigen Reihenfolge sind; eine Ausnahme ist ein Fehler. Sie laeuft auch ohne root.
 - Das Modul selbst ist unveraendert (f330c19b...).
 
+## Vorpruefung als Text, Codex m-7a8165ff (spart je Runde einen Passkey)
+Behoben: gescheitertes `stat` in `one_fs`; kein Dienststart auf unbekanntem Modul und keiner nach einem unfertigen Rueckbau; gescheiterter Dienststart aendert den Endecode; Pruefsumme nur von normalen Dateien.
+Bewusst nicht weiter ausgebaut: ein zweiter root-Prozess, der im selben Augenblick dieselbe Datei ersetzt. Dort schreibt nur root, unsere eigenen Laeufe sind gesperrt. Beim H6-Bundle geht dabei nichts verloren, ein Mensch muss aber ggf. abschliessen; beim Mailbox-Bundle wuerde die fremde Datei ersetzt. Steht so im Code. Ebenso: gleiche Bytes mit anderen Rechten gelten als unsere Datei.
+
 ## Bekannt, nicht geaendert
 - `heartbeat.test.mjs` (P2, getrennte Herzschlaege) faellt selten: `heartbeat.mjs` schreibt die Datei an Ort und Stelle, ein Leser kann sie kurz leer sehen. Der laufende Arbeiter koennte dadurch in einem seltenen Fall eine alte Lease fuer abgelaufen halten. Eigener Punkt, gehoert nicht in diese Bundles.
 

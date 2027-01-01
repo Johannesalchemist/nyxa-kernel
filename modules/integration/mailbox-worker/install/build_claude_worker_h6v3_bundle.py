@@ -142,7 +142,9 @@ ours() {{ local o=${{2:-$1}}; [ -f "$o" ] && [ ! -L "$o" ] && [ "$(sha256sum "$o
 restored() {{ local n=${{1##*/}}; [ -f "$BK/$n" ] && [ ! -L "$1" ] && cmp -s "$BK/$n" "$1"; }}
 # Codex m-466c1f50: files are prepared in our own private directory and placed with one rename that never replaces. One file system
 # is a precondition (one_fs), so mv never copies. Nothing of ours ever lies under a guessable name beside the target
-one_fs() {{ [ "$(stat -c %d $APP $SYS /var/lib/nyxa-admin | sort -u | wc -l)" = 1 ]; }}
+one_fs() {{ local d; d=$(stat -c %d $APP $SYS /var/lib/nyxa-admin) && [ "$(printf '%s\n' "$d" | sort -u | wc -l)" = 1 ]; }}   # a failed stat is no answer
+# Limit (stated, not hidden): only root can write in these directories and this lock serializes our own runs. Another root process acting in the same
+# milliseconds loses nothing (nothing is overwritten or deleted), but may leave a run that needs a person to finish it
 move() {{ mv -nT "$1" "$2" 2>/dev/null; ! there "$1" && there "$2"; }}
 # put FROM TO: the place must be empty; what somebody else puts there meanwhile stays, and the object that stands there afterwards is checked
 put() {{ local t; t=$(mktemp "$BK/stage/${{2##*/}}.XXXXXXXX") && install -o root -g root -m 0644 "$1" "$t" && sync "$t" || return 1
