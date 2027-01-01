@@ -18,6 +18,8 @@ from pathlib import Path
 def main(git_dir, commit, out):
     commit = subprocess.run(['git', '-C', git_dir, 'rev-parse', '--verify', commit + '^{commit}'], capture_output=True, text=True, check=True).stdout.strip()
     if not re.fullmatch(r'[0-9a-f]{40}', commit): raise SystemExit('bad_commit')
+    # Codex m-3897eb6e: a snapshot built from a shallow clone ships a history that cannot be cloned; the reviewer then cannot build or test
+    if subprocess.run(['git', '-C', git_dir, 'rev-parse', '--is-shallow-repository'], capture_output=True, text=True, check=True).stdout.strip() != 'false': raise SystemExit('shallow_clone_refused')
     tar = Path(os.environ.get('NYXA_SNAPSHOT_DIR', '/home/jo/codex-snapshot')) / f'nyxa-kernel-{commit}.tar'   # override only for building off-host; the bundle still reads /home/jo/codex-snapshot on the executing server
     data = subprocess.run(['git', '-C', git_dir, 'archive', '--format=tar', '--prefix=repo/', commit], capture_output=True, check=True).stdout
     # P0 variant A (2026-12-09): the reviewer may run git-dependent tests; ship the commit's history as a git bundle inside the
