@@ -31,6 +31,11 @@ for how in missing empty changed; do cp "$BKD/store.before.manifest" "$W/m.keep"
   bash "$B" --verify > "$W/base.log" 2>&1 && fail "verify without baseline ($how)"; grep -q MBP_BASELINE_MISSING_OR_CHANGED "$W/base.log" || fail "baseline text ($how)"; [ ! -e "$BKD/accepted" ] || fail "accepted without baseline ($how)"; cp "$W/m.keep" "$BKD/store.before.manifest"; done
 for tool in comm sort; do mkdir -p "$W/bin"; printf '#!/bin/bash\nexit 1\n' > "$W/bin/$tool"; chmod +x "$W/bin/$tool"; PATH="$W/bin:$PATH" bash "$B" --verify > "$W/tool.log" 2>&1 && fail "verify with a failing $tool"; [ ! -e "$BKD/accepted" ] || fail "accepted with a failing $tool"; rm "$W/bin/$tool"; done
 bash "$B" --verify > "$W/v3.log" 2>&1 || { cat "$W/v3.log"; fail "verify again"; }
+# Codex m-3897eb6e: a hash tool that fails for one file, with an empty or missing checksum file, proves nothing (the other hashes still work)
+for f in store.before.manifest store.tar; do for how in newline missing; do cp "$BKD/$f.sha256" "$W/h.keep"; [ $how = newline ] && echo > "$BKD/$f.sha256" || rm "$BKD/$f.sha256"
+  printf '#!/bin/bash\n[ "$(readlink /proc/$$/fd/0)" = "%s" ] && exit 1; case "$*" in *%s) exit 1;; esac; exec %s "$@"\n' "$BKD/$f" "$f" "$(command -v sha256sum)" > "$W/bin/sha256sum"; chmod +x "$W/bin/sha256sum"; rm -f "$BKD/accepted"
+  PATH="$W/bin:$PATH" bash "$B" --verify > "$W/hf.log" 2>&1 && fail "verify with a failed hash ($f $how)"; grep -q "MBP_BASELINE_MISSING\|MBP_SNAPSHOT_BROKEN" "$W/hf.log" || { cat "$W/hf.log"; fail "failed hash text ($f $how)"; }; rm "$W/bin/sha256sum"; bash "$B" --verify > /dev/null 2>&1 && fail "verify with a $how checksum ($f)"; cp "$W/h.keep" "$BKD/$f.sha256"; done; done
+bash "$B" --verify > "$W/v4.log" 2>&1 || { cat "$W/v4.log"; fail "verify 4"; }
 # a changed trio file makes --verify fail
 echo x >> "$D/server.js"; bash "$B" --verify > "$W/trio.log" 2>&1 && fail "trio change not detected"; echo s > "$D/server.js"
 # rollback refuses a file it did not install, and a damaged backup (nothing is changed in both cases)
@@ -54,6 +59,8 @@ sed 's/restart_all() { echo "RESTART (test variant: skipped)"; }/restart_all() {
 # consumers cannot be started on the new module: the old one is restored; they still cannot start: nothing is started by the exit trap
 bash "$W/b-norestart.sh" --apply > "$W/nr2.log" 2>&1 && fail "apply without a running consumer"; grep -q MBP_NOT_RESUMED "$W/nr2.log" && ! grep -q "MBP_RESUME (" "$W/nr2.log" || { cat "$W/nr2.log"; fail "trap restarted after a failed restore"; }; [ "$(sha256sum "$D/toolbox/agentMailboxV1.js" | cut -d' ' -f1)" = "$OLDSHA" ] || fail "old module not back"
 bash "$B" --rollback > "$W/nr3.log" 2>&1 || { cat "$W/nr3.log"; fail "rollback after failed starts"; }
+# a failed stat is no "same file system"
+printf '#!/bin/bash\ncase "$*" in "-c %%d "*toolbox) exit 1;; esac; exec %s "$@"\n' "$(command -v stat)" > "$W/bin/stat"; chmod +x "$W/bin/stat"; PATH="$W/bin:$PATH" bash "$B" --apply > "$W/st.log" 2>&1 && fail "apply with a failed stat"; grep -q "not on one file system" "$W/st.log" && [ ! -e "$BKD" ] || { cat "$W/st.log"; fail "failed stat text"; }; rm "$W/bin/stat"
 # drift refusals
 echo "// drift" >> "$D/toolbox/agentMailboxV1.js"; bash "$B" --apply > "$W/drift.log" 2>&1 && fail "module drift must refuse"; grep -q MBP_INPUT_DRIFT "$W/drift.log" || fail "drift message"
 echo "SANDBOX PASS (reproducible bundle, discriminating paging test, apply, idempotence, verify, lost-message and trio-change detection, byte-exact rollback, drift refusal)"

@@ -22,3 +22,8 @@ Bewusst nicht weiter ausgebaut: ein zweiter root-Prozess, der im selben Augenbli
 
 ## Nicht geprueft
 Echtes systemd, echte Konten, Stromausfall, der laufende Server.
+
+## Ergebnis zu e9602e4
+- a01 Status-Ledger: Codex **GO** (m-743abb14). H6: Nachbesserungen angenommen, Einbau weiter zurueckgestellt.
+- a27: **NO-GO** (m-3897eb6e): gescheiterte Pruefsumme konnte als gleich gelten, `stat`-Fehler im Dateisystemvergleich. Beides behoben und mit Tests belegt; die Grenze "zweiter root-Prozess" nimmt Codex an.
+- Die mitgelieferte Git-Historie war unvollstaendig (aus einem flachen Klon gebaut), darum konnte Codex Bundle und Test nicht ausfuehren. Der naechste Snapshot muss aus einem vollstaendigen Klon kommen.

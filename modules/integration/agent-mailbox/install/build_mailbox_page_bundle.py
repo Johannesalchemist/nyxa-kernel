@@ -84,7 +84,10 @@ head = f"""#!/bin/bash
 # approval attempt {attempt}
 # MAILBOX-PAGE-01: inbox() gets order:newest and after:<cursor>; live generation {LIVE_COMMIT} + limit 500, read path only, dist/toolbox/agentMailboxV1.js. Reversible (--rollback restores the old file byte-exact).
 set -u; RT={RT}; D=$RT/dist; T=$D/toolbox/agentMailboxV1.js; STORE={STORE}; W=$(mktemp -d) && [ -d "$W" ] || {{ echo "MBP_ABORT no work directory"; exit 7; }}; QUIET=0; BK={BK}
-sum() {{ [ -f "$1" ] && sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }}
+# Codex m-3897eb6e HIGH: a hash is 64 hex digits from a sha256sum that succeeded, or nothing and a failure; two missing hashes are never "equal"
+hex() {{ [[ "$1" =~ ^[0-9a-f]{{64}}$ ]]; }}
+sum() {{ local h; [ -f "$1" ] && h=$(sha256sum < "$1" 2>/dev/null) && h=${{h%% *}} && hex "$h" && echo "$h"; }}
+pinned() {{ local a b; [ -f "$2" ] && a=$(sum "$1") && b=$(cat "$2" 2>/dev/null) && hex "$b" && [ "$a" = "$b" ]; }}
 # Codex m-8fd258fd / m-7a8165ff HIGH: the exit trap starts consumers only on a module we know, and never after a restore or rollback that did not finish (QUIET=2).
 # Limit: only root can write next to the module; a second root process replacing it between our check and our rename is not defended against
 known() {{ [ ! -L $T ] && case "$(sum $T)" in $NEW|$OLD) true;; *) false;; esac; }}
@@ -104,10 +107,11 @@ restore() {{ QUIET=2; lc_requiesce && restore_file && restart_all && QUIET=0; }}
 rollback_die() {{ if restore; then die "$1 (restored)"; else echo MBP_ROLLBACK_FAILED; exit 8; fi; }}   # never claims "restored" when the restore itself failed (Codex m-c853b3bb)
 # a message arriving while we read can make one pass fail; a list counts only if every step of it succeeded
 live_manifest() {{ local i; for i in 1 2 3; do (set -o pipefail; cd "$STORE" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) > "$1" 2>/dev/null && return 0; sleep 1; done; return 1; }}
-base_ok() {{ [ -s $BK/store.before.manifest ] && [ -s $BK/store.before.manifest.sha256 ] && [ "$(sum $BK/store.before.manifest)" = "$(cat $BK/store.before.manifest.sha256)" ]; }}
+base_ok() {{ [ -s $BK/store.before.manifest ] && pinned $BK/store.before.manifest $BK/store.before.manifest.sha256; }}
 # unchanged: every line of the list from before is in the list of now; a step that fails is no proof
 unchanged() {{ LC_ALL=C sort $BK/store.before.manifest > $W/a && LC_ALL=C sort $W/now.manifest > $W/b && LC_ALL=C comm -23 $W/a $W/b > $W/lost; }}
-snap_ok() {{ [ -f $BK/store.tar ] && [ "$(sha256sum $BK/store.tar | cut -d' ' -f1)" = "$(cat $BK/store.tar.sha256 2>/dev/null)" ]; }}
+snap_ok() {{ pinned $BK/store.tar $BK/store.tar.sha256; }}
+one_fs() {{ local a b; a=$(stat -c %d "$(dirname $T)") && b=$(stat -c %d "$(dirname $BK)") && [ -n "$a" ] && [ "$a" = "$b" ]; }}
 cat > $W/smoke.mjs <<'EOSMOKE'
 {smoke}
 EOSMOKE
@@ -121,7 +125,7 @@ body = f"""case "${{1:-}}" in
   [ "$(sha256sum $T | cut -d' ' -f1)" = "$OLD" ] || {{ echo "MBP_INPUT_DRIFT toolbox/agentMailboxV1.js"; exit 4; }}
 {trio}
   [ -e "$STORE/.v2-states-enabled" ] && {{ echo "MBP_ABORT v2 marker present: this bundle is for the live generation only"; exit 4; }}
-  mkdir -p "$(dirname $BK)"; [ "$(stat -c %d "$(dirname $T)" "$(dirname $BK)" | sort -u | wc -l)" = 1 ] || die "module and backup are not on one file system"
+  mkdir -p "$(dirname $BK)"; one_fs || die "module and backup are not on one file system"
   need=$(( $(du -sb "$STORE" | cut -f1) * 3 + 1048576 )); free=$(df -B1 --output=avail "$(dirname $BK)" | tail -1); [ "$free" -gt "$need" ] || die "not enough space for the snapshot ($free < $need)"
   printf %s '{b64(new)}' | base64 -d > $W/new.mjs; [ "$(sha256sum $W/new.mjs | cut -d' ' -f1)" = "$NEW" ] || exit 10
   node --check $W/new.mjs || exit 5
@@ -131,7 +135,7 @@ body = f"""case "${{1:-}}" in
   cp -a $T $BK/agentMailboxV1.js && printf '%s %s\\n' "$OLD" agentMailboxV1.js > $BK/expected-old-hash || die backup
   [ "$(sha256sum $BK/agentMailboxV1.js | cut -d' ' -f1)" = "$OLD" ] || {{ rm -rf $BK; die "backup hash"; }}
   tar --sort=name --numeric-owner -cf $BK/store.tar -C "$(dirname $STORE)" "$(basename $STORE)" || {{ rm -rf $BK; die tar; }}
-  sha256sum $BK/store.tar | cut -d' ' -f1 > $BK/store.tar.sha256
+  sum $BK/store.tar > $BK/store.tar.sha256 && snap_ok || {{ rm -rf $BK; die "snapshot hash"; }}
   live_manifest $BK/store.before.manifest && sum $BK/store.before.manifest > $BK/store.before.manifest.sha256 && base_ok && sync -f $BK || {{ rm -rf $BK; die "manifest"; }}
   echo "SNAPSHOT_OK files=$(wc -l < $BK/store.before.manifest) tar_sha256=$(cat $BK/store.tar.sha256)"
   [ "$(sum $T)" = "$OLD" ] || {{ rm -rf $BK; die "the module changed while the snapshot was taken"; }}
