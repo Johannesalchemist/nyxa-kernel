@@ -224,20 +224,24 @@ export function loadLedger(file) {
   if (!fs.existsSync(file)) return [];
   const chain = fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)); replay(chain); return chain;
 }
-/** Append under an exclusive lock (O_EXCL lock file): the head is read and extended atomically w.r.t. other writers. */
-export async function appendVerified(file, input, fetchers, { lockWaitMs = 5000 } = {}) {
+/** Exclusive lock (O_EXCL lock file) around any read-decide-append on the ledger: no other writer can change the head in between. */
+export async function withLedgerLock(file, fn, { lockWaitMs = 5000 } = {}) {
   const lock = `${file}.lock`; const t0 = Date.now(); let fd;
   for (;;) { try { fd = fs.openSync(lock, "wx", 0o600); break; } catch (e) { if (e.code !== "EEXIST" || Date.now() - t0 > lockWaitMs) { const x = new Error("ledger_locked"); x.code = "ledger_locked"; throw x; } await new Promise((r) => setTimeout(r, 20)); } }
-  try {
-    const chain = loadLedger(file);
-    const bad = (r) => { const e = new Error(r.why); e.code = r.why; throw e; };
-    const it = chain.filter((x) => x.subject === input.subject && x.commit === input.commit && x.to === "IMPLEMENTED_TESTED").pop();
-    // 31d2d85 HIGH: persisted IV identity must equal the identity that completed the review (principal AND channel)
-    if (input.to === "INDEPENDENTLY_VERIFIED") { const r = await verifyIndependent(input, it, input.subject, input.commit, fetchers); if (!r.ok) bad(r); }
-    if (input.to === "PRODUCTION_VALIDATED") {
-      const iv = chain.filter((x) => x.subject === input.subject && x.commit === input.commit && x.to === "INDEPENDENTLY_VERIFIED").pop();
-      const r = await verifyIndependent(iv, it, input.subject, input.commit, fetchers); if (!r.ok) bad(r);
-      const q = await verifyReceipt(input.evidence ?? {}, input.subject, input.commit, fetchers, r.vector); if (!q.ok) bad(q); }
-    const next = transition(chain, input); fs.appendFileSync(file, JSON.stringify(next[next.length - 1]) + "\n", { mode: 0o640 }); return next;
-  } finally { fs.closeSync(fd); fs.rmSync(lock, { force: true }); }
+  try { return await fn(); } finally { fs.closeSync(fd); fs.rmSync(lock, { force: true }); }
 }
+/** The chain extended by one event whose evidence was verified at its source; writes nothing. */
+export async function nextVerified(chain, input, fetchers) {
+  const bad = (r) => { const e = new Error(r.why); e.code = r.why; throw e; };
+  const it = chain.filter((x) => x.subject === input.subject && x.commit === input.commit && x.to === "IMPLEMENTED_TESTED").pop();
+  // 31d2d85 HIGH: persisted IV identity must equal the identity that completed the review (principal AND channel)
+  if (input.to === "INDEPENDENTLY_VERIFIED") { const r = await verifyIndependent(input, it, input.subject, input.commit, fetchers); if (!r.ok) bad(r); }
+  if (input.to === "PRODUCTION_VALIDATED") {
+    const iv = chain.filter((x) => x.subject === input.subject && x.commit === input.commit && x.to === "INDEPENDENTLY_VERIFIED").pop();
+    const r = await verifyIndependent(iv, it, input.subject, input.commit, fetchers); if (!r.ok) bad(r);
+    const q = await verifyReceipt(input.evidence ?? {}, input.subject, input.commit, fetchers, r.vector); if (!q.ok) bad(q); }
+  return transition(chain, input);
+}
+/** Append under the lock: the head is read and extended atomically w.r.t. other writers. */
+export const appendVerified = (file, input, fetchers, opts = {}) => withLedgerLock(file, async () => {
+  const next = await nextVerified(loadLedger(file), input, fetchers); fs.appendFileSync(file, JSON.stringify(next[next.length - 1]) + "\n", { mode: 0o640 }); return next; }, opts);

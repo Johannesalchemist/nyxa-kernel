@@ -77,15 +77,15 @@ test("recorder unit shows both record kinds; a directory the recorder cannot see
   for (const k of ["runs", "bindings"]) { assert.match(u, new RegExp(`^BindReadOnlyPaths=/var/lib/nyxa-codex-spool/results/${k}$`, "m")); assert.match(u, new RegExp(`^BindPaths=/var/lib/nyxa-status-ledger/${k}$`, "m")); assert.match(w, new RegExp(`^PathChanged=/var/lib/nyxa-codex-spool/results/${k}$`, "m")); }
   const d = mk(); assert.deepEqual(missingDirs([d, path.join(d, "no")]), [path.join(d, "no")]); });
 // complete evidence of one review, written by the real code paths, and the H6 package with this review id; the ledger is empty and the vector is not there yet
-async function scene({ high = 0 } = {}) {
+async function scene({ high = 0, by = ["data-claude-epoch-20261106", "claude"] } = {}) {
   const r = mk(), lib = path.join(r, "lib"), L = path.join(lib, "nyxa-status-ledger"), box = path.join(lib, "nyxa-agent-mailbox"), spool = path.join(r, "spool"); for (const d of ["vectors", "runs", "bindings"]) fs.mkdirSync(path.join(L, d), { recursive: true, mode: 0o755 }); for (const d of [box, path.join(spool, "runs"), path.join(spool, "bindings")]) fs.mkdirSync(d, { recursive: true });
   // package -> gate files
   const h6 = path.join(r, "h6.sh"); execFileSync("python3", [path.join(HERE, "install/build_claude_worker_h6v3_bundle.py"), REPO, C, h6]);
   for (const m of fs.readFileSync(h6, "utf8").matchAll(/printf %s '([^']*)' \| base64 -d > \$W\/(gate\/[^;]+);/g)) put(path.join(r, m[2]), Buffer.from(m[1], "base64"));
   // vector of this commit, review order bound to commit, vector and snapshot
   const vf = path.join(r, "v.json"), V = execFileSync("python3", [path.join(REPO, "research/shared-exec/build_test_vector.py"), REPO, "H6", C, vf], { encoding: "utf8" }).trim(), pass = JSON.parse(fs.readFileSync(vf)).expected.pass, FS = "b".repeat(64);
-  const map = { "data-claude-epoch-20261106": "claude", "data-codex-worker": "codex" }, ctx = (channel, actor) => ({ channel, principalMap: map, decision: { outcome: "ALLOW" }, now: new Date().toISOString(), proposal: { actor, n: Math.random() } });
-  const body = `${reviewRequestLines("H6", C, V)}\n${bindingLines(C, FS).split("\n")[1]}`, M = (await sendMessage(box, { to: "codex", task_id: "a01", correlation_id: "gate-pass", kind: "request", body }, ctx("data-claude-epoch-20261106", "claude"))).id;
+  const map = { "data-claude-epoch-20261106": "claude", "data-codex-worker": "codex", "data-tunnel-v2": "ari" }, ctx = (channel, actor) => ({ channel, principalMap: map, decision: { outcome: "ALLOW" }, now: new Date().toISOString(), proposal: { actor, n: Math.random() } });
+  const body = `${reviewRequestLines("H6", C, V)}\n${bindingLines(C, FS).split("\n")[1]}`, M = (await sendMessage(box, { to: "codex", task_id: "a01", correlation_id: "gate-pass", kind: "request", body }, ctx(...by))).id;
   // records as the runner writes them, taken in by the recorder
   const rec = Buffer.from(JSON.stringify({ schema: "nyxa-test-run-v1", subject: "H6", commit: C, vector: V, runner: "codex", review_message: M, started_at: "x", finished_at: "x", exit_code: 0, pass, fail: 0, skipped: 0 })), R = sha(rec); fs.writeFileSync(path.join(spool, "runs", `${R}.json`), rec);
   const { final, bytes } = finalizeResult({ kept: `tests[H6]: vector ${V} run ${R} pass ${pass} fail 0 for commit ${C}\nopen_high[H6]: ${high} for commit ${C}`, fullSha: "x", gate: snapshotGate(body, { commit: C, files_sha256: FS }), messageId: M, maxJson: 15000 }); fs.writeFileSync(path.join(spool, "bindings", `${sha(bytes)}.json`), bytes);
@@ -123,3 +123,8 @@ test("a01: recordEvidence writes nothing when one piece is missing, wrong or cha
   fs.symlinkSync("/dev/null", s.ledger); assert.match(s.record().why, /^not_root_only/); fs.rmSync(s.ledger);
   fs.writeFileSync(path.join(s.L, "vectors", `${s.V}.json`), "x"); assert.equal(s.record().why, "vector_store_corrupt"); assert.equal(fs.existsSync(s.ledger), false); fs.rmSync(path.join(s.L, "vectors", `${s.V}.json`));
   assert.equal(s.record().ok, true, "positive control"); const t = await scene({ high: 1 }); assert.equal(t.record().why, "review_open_high:1"); assert.equal(fs.existsSync(t.ledger), false); });
+test("Codex m-08405ab5: implementer, one locked write, and a recorded commit answers only for its own review and vector", async () => {
+  const a = await scene({ by: ["data-tunnel-v2", "ari"] }); assert.equal(a.record().why, "review_not_ordered_by_implementer"); assert.equal(fs.existsSync(a.ledger), false); assert.deepEqual(fs.readdirSync(path.join(a.L, "vectors")), []);
+  const s = await scene(), lock = `${s.ledger}.lock`; fs.writeFileSync(lock, ""); assert.equal(s.record().why, "ledger_locked"); assert.equal(fs.existsSync(s.ledger), false); assert.ok(fs.existsSync(lock), "a foreign lock stays"); fs.rmSync(lock);
+  assert.equal(s.record().ok, true); assert.equal(fs.existsSync(lock), false); const before = fs.readFileSync(s.ledger, "utf8"), other = path.join(s.r, "other.json"); fs.writeFileSync(other, fs.readFileSync(s.vf, "utf8") + " ");
+  assert.equal(s.record(s.M, other).why, "recorded_for_other_evidence"); assert.equal(s.record(`m-${"0".repeat(32)}`).why, "recorded_for_other_evidence"); assert.equal(fs.readFileSync(s.ledger, "utf8"), before); });
