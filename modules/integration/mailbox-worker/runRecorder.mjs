@@ -15,11 +15,16 @@ export function validRecord(name, bytes) {
   if (r?.schema !== "nyxa-test-run-v1" || !KEYS.every((k) => k in r) || !HEX64.test(r.vector) || !/^[0-9a-f]{40}$/.test(r.commit) || !/^m-[0-9a-f]{32}$/.test(r.review_message)) return "schema_invalid";
   return null;
 }
-export function ingest({ spool = SPOOL, store = STORE, valid = validRecord } = {}) {
+/** uid of the runner account. results/ is writable for the group nyxamcp, which could swap a whole spool directory (Codex m-d879d0b1): only files the runner itself owns are evidence */
+export const RUNNER = "nyxa-codex";
+export function uidOf(name = RUNNER, file = "/etc/passwd") { const l = fs.readFileSync(file, "utf8").split("\n").filter((x) => x.startsWith(`${name}:`)); const u = l.length === 1 ? l[0].split(":")[2] : ""; if (!/^[1-9]\d*$/.test(u)) throw new Error("runner_account_unknown"); return Number(u); }
+/** read through one descriptor: type, size and owner belong to the bytes that are read, a link is never followed */
+function readOwned(p, owner) { let fd; try { fd = fs.openSync(p, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK); } catch (e) { return [null, e.code === "ELOOP" ? "not_regular_or_too_large" : "unreadable"]; }
+  try { const st = fs.fstatSync(fd); if (!st.isFile() || st.size > 256 * 1024) return [null, "not_regular_or_too_large"]; if (st.uid !== owner) return [null, "not_written_by_runner"]; const b = fs.readFileSync(fd); return b.length > 256 * 1024 ? [null, "not_regular_or_too_large"] : [b, null]; } finally { fs.closeSync(fd); } }
+export function ingest({ spool = SPOOL, store = STORE, valid = validRecord, owner = uidOf() } = {}) {
   const res = { ingested: [], rejected: [] }; let names = []; try { names = fs.readdirSync(spool); } catch { return res; }
   for (const n of names) {
-    const p = path.join(spool, n); let st; try { st = fs.lstatSync(p); } catch { continue; } if (!st.isFile() || st.size > 256 * 1024) { res.rejected.push([n, "not_regular_or_too_large"]); continue; }
-    const b = fs.readFileSync(p), why = valid(n, b);
+    const [b, bad] = readOwned(path.join(spool, n), owner), why = bad ?? valid(n, b);
     if (why) { res.rejected.push([n, why]); continue; }
     const tmp = path.join(store, `.${n}.tmp-${process.pid}`);
     try { fs.writeFileSync(tmp, b, { mode: 0o444, flag: "wx" }); fs.linkSync(tmp, path.join(store, n)); res.ingested.push(n); }

@@ -90,12 +90,20 @@ A={P("/var/lib/nyxa-admin")}
 exec 9>>$A/status-ledger.lock && flock -n 9 || die locked 7
 # everything systemd could know under the names of our units besides the two unit files: links, drop-ins, other locations
 U={P("/etc/systemd/system")}; WANT=$U/paths.target.wants/nyxa-run-recorder.path
-extra() {{ find $U {P("/run/systemd/system")} {P("/usr/lib/systemd/system")} {P("/usr/local/lib/systemd/system")} -name 'nyxa-run-recorder.*' ! -path $SVC ! -path $PTH 2>/dev/null; }}
+extra() {{ local d l=; for d in $U {P("/run/systemd/system")} {P("/usr/lib/systemd/system")} {P("/usr/local/lib/systemd/system")}; do ! there $d || l="$l $d"; done; find $l -name 'nyxa-run-recorder.*' ! -path $SVC ! -path $PTH 2>/dev/null || echo search-failed; }}
 want() {{ case "$1" in $REC) echo {sha(B['rec'])};; $SVC) echo {sha(B['svc'])};; $PTH) echo {sha(B['pth'])};; esac; }}
+verify() {{
+  [ -e $M/complete ] || {{ echo SLG_VERIFY_FAIL not-applied; exit 1; }}
+  for f in $REC $SVC $PTH; do [ ! -L $f ] && [ "$(h $f)" = "$(want $f)" ] || {{ echo "SLG_VERIFY_FAIL $f"; exit 1; }}; done
+  has_user && [ "$(stat -c %a:%U $L/runs)" = "755:$({'id -un' if T else 'echo $RU'})" ] && [ "$(stat -c %a:%U $L/bindings)" = "755:$({'id -un' if T else 'echo $RU'})" ] && [ "$(stat -c %a:%u $L)" = "755:{'$(id -u)' if T else '0'}" ] && [ "$(stat -c %a:%u $L/vectors)" = "755:{'$(id -u)' if T else '0'}" ] || {{ echo SLG_VERIFY_FAIL ownership; exit 1; }}
+  path_on || {{ echo SLG_VERIFY_FAIL path-unit; exit 1; }}
+  echo "SLG_VERIFIED records runs=$(ls $L/runs | wc -l) bindings=$(ls $L/bindings | wc -l)"
+}}
 case "${{1:-}}" in
 --apply)
   # the executor calls --rollback after any failed --apply: a second apply of a complete installation must therefore not fail
-  [ -e $M/complete ] && {{ echo SLG_ALREADY_APPLIED_SAME_COMMIT; exit 0; }}
+  # but it is checked again: success is only said for what stands now (a failure rolls back nothing, the attempt is another one)
+  [ -e $M/complete ] && {{ verify; echo SLG_ALREADY_APPLIED_SAME_COMMIT; exit 0; }}
   there $M && die rollback-pending 3
 {pins}
   has_user || has_group && die "account-already-present $RU" 4
@@ -122,11 +130,7 @@ case "${{1:-}}" in
   sc start nyxa-run-recorder.service || die first-run 7   # takes in records written before; fails if the unit does not see a directory
   touch $M/complete; echo SLG_APPLIED;;
 --verify)
-  [ -e $M/complete ] || {{ echo SLG_VERIFY_FAIL not-applied; exit 1; }}
-  for f in $REC $SVC $PTH; do [ ! -L $f ] && [ "$(h $f)" = "$(want $f)" ] || {{ echo "SLG_VERIFY_FAIL $f"; exit 1; }}; done
-  has_user && [ "$(stat -c %a:%U $L/runs)" = "755:$({'id -un' if T else 'echo $RU'})" ] && [ "$(stat -c %a:%U $L/bindings)" = "755:$({'id -un' if T else 'echo $RU'})" ] && [ "$(stat -c %a:%u $L)" = "755:{'$(id -u)' if T else '0'}" ] && [ "$(stat -c %a:%u $L/vectors)" = "755:{'$(id -u)' if T else '0'}" ] || {{ echo SLG_VERIFY_FAIL ownership; exit 1; }}
-  path_on || {{ echo SLG_VERIFY_FAIL path-unit; exit 1; }}
-  echo "SLG_VERIFIED records runs=$(ls $L/runs | wc -l) bindings=$(ls $L/bindings | wc -l)";;
+  verify;;
 --rollback|--rollback-attempt)
   [ -d $M ] && [ ! -L $M ] || {{ echo SLG_NOTHING_TO_ROLL_BACK; exit 0; }}
   if [ "$1" = --rollback ]; then ID=$(caller); else ID=${{2:-}}; fi

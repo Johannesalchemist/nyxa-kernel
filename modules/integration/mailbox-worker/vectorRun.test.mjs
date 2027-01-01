@@ -55,10 +55,10 @@ test("recorder: content-addressed write-once ingest; renamed, tampered, foreign-
   const spool = mk(), store = mk(); fs.writeFileSync(path.join(spool, `${vr.sha256}.json`), vr.bytes);
   fs.writeFileSync(path.join(spool, `${"e".repeat(64)}.json`), vr.bytes);   // renamed
   const forged = Buffer.from(JSON.stringify({ schema: "other" })); fs.writeFileSync(path.join(spool, `${sha(forged)}.json`), forged);
-  const r = ingest({ spool, store });
+  const r = ingest({ spool, store, owner: process.getuid() });
   assert.deepEqual(r.ingested, [`${vr.sha256}.json`]); assert.deepEqual(r.rejected.map((x) => x[1]).sort(), ["name_not_content_address", "schema_invalid"]);
   assert.equal(fs.statSync(path.join(store, `${vr.sha256}.json`)).mode & 0o222, 0, "stored read-only");
-  assert.deepEqual(ingest({ spool, store }).ingested, [`${vr.sha256}.json`], "re-ingest is idempotent, never rewrites");
+  assert.deepEqual(ingest({ spool, store, owner: process.getuid() }).ingested, [`${vr.sha256}.json`], "re-ingest is idempotent, never rewrites");
   assert.deepEqual(fs.readFileSync(path.join(store, `${vr.sha256}.json`)), vr.bytes);
 });
 test("units: recorder is its own principal, no network, only the store writable; runner records outside the codex sandbox", () => {

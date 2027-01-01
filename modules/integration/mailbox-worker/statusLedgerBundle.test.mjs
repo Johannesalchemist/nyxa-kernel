@@ -2,7 +2,7 @@
 // answering PASS on complete evidence written by the real code paths. Nothing is installed anywhere.
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process"; import { createHash } from "node:crypto";
-import { ingest, ingestBindings, missingDirs } from "./runRecorder.mjs"; import { bindingLines, snapshotGate, finalizeResult } from "./reviewBinding.mjs";
+import { ingest, ingestBindings, missingDirs, uidOf } from "./runRecorder.mjs"; import { bindingLines, snapshotGate, finalizeResult } from "./reviewBinding.mjs";
 import { reviewRequestLines } from "../../governance/status-ledger/evidenceVerifiers.mjs"; import { sendMessage, loadMessage, transition as mbx } from "../agent-mailbox/agentMailboxV1.mjs";
 const HERE = path.dirname(new URL(import.meta.url).pathname), g = (...a) => execFileSync("git", ["-C", HERE, ...a], { encoding: "utf8" }).trim(), REPO = g("rev-parse", "--show-toplevel"), C = g("rev-parse", "HEAD");
 const sha = (b) => createHash("sha256").update(b).digest("hex"), dirs = []; const mk = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), "slg-")); dirs.push(d); return d; }; test.after(() => dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
@@ -60,6 +60,13 @@ test("Codex m-24d1e3d4: foreign unit links and a recreated account survive, a re
   c = setup(); c.run("--apply"); fs.mkdirSync(c.p(W)); fs.symlinkSync(c.p(`etc/systemd/system/${N}`), c.p(`${W}/${N}`)); fs.mkdirSync(c.p("etc/systemd/system/other.wants")); const f = c.p(`etc/systemd/system/other.wants/${N}`); fs.symlinkSync(c.p(`etc/systemd/system/${N}`), f);
   [s, o] = c.run("--rollback"); assert.equal(s, 1, o); assert.match(o, /foreign-unit-links/); assert.ok(fs.lstatSync(f)); assert.equal(c.run("--verify")[0], 0, "still complete"); fs.rmSync(f); assert.equal(c.run("--rollback")[0], 0, "the link made by enable is no obstacle");
   c = setup(); c.run("--apply"); const pw = c.p("etc/passwd"), t = fs.readFileSync(pw, "utf8"), u = t.replace(/nyxa-slg-[0-9a-f]{32}/, "other"); assert.notEqual(t, u); fs.writeFileSync(pw, u); [s, o] = c.run("--rollback"); assert.equal(s, 1); assert.match(o, /account-changed/); assert.equal(fs.readFileSync(pw, "utf8"), u, "same numbers, other account: stays"); });
+test("Codex m-d879d0b1: a record the runner account does not own is never taken in, nor a link; an unknown runner account is an error", () => {
+  const d = mk(), store = mk(), rec = Buffer.from(JSON.stringify({ schema: "nyxa-test-run-v1", subject: "H6", commit: "a".repeat(40), vector: "b".repeat(64), runner: "codex", review_message: "m-" + "c".repeat(32), started_at: "x", finished_at: "x", exit_code: 0 })), n = `${sha(rec)}.json`, me = process.getuid(); fs.writeFileSync(path.join(d, n), rec);
+  assert.deepEqual(ingest({ spool: d, store, owner: me + 1 }), { ingested: [], rejected: [[n, "not_written_by_runner"]] }); assert.deepEqual(fs.readdirSync(store), []); assert.deepEqual(ingest({ spool: d, store, owner: me }).ingested, [n]);
+  const l = mk(), st2 = mk(); fs.symlinkSync(path.join(d, n), path.join(l, n)); assert.deepEqual(ingest({ spool: l, store: st2, owner: me }).rejected, [[n, "not_regular_or_too_large"]]);
+  const pw = path.join(mk(), "pw"); fs.writeFileSync(pw, "nyxa-codex-x:x:7:7::/:/x\nnyxa-codex:x:994:984::/:/x\n"); assert.equal(uidOf("nyxa-codex", pw), 994); assert.throws(() => uidOf("nobody-here", pw), /runner_account_unknown/); });
+test("Codex m-d879d0b1: a second apply says success only for an installation that still stands", () => {
+  const c = setup(); c.run("--apply"); fs.appendFileSync(c.p("etc/systemd/system/nyxa-run-recorder.service"), "#x"); const t = tree(c.p), [s, o] = c.other("--apply"); assert.equal(s, 1, o); assert.match(o, /VERIFY_FAIL/); assert.equal(c.other("--rollback")[0], 3); assert.equal(tree(c.p), t); });
 test("an admin directory others can write to is refused", () => { const c = setup(); fs.chmodSync(c.p("var/lib/nyxa-admin"), 0o775); const before = tree(c.p), [s, o] = c.run("--apply"); assert.equal(s, 7, o); assert.match(o, /not-private/); assert.equal(tree(c.p), before); });
 test("recorder unit shows both record kinds; a directory the recorder cannot see is an error", () => {
   const u = fs.readFileSync(path.join(HERE, "systemd/nyxa-run-recorder.service"), "utf8"), w = fs.readFileSync(path.join(HERE, "systemd/nyxa-run-recorder.path"), "utf8");
@@ -77,7 +84,7 @@ test("the gate from the H6 package says PASS on complete evidence at its fixed p
   // records as the runner writes them, taken in by the recorder
   const rec = Buffer.from(JSON.stringify({ schema: "nyxa-test-run-v1", subject: "H6", commit: C, vector: V, runner: "codex", review_message: M, started_at: "x", finished_at: "x", exit_code: 0, pass, fail: 0, skipped: 0 })), R = sha(rec); fs.writeFileSync(path.join(spool, "runs", `${R}.json`), rec);
   const { final, bytes } = finalizeResult({ kept: `tests[H6]: vector ${V} run ${R} pass ${pass} fail 0 for commit ${C}\nopen_high[H6]: 0 for commit ${C}`, fullSha: "x", gate: snapshotGate(body, { commit: C, files_sha256: FS }), messageId: M, maxJson: 15000 }); fs.writeFileSync(path.join(spool, "bindings", `${sha(bytes)}.json`), bytes);
-  assert.equal(ingest({ spool: path.join(spool, "runs"), store: path.join(L, "runs") }).ingested.length, 1); assert.equal(ingestBindings({ spool: path.join(spool, "bindings"), store: path.join(L, "bindings") }).ingested.length, 1);
+  assert.equal(ingest({ spool: path.join(spool, "runs"), store: path.join(L, "runs"), owner: process.getuid() }).ingested.length, 1); assert.equal(ingestBindings({ spool: path.join(spool, "bindings"), store: path.join(L, "bindings"), owner: process.getuid() }).ingested.length, 1);
   for (const [state, x] of [["ACCEPTED", {}], ["RUNNING", {}], ["COMPLETED", { result: final }]]) await mbx(box, { message_id: M, state, expected_head_sha256: (await loadMessage(box, M)).head_sha256, ...x }, ctx("data-codex-worker", "codex-worker"));
   // gate at its fixed paths in a private mount namespace; the recorder account is the file owner there (uid 0), so real uid separation is NOT shown here
   fs.writeFileSync(path.join(r, "passwd"), "root:x:0:0::/root:/bin/sh\nnyxa-runrec:x:0:0::/nonexistent:/usr/sbin/nologin\n");
