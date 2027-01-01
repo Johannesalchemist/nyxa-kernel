@@ -3,14 +3,14 @@
  "note": "Canonical test vectors are GENERATED from this spec at a given commit by build_test_vector.py (file bytes via git show <commit>:<path>, never the working tree). The vector document's sha256 is its identity; the reviewer runs exactly that document's command on the snapshot of exactly that commit.",
  "subjects": {
   "H6": {
-   "version": 3,
+   "version": 4,
    "command": "node --test --test-concurrency=1 modules/integration/mailbox-worker/installH6v3.test.mjs",
    "requires": ["node", "git (repo clone of the snapshot; tests read committed bytes with git show)", "python3"],
    "files": ["modules/integration/mailbox-worker/installH6v3.test.mjs", "modules/integration/mailbox-worker/install/build_claude_worker_h6v3_bundle.py",
              "modules/integration/mailbox-worker/cliSandbox.mjs", "modules/integration/mailbox-worker/credProxy.mjs",
              "modules/integration/mailbox-worker/leakScan.mjs", "modules/integration/mailbox-worker/runner-claude.mjs",
              "modules/governance/status-ledger/recordEvidence.mjs", "modules/governance/status-ledger/evidenceVerifiers.mjs",
-             "modules/governance/status-ledger/statusLedger.mjs", "modules/governance/status-ledger/releaseGate.mjs"],
+             "modules/governance/status-ledger/statusLedger.mjs", "modules/governance/status-ledger/releaseGate.mjs", "modules/integration/mailbox-worker/reviewBinding.mjs"],
    "deployed": {
     "opt/nyxa-mailbox-worker/cliSandbox.mjs": "modules/integration/mailbox-worker/cliSandbox.mjs",
     "opt/nyxa-mailbox-worker/credProxy.mjs": "modules/integration/mailbox-worker/credProxy.mjs",
@@ -22,17 +22,17 @@
     "etc/systemd/system/nyxa-claude-runner.service": "modules/integration/mailbox-worker/systemd/nyxa-claude-runner.service",
     "etc/systemd/system/nyxa-claude-worker.service": "modules/integration/mailbox-worker/systemd/nyxa-claude-worker.service"
    },
-   "expected": { "exit": 0, "pass": 12, "fail": 0, "skipped": 0 }
+   "expected": { "exit": 0, "pass": 16, "fail": 0, "skipped": 0 }
   },
   "ADR-0006": {
-   "version": 2,
+   "version": 3,
    "command": "node --test --test-concurrency=1 modules/governance/status-ledger/evidenceVerifiers.test.mjs",
    "requires": ["node"],
    "files": ["modules/governance/status-ledger/evidenceVerifiers.mjs", "modules/governance/status-ledger/evidenceVerifiers.test.mjs",
              "modules/governance/status-ledger/statusLedger.mjs", "modules/governance/status-ledger/releaseGate.mjs",
-             "modules/integration/agent-mailbox/agentMailboxV1.mjs"],
+             "modules/integration/agent-mailbox/agentMailboxV1.mjs", "modules/integration/mailbox-worker/reviewBinding.mjs"],
    "deployed": {},
-   "expected": { "exit": 0, "pass": 15, "fail": 0, "skipped": 0 }
+   "expected": { "exit": 0, "pass": 16, "fail": 0, "skipped": 0 }
   },
   "H8": {
    "version": 1,

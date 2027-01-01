@@ -70,8 +70,8 @@ test("H6 installer (m-096f1294 HIGH): git replacement refs cannot substitute the
 });
 // 31d2d85 HIGH (H6): dynamic checks of the shipped shell logic, with a fake systemctl on PATH (no root, no real units)
 const C3 = "31d2d85b6d0ff8bbc8cec8065c67a7e0d1b67f65";
-function bundleAt(C) { const repo = execFileSync("git", ["-C", here, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
-  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "h6d-")), "b.sh"); execFileSync("python3", [path.join(here, "install/build_claude_worker_h6v3_bundle.py"), repo, execFileSync("git", ["-C", repo, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(), out]); return fs.readFileSync(out, "utf8"); }
+let BUILT; function bundleAt() { if (BUILT) return BUILT; const repo = execFileSync("git", ["-C", here, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "h6d-")), "b.sh"); execFileSync("python3", [path.join(here, "install/build_claude_worker_h6v3_bundle.py"), repo, execFileSync("git", ["-C", repo, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(), out]); return (BUILT = fs.readFileSync(out, "utf8")); }
 const fn = (b, name) => { const i = b.indexOf(`${name}() {`); let d = 0, j = i; for (; j < b.length; j++) { if (b[j] === "{") d++; if (b[j] === "}" && --d === 0) break; } return b.slice(i, j + 1); };
 function fakeSystemctl(d, states) {   // unit -> "active|enabled" or "absent" (not installed); unit missing from the map -> query fails; __jobs -> list-jobs output
   const bin = path.join(d, "bin"); fs.mkdirSync(bin, { recursive: true }); fs.writeFileSync(path.join(d, "s.json"), JSON.stringify(states));
@@ -195,7 +195,7 @@ test("H6 rollback (m-ce4d5d8d HIGH): exactly the files from before, the new ones
   for (const f of s.old) assert.equal(fs.readFileSync(s.p(f), "utf8"), `old ${f}\n`); const kept = fs.readdirSync(s.p("adm")).find((x) => x.includes("rolled-back")); assert.equal(fs.readdirSync(s.p(`adm/${kept}/out`)).length, Object.keys(s.files).length);
   [c, o] = s.run(); assert.equal(c, 0); assert.match(o, /NOTHING_TO_ROLL_BACK/); s.end(); });
 test("H6 rollback (m-ce4d5d8d HIGH): a file replaced, linked or edited after the installation stops the rollback before its first change", () => {
-  for (const f of Object.keys(rollbackScene().files)) for (const how of ["edit", "link"]) { const s = rollbackScene(); if (how === "edit") fs.writeFileSync(s.p(f), "foreign"); else { fs.rmSync(s.p(f)); fs.writeFileSync(s.p("target"), s.files[f]); fs.symlinkSync(s.p("target"), s.p(f)); }
+  const z = rollbackScene(); z.end(); for (const f of Object.keys(z.files)) for (const how of ["edit", "link"]) { const s = rollbackScene(); if (how === "edit") fs.writeFileSync(s.p(f), "foreign"); else { fs.rmSync(s.p(f)); fs.writeFileSync(s.p("target"), s.files[f]); fs.symlinkSync(s.p("target"), s.p(f)); }
     const before = s.tree(), [c, o] = s.run(); assert.equal(c, 1, f + o); assert.match(o, /REFUSED_foreign_or_modified/); assert.equal(s.tree(), before, f); assert.ok(fs.existsSync(path.join(s.BK, "complete")), "still a complete installation"); s.end(); } });
 test("H6 rollback (m-ce4d5d8d HIGH): what is swapped in after the check is put back; the next rollback finishes", () => {
   for (const f of ["opt/credProxy.mjs", "sys/nyxa-claude-cli@.service", "opt/runner-claude.mjs", "sys/nyxa-claude-worker.service"]) { const s = rollbackScene();
