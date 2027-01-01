@@ -3,7 +3,7 @@
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process"; import { createHash } from "node:crypto";
 import { ingest, ingestBindings, missingDirs, uidOf } from "./runRecorder.mjs"; import { bindingLines, snapshotGate, finalizeResult } from "./reviewBinding.mjs";
-import { reviewRequestLines } from "../../governance/status-ledger/evidenceVerifiers.mjs"; import { sendMessage, loadMessage, transition as mbx } from "../agent-mailbox/agentMailboxV1.mjs";
+import { reviewRequestLines } from "../../governance/status-ledger/evidenceVerifiers.mjs"; import { transition as ledgerStep } from "../../governance/status-ledger/statusLedger.mjs"; import { sendMessage, loadMessage, transition as mbx } from "../agent-mailbox/agentMailboxV1.mjs";
 const HERE = path.dirname(new URL(import.meta.url).pathname), g = (...a) => execFileSync("git", ["-C", HERE, ...a], { encoding: "utf8" }).trim(), REPO = g("rev-parse", "--show-toplevel"), C = g("rev-parse", "HEAD");
 const sha = (b) => createHash("sha256").update(b).digest("hex"), dirs = []; const mk = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), "slg-")); dirs.push(d); return d; }; test.after(() => dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
 const put = (f, b) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, b); };
@@ -127,4 +127,13 @@ test("Codex m-08405ab5: implementer, one locked write, and a recorded commit ans
   const a = await scene({ by: ["data-tunnel-v2", "ari"] }); assert.equal(a.record().why, "review_not_ordered_by_implementer"); assert.equal(fs.existsSync(a.ledger), false); assert.deepEqual(fs.readdirSync(path.join(a.L, "vectors")), []);
   const s = await scene(), lock = `${s.ledger}.lock`; fs.writeFileSync(lock, ""); assert.equal(s.record().why, "ledger_locked"); assert.equal(fs.existsSync(s.ledger), false); assert.ok(fs.existsSync(lock), "a foreign lock stays"); fs.rmSync(lock);
   assert.equal(s.record().ok, true); assert.equal(fs.existsSync(lock), false); const before = fs.readFileSync(s.ledger, "utf8"), other = path.join(s.r, "other.json"); fs.writeFileSync(other, fs.readFileSync(s.vf, "utf8") + " ");
-  assert.equal(s.record(s.M, other).why, "recorded_for_other_evidence"); assert.equal(s.record(`m-${"0".repeat(32)}`).why, "recorded_for_other_evidence"); assert.equal(fs.readFileSync(s.ledger, "utf8"), before); });
+  assert.equal(s.record(s.M, other).why, "review_request_not_for_canonical_vector"); assert.equal(s.record(`m-${"0".repeat(32)}`).why, "review_unreachable"); assert.equal(fs.readFileSync(s.ledger, "utf8"), before); });
+test("Codex m-cbbaaea7: a chain another writer recorded is no way around the implementer, the vector or the review", async () => {
+  // complete, valid chains that the gate accepts, built with the real state machine and put at the ledger path
+  const chainOf = (s, { actor = "claude", channel = "data-claude-epoch-20261106", first = [] } = {}) => [...first, { to: "IMPLEMENTED_TESTED", actor, channel, evidence: { test_vector_sha256: s.V, tests_passed: s.pass, tests_failed: 0 } }, { to: "INDEPENDENTLY_VERIFIED", actor: "codex", channel: "data-codex-worker", evidence: { review_message: s.M, snapshot_commit: C, open_high: 0 } }].reduce((c, e) => ledgerStep(c, { subject: "H6", commit: C, ...e }), []);
+  const plant = (s, c) => { fs.copyFileSync(s.vf, path.join(s.L, "vectors", `${s.V}.json`)); fs.writeFileSync(s.ledger, c.map((e) => JSON.stringify(e) + "\n").join("")); assert.equal(s.gate(), "PASS", "the gate alone accepts it"); };
+  const refused = (s, why) => { const b = fs.readFileSync(s.ledger, "utf8"); assert.equal(s.record().why, why); assert.equal(fs.readFileSync(s.ledger, "utf8"), b); };
+  const a = await scene({ by: ["data-tunnel-v2", "ari"] }); plant(a, chainOf(a, { actor: "ari", channel: "data-tunnel-v2" })); refused(a, "review_not_ordered_by_implementer");
+  const s = await scene(); plant(s, chainOf(s, { actor: "ari", channel: "data-tunnel-v2" })); refused(s, "recorded_for_other_implementer");
+  plant(s, chainOf(s, { first: [{ to: "IMPLEMENTED_TESTED", actor: "ari", channel: "data-tunnel-v2", evidence: { test_vector_sha256: s.V, tests_passed: s.pass, tests_failed: 0 } }] })); refused(s, "recorded_for_other_implementer");
+  plant(s, chainOf(s)); const v = s.record(); assert.deepEqual([v.ok, v.already], [true, true], "positive control"); });

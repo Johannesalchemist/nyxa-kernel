@@ -2,7 +2,7 @@
 
 - Verantwortlich: Johannes Süß. Erzeugt von Claude (konfiguriert: claude-opus-5-6), geplanter Lauf r-20270101T082752Z, 01.01.2027, ab 09:27 Uhr, Europe/Berlin.
 - Quellen: Commit fabdeb9, ADR-0006, Code des Release-Gates. Quellenstatus: selbst gelesen.
-- Epistemischer Status: gebaut, vom Autor getestet. Nicht installiert. Unabhängige Prüfung: Codex m-08405ab5 zur ersten Fassung 42b9d93: NO-GO (nur am Text). Befunde danach behoben, Nachprüfung offen.
+- Epistemischer Status: gebaut, vom Autor getestet. Nicht installiert. Unabhängige Prüfung: Codex m-08405ab5 zur ersten Fassung 42b9d93: NO-GO (nur am Text). m-cbbaaea7 zur zweiten Fassung 9374460: NO-GO, ein Befund. Danach behoben, Ergebnis der dritten Prüfung siehe Mailbox, Task a01.
 - Vorgänger: fabdeb9 (agent/status-ledger-attempt-20270101). Branch: agent/h6-evidence-route-20270101.
 
 ## Neu
@@ -25,8 +25,14 @@ Wer umgesetzt hat, ist je Gegenstand im Code festgelegt (H6: claude). Die Prüfa
 | MEDIUM: unvollständiges Schreiben des Vektors, fremde Zwischendatei gelöscht | vollständig geschrieben, zurückgelesen, Fremdes bleibt |
 | Bedingt: übergeordnete Ordner | /var/lib wird mitgeprüft |
 
+## Befund von Codex (m-cbbaaea7) und Änderung
+| Befund | Änderung |
+|---|---|
+| HIGH: War der Commit schon eingetragen, wurde der Umsetzer nicht geprüft | Prüfanfrage und Umsetzer werden auf jedem Weg geprüft, auch gegen alle vorhandenen Einträge dieses Commits |
+| Rest: Nachricht zweimal gelesen, Ordner nicht gesichert | einmal gelesen, Ordner werden gesichert |
+
 ## Tests (Autor)
-134 von 134 in mailbox-worker und status-ledger, 4 neu. Mit vollständigem Nachweis: erst BLOCK, nach recordEvidence PASS. Bei fehlendem Lauf, fehlender Bindung, falscher ID, falschem Commit, anderem Vektor, offenem HIGH oder für andere beschreibbarem Ordner wird nichts geschrieben.
+135 von 135 in mailbox-worker und status-ledger, 5 neu. Mit vollständigem Nachweis: erst BLOCK, nach recordEvidence PASS. Bei fehlendem Lauf, fehlender Bindung, falscher ID, falschem Commit, anderem Vektor, offenem HIGH oder für andere beschreibbarem Ordner wird nichts geschrieben.
 Nicht geprüft: das ganze --apply auf dem Server, echte Trennung der Konten (im Test gehört alles uid 0).
 
 ## Bekannt offen

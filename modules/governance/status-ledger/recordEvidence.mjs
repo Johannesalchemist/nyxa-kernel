@@ -12,6 +12,7 @@ import { loadLedger, releaseGate, withLedgerLock, nextVerified, diskSources, ver
 import { stateOf } from "./statusLedger.mjs";
 export const IMPLEMENTERS = Object.freeze({ H6: "claude" });   // a subject without an entry cannot be recorded
 const fail = (code) => { const e = new Error(code); e.code = code; throw e; };
+const syncDir = (d) => { const fd = fs.openSync(d, "r"); try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); } };
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 /** a path only root can change: root-owned, not writable for others, no link */
 function rootOnly(p, kind) { let st; try { st = fs.lstatSync(p); } catch (e) { if (e.code === "ENOENT") return false; throw e; }
@@ -21,20 +22,24 @@ function placeVector(dir, name, bytes) {
   if (rootOnly(p, "file")) { if (!fs.readFileSync(p).equals(bytes)) fail("vector_store_corrupt"); return; }
   const fd = fs.openSync(tmp, "wx", 0o444);   // a file that is already there is not ours: error, and it stays
   try { try { fs.writeFileSync(fd, bytes); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } if (!fs.readFileSync(tmp).equals(bytes)) fail("vector_write_incomplete"); fs.linkSync(tmp, p); } finally { fs.rmSync(tmp, { force: true }); }
+  syncDir(dir);
 }
 export async function recordEvidence({ subject, commit, review, vector }, src = SOURCES) {
   const L = path.dirname(src.ledger); for (const d of [path.dirname(L), L, src.vectors]) if (!rootOnly(d, "dir")) fail(`missing:${d}`);
   const implementer = Object.hasOwn(IMPLEMENTERS, subject) ? IMPLEMENTERS[subject] : fail("implementer_not_declared_for_subject");
   return withLedgerLock(src.ledger, async () => {
     rootOnly(src.ledger, "file");
-    const disk = diskSources(src), V = sha(vector), id = { subject, commit }, chain = loadLedger(src.ledger), mine = chain.filter((e) => e.subject === subject && e.commit === commit);
-    if (["INDEPENDENTLY_VERIFIED", "PRODUCTION_VALIDATED"].includes(stateOf(chain, subject, commit))) {
-      const ev = (to) => mine.filter((e) => e.to === to).pop()?.evidence;
-      if (ev("IMPLEMENTED_TESTED")?.test_vector_sha256 !== V || ev("INDEPENDENTLY_VERIFIED")?.review_message !== review) fail("recorded_for_other_evidence");
-      const g = await releaseGate(chain, id, disk); if (!g.ok) fail(g.why); return { recorded: [], vector: V, already: true }; }
-    const dry = { ...disk, fetchVector: async (h) => (h === V ? vector : null) };
+    // the review is read once: every check below sees the same message
+    const d0 = diskSources(src), m0 = await d0.fetchMessage(review).catch(() => fail("review_unreachable")), disk = { ...d0, fetchMessage: async (x) => (x === review ? m0 : d0.fetchMessage(x)) };
+    const V = sha(vector), id = { subject, commit }, chain = loadLedger(src.ledger), mine = chain.filter((e) => e.subject === subject && e.commit === commit), dry = { ...disk, fetchVector: async (h) => (h === V ? vector : null) };
+    // review and implementer are checked on every path, also for a commit that is recorded already (Codex m-cbbaaea7 HIGH)
     const r = await verifyReview({ review_message: review, open_high: 0 }, subject, commit, dry, V); if (!r.ok) fail(r.why);
-    const { from, channel } = (await disk.fetchMessage(review)).message; if (from !== implementer) fail("review_not_ordered_by_implementer");
+    const { from, channel } = m0.message; if (from !== implementer) fail("review_not_ordered_by_implementer");
+    const tested = mine.filter((e) => e.to === "IMPLEMENTED_TESTED"); if (tested.some((e) => e.actor !== from || e.channel !== channel)) fail("recorded_for_other_implementer");
+    if (["INDEPENDENTLY_VERIFIED", "PRODUCTION_VALIDATED"].includes(stateOf(chain, subject, commit))) {
+      const iv = mine.filter((e) => e.to === "INDEPENDENTLY_VERIFIED").pop();
+      if (tested.at(-1)?.evidence.test_vector_sha256 !== V || iv?.evidence.review_message !== review) fail("recorded_for_other_evidence");
+      const g = await releaseGate(chain, id, disk); if (!g.ok) fail(g.why); return { recorded: [], vector: V, already: true }; }
     let exp; try { exp = JSON.parse(vector.toString("utf8")).expected; } catch { fail("test_vector_invalid"); }
     const steps = [{ ...id, to: "IMPLEMENTED_TESTED", actor: from, channel, evidence: { test_vector_sha256: V, tests_passed: exp?.pass, tests_failed: exp?.fail } },
       { ...id, to: "INDEPENDENTLY_VERIFIED", actor: r.reviewer, channel: r.channel, evidence: { review_message: review, snapshot_commit: commit, open_high: 0 } }];
@@ -43,7 +48,7 @@ export async function recordEvidence({ subject, commit, review, vector }, src = 
     let next = chain; for (const s of todo) next = await nextVerified(next, s, dry);
     const g = await releaseGate(next, id, dry); if (!g.ok) fail(g.why);
     placeVector(src.vectors, `${V}.json`, vector);
-    const fd = fs.openSync(src.ledger, "a", 0o640); try { fs.writeFileSync(fd, next.slice(chain.length).map((e) => JSON.stringify(e) + "\n").join("")); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+    const fd = fs.openSync(src.ledger, "a", 0o640); try { fs.writeFileSync(fd, next.slice(chain.length).map((e) => JSON.stringify(e) + "\n").join("")); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } syncDir(L);
     return { recorded: todo.map((s) => s.to), vector: V };
   });
 }
