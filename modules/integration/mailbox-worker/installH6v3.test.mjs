@@ -1,8 +1,10 @@
 // m-c7119c0d HIGH (H6): the shipped installer must carry everything the v3 runner needs, gate on ADR-0006 before any change,
 // and enable nothing. Static checks on the generated bundle.
-import test from "node:test"; import assert from "node:assert/strict"; import { spawnSync } from "node:child_process"; import { createHash } from "node:crypto"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+import test from "node:test"; import assert from "node:assert/strict"; import { spawnSync as spawnRaw } from "node:child_process"; import { createHash } from "node:crypto"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 // The child's exit status decides. Found 2027-01-02 (Codex m-4d87bc2b): in the codex sandbox spawnSync reports EPERM although the child ran, ended with 0 and its output arrived;
 // execFileSync turns that into a failure. A child that did not run has no status and still fails here.
+// Same cause (shutdown() is refused there, Codex m-ce74955f): a piped stdin is never closed, a child that reads it waits forever. No child here gets a stdin; input goes through files.
+const spawnSync = (cmd, args, opts = {}) => { assert.equal(opts.input, undefined); return spawnRaw(cmd, args, { ...opts, stdio: ["ignore", "pipe", "pipe"] }); };
 const execFileSync = (cmd, args, opts = {}) => { const r = spawnSync(cmd, args, opts); if (r.status !== 0) throw Object.assign(new Error(`${cmd} status=${r.status} ${r.error?.code ?? ""} ${r.stderr ?? ""}`), { status: r.status, stdout: r.stdout, stderr: r.stderr }); return r.stdout; };
 const here = path.dirname(new URL(import.meta.url).pathname);
 test("H6 v3 installer: carries CLI socket/template, sandbox, proxy, identities; release gate before any change; enables nothing", () => {
@@ -62,7 +64,7 @@ test("H6 installer (m-096f1294 HIGH): git replacement refs cannot substitute the
   execFileSync("git", ["clone", "-q", "--no-checkout", "--shared", repo, clone]);
   const P = "modules/integration/mailbox-worker/cliSandbox.mjs";
   const orig = execFileSync("git", ["-C", clone, "rev-parse", `${C}:${P}`], { encoding: "utf8" }).trim();
-  const evil = execFileSync("git", ["-C", clone, "hash-object", "-w", "--stdin"], { input: "/* substituted */\n", encoding: "utf8" }).trim();
+  const evilFile = path.join(d, "evil"); fs.writeFileSync(evilFile, "/* substituted */\n"); const evil = execFileSync("git", ["-C", clone, "hash-object", "-w", evilFile], { encoding: "utf8" }).trim();
   execFileSync("git", ["-C", clone, "replace", orig, evil]);
   const { GIT_NO_REPLACE_OBJECTS: _off, ...plain } = process.env;   // the vector runner switches replacement off for everything; this precondition needs plain git
   assert.equal(execFileSync("git", ["-C", clone, "show", `${C}:${P}`], { encoding: "utf8", env: plain }), "/* substituted */\n", "precondition: the replacement is active for plain git");
