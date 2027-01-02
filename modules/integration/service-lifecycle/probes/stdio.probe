@@ -1,0 +1,17 @@
+#!/bin/bash
+# Functional probe for a service that only speaks over stdin/stdout and opens no port (nyxa-governed-memory-mcp: RestrictAddressFamilies=AF_UNIX, stdin held open by "sleep").
+# Found live 2027-01-02: the listen probe can never pass there. Nobody can ask such a process from outside, so the proof is what is observable: the main process runs the
+# SAME command under the SAME account as before the change and has stayed up for LC_STDIO_STEADY seconds (a module that cannot be loaded ends node within about a second,
+# the unit then waits in auto-restart and is not "running"). Limit: this does not prove an answered MCP request.
+# No baseline, no answer from systemd or an unreadable process => fail closed.
+U=$(basename "$0" .probe); R=${PROC_ROOT:-/proc}
+show() { systemctl show -p "$1" --value "$U" 2>/dev/null; }
+ident() { local pid h uid; pid=$(show MainPID); [[ "$pid" =~ ^[1-9][0-9]*$ ]] && uid=$(awk '$1=="Uid:"{print $2}' "$R/$pid/status" 2>/dev/null) && [[ "$uid" =~ ^[0-9]+$ ]] || return 1
+  h=$(set -o pipefail; tr '\0' '\n' < "$R/$pid/cmdline" 2>/dev/null | sha256sum) && h=${h%% *} && [ "$h" != e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ] && [[ "$h" =~ ^[0-9a-f]{64}$ ]] || return 1; echo "uid:$uid:cmd:$h"; }
+if [ "${1:-}" = baseline ]; then [ "$(show SubState)" = running ] && ident; exit 0; fi
+[ -n "${LC_BASELINE:-}" ] || { echo NO_BASELINE >&2; exit 1; }
+[ "$(show SubState)" = running ] || { echo NOT_RUNNING >&2; exit 1; }
+id=$(ident) && [ "$id" = "$LC_BASELINE" ] || { echo "OTHER_PROCESS ${id:-unreadable}" >&2; exit 1; }
+t=$(show ExecMainStartTimestampMonotonic); up=$(cut -d. -f1 "$R/uptime" 2>/dev/null); [[ "$t" =~ ^[1-9][0-9]*$ ]] && [[ "$up" =~ ^[0-9]+$ ]] || { echo START_TIME_UNKNOWN >&2; exit 1; }
+[ $((up - t / 1000000)) -ge "${LC_STDIO_STEADY:-5}" ] || { echo NOT_STEADY_YET >&2; exit 1; }
+exit 0

@@ -4,7 +4,7 @@ import base64
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 KNOWN = "nyxa-claude-mcp-bridge.service nyxa-claude-mcp-bridge-bound.service nyxa-governed-memory-mcp.service nyxa-tunnel-client.service nyxa-mailbox-worker.timer"
-PROBES = {"nyxa-claude-mcp-bridge.service": "listen", "nyxa-claude-mcp-bridge-bound.service": "listen", "nyxa-governed-memory-mcp.service": "listen",
+PROBES = {"nyxa-claude-mcp-bridge.service": "listen", "nyxa-claude-mcp-bridge-bound.service": "listen", "nyxa-governed-memory-mcp.service": "stdio",
           "nyxa-tunnel-client.service": "established", "nyxa-mailbox-worker.timer": "worker-timer"}
 HOSTS = {"nyxa-tunnel-client.service": ["api.openai.com"]}   # from /opt/tunnel-client/nyxa-readonly.yaml, 2026-12-27; two IPv4 and two IPv6 addresses
 # A remote shell, not a consumer. It only matches while somebody's command line names the runtime path, and a restart can cost its sign-in (seen 2026-12-21).

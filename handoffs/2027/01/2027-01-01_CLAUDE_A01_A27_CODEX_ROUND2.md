@@ -34,3 +34,8 @@ Echtes systemd, echte Konten, Stromausfall, der laufende Server.
 - Das Probeskript ist per Pruefsumme festgelegt, die Abnahmemarke wird auch im Verzeichnis gesichert.
 - Modul geaendert: `inbox()` prueft das Nachrichtenverzeichnis vor dem Lesen des Datums. Neues Modul 281a835a..., vorher f330c19b....
 - Der Snapshot-Erzeuger verweigert einen flachen Klon.
+
+## 02.01.2027
+- Status-Ledger aus e9602e4 eingebaut 09:26 UTC (Passkey, Quittung 9e2e89cd): VERIFIED, Recorder lief, 7 Bindungsnachweise eingesammelt. H6 nicht eingebaut.
+- MAILBOX-PAGE-01 af2a6a51 (Codex GO m-32a9d397): Einbau 09:28 UTC brach vor dem ersten Stopp ab (`LC_BASELINE_EMPTY nyxa-governed-memory-mcp.service`), nichts veraendert. Ursache: Dieser Dienst spricht nur ueber stdio, `bundle_lib.py` verlangte von ihm einen Netzwerkanschluss.
+- Behoben: neue Probe `service-lifecycle/probes/stdio.probe` (gleicher Befehl, gleiches Konto, mindestens 5 s stabil). Grenze: kein Beweis einer beantworteten MCP-Anfrage.
