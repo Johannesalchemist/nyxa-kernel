@@ -44,3 +44,7 @@ Echtes systemd, echte Konten, Stromausfall, der laufende Server.
 - `--apply` nimmt genau diesen Zustand wieder auf (nie abgenommen, Original an Ort, Sicherung unversehrt) und hebt die alte Sicherung auf.
 - Dritter Anlauf 0e628b84 (Codex GO m-066eafe4), 10:03 UTC: eingebaut, offene Transaktion uebernommen und abgeschlossen, fuenf Proben OK, MBP_VERIFIED (Quittung 7acd5164). Live gelesen: order:newest sortiert, 112 Nachrichten an claude in beiden Reihenfolgen dieselbe Menge, keine Doppelten.
 - Offen: `backup-mailbox-page01.unfinished-1798884203` (alte Sicherung, kann spaeter weg); Herzschlagdatei (s. o.); H6-Freigabeweg.
+
+## H6 formelle Pruefung, 02.01.2027
+- 3ba1d4b (m-4d87bc2b): open_high 0, Testlauf im Runner 16 von 17, kein Attest. b5644a6 (m-ce74955f): open_high 0, MEDIUM geschlossen, kein Attest: In der Codex-Umgebung wird `shutdown()` verweigert, eine Standardeingabe per Pipe schliesst dort nie.
+- Nachgestellt mit einer LD_PRELOAD-Sperre fuer shutdown, listen, bind, connect: alter Stand haengt ebenso, neuer Stand 18 von 18 in beiden Startarten. Nur der Test und die Vektorfassung sind geaendert, kein Produktionscode.
