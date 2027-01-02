@@ -1,7 +1,7 @@
 # Thinking 2.0: gemeinsame Schicht mit Ausschaltern
 
 Verantwortlich: Johannes Süss (Auftrag im Gespräch, 01.01.2027). Erzeugt von Claude (Opus 5.6), Europe/Berlin. Basis 8baf479.
-Status: SIMULATION, vom Autor getestet (15 Tests), unabhängige Prüfung offen, **nicht im laufenden System**.
+Status: SIMULATION, vom Autor getestet (20 Tests), unabhängige Prüfung der letzten Änderung offen, **nicht im laufenden System**.
 
 `stack.mjs` verbindet sechs vorhandene Module unverändert, jedes hinter einem Schalter: rehydration, continuity, strategy, loop, regeneration, cooperation. Ohne Angabe ist alles aus.
 "rehydration" heißt hier: gespeicherten Zustand in eine neue Sitzung laden, nur wenn der ganze Zustand zu seiner Prüfsumme passt und die Hashkette des Protokolls stimmt. Das Werkzeug `nyxa_rehydrate` ist etwas anderes und nicht angeschlossen.
@@ -46,3 +46,13 @@ Ersetzt die Aussage im Abschnitt davor: Die Prüfsumme liegt jetzt getrennt vom 
 
 Vom Autor getestet (15 Tests). Simulation mit Startzahl 50000 ergibt dieselbe Datei wie `result-20270101-r2.json`.
 Offen: Wer beide Ablageorte beschreiben kann, kann auch beide austauschen. Dafür braucht es getrennte Konten. Die Schrittnummer steht nicht im gespeicherten Zustand, nach einem echten Neustart würden sich Kennungen wiederholen. `caseStatus` prüft nicht, ob eine Prüfung wirklich zu diesem Auftrag gehört. Ein selbst beobachteter Fehlschlag wird weiter ohne Prüfung gelernt. Die Belege überleben keinen Neustart.
+
+## Prüfung an Auftrag und Wahl gebunden (02.01.2027, Befunde aus Codex m-e7f44fa279c32793500a20948e53d055)
+Ersetzt im Abschnitt davor: Lernen, Schrittnummer, selbst beobachteter Fehlschlag.
+- **Bindung:** Jede Wahl bekommt eine eigene Kennung `ref`. Auftrag und Prüfung müssen sie als `correlation_id` tragen, und der Prüfer muss sie im Ergebnis wiederholen (`{"ref": ..., "findings": [...]}`). Der Stapel behält eine eigene Kopie der Wahl. Veränderte, fremde, verbrauchte oder aus einer früheren Sitzung stammende Wahlen werden nicht gelernt.
+- **Fehlschläge:** Auch ein Fehlschlag wird nur gelernt, wenn eine unabhängige Prüfung ihn bestätigt (Befund "blocker"). Sieht der Agent einen Fehlschlag und der Prüfer keinen, wird nichts gelernt.
+- **Schrittnummer** steht im gespeicherten Zustand (Schema v2, ältere Stände werden abgelehnt).
+- **Nach abgelehntem Laden** speichert der Stapel nichts mehr, bis jemand `recover()` aufruft. So wird kein Beleg überschrieben.
+
+Vom Autor getestet (20 Tests). Lauf 3 (`result-20270102-r3.json`, Startzahl 50000), "alles zusammen": Erfolg 0,488 statt 0,513, wiederholte Fehler 0,292 statt 0,263, falsch "fertig" 0,029 statt 0,027. Das ist der Preis der strengeren Regel: In der Simulation übersieht der Prüfer 20 % der Fehlschläge, die lernt der Stapel nicht mehr. Die Reihenfolge der Module bleibt gleich: rehydration, cooperation, continuity und strategy tragen, loop und regeneration nicht messbar.
+Offen: Die Kennung schützt gegen Verwechslung, nicht gegen einen Prüfer, der falsch urteilt. Mailbox-Nachrichten werden über ihre Ereigniskette geprüft, der Text der ersten Nachricht wird hier nicht neu gehasht. Getrennte Konten für Zustand und Prüfsumme fehlen weiter. Ordner werden nicht synchronisiert (Stromausfall), Belege sind nach Anzahl begrenzt, nicht nach Größe. Höchstens 200 offene Wahlen, die älteste fällt heraus.
