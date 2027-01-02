@@ -42,3 +42,5 @@ Echtes systemd, echte Konten, Stromausfall, der laufende Server.
 - Zweiter Anlauf 24f1f19b (Codex GO m-6b182822), 09:36 UTC: Modul installiert, vier Proben bestanden, `PROBE_FAILED nyxa-tunnel-client.service`, Original automatisch zurueckgestellt, Dienste wieder aktiv. Offen geblieben: Lifecycle-Transaktion 20270102T093605Z-1545307-7181 und `backup-mailbox-page01`.
 - Ursache: Die Probe suchte Fehlerwoerter auch in INFO-Zeilen; der Tunnel schreibt beim Start seine Konfiguration in eine INFO-Zeile. Behoben in `established.probe`. `stdio.probe` rechnet jetzt in Millisekunden.
 - `--apply` nimmt genau diesen Zustand wieder auf (nie abgenommen, Original an Ort, Sicherung unversehrt) und hebt die alte Sicherung auf.
+- Dritter Anlauf 0e628b84 (Codex GO m-066eafe4), 10:03 UTC: eingebaut, offene Transaktion uebernommen und abgeschlossen, fuenf Proben OK, MBP_VERIFIED (Quittung 7acd5164). Live gelesen: order:newest sortiert, 112 Nachrichten an claude in beiden Reihenfolgen dieselbe Menge, keine Doppelten.
+- Offen: `backup-mailbox-page01.unfinished-1798884203` (alte Sicherung, kann spaeter weg); Herzschlagdatei (s. o.); H6-Freigabeweg.
