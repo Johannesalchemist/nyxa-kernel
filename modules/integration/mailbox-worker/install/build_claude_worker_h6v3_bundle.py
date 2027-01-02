@@ -134,6 +134,8 @@ quiescent() {{
   L=$(systemctl list-units --all --plain --no-legend 'nyxa-claude-cli@*' 2>/dev/null) || {{ echo "cli-instances-unknown"; return 1; }}
   [ -z "$(printf '%s' "$L" | awk '$3!="inactive"')" ] || {{ echo "cli-instance-active"; return 1; }}
 }}
+# Codex m-4d87bc2b MEDIUM: a probe that could not run is no "cannot read": the account itself has to answer
+cannot_read() {{ [ "$(runuser -u "$1" -- /bin/sh -c 'if test -r "$1"; then echo readable; else echo denied; fi' x "$2" 2>/dev/null)" = denied ]; }}
 there() {{ [ -e "$1" ] || [ -L "$1" ]; }}
 want() {{ case "$1" in {" ".join(f"$APP/{n}) echo {sha(files['app/' + n])};;" for n in APPF)} {" ".join(f"$SYS/{n}) echo {sha(files['unit/' + n])};;" for n in UNITS)} esac; }}
 # ours PATH [OBJECT]: the object (default: what lies at PATH) is a regular file with exactly the bytes this bundle installs at PATH
@@ -206,8 +208,8 @@ case "${{1:-}}" in
 {unitchk}
   [ "$(stat -c '%U:%G %a' $CRED)" = "nyxa-claude-cred:nyxa-claude-cred 700" ] || {{ echo H6V3_VERIFY_FAIL cred-dir; exit 1; }}
   q=$(identities_ok) || {{ echo "H6V3_VERIFY_FAIL identity: $q"; exit 1; }}
-  runuser -u nyxa-claude-cli -- test -r $CRED/oauth-token 2>/dev/null && {{ echo H6V3_VERIFY_FAIL cli-reads-credential; exit 1; }}
-  runuser -u nyxa-claude-cli -- test -r /var/lib/nyxa-claude-spool/jobs 2>/dev/null && {{ echo H6V3_VERIFY_FAIL cli-reads-spool; exit 1; }}
+  cannot_read nyxa-claude-cli $CRED/oauth-token || {{ echo H6V3_VERIFY_FAIL cli-reads-credential; exit 1; }}
+  cannot_read nyxa-claude-cli /var/lib/nyxa-claude-spool/jobs || {{ echo H6V3_VERIFY_FAIL cli-reads-spool; exit 1; }}
   # m-096f1294 HIGH: every unit of the install provably inactive AND disabled; verifier judged by its exit status
   for u in nyxa-claude-proxy.service nyxa-claude-cli.socket nyxa-claude-runner.path nyxa-claude-worker.timer; do off $u || {{ echo "H6V3_VERIFY_FAIL $u not off"; exit 1; }}; done
   q=$(quiescent) || {{ echo "H6V3_VERIFY_FAIL not quiescent: $q"; exit 1; }}

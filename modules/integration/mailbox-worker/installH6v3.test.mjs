@@ -1,6 +1,9 @@
 // m-c7119c0d HIGH (H6): the shipped installer must carry everything the v3 runner needs, gate on ADR-0006 before any change,
 // and enable nothing. Static checks on the generated bundle.
-import test from "node:test"; import assert from "node:assert/strict"; import { execFileSync, spawnSync } from "node:child_process"; import { createHash } from "node:crypto"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+import test from "node:test"; import assert from "node:assert/strict"; import { spawnSync } from "node:child_process"; import { createHash } from "node:crypto"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+// The child's exit status decides. Found 2027-01-02 (Codex m-4d87bc2b): in the codex sandbox spawnSync reports EPERM although the child ran, ended with 0 and its output arrived;
+// execFileSync turns that into a failure. A child that did not run has no status and still fails here.
+const execFileSync = (cmd, args, opts = {}) => { const r = spawnSync(cmd, args, opts); if (r.status !== 0) throw Object.assign(new Error(`${cmd} status=${r.status} ${r.error?.code ?? ""} ${r.stderr ?? ""}`), { status: r.status, stdout: r.stdout, stderr: r.stderr }); return r.stdout; };
 const here = path.dirname(new URL(import.meta.url).pathname);
 test("H6 v3 installer: carries CLI socket/template, sandbox, proxy, identities; release gate before any change; enables nothing", () => {
   const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "h6b-")), "b.sh"), repo = execFileSync("git", ["-C", here, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim(), C = execFileSync("git", ["-C", repo, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -61,7 +64,8 @@ test("H6 installer (m-096f1294 HIGH): git replacement refs cannot substitute the
   const orig = execFileSync("git", ["-C", clone, "rev-parse", `${C}:${P}`], { encoding: "utf8" }).trim();
   const evil = execFileSync("git", ["-C", clone, "hash-object", "-w", "--stdin"], { input: "/* substituted */\n", encoding: "utf8" }).trim();
   execFileSync("git", ["-C", clone, "replace", orig, evil]);
-  assert.equal(execFileSync("git", ["-C", clone, "show", `${C}:${P}`], { encoding: "utf8" }), "/* substituted */\n", "precondition: the replacement is active for plain git");
+  const { GIT_NO_REPLACE_OBJECTS: _off, ...plain } = process.env;   // the vector runner switches replacement off for everything; this precondition needs plain git
+  assert.equal(execFileSync("git", ["-C", clone, "show", `${C}:${P}`], { encoding: "utf8", env: plain }), "/* substituted */\n", "precondition: the replacement is active for plain git");
   const out = path.join(d, "b.sh"); execFileSync("python3", [path.join(here, "install/build_claude_worker_h6v3_bundle.py"), clone, C, out]);
   const b = fs.readFileSync(out, "utf8"), h = (x) => createHash("sha256").update(x).digest("hex");
   assert.ok(b.includes(h(execFileSync("git", ["-C", repo, "show", `${C}:${P}`]))), "original committed bytes packaged");
@@ -216,3 +220,8 @@ test("H6 (m-466c1f50): what appears at a place between check and rename is never
   assert.notEqual(go(`put ${src} ${t}`)[0], 0); assert.equal(fs.readFileSync(t, "utf8"), "foreign"); assert.notEqual(go(`swap ${src} ${t}`)[0], 0); assert.equal(fs.readFileSync(t, "utf8"), "foreign", "changed since the backup: back in its place");
   fs.writeFileSync(t, "old opt/runner-claude.mjs\n"); assert.equal(go(`swap ${src} ${t}`)[0], 0); assert.equal(fs.readFileSync(t, "utf8"), "new"); fs.writeFileSync(path.join(s.BK, "was/runner-claude.mjs"), "foreign"); fs.writeFileSync(t, s.files["opt/runner-claude.mjs"]);
   const before = s.tree(), [c, o] = s.run(); assert.equal(c, 1); assert.match(o, /REFUSED_foreign_kept_at/); assert.equal(s.tree(), before); s.end(); });
+test("H6 (m-4d87bc2b MEDIUM): \"cannot read\" needs an answer of the account itself", () => {
+  const b = bundleAt(), d = fs.mkdtempSync(path.join(os.tmpdir(), "h6r-")), f = path.join(d, "f"); fs.writeFileSync(f, "x"); fs.mkdirSync(path.join(d, "bin"));
+  const run = (body, file) => { fs.writeFileSync(path.join(d, "bin/runuser"), `#!/bin/bash\n${body}\n`, { mode: 0o755 }); return sh(b, ["cannot_read"], `cannot_read somebody '${file}'`, { PATH: `${d}/bin:/usr/bin:/bin` })[0]; }, go = 'shift 3; exec "$@"';
+  assert.equal(run(go, path.join(d, "missing")), 0, "denied"); assert.notEqual(run(go, f), 0, "readable"); assert.notEqual(run("exit 1", f), 0, "the probe did not run"); assert.notEqual(run("echo denied; echo more", f), 0);
+  assert.equal([...b.matchAll(/cannot_read nyxa-claude-cli (\S+) \|\|/g)].map((m) => m[1]).join(), "$CRED/oauth-token,/var/lib/nyxa-claude-spool/jobs"); fs.rmSync(d, { recursive: true, force: true }); });
