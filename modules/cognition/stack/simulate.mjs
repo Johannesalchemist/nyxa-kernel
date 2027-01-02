@@ -10,7 +10,7 @@ export function run({ on, scenario, seed, steps = 120, noise = 0.1, blind = 0.3,
     if (sc.session && i % sc.session === 0) st.newSession(); if (sc.change && i % sc.change === 0) { const t = TOPICS[Math.floor(g * 4)], rest = OPT.filter((o) => o !== good[t]); good[t] = rest[Math.floor(g2 * 4)]; for (const o of OPT) delete lastBad[t + o]; }
     const ch = st.choose(topic), truth = ch.option === good[topic] && n >= noise, seen = truth || b < blind;
     const r = st.close(ch, seen, () => ({ order: { id: ch.id, owner: "jo", worker: "w" }, work: msg(ch.id, "jo", "w", "COMPLETED", "{}"), rev: msg(ch.id + "r", "jo", "r", "COMPLETED", JSON.stringify({ findings: !truth && c < catchRate ? [{ severity: "blocker" }] : [] })) }));
-    if (truth) ok++; if (r.done && !truth) fd++; if (ch.option !== good[topic]) { if (lastBad[topic + ch.option]) rep++; lastBad[topic + ch.option] = 1; } st.learn(ch, r.seen);
+    if (truth) ok++; if (r.done && !truth) fd++; if (ch.option !== good[topic]) { if (lastBad[topic + ch.option]) rep++; lastBad[topic + ch.option] = 1; } st.learn(ch, r.learn); if (sc.session && (i + 1) % sc.session === 0) st.checkpoint();
   }
   return { success: ok / steps, repeated: rep / steps, falseDone: fd / steps };
 }

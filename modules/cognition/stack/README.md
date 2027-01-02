@@ -1,7 +1,7 @@
 # Thinking 2.0: gemeinsame Schicht mit Ausschaltern
 
 Verantwortlich: Johannes Süss (Auftrag im Gespräch, 01.01.2027). Erzeugt von Claude (Opus 5.6), Europe/Berlin. Basis 8baf479.
-Status: SIMULATION, vom Autor getestet (9 Tests), unabhängige Prüfung offen, **nicht im laufenden System**.
+Status: SIMULATION, vom Autor getestet (15 Tests), unabhängige Prüfung offen, **nicht im laufenden System**.
 
 `stack.mjs` verbindet sechs vorhandene Module unverändert, jedes hinter einem Schalter: rehydration, continuity, strategy, loop, regeneration, cooperation. Ohne Angabe ist alles aus.
 "rehydration" heißt hier: gespeicherten Zustand in eine neue Sitzung laden, nur wenn der ganze Zustand zu seiner Prüfsumme passt und die Hashkette des Protokolls stimmt. Das Werkzeug `nyxa_rehydrate` ist etwas anderes und nicht angeschlossen.
@@ -35,3 +35,14 @@ In den Schattenbetrieb mit echten Ereignissen: rehydration, cooperation, strateg
 
 ## Berichtigung 02.01.2027
 Bis 88f7e63 prüfte das Laden nur das Loop-Protokoll. Veränderte Erinnerungen wurden ohne Meldung übernommen (gefunden von Claude im regelmäßigen Lauf). Jetzt deckt eine Prüfsumme den ganzen Zustand ab. Sie erkennt Schäden, aber niemanden, der auch die Prüfsumme ersetzen kann: Vor dem Schattenbetrieb muss sie getrennt vom Zustand liegen.
+
+## Schutz vor dem Schattenbetrieb (02.01.2027, Befunde aus Codex m-0d4be9fdff57f449847e3ebf80d1ac5a)
+Ersetzt die Aussage im Abschnitt davor: Die Prüfsumme liegt jetzt getrennt vom Zustand (`checkpoint.mjs`).
+- **Speichern:** `checkpoint()` prüft streng, ob der Zustand verlustfrei als JSON speicherbar ist. Werte wie `undefined`, `NaN`, `Map` oder `Date` werden abgelehnt, nicht umgewandelt. Nach einer abgelehnten Speicherung lädt die nächste Sitzung nichts, statt still einen älteren Stand zu nehmen.
+- **Prüfsumme:** entsteht beim Speichern, mit laufender Nummer, in einem eigenen Ablageort. Derselbe Ordner für beides wird abgelehnt. Ein älterer Stand wird erkannt.
+- **Laden:** neues Objekt aus den geprüften Bytes. Was nach dem letzten Speichern kam, ist verloren, das meldet `restored_older`.
+- **Lernen:** Mit dem Schalter cooperation zählt ein Erfolg nur nach abgeschlossener, unabhängiger, bestandener Prüfung genau dieser Wahl, und nur einmal. Ohne Prüfung wird nichts gelernt (`held`).
+- **Abgelehnte Stände** bleiben als Beleg im Arbeitsspeicher, höchstens 20, getrennt von Abruf und Lernen.
+
+Vom Autor getestet (15 Tests). Simulation mit Startzahl 50000 ergibt dieselbe Datei wie `result-20270101-r2.json`.
+Offen: Wer beide Ablageorte beschreiben kann, kann auch beide austauschen. Dafür braucht es getrennte Konten. Die Schrittnummer steht nicht im gespeicherten Zustand, nach einem echten Neustart würden sich Kennungen wiederholen. `caseStatus` prüft nicht, ob eine Prüfung wirklich zu diesem Auftrag gehört. Ein selbst beobachteter Fehlschlag wird weiter ohne Prüfung gelernt. Die Belege überleben keinen Neustart.
