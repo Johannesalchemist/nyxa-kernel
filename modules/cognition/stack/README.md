@@ -1,10 +1,10 @@
 # Thinking 2.0: gemeinsame Schicht mit Ausschaltern
 
 Verantwortlich: Johannes Süss (Auftrag im Gespräch, 01.01.2027). Erzeugt von Claude (Opus 5.6), Europe/Berlin. Basis 8baf479.
-Status: SIMULATION, vom Autor getestet (8 Tests), unabhängige Prüfung offen, **nicht im laufenden System**.
+Status: SIMULATION, vom Autor getestet (9 Tests), unabhängige Prüfung offen, **nicht im laufenden System**.
 
 `stack.mjs` verbindet sechs vorhandene Module unverändert, jedes hinter einem Schalter: rehydration, continuity, strategy, loop, regeneration, cooperation. Ohne Angabe ist alles aus.
-"rehydration" heißt hier: gespeicherten Zustand in eine neue Sitzung laden, nur mit gültiger Hashkette. Das Werkzeug `nyxa_rehydrate` ist etwas anderes und nicht angeschlossen.
+"rehydration" heißt hier: gespeicherten Zustand in eine neue Sitzung laden, nur wenn der ganze Zustand zu seiner Prüfsumme passt und die Hashkette des Protokolls stimmt. Das Werkzeug `nyxa_rehydrate` ist etwas anderes und nicht angeschlossen.
 `simulate.mjs <n> <datei> [startzahl]`: vier Situationen, 14 Schalterstellungen, 120 Schritte.
 
 ## Ergebnis (100 Durchgänge je Zelle, gepaart, 95-%-Intervall)
@@ -32,3 +32,6 @@ Loop: kein messbarer Beitrag. Regeneration nach der Korrektur: höchstens 0,002,
 
 ## Vorschlag
 In den Schattenbetrieb mit echten Ereignissen: rehydration, cooperation, strategy, continuity. Loop und regeneration bleiben ausgeschaltet.
+
+## Berichtigung 02.01.2027
+Bis 88f7e63 prüfte das Laden nur das Loop-Protokoll. Veränderte Erinnerungen wurden ohne Meldung übernommen (gefunden von Claude im regelmäßigen Lauf). Jetzt deckt eine Prüfsumme den ganzen Zustand ab. Sie erkennt Schäden, aber niemanden, der auch die Prüfsumme ersetzen kann: Vor dem Schattenbetrieb muss sie getrennt vom Zustand liegen.

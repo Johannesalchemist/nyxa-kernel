@@ -1,5 +1,6 @@
 // Thinking 2.0 stack: connects six EXISTING modules, each behind its own switch. Simulation and shadow use only: no runtime write, no right, no message.
 // Order: Johannes Süss, 01.01.2027. Written by Claude Opus 5.6. Nothing of the six modules is copied or changed.
+import { createHash } from "node:crypto";
 import { captureEvent, consolidate, recallBundle } from "../continuity/continuity.mjs";
 import { createStrategy, appendEvidence, misapplicationCandidates, selectOrAbstain } from "../strategy-library/psl.mjs";
 import { CONTROLS, recordDecision, recordOutcome, recordAttribution, proposeCorrection } from "../loop/loop.mjs";
@@ -11,6 +12,7 @@ export const SWITCHES = Object.freeze(["rehydration", "continuity", "strategy", 
 /** Unset = off. Unknown names are refused, so a typo can never switch something on or off silently. */
 export function switches(on = []) { for (const k of on) if (!SWITCHES.includes(k)) throw Error(`unknown_switch:${k}`); return Object.freeze(Object.fromEntries(SWITCHES.map((k) => [k, on.includes(k)]))); }
 const AT = (step) => new Date(Date.UTC(2027, 0, 1) + step * 60_000).toISOString();
+const digest = (x) => createHash("sha256").update(x).digest("hex");
 const empty = () => ({ records: [], log: [], lib: {}, hist: {}, controls: {}, open: {} });
 export function createStack({ on = [], options, rng, agent = "sim" }) {
   const S = switches(on); let m = empty(), step = 0;
@@ -42,8 +44,8 @@ export function createStack({ on = [], options, rng, agent = "sim" }) {
           const r = proposeCorrection(m.log, { strategyId: `topic-${topic}`, ...P }); m.log = r.log; if (r.candidate) m.controls[topic] = r.candidate.controls; } }
       if (S.regeneration) { const f = detectFixation(h); if (f.fixated && h.slice(-4).every((x) => x.score === 0)) m.log = dampen(m.log, { ids: [`${topic}:${f.strategy}`], factor: 0.05, duration: 30, context: topic, reason: "fixation", step, ...P }); }
     },
-    /** A new session. Only rehydration carries the state over, and only if its chain verifies. */
-    newSession(tamper = (x) => x) { if (!S.rehydration) { m = empty(); return "empty"; } const back = tamper(JSON.parse(JSON.stringify(m))); if (!verify(back.log).ok) { m = empty(); return "refused"; } m = back; return "restored"; },
+    /** A new session. Only rehydration carries the state over, and only if the WHOLE state matches its digest and the log chain verifies. Finds damage, not a writer who can also replace the digest. */
+    newSession(tamper = (x) => x) { if (!S.rehydration) { m = empty(); return "empty"; } const saved = JSON.stringify(m), sum = digest(saved), back = tamper(JSON.parse(saved)); if (digest(JSON.stringify(back)) !== sum || !verify(back.log).ok) { m = empty(); return "refused"; } m = back; return "restored"; },
     size: () => ({ records: m.records.length, log: m.log.length }),
   };
 }
