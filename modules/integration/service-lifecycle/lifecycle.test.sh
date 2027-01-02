@@ -336,8 +336,8 @@ printf 'node\0other.js\0' > $SB/proc/77/cmdline; O=$(z LC_BASELINE=$BL bash $SB/
 # 19c established probe: the harmless start line of the live service, and the same words in lines that are errors
 L0='{"time":"2027-01-02T10:36:13.69+01:00","level":"INFO","msg":"tunnel-client startup summary","command":"env NYXA_AUTHORITY_LIFECYCLE_DIR=/x node /y","http":"fail_open disconnect"}'
 e() { env $PX FAKE_UNIT=y FAKE_EST=443 LC_BASELINE=1.2.3.4:443 LC_RESTORE_CURSOR=C1 FAKE_LOG_NEW="$1" bash $PB/y.service.probe 2>&1; echo rc=$?; }
-O=$(e "$L0"); has "$O" rc=0 && ok "established probe: an INFO line with such words is no error" || bad "est info" "$O"
-for x in "$(echo "$L0" | sed 's/INFO/WARN/')" "$(echo "$L0" | sed 's/INFO/ERROR/')" "peer disconnect" "$L0"$'\n''{"time":"t","level":"ERROR","msg":"ECONNREFUSED"}' 'text "level":"INFO", unauthorized'; do O=$(e "$x"); has "$O" ERROR_IN_JOURNAL && has "$O" rc=1 && ok "established probe refuses: ${x: -40}" || bad "est error line" "$O"; done
+O=$(e "$L0"); has "$O" rc=0 && ok "established probe: the start summary with such words is no error" || bad "est info" "$O"
+for x in "$(echo "$L0" | sed 's/INFO/WARN/')" '{"time":"t","level":"INFO","msg":"authentication failed"}' "$(echo "$L0" | sed 's/startup summary/x/')" "$(echo "$L0" | sed 's/INFO/ERROR/')" "peer disconnect" "$L0"$'\n''{"time":"t","level":"ERROR","msg":"ECONNREFUSED"}' 'text "level":"INFO", unauthorized'; do O=$(e "$x"); has "$O" ERROR_IN_JOURNAL && has "$O" rc=1 && ok "established probe refuses: ${x: -40}" || bad "est error line" "$O"; done
 # 20 production variant of the limit bundle (built without --test-root; only static properties, nothing is executed)
 PROD=$W/prod-limit.sh
 if python3 -I $HERE/../agent-mailbox/install/build_mailbox_limit_bundle.py $PROD >/dev/null 2>&1; then
