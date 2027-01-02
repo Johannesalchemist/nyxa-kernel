@@ -48,3 +48,5 @@ Echtes systemd, echte Konten, Stromausfall, der laufende Server.
 ## H6 formelle Pruefung, 02.01.2027
 - 3ba1d4b (m-4d87bc2b): open_high 0, Testlauf im Runner 16 von 17, kein Attest. b5644a6 (m-ce74955f): open_high 0, MEDIUM geschlossen, kein Attest: In der Codex-Umgebung wird `shutdown()` verweigert, eine Standardeingabe per Pipe schliesst dort nie.
 - Nachgestellt mit einer LD_PRELOAD-Sperre fuer shutdown, listen, bind, connect: alter Stand haengt ebenso, neuer Stand 18 von 18 in beiden Startarten. Nur der Test und die Vektorfassung sind geaendert, kein Produktionscode.
+- 680db8a (m-199e640c): open_high 0, Testlauf bei Codex 17 von 18. Ein Node-Kind, das in eine Pipe schreibt, endet dort mit 1 und ohne Ausgabe. Jetzt laufen stdout und stderr aller Kinder ueber Dateien, Vektorfassung 8, kein Produktionscode geaendert.
+- Nachgestellt mit einer LD_PRELOAD-Sperre fuer socketpair, shutdown, socket, listen, bind, connect, getsockname, getpeername: alter Stand 0 von 18, neuer Stand 18 von 18. strace: keine socketpair-Aufrufe mehr. Der Test bei Codex steht aus.

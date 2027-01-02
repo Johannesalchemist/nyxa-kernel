@@ -4,7 +4,12 @@ import test from "node:test"; import assert from "node:assert/strict"; import { 
 // The child's exit status decides. Found 2027-01-02 (Codex m-4d87bc2b): in the codex sandbox spawnSync reports EPERM although the child ran, ended with 0 and its output arrived;
 // execFileSync turns that into a failure. A child that did not run has no status and still fails here.
 // Same cause (shutdown() is refused there, Codex m-ce74955f): a piped stdin is never closed, a child that reads it waits forever. No child here gets a stdin; input goes through files.
-const spawnSync = (cmd, args, opts = {}) => { assert.equal(opts.input, undefined); return spawnRaw(cmd, args, { ...opts, stdio: ["ignore", "pipe", "pipe"] }); };
+// Codex m-199e640c: a node child that writes to a piped stdout ends with 1 and no output there (node's pipes are sockets). Output therefore goes through files as well; no child gets a pipe.
+const spawnSync = (cmd, args, opts = {}) => {
+  assert.equal(opts.input, undefined); const { encoding, ...rest } = opts, d = fs.mkdtempSync(path.join(os.tmpdir(), "h6-io-")), f = ["out", "err"].map((n) => path.join(d, n)), fd = f.map((n) => fs.openSync(n, "wx", 0o600));
+  try { const r = spawnRaw(cmd, args, { ...rest, stdio: ["ignore", ...fd] }), [stdout, stderr] = f.map((n) => fs.readFileSync(n, encoding ?? null)); return { ...r, stdout, stderr }; }
+  finally { fd.forEach((n) => fs.closeSync(n)); fs.rmSync(d, { recursive: true, force: true }); }
+};
 const execFileSync = (cmd, args, opts = {}) => { const r = spawnSync(cmd, args, opts); if (r.status !== 0) throw Object.assign(new Error(`${cmd} status=${r.status} ${r.error?.code ?? ""} ${r.stderr ?? ""}`), { status: r.status, stdout: r.stdout, stderr: r.stderr }); return r.stdout; };
 const here = path.dirname(new URL(import.meta.url).pathname);
 test("H6 v3 installer: carries CLI socket/template, sandbox, proxy, identities; release gate before any change; enables nothing", () => {

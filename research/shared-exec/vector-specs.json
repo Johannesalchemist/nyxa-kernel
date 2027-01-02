@@ -3,7 +3,7 @@
  "note": "Canonical test vectors are GENERATED from this spec at a given commit by build_test_vector.py (file bytes via git show <commit>:<path>, never the working tree). The vector document's sha256 is its identity; the reviewer runs exactly that document's command on the snapshot of exactly that commit.",
  "subjects": {
   "H6": {
-   "version": 7,
+   "version": 8,
    "command": "node --test --test-concurrency=1 modules/integration/mailbox-worker/installH6v3.test.mjs",
    "requires": ["node", "git (repo clone of the snapshot; tests read committed bytes with git show)", "python3"],
    "files": ["modules/integration/mailbox-worker/installH6v3.test.mjs", "modules/integration/mailbox-worker/install/build_claude_worker_h6v3_bundle.py",
