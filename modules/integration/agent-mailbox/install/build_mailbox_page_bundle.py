@@ -122,7 +122,9 @@ body = f"""case "${{1:-}}" in
 --recover-services) known || {{ echo "MBP_RECOVER_REFUSED unknown module: run --rollback first"; exit 9; }}; lc_recover; exit $?;;   # Codex m-aea8d704 HIGH
 --abandon-tx) lc_abandon; exit $?;;
 --apply)
-  [ -e "$BK" ] && {{ echo MBP_ALREADY_APPLIED; exit 3; }}
+  # Found live 2027-01-02: a rollback that put the original back but could not prove the restart leaves the backup (and an open lifecycle transaction) behind.
+  # Only that state is taken up again: never accepted, original in place, backup of the original intact. Everything else is refused as before
+  PREV=0; if [ -e "$BK" ]; then [ ! -e "$BK/accepted" ] && [ ! -L "$T" ] && [ "$(sum $T)" = "$OLD" ] && [ "$(sum $BK/agentMailboxV1.js)" = "$OLD" ] && PREV=1 || {{ echo MBP_ALREADY_APPLIED; exit 3; }}; fi
   [ "$(sha256sum $T | cut -d' ' -f1)" = "$OLD" ] || {{ echo "MBP_INPUT_DRIFT toolbox/agentMailboxV1.js"; exit 4; }}
 {trio}
   [ -e "$STORE/.v2-states-enabled" ] && {{ echo "MBP_ABORT v2 marker present: this bundle is for the live generation only"; exit 4; }}
@@ -132,6 +134,7 @@ body = f"""case "${{1:-}}" in
   node --check $W/new.mjs || exit 5
   cp $W/new.mjs $W/new-check.mjs; smoke $W/new-check.mjs || die "payload does not show the paging behaviour"
   quiesce
+  if [ $PREV = 1 ]; then A=$BK.unfinished-$(date -u +%s); mv -nT $BK $A && [ ! -e $BK ] && [ -d $A ] && echo "MBP_PREVIOUS_ATTEMPT_KEPT $A" || die "earlier backup not archived"; fi
   mkdir -m 700 $BK || die backup-dir
   cp -a $T $BK/agentMailboxV1.js && printf '%s %s\\n' "$OLD" agentMailboxV1.js > $BK/expected-old-hash || die backup
   [ "$(sha256sum $BK/agentMailboxV1.js | cut -d' ' -f1)" = "$OLD" ] || {{ rm -rf $BK; die "backup hash"; }}

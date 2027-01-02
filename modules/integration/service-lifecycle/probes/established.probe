@@ -17,5 +17,7 @@ cur=$(peers); hit=1; for want in $LC_BASELINE; do echo "$cur" | grep -qxF -- "$w
 [ $hit = 0 ] || { echo "BASELINE_PEER_NOT_ESTABLISHED" >&2; exit 1; }
 if [ -n "${LC_RESTORE_CURSOR:-}" ]; then J=$(journalctl -u "$U" --after-cursor="$LC_RESTORE_CURSOR" --no-pager -o cat 2>/dev/null) || { echo JOURNAL_UNAVAILABLE >&2; exit 1; }
 else J=$(journalctl -u "$U" --since "${LC_RESTORE_SINCE:--60s}" --no-pager -o cat 2>/dev/null) || { echo JOURNAL_UNAVAILABLE >&2; exit 1; }; fi
-echo "$J" | grep -Eiq "disconnect|ECONNREFUSED|ETIMEDOUT|unauthori[sz]ed|auth.*(fail|expired)" && { echo ERROR_IN_JOURNAL >&2; exit 1; }
+# Found live 2027-01-02: the tunnel client logs its whole configuration at start as ONE line of level INFO; the words in it ("AUTHORITY ... fail...") are no error.
+# Structured lines that call themselves DEBUG or INFO are therefore not searched; every other line is, unstructured text included.
+echo "$J" | grep -Ev '^\{"time":"[^"]*","level":"(DEBUG|INFO)",' | grep -Eiq "disconnect|ECONNREFUSED|ETIMEDOUT|unauthori[sz]ed|auth.*(fail|expired)" && { echo ERROR_IN_JOURNAL >&2; exit 1; }
 exit 0

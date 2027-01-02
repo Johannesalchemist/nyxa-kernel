@@ -39,3 +39,6 @@ Echtes systemd, echte Konten, Stromausfall, der laufende Server.
 - Status-Ledger aus e9602e4 eingebaut 09:26 UTC (Passkey, Quittung 9e2e89cd): VERIFIED, Recorder lief, 7 Bindungsnachweise eingesammelt. H6 nicht eingebaut.
 - MAILBOX-PAGE-01 af2a6a51 (Codex GO m-32a9d397): Einbau 09:28 UTC brach vor dem ersten Stopp ab (`LC_BASELINE_EMPTY nyxa-governed-memory-mcp.service`), nichts veraendert. Ursache: Dieser Dienst spricht nur ueber stdio, `bundle_lib.py` verlangte von ihm einen Netzwerkanschluss.
 - Behoben: neue Probe `service-lifecycle/probes/stdio.probe` (gleicher Befehl, gleiches Konto, mindestens 5 s stabil). Grenze: kein Beweis einer beantworteten MCP-Anfrage.
+- Zweiter Anlauf 24f1f19b (Codex GO m-6b182822), 09:36 UTC: Modul installiert, vier Proben bestanden, `PROBE_FAILED nyxa-tunnel-client.service`, Original automatisch zurueckgestellt, Dienste wieder aktiv. Offen geblieben: Lifecycle-Transaktion 20270102T093605Z-1545307-7181 und `backup-mailbox-page01`.
+- Ursache: Die Probe suchte Fehlerwoerter auch in INFO-Zeilen; der Tunnel schreibt beim Start seine Konfiguration in eine INFO-Zeile. Behoben in `established.probe`. `stdio.probe` rechnet jetzt in Millisekunden.
+- `--apply` nimmt genau diesen Zustand wieder auf (nie abgenommen, Original an Ort, Sicherung unversehrt) und hebt die alte Sicherung auf.

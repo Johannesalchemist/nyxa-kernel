@@ -328,11 +328,16 @@ EOS
 chmod +x $SB/bin/systemctl; z() { env PATH=$SB/bin:$PATH PROC_ROOT=$SB/proc "$@" 2>&1; echo rc=$?; }; BL=$(z bash $SB/z.service.probe baseline | head -1)
 [[ "$BL" =~ ^uid:986:cmd:[0-9a-f]{64}$ ]] && ok "stdio probe: baseline records account and command" || bad "stdio baseline" "$BL"
 O=$(z LC_BASELINE=$BL bash $SB/z.service.probe); has "$O" rc=0 && ok "stdio probe: same command, same account, steady => accepted" || bad "stdio positive" "$O"
-for c in "F_SUB=auto-restart:NOT_RUNNING" "F_T=998000000:NOT_STEADY_YET" "F_T=:START_TIME_UNKNOWN" "F_PID=0:OTHER_PROCESS" "F_PID=78:OTHER_PROCESS" "F_FAIL=1:NOT_RUNNING"; do O=$(z LC_BASELINE=$BL ${c%%:*} bash $SB/z.service.probe); has "$O" "${c##*:}" && has "$O" rc=1 && ok "stdio probe refuses ${c%%:*}" || bad "stdio ${c%%:*}" "$O"; done
+for c in "F_SUB=auto-restart:NOT_RUNNING" "F_T=998000000:NOT_STEADY_YET" "F_T=995010000:NOT_STEADY_YET" "F_T=:START_TIME_UNKNOWN" "F_PID=0:OTHER_PROCESS" "F_PID=78:OTHER_PROCESS" "F_FAIL=1:NOT_RUNNING"; do O=$(z LC_BASELINE=$BL ${c%%:*} bash $SB/z.service.probe); has "$O" "${c##*:}" && has "$O" rc=1 && ok "stdio probe refuses ${c%%:*}" || bad "stdio ${c%%:*}" "$O"; done
 O=$(z bash $SB/z.service.probe); has "$O" NO_BASELINE && has "$O" rc=1 && ok "stdio probe: no baseline => fail closed" || bad "stdio nobaseline" "$O"
 for c in F_SUB=auto-restart F_PID=0 F_PID=78 F_FAIL=1; do O=$(z $c bash $SB/z.service.probe baseline); [ "$O" = rc=0 ] && ok "stdio probe: nothing observable => empty baseline ($c)" || bad "stdio empty baseline $c" "$O"; done
 printf 'node\0other.js\0' > $SB/proc/77/cmdline; O=$(z LC_BASELINE=$BL bash $SB/z.service.probe); has "$O" OTHER_PROCESS && ok "stdio probe: another command is refused" || bad "stdio other command" "$O"
 : > $SB/proc/77/cmdline; O=$(z bash $SB/z.service.probe baseline); [ "$O" = rc=0 ] && ok "stdio probe: an empty command line is no baseline" || bad "stdio empty cmdline" "$O"
+# 19c established probe: the harmless start line of the live service, and the same words in lines that are errors
+L0='{"time":"2027-01-02T10:36:13.69+01:00","level":"INFO","msg":"tunnel-client startup summary","command":"env NYXA_AUTHORITY_LIFECYCLE_DIR=/x node /y","http":"fail_open disconnect"}'
+e() { env $PX FAKE_UNIT=y FAKE_EST=443 LC_BASELINE=1.2.3.4:443 LC_RESTORE_CURSOR=C1 FAKE_LOG_NEW="$1" bash $PB/y.service.probe 2>&1; echo rc=$?; }
+O=$(e "$L0"); has "$O" rc=0 && ok "established probe: an INFO line with such words is no error" || bad "est info" "$O"
+for x in "$(echo "$L0" | sed 's/INFO/WARN/')" "$(echo "$L0" | sed 's/INFO/ERROR/')" "peer disconnect" "$L0"$'\n''{"time":"t","level":"ERROR","msg":"ECONNREFUSED"}' 'text "level":"INFO", unauthorized'; do O=$(e "$x"); has "$O" ERROR_IN_JOURNAL && has "$O" rc=1 && ok "established probe refuses: ${x: -40}" || bad "est error line" "$O"; done
 # 20 production variant of the limit bundle (built without --test-root; only static properties, nothing is executed)
 PROD=$W/prod-limit.sh
 if python3 -I $HERE/../agent-mailbox/install/build_mailbox_limit_bundle.py $PROD >/dev/null 2>&1; then

@@ -12,6 +12,6 @@ if [ "${1:-}" = baseline ]; then [ "$(show SubState)" = running ] && ident; exit
 [ -n "${LC_BASELINE:-}" ] || { echo NO_BASELINE >&2; exit 1; }
 [ "$(show SubState)" = running ] || { echo NOT_RUNNING >&2; exit 1; }
 id=$(ident) && [ "$id" = "$LC_BASELINE" ] || { echo "OTHER_PROCESS ${id:-unreadable}" >&2; exit 1; }
-t=$(show ExecMainStartTimestampMonotonic); up=$(cut -d. -f1 "$R/uptime" 2>/dev/null); [[ "$t" =~ ^[1-9][0-9]*$ ]] && [[ "$up" =~ ^[0-9]+$ ]] || { echo START_TIME_UNKNOWN >&2; exit 1; }
-[ $((up - t / 1000000)) -ge "${LC_STDIO_STEADY:-5}" ] || { echo NOT_STEADY_YET >&2; exit 1; }
+t=$(show ExecMainStartTimestampMonotonic); up=$(awk 'NR==1 && $1 ~ /^[0-9]+\.[0-9]+$/ {printf "%.0f", $1*1000}' "$R/uptime" 2>/dev/null); [[ "$t" =~ ^[1-9][0-9]*$ ]] && [[ "$up" =~ ^[0-9]+$ ]] || { echo START_TIME_UNKNOWN >&2; exit 1; }
+[ $((up - t / 1000)) -ge $(( ${LC_STDIO_STEADY:-5} * 1000 )) ] || { echo NOT_STEADY_YET >&2; exit 1; }
 exit 0

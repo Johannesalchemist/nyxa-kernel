@@ -67,6 +67,12 @@ bash "$B" --rollback > "$W/nr3.log" 2>&1 || { cat "$W/nr3.log"; fail "rollback a
 sed 's/^cat > $W\/smoke.mjs <</head -c 0 > $W\/smoke.mjs <</' "$B" > "$W/b-nosmoke.sh"; cmp -s "$B" "$W/b-nosmoke.sh" && fail "mock 2 not in place"; bash "$W/b-nosmoke.sh" --apply > "$W/ns.log" 2>&1 && fail "apply without a behaviour test"; grep -q MBP_SMOKE_DAMAGED "$W/ns.log" && [ ! -e "$BKD" ] || { cat "$W/ns.log"; fail "smoke text"; }
 # a failed stat is no "same file system"
 printf '#!/bin/bash\ncase "$*" in "-c %%d "*toolbox) exit 1;; esac; exec %s "$@"\n' "$(command -v stat)" > "$W/bin/stat"; chmod +x "$W/bin/stat"; PATH="$W/bin:$PATH" bash "$B" --apply > "$W/st.log" 2>&1 && fail "apply with a failed stat"; grep -q "not on one file system" "$W/st.log" && [ ! -e "$BKD" ] || { cat "$W/st.log"; fail "failed stat text"; }; rm "$W/bin/stat"
+# an earlier attempt whose rollback restored the file but could not prove the restart: the next apply takes it up and keeps the old backup; other leftovers are refused
+sleep 1; bash "$W/b-norestart.sh" --apply > "$W/u1.log" 2>&1 && fail "apply without restart"; bash "$W/b-norestart.sh" --rollback > "$W/u2.log" 2>&1 && fail "rollback without restart"; [ -d "$BKD" ] || fail "backup must stay"
+cp "$BKD/agentMailboxV1.js" "$W/u.keep"; echo x >> "$BKD/agentMailboxV1.js"; bash "$B" --apply > "$W/u3.log" 2>&1 && fail "apply over a damaged earlier backup"; grep -q MBP_ALREADY_APPLIED "$W/u3.log" || fail "damaged leftover text"; cat "$W/u.keep" > "$BKD/agentMailboxV1.js"
+touch "$BKD/accepted"; bash "$B" --apply > /dev/null 2>&1 && fail "apply over an accepted installation"; rm "$BKD/accepted"
+bash "$B" --apply > "$W/u4.log" 2>&1 || { cat "$W/u4.log"; fail "apply after an unfinished attempt"; }; grep -q MBP_PREVIOUS_ATTEMPT_KEPT "$W/u4.log" && ls -d "$BKD".unfinished-* > /dev/null || fail "earlier backup not kept"
+bash "$B" --verify > "$W/u5.log" 2>&1 || { cat "$W/u5.log"; fail "verify after take-up"; }; sleep 1; bash "$B" --rollback > "$W/u6.log" 2>&1 || fail "rollback after take-up"; [ "$(sha256sum "$D/toolbox/agentMailboxV1.js" | cut -d' ' -f1)" = "$OLDSHA" ] || fail "take-up rollback not byte-exact"
 # drift refusals
 echo "// drift" >> "$D/toolbox/agentMailboxV1.js"; bash "$B" --apply > "$W/drift.log" 2>&1 && fail "module drift must refuse"; grep -q MBP_INPUT_DRIFT "$W/drift.log" || fail "drift message"
 echo "SANDBOX PASS (reproducible bundle, discriminating paging test, apply, idempotence, verify, lost-message and trio-change detection, byte-exact rollback, drift refusal)"
