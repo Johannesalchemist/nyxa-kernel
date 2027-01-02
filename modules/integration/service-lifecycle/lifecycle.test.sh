@@ -320,15 +320,18 @@ O=$(run "HQ=show; $Q"'; echo 0 > $W/hang; stop_all; echo rc=$?; cat $ST | grep "
 has "$O" "rc=22" && has "$O" "k1.service active" && ok "type not readable at begin: refused, nothing stopped" || bad "type unknown" "$O"
 # 19b stdio probe (found live 2027-01-02: a service without any port was asked for its port, the deployment refused before anything was stopped)
 SB=$W/stdio; mkdir -p $SB/bin $SB/proc/77; cp $HERE/probes/stdio.probe $SB/z.service.probe; echo "1000.00 1.0" > $SB/proc/uptime; printf 'Name:\tnode\nUid:\t986\t986\t986\t986\n' > $SB/proc/77/status; printf 'node\0dist/index.js\0' > $SB/proc/77/cmdline
+st() { echo "77 (no de) x) S 1 77 77 0 -1 4194560 1 0 0 0 1 1 0 0 20 0 11 0 $1 5 6" > $SB/proc/77/stat; }; HZ=$(getconf CLK_TCK); st $((900*HZ))
 cat > $SB/bin/systemctl <<'EOS'
 #!/bin/bash
 [ -n "${F_FAIL:-}" ] && exit 1
-case "$*" in *MainPID*) echo "${F_PID-77}";; *SubState*) echo "${F_SUB-running}";; *ExecMainStart*) echo "${F_T-900000000}";; esac
+case "$*" in *MainPID*) echo "${F_PID-77}";; *SubState*) echo "${F_SUB-running}";; esac
 EOS
 chmod +x $SB/bin/systemctl; z() { env PATH=$SB/bin:$PATH PROC_ROOT=$SB/proc "$@" 2>&1; echo rc=$?; }; BL=$(z bash $SB/z.service.probe baseline | head -1)
 [[ "$BL" =~ ^uid:986:cmd:[0-9a-f]{64}$ ]] && ok "stdio probe: baseline records account and command" || bad "stdio baseline" "$BL"
 O=$(z LC_BASELINE=$BL bash $SB/z.service.probe); has "$O" rc=0 && ok "stdio probe: same command, same account, steady => accepted" || bad "stdio positive" "$O"
-for c in "F_SUB=auto-restart:NOT_RUNNING" "F_T=998000000:NOT_STEADY_YET" "F_T=995010000:NOT_STEADY_YET" "F_T=:START_TIME_UNKNOWN" "F_PID=0:OTHER_PROCESS" "F_PID=78:OTHER_PROCESS" "F_FAIL=1:NOT_RUNNING"; do O=$(z LC_BASELINE=$BL ${c%%:*} bash $SB/z.service.probe); has "$O" "${c##*:}" && has "$O" rc=1 && ok "stdio probe refuses ${c%%:*}" || bad "stdio ${c%%:*}" "$O"; done
+for c in "F_SUB=auto-restart:NOT_RUNNING" "F_PID=0:OTHER_PROCESS" "F_PID=78:OTHER_PROCESS" "F_FAIL=1:NOT_RUNNING"; do O=$(z LC_BASELINE=$BL ${c%%:*} bash $SB/z.service.probe); has "$O" "${c##*:}" && has "$O" rc=1 && ok "stdio probe refuses ${c%%:*}" || bad "stdio ${c%%:*}" "$O"; done
+for c in "$((998*HZ)):NOT_STEADY_YET" "$((99501*HZ/100)):NOT_STEADY_YET" ":START_TIME_UNKNOWN"; do st ${c%%:*}; O=$(z LC_BASELINE=$BL bash $SB/z.service.probe); has "$O" "${c##*:}" && has "$O" rc=1 && ok "stdio probe refuses start time '${c%%:*}'" || bad "stdio start ${c%%:*}" "$O"; done
+st $((995*HZ)); O=$(z LC_BASELINE=$BL bash $SB/z.service.probe); has "$O" rc=0 && ok "stdio probe: exactly five seconds are enough" || bad "stdio 5s" "$O"; rm $SB/proc/77/stat; O=$(z LC_BASELINE=$BL bash $SB/z.service.probe); has "$O" START_TIME_UNKNOWN && ok "stdio probe: unreadable start time is refused" || bad "stdio no stat" "$O"; st $((900*HZ))
 O=$(z bash $SB/z.service.probe); has "$O" NO_BASELINE && has "$O" rc=1 && ok "stdio probe: no baseline => fail closed" || bad "stdio nobaseline" "$O"
 for c in F_SUB=auto-restart F_PID=0 F_PID=78 F_FAIL=1; do O=$(z $c bash $SB/z.service.probe baseline); [ "$O" = rc=0 ] && ok "stdio probe: nothing observable => empty baseline ($c)" || bad "stdio empty baseline $c" "$O"; done
 printf 'node\0other.js\0' > $SB/proc/77/cmdline; O=$(z LC_BASELINE=$BL bash $SB/z.service.probe); has "$O" OTHER_PROCESS && ok "stdio probe: another command is refused" || bad "stdio other command" "$O"

@@ -12,6 +12,8 @@ if [ "${1:-}" = baseline ]; then [ "$(show SubState)" = running ] && ident; exit
 [ -n "${LC_BASELINE:-}" ] || { echo NO_BASELINE >&2; exit 1; }
 [ "$(show SubState)" = running ] || { echo NOT_RUNNING >&2; exit 1; }
 id=$(ident) && [ "$id" = "$LC_BASELINE" ] || { echo "OTHER_PROCESS ${id:-unreadable}" >&2; exit 1; }
-t=$(show ExecMainStartTimestampMonotonic); up=$(awk 'NR==1 && $1 ~ /^[0-9]+\.[0-9]+$/ {printf "%.0f", $1*1000}' "$R/uptime" 2>/dev/null); [[ "$t" =~ ^[1-9][0-9]*$ ]] && [[ "$up" =~ ^[0-9]+$ ]] || { echo START_TIME_UNKNOWN >&2; exit 1; }
-[ $((up - t / 1000)) -ge $(( ${LC_STDIO_STEADY:-5} * 1000 )) ] || { echo NOT_STEADY_YET >&2; exit 1; }
+# age of exactly this process: start time and uptime from the same clock (/proc, time since boot, suspend included in both)
+pid=$(show MainPID); hz=$(getconf CLK_TCK 2>/dev/null); t=$(awk 'NR==1{sub(/^.*\) /,""); print $20}' "$R/$pid/stat" 2>/dev/null); up=$(awk 'NR==1 && $1 ~ /^[0-9]+\.[0-9]+$/ {printf "%.0f", $1*1000}' "$R/uptime" 2>/dev/null)
+[[ "$t" =~ ^[1-9][0-9]*$ ]] && [[ "$up" =~ ^[0-9]+$ ]] && [[ "$hz" =~ ^[1-9][0-9]*$ ]] || { echo START_TIME_UNKNOWN >&2; exit 1; }
+[ $((up - t * 1000 / hz)) -ge $(( ${LC_STDIO_STEADY:-5} * 1000 )) ] || { echo NOT_STEADY_YET >&2; exit 1; }
 exit 0
