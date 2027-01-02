@@ -19,7 +19,7 @@ export function encode(v, at = "$", seen = new Set()) {
 export function assertState(m) {
   if (m === null || typeof m !== "object" || Array.isArray(m) || Object.keys(m).sort().join() !== Object.keys(FIELDS).sort().join()) fail("state_fields");
   for (const [k, t] of Object.entries(FIELDS)) if ((Array.isArray(m[k]) ? "array" : m[k] === null ? "null" : typeof m[k]) !== t) fail(`state_type:${k}`);
-  if (!Number.isSafeInteger(m.step) || m.step < 0) fail("state_step");
+  if (!Number.isSafeInteger(m.step + 1) || m.step < 0) fail("state_step");
 }
 export const memoryStore = () => { let x = null; return { put: (s) => { x = s; }, get: () => x }; };
 /** One file, replaced in one step. */

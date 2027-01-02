@@ -49,10 +49,13 @@ Offen: Wer beide Ablageorte beschreiben kann, kann auch beide austauschen. Dafü
 
 ## Prüfung an Auftrag und Wahl gebunden (02.01.2027, Befunde aus Codex m-e7f44fa279c32793500a20948e53d055)
 Ersetzt im Abschnitt davor: Lernen, Schrittnummer, selbst beobachteter Fehlschlag.
-- **Bindung:** Jede Wahl bekommt eine eigene Kennung `ref`. Auftrag und Prüfung müssen sie als `correlation_id` tragen, und der Prüfer muss sie im Ergebnis wiederholen (`{"ref": ..., "findings": [...]}`). Der Stapel behält eine eigene Kopie der Wahl. Veränderte, fremde, verbrauchte oder aus einer früheren Sitzung stammende Wahlen werden nicht gelernt.
-- **Fehlschläge:** Auch ein Fehlschlag wird nur gelernt, wenn eine unabhängige Prüfung ihn bestätigt (Befund "blocker"). Sieht der Agent einen Fehlschlag und der Prüfer keinen, wird nichts gelernt.
+- **Bindung:** Jede Wahl bekommt eine eigene Kennung `ref`. Auftrag und Prüfung müssen sie als `correlation_id` tragen. Der Auftragstext muss genau `orderBody(wahl)` sein. Der Prüfer nennt im Ergebnis Kennung, Thema, Lösung und Ausgang: `{"ref", "topic", "option", "outcome": "worked" oder "failed", "findings": [...]}`. Der Stapel behält eine eigene Kopie der Wahl. Veränderte, fremde, verbrauchte oder aus einer früheren Sitzung stammende Wahlen werden nicht gelernt.
+- **Fehlschläge:** Auch ein Fehlschlag wird nur gelernt, wenn eine unabhängige Prüfung ausdrücklich "failed" sagt. Ein Befund "blocker" allein sagt nichts über die Lösung und lehrt nichts. Widersprechen sich Agent und Prüfer bei einem Erfolg, wird nichts gelernt.
+- **Frist:** Die nächste Wahl nimmt jede ungenutzte Freigabe zurück. Dann muss neu geprüft werden.
 - **Schrittnummer** steht im gespeicherten Zustand (Schema v2, ältere Stände werden abgelehnt).
 - **Nach abgelehntem Laden** speichert der Stapel nichts mehr, bis jemand `recover()` aufruft. So wird kein Beleg überschrieben.
 
 Vom Autor getestet (20 Tests). Lauf 3 (`result-20270102-r3.json`, Startzahl 50000), "alles zusammen": Erfolg 0,488 statt 0,513, wiederholte Fehler 0,292 statt 0,263, falsch "fertig" 0,029 statt 0,027. Das ist der Preis der strengeren Regel: In der Simulation übersieht der Prüfer 20 % der Fehlschläge, die lernt der Stapel nicht mehr. Die Reihenfolge der Module bleibt gleich: rehydration, cooperation, continuity und strategy tragen, loop und regeneration nicht messbar.
 Offen: Die Kennung schützt gegen Verwechslung, nicht gegen einen Prüfer, der falsch urteilt. Mailbox-Nachrichten werden über ihre Ereigniskette geprüft, der Text der ersten Nachricht wird hier nicht neu gehasht. Getrennte Konten für Zustand und Prüfsumme fehlen weiter. Ordner werden nicht synchronisiert (Stromausfall), Belege sind nach Anzahl begrenzt, nicht nach Größe. Höchstens 200 offene Wahlen, die älteste fällt heraus.
+
+Codex m-8246a5edf88fef635b36fc6132af8f37 gab dem ersten Stand (e364624) NO-GO mit drei Befunden HIGH: Freigaben überlebten die nächste Wahl, der Auftragsinhalt war nicht gebunden, ein Verfahrensmangel galt als Fehlschlag der Lösung. Die Punkte darüber beschreiben den Stand danach. Die Simulation ergibt dabei dieselbe Datei wie Lauf 3.

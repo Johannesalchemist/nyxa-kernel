@@ -15,8 +15,11 @@ export function switches(on = []) { for (const k of on) if (!SWITCHES.includes(k
 const AT = (step) => new Date(Date.UTC(2027, 0, 1) + step * 60_000).toISOString();
 const empty = () => ({ records: [], log: [], lib: {}, hist: {}, controls: {}, open: {}, step: 0 });
 const MAX_OPEN = 200;
-/** The reference the reviewer repeated in the last completed result, or null. */
-const resultRef = (rev) => { try { return JSON.parse(rev.events.filter((e) => e.state === "COMPLETED").at(-1).result).ref ?? null; } catch { return null; } };
+/** The exact text of the work order for one choice. A work order with any other text is not about this choice. */
+export const orderBody = (c) => JSON.stringify({ ref: c.ref, id: c.id, topic: c.topic, option: c.option, recalled: c.recalled });
+export const OUTCOMES = Object.freeze(["worked", "failed"]);
+/** What the reviewer says about the option itself, only if the last completed result names exactly this choice. A blocker alone is no statement about the option. */
+const outcomeOf = (rev, c) => { try { const r = JSON.parse(rev.events.filter((e) => e.state === "COMPLETED").at(-1).result); return r.ref === c.ref && r.topic === c.topic && r.option === c.option && OUTCOMES.includes(r.outcome) ? r.outcome : null; } catch { return null; } };
 export function createStack({ on = [], options, rng, agent = "sim", states, seals }) {
   const S = switches(on), cp = createCheckpoints({ states, seals, verifyState: (x) => verify(x.log).ok }), nonce = randomUUID(), open = new Map(); let m = empty(), step = 0, changed = false;
   const same = (a, b) => JSON.stringify([a?.ref, a?.id, a?.topic, a?.option, a?.recalled]) === JSON.stringify([b.ref, b.id, b.topic, b.option, b.recalled]);
@@ -29,7 +32,7 @@ export function createStack({ on = [], options, rng, agent = "sim", states, seal
   return {
     switches: S,
     choose(topic) {
-      m.step = ++step; changed = true; const h = m.hist[topic] ?? [], last = h.at(-1)?.strategy, c = controls(topic); let allowed = options, recalled = null;
+      m.step = ++step; changed = true; for (const e of open.values()) e.verdict = null; const h = m.hist[topic] ?? [], last = h.at(-1)?.strategy, c = controls(topic); let allowed = options, recalled = null;
       if (S.strategy) { const r = selectOrAbstain(lib(topic), new Map(), { context: topic, max: options.length }); if (!r.abstain) allowed = r.use.map((u) => u.id.split("-").at(-1)); }
       if (S.continuity) { const b = recallBundle(consolidate(m.records).records, { query: `${topic} works option`, agent, tokenBudget: c.budget });
         const hit = m.records.filter((r) => b.ids.includes(r.id) && r.topic === topic && r.kind === "correction").at(-1); recalled = hit?.content.match(/option (\w+) works/)?.[1] ?? null; }
@@ -40,15 +43,15 @@ export function createStack({ on = [], options, rng, agent = "sim", states, seal
       if (S.cooperation) { open.set(ref, { choice, verdict: null }); if (open.size > MAX_OPEN) open.delete(open.keys().next().value); }
       return choice;
     },
-    /** Before "done" is reported. learn: true = reviewed and passed, false = an independent review found a blocker, null = not confirmed or contradictory, so it teaches nothing.
-     *  Work and review must both carry the reference of exactly this choice, and the reviewer must repeat it in the result. Without the cooperation switch the own impression counts. */
+    /** Before "done" is reported. learn: true = reviewer says the option worked and has no blocker, false = reviewer says it failed, null = not confirmed or contradictory, so it teaches nothing.
+     *  Work and review must both carry the reference of exactly this choice, the order must have its exact text, and the reviewer must name choice and outcome in the result. The next choose() takes every unused approval back. Without the cooperation switch the own impression counts. */
     close(choice, seen, review) {
       if (!S.cooperation) return { done: seen, seen, learn: seen };
       const e = entry(choice); if (!e) return { done: false, seen, learn: null };
       e.verdict = null; const { order, work, rev } = review(e.choice), c = caseStatus({ order, work, review: rev }), ref = e.choice.ref;
-      const bound = c.orderId === e.choice.id && work?.message?.correlation_id === ref && rev?.message?.correlation_id === ref && resultRef(rev) === ref;
-      const checked = bound && !!c.stages.delegated && !!c.stages.worked && !!c.stages.independent && !!c.stages.checked;
-      e.verdict = !checked ? null : c.review.blockers > 0 ? false : seen === true && c.closable ? true : null;
+      const bound = c.orderId === e.choice.id && work?.message?.correlation_id === ref && work.message.body === orderBody(e.choice) && rev?.message?.correlation_id === ref;
+      const checked = bound && !!c.stages.delegated && !!c.stages.worked && !!c.stages.independent && !!c.stages.checked, outcome = checked ? outcomeOf(rev, e.choice) : null;
+      e.verdict = outcome === "failed" ? false : outcome === "worked" && seen === true && c.closable ? true : null;
       return { done: e.verdict === true, seen, learn: e.verdict };
     },
     /** With cooperation on, success AND failure count only if close() confirmed exactly this choice, once. The caller's word is not enough. */
